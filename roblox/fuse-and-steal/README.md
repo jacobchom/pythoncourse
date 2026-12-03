@@ -84,6 +84,7 @@ Run every test with one command (needs Python 3 and the [Luau CLI](https://githu
 
 | Suite | What it checks |
 |---|---|
+| Roblox API check | Every class, property, method, service and Enum value the game uses exists in Roblox's API (`tests/check_roblox_api.py`) |
 | `Creatures.test` | Hatch and mutation odds match the settings (20,000 rolls each), fused names and income |
 | `GameLogic.test` | Every rule and edge case above, plus a 20,000-action random soak test that checks nothing is ever duplicated or lost, no base overflows and no coins go negative |
 | `Server.sim` | Runs the **real server scripts, unmodified**, inside a small fake Roblox engine (`tests/RobloxMock.luau`) with virtual time, and plays through joins, steals, chases, resets, exploits, players leaving mid-steal, DataStore failures, a full server and shutdown |
@@ -93,8 +94,8 @@ Each suite was also checked by planting bugs in the game on purpose and confirmi
 
 ## What the tests can't prove
 
-The fake engine has no physics, rendering or networking, and it doesn't check that every Roblox
-property name and enum is spelled correctly. What that leaves for you to check in Studio:
+The fake engine has no physics, rendering or networking. The API check catches misspelled names,
+but not every rule Roblox enforces (read-only properties, for example). What that leaves for you to check in Studio:
 
 - How it looks and feels: plot layout, labels, the UI on different screen sizes, whether chasing is fun.
 - Real movement and physics: walking, jumping, the carried creature welded above your head.
