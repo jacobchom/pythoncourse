@@ -91,6 +91,15 @@ function Signal:Connect(fn)
 		end,
 	}
 end
+function Signal:Wait()
+	local co = coroutine.running()
+	local conn
+	conn = self:Connect(function(...)
+		conn.Disconnect()
+		task.spawn(co, ...)
+	end)
+	return coroutine.yield()
+end
 function Signal:Fire(...)
 	for _, h in table.clone(self.handlers) do
 		if h.connected then
@@ -241,6 +250,17 @@ local UDim2 = {
 	end,
 }
 
+local UDim = {
+	new = function(...)
+		return { ... }
+	end,
+}
+local TweenInfo = {
+	new = function(t)
+		return { Time = t or 1 }
+	end,
+}
+
 local RandomLib = {
 	new = function(_seed)
 		return {
@@ -275,6 +295,10 @@ local SIGNAL_NAMES = {
 	PlayerAdded = true,
 	PlayerRemoving = true,
 	PromptTriggered = true,
+	DescendantAdded = true,
+	Activated = true,
+	OnClientEvent = true,
+	Completed = true,
 }
 local IS_A = {
 	Part = { BasePart = true, PVInstance = true },
@@ -329,6 +353,9 @@ InstanceMT.__newindex = function(self, k, v)
 		rawset(self, "_parent", v)
 		if v then
 			table.insert(rawget(v, "_children"), self)
+			if mock._onParented then
+				mock._onParented(self)
+			end
 		end
 		return
 	end
@@ -520,6 +547,22 @@ end
 function Methods.FireClient(self, player, ...)
 	assert(player and player.ClassName == "Player", "FireClient needs a Player")
 	table.insert(rawget(player, "_inbox"), { remote = self.Name, args = table.pack(...) })
+	if player == mock.clientPlayer then
+		self.OnClientEvent:Fire(...)
+	end
+end
+function Methods.FireServer(self, ...)
+	assert(mock.clientPlayer, "FireServer with no client running")
+	self.OnServerEvent:Fire(mock.clientPlayer, ...)
+end
+function Methods.Create(_self, _instance, info, _goals)
+	local tween = { Completed = Signal.new() }
+	function tween.Play()
+		task.delay(info.Time, function()
+			tween.Completed:Fire()
+		end)
+	end
+	return tween
 end
 function Methods.FireAllClients(self, ...)
 	for _, p in Methods.GetPlayers(Players) do
@@ -623,6 +666,8 @@ local function envFor(scriptInstance)
 		CFrame = CFrame,
 		Color3 = Color3,
 		UDim2 = UDim2,
+		UDim = UDim,
+		TweenInfo = TweenInfo,
 		Random = RandomLib,
 		Enum = Enum,
 		task = task,
@@ -680,6 +725,7 @@ function mock.join(name, userId)
 	p.UserId = userId
 	p.DisplayName = name
 	rawset(p, "_inbox", {})
+	newInstance("PlayerGui", "PlayerGui").Parent = p
 	p.Parent = Players
 	Players.PlayerAdded:Fire(p)
 	return p
@@ -811,6 +857,52 @@ function mock.shutdown()
 	for _, p in Methods.GetPlayers(Players) do
 		mock.leave(p)
 	end
+end
+
+function mock._onParented(inst)
+	local signal = rawget(workspace, "_props").DescendantAdded
+	if signal and Methods.IsDescendantOf(inst, workspace) then
+		signal:Fire(inst)
+		for _, d in Methods.GetDescendants(inst) do
+			signal:Fire(d)
+		end
+	end
+end
+
+-- Run the real UI LocalScript as `player`. One client at a time.
+function mock.startClient(player)
+	mock.clientPlayer = player
+	Players.LocalPlayer = player
+	local client = newInstance("Folder", "Client")
+	client.Parent = player:FindFirstChild("PlayerGui")
+	local ui = moduleFor("src/client/UI.client.luau", "LocalScript", "UI", client)
+	local fn, err = loadstring(rawget(ui, "_source"), "=" .. rawget(ui, "_path"))
+	assert(fn, err)
+	setfenv(fn, setmetatable(envFor(ui), { __index = realGlobals }))
+	task.spawn(fn)
+	mock.advance(0.1)
+	return player:FindFirstChild("PlayerGui"):FindFirstChild("FuseAndSteal")
+end
+
+-- Find a GUI object under `root` whose Text contains `needle`.
+function mock.findText(root, needle, class)
+	for _, d in Methods.GetDescendants(root) do
+		local text = rawget(d, "_props").Text
+		if type(text) == "string" and string.find(text, needle, 1, true) and (class == nil or d.ClassName == class) then
+			return d
+		end
+	end
+	return nil
+end
+
+function mock.findAll(root, class)
+	local out = {}
+	for _, d in Methods.GetDescendants(root) do
+		if d.ClassName == class then
+			table.insert(out, d)
+		end
+	end
+	return out
 end
 
 mock.Players = Players
