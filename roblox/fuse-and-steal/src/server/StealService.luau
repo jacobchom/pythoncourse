@@ -1,5 +1,6 @@
 -- StealService: hold the Steal prompt on someone else's creature, carry it home before
--- time runs out, and don't let the owner catch you. Failing returns it to the owner.
+-- time runs out, and don't let the owner catch you. The rules live in GameLogic;
+-- this script handles prompts, characters, the floating creature and messages.
 
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,7 @@ local Creatures = require(Shared:WaitForChild("Creatures"))
 local State = require(script.Parent:WaitForChild("State"))
 local PlotService = require(script.Parent:WaitForChild("PlotService"))
 
+local Logic = State.logic
 local StealService = {}
 
 local function rootOf(player: Player): BasePart?
@@ -33,7 +35,7 @@ local function setWalkSpeed(player: Player, speed: number)
 	end
 end
 
--- A glowing copy of the creature that floats above the thief's head.
+-- A glowing copy of the creature floating above the thief's head.
 local function attachCarryVisual(player: Player, creature): BasePart?
 	local root = rootOf(player)
 	if not root then
@@ -48,6 +50,7 @@ local function attachCarryVisual(player: Player, creature): BasePart?
 	ball.Material = Enum.Material.Neon
 	ball.CanCollide = false
 	ball.CanQuery = false
+	ball.CanTouch = false
 	ball.Massless = true
 	ball.CFrame = root.CFrame * CFrame.new(0, 4 + tier.size / 2, 0)
 
@@ -59,40 +62,37 @@ local function attachCarryVisual(player: Player, creature): BasePart?
 	return ball
 end
 
--- End a carry. `delivered` = thief made it home.
-local function finishCarry(thief: Player, delivered: boolean, reason: string)
-	local thiefProfile = State.get(thief)
-	local carry = thiefProfile and thiefProfile.carrying
-	if not carry then
-		return
-	end
-	thiefProfile.carrying = nil
+local function clearCarryEffects(thief: Player, carry)
 	if carry.visual then
 		carry.visual:Destroy()
 	end
 	setWalkSpeed(thief, Config.NORMAL_WALKSPEED)
+end
 
-	local creature = carry.creature
-	local owner = carry.owner
-	local ownerProfile = owner and owner.Parent and State.get(owner)
-
-	if delivered then
-		State.addCreature(thiefProfile, creature, true)
-		State.sync(thief)
-		State.notify(thief, "You stole " .. creature.name .. "!")
-		if ownerProfile then
-			State.notify(owner, thief.DisplayName .. " got away with your " .. creature.name .. "!")
-		end
+-- End this thief's carry: delivered = made it home.
+local function finish(thief: Player, delivered: boolean, reason: string?)
+	local profile = State.get(thief)
+	local carry = profile and profile.carrying
+	if not carry then
 		return
 	end
+	clearCarryEffects(thief, carry)
+	local owner: Player = carry.ownerPlayer
+	local result = Logic.finishCarry(profile, delivered)
+	local name = result.creature.name
 
-	if ownerProfile then
-		State.addCreature(ownerProfile, creature, true)
-		State.sync(owner)
-		State.notify(owner, creature.name .. " came back to you (" .. reason .. ")")
-	end
-	if thief.Parent then
-		State.notify(thief, "Steal failed: " .. reason)
+	State.sync(thief)
+	State.sync(owner)
+	if delivered then
+		State.notify(thief, "You stole " .. name .. "!")
+		State.notify(owner, thief.DisplayName .. " got away with your " .. name .. "!")
+	else
+		State.notify(thief, "Steal failed: " .. (reason or "unknown"))
+		if result.toOwner then
+			State.notify(owner, name .. " came back to you (" .. (reason or "steal failed") .. ")")
+		elseif result.refund > 0 then
+			State.notify(owner, string.format("%s came back, but your base is full: +%d coins", name, result.refund))
+		end
 	end
 end
 
@@ -102,77 +102,77 @@ local function tryStartSteal(thief: Player, prompt: ProximityPrompt)
 	if type(ownerId) ~= "number" or type(creatureId) ~= "string" then
 		return
 	end
-
-	local thiefProfile = State.get(thief)
 	local owner = State.playerByUserId(ownerId)
-	local ownerProfile = owner and State.get(owner)
-	if not thiefProfile or not owner or not ownerProfile then
+	if not owner or owner == thief or not rootOf(thief) then
 		return
 	end
-	if owner == thief then
-		return
-	end
-	if thiefProfile.carrying then
-		State.notify(thief, "You're already carrying something!")
-		return
-	end
-	if State.isLocked(ownerProfile) then
-		State.notify(thief, owner.DisplayName .. "'s base is locked!")
-		return
-	end
-	if not State.hasFreeSlot(thiefProfile) then
-		State.notify(thief, "Your base is full. Sell or fuse something first.")
-		return
-	end
-	if not rootOf(thief) then
+	local thiefProfile = State.get(thief)
+	local ownerProfile = State.get(owner)
+
+	local ok, message, creature = Logic.startSteal(thiefProfile, ownerProfile, creatureId, os.clock())
+	if not ok then
+		State.notify(thief, message)
 		return
 	end
 
-	local creature = State.removeCreature(ownerProfile, creatureId)
-	if not creature then
-		return -- already gone (someone else got there first)
-	end
-	State.sync(owner)
-
-	thiefProfile.carrying = {
-		creature = creature,
-		owner = owner,
-		deadline = os.clock() + Config.CARRY_TIMEOUT,
-		visual = attachCarryVisual(thief, creature),
-	}
+	thiefProfile.carrying.ownerPlayer = owner
+	thiefProfile.carrying.visual = attachCarryVisual(thief, creature)
 	setWalkSpeed(thief, Config.CARRY_WALKSPEED)
-
-	State.notify(thief, string.format("Run home with %s! %ds left", creature.name, Config.CARRY_TIMEOUT))
+	State.sync(owner)
+	State.notify(thief, message)
 	State.notify(owner, thief.DisplayName .. " is stealing your " .. creature.name .. "! Catch them!")
 end
 
--- Checked several times a second for everyone who is carrying.
+-- Checked 5 times a second for everyone carrying.
 local function updateCarries()
 	local now = os.clock()
 	for thief, profile in State.profiles do
 		local carry = profile.carrying
 		if carry then
 			local root = rootOf(thief)
-			if not root then
-				finishCarry(thief, false, "the thief was knocked out")
-			elseif now > carry.deadline then
-				finishCarry(thief, false, "took too long")
-			elseif PlotService.isOnOwnPlot(thief, root.Position) then
-				finishCarry(thief, true, "")
-			else
-				local owner = carry.owner
-				local ownerRoot = owner and owner.Parent and rootOf(owner)
-				if ownerRoot and (ownerRoot.Position - root.Position).Magnitude <= Config.CATCH_DISTANCE then
-					finishCarry(thief, false, "caught by " .. owner.DisplayName)
+			local onOwnPlot = root ~= nil and PlotService.isOnOwnPlot(thief, root.Position)
+			local ownerRoot = rootOf(carry.ownerPlayer)
+			local ownerDistance = if root and ownerRoot then (ownerRoot.Position - root.Position).Magnitude else nil
+
+			local outcome, reason = Logic.checkCarry(carry, now, root ~= nil, onOwnPlot, ownerDistance)
+			if outcome == "deliver" then
+				finish(thief, true)
+			elseif outcome == "fail" then
+				if reason == "caught" then
+					reason = "caught by " .. carry.ownerPlayer.DisplayName
 				end
+				finish(thief, false, reason)
 			end
 		end
 	end
 end
 
--- Called by Main when a player leaves: return anything they were carrying.
+-- A player is leaving. Call BEFORE saving them.
 function StealService.onPlayerRemoving(player: Player)
-	finishCarry(player, false, player.DisplayName .. " left the game")
+	-- As a thief: whatever they carry goes back to its owner.
+	finish(player, false, player.DisplayName .. " left the game")
+
+	-- As an owner: steals in progress are handed to their thieves now, so the
+	-- creature is never in two saves at once.
+	local profile = State.get(player)
+	if not profile then
+		return
+	end
+	for thief, p in State.profiles do
+		if p.carrying and p.carrying.ownerProfile == profile then
+			clearCarryEffects(thief, p.carrying)
+		end
+	end
+	for _, entry in Logic.ownerLeft(profile, State.profiles) do
+		local thief: Player = entry.thiefKey
+		State.sync(thief)
+		State.notify(thief, player.DisplayName .. " left, so " .. entry.result.creature.name .. " is yours!")
+	end
+end
+
+-- A character is being removed (reset, death cleanup): the carry fails at once.
+function StealService.onCharacterRemoving(player: Player)
+	finish(player, false, "the thief was knocked out")
 end
 
 function StealService.init()
@@ -185,17 +185,12 @@ function StealService.init()
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
-			updateCarries()
+			local ok, err = pcall(updateCarries)
+			if not ok then
+				warn("[StealService] " .. tostring(err)) -- never let one error stop all steals
+			end
 		end
 	end)
-end
-
--- Called by Main when a character is removed: thieves who reset lose the carry at once.
-function StealService.onCharacterRemoving(player: Player)
-	local profile = State.get(player)
-	if profile and profile.carrying then
-		finishCarry(player, false, "the thief was knocked out")
-	end
 end
 
 return StealService

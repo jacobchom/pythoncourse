@@ -1,8 +1,8 @@
--- Main: wires everything together. Joining, leaving, income, hatching, fusing, selling, locking.
+-- Main: wires everything together. Joining, leaving, income, saving, and the buttons
+-- players press. Game rules live in ReplicatedStorage.Shared.GameLogic.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -14,6 +14,7 @@ local DataService = require(Server:WaitForChild("DataService"))
 local State = require(Server:WaitForChild("State"))
 local StealService = require(Server:WaitForChild("StealService"))
 
+local Logic = State.logic
 local rng = Random.new()
 
 ---------------------------------------------------------------- Remotes
@@ -36,7 +37,7 @@ local remotes = {
 	-- server -> client
 	Inventory = remote("Inventory"), -- ({ creatures, slots })
 	Notify = remote("Notify"), -- (text)
-	LockState = remote("LockState"), -- (lockSecondsLeft, cooldownSecondsLeft)
+	LockState = remote("LockState"), -- (lockSeconds, cooldownSeconds)
 }
 remoteFolder.Parent = ReplicatedStorage
 State.remotes = remotes
@@ -44,16 +45,19 @@ State.remotes = remotes
 PlotService.init()
 StealService.init()
 
+local function save(player: Player, profile)
+	return DataService.save(player, Logic.saveData(profile, os.time()), profile.canSave)
+end
+
 ---------------------------------------------------------------- Join / leave
 local function placeOnPlot(player: Player, character: Model)
-	local cf = PlotService.spawnCFrame(player)
-	if not cf then
-		return
-	end
 	local root = character:WaitForChild("HumanoidRootPart", 5)
-	if root then
+	local cf = PlotService.spawnCFrame(player)
+	if root and cf then
 		task.wait() -- let the default spawn finish before moving
-		character:PivotTo(cf)
+		if character.Parent then
+			character:PivotTo(cf)
+		end
 	end
 end
 
@@ -74,48 +78,7 @@ local function onPlayerAdded(player: Player)
 	perSecond.Parent = stats
 	stats.Parent = player
 
-	local data, loadOk = DataService.load(player)
-	if not player.Parent then
-		return -- left while loading
-	end
-
-	local profile = {
-		coins = Config.START_COINS,
-		creatures = {},
-		lockUntil = 0,
-		lockCooldownUntil = 0,
-		carrying = nil,
-		canSave = loadOk,
-		lastAction = 0,
-	}
-
-	local offlineEarned = 0
-	if data then
-		profile.coins = data.coins or Config.START_COINS
-		profile.creatures = data.creatures or {}
-		if data.lastSeen then
-			offlineEarned = Creatures.offlineEarnings(
-				Creatures.totalIncome(profile.creatures),
-				os.time() - data.lastSeen,
-				Config.OFFLINE_RATE,
-				Config.OFFLINE_CAP_SECONDS
-			)
-			profile.coins += offlineEarned
-		end
-	else
-		-- Brand-new player: a free starter so income begins immediately.
-		State.addCreature(profile, Creatures.makeBase("Blob"))
-	end
-
-	State.profiles[player] = profile
-	State.sync(player)
-
-	if not loadOk then
-		State.notify(player, "Saving is off this session (DataStore unavailable).")
-	elseif offlineEarned > 0 then
-		State.notify(player, string.format("Welcome back! Your creatures earned %d coins while you were away.", offlineEarned))
-	end
-
+	-- Hook spawning before the (slow) data load so players land on their base straight away.
 	player.CharacterAdded:Connect(function(character)
 		placeOnPlot(player, character)
 	end)
@@ -125,15 +88,31 @@ local function onPlayerAdded(player: Player)
 	if player.Character then
 		task.spawn(placeOnPlot, player, player.Character)
 	end
+
+	local data, loadOk = DataService.load(player)
+	if not player.Parent then
+		return -- left while loading: nothing changed, nothing to save
+	end
+
+	local profile, offlineEarned = Logic.loadProfile(data, os.time())
+	profile.canSave = loadOk
+	State.profiles[player] = profile
+	State.sync(player)
+
+	if not loadOk then
+		State.notify(player, "Saving is off this session (DataStore unavailable).")
+	elseif offlineEarned > 0 then
+		State.notify(player, string.format("Welcome back! Your creatures earned %d coins while you were away.", offlineEarned))
+	end
 end
 
 local function onPlayerRemoving(player: Player)
-	StealService.onPlayerRemoving(player)
 	local profile = State.get(player)
 	if profile then
-		DataService.save(player, profile)
+		StealService.onPlayerRemoving(player) -- settle steals first, so saves never duplicate
+		State.profiles[player] = nil
+		save(player, profile)
 	end
-	State.profiles[player] = nil
 	PlotService.release(player)
 end
 
@@ -144,14 +123,12 @@ for _, player in Players:GetPlayers() do
 end
 
 game:BindToClose(function()
-	if RunService:IsStudio() then
-		task.wait(1) -- give Studio's PlayerRemoving saves a moment
-	end
+	Logic.cancelAllCarries(State.profiles) -- everything goes home before the final saves
 	local pending = 0
 	for player, profile in State.profiles do
 		pending += 1
 		task.spawn(function()
-			DataService.save(player, profile)
+			save(player, profile)
 			pending -= 1
 		end)
 	end
@@ -161,16 +138,16 @@ game:BindToClose(function()
 	end
 end)
 
----------------------------------------------------------------- Income + autosave
+---------------------------------------------------------------- Income + lock expiry + autosave
 task.spawn(function()
 	while true do
 		task.wait(Config.INCOME_TICK)
+		local now = os.clock()
 		for player, profile in State.profiles do
-			profile.coins += Creatures.totalIncome(profile.creatures) * Config.INCOME_TICK
+			Logic.tickIncome(profile, Config.INCOME_TICK)
 			State.updateLeaderstats(player)
 
-			-- Turn the shield off once the lock runs out.
-			if profile.lockUntil > 0 and not State.isLocked(profile) then
+			if profile.lockUntil > 0 and not Logic.isLocked(profile, now) then
 				profile.lockUntil = 0
 				PlotService.setLocked(player, false)
 				State.notify(player, "Your base is unlocked.")
@@ -183,100 +160,71 @@ task.spawn(function()
 	while true do
 		task.wait(Config.AUTOSAVE_SECONDS)
 		for player, profile in State.profiles do
-			task.spawn(DataService.save, player, profile)
+			task.spawn(save, player, profile)
 		end
 	end
 end)
 
----------------------------------------------------------------- Actions from the client
-local function getProfileForAction(player: Player)
+---------------------------------------------------------------- Buttons from the client
+-- Returns the profile if this player may act right now (loaded, not spamming).
+local function actor(player: Player)
 	local profile = State.get(player)
-	if not profile or not State.allowAction(profile) then
-		return nil
+	if profile and Logic.allowAction(profile, os.clock()) then
+		return profile
 	end
-	return profile
+	return nil
 end
 
 remotes.BuyEgg.OnServerEvent:Connect(function(player)
-	local profile = getProfileForAction(player)
+	local profile = actor(player)
 	if not profile then
 		return
 	end
-	if profile.coins < Config.EGG_COST then
-		State.notify(player, string.format("You need %d coins for an egg.", Config.EGG_COST))
-		return
+	local ok, message = Logic.buyEgg(profile, rng)
+	if ok then
+		State.sync(player)
 	end
-	if not State.hasFreeSlot(profile) then
-		State.notify(player, "Your base is full. Fuse or sell creatures to make room.")
-		return
-	end
-	profile.coins -= Config.EGG_COST
-	local creature = Creatures.rollEgg(rng)
-	State.addCreature(profile, creature)
-	State.sync(player)
-	State.notify(player, string.format("You hatched a %s %s!", creature.rarity, creature.name))
+	State.notify(player, message)
 end)
 
 remotes.Fuse.OnServerEvent:Connect(function(player, idA, idB)
-	local profile = getProfileForAction(player)
+	local profile = actor(player)
 	if not profile then
 		return
 	end
-	if type(idA) ~= "string" or type(idB) ~= "string" or idA == idB then
-		return
+	local ok, message, hybrid = Logic.fuse(profile, idA, idB, rng)
+	if ok then
+		State.sync(player)
 	end
-	local a = State.findCreature(profile, idA)
-	local b = State.findCreature(profile, idB)
-	if not a or not b then
-		return
-	end
-	if profile.coins < Config.FUSE_COST then
-		State.notify(player, string.format("Fusing costs %d coins.", Config.FUSE_COST))
-		return
-	end
-
-	profile.coins -= Config.FUSE_COST
-	State.removeCreature(profile, idA)
-	State.removeCreature(profile, idB)
-	local hybrid = Creatures.fuse(a, b, rng)
-	State.addCreature(profile, hybrid, true)
-	State.sync(player)
-	State.notify(player, string.format("FUSION! You made a %s %s (+%d/s)", hybrid.rarity, hybrid.name, hybrid.income))
+	State.notify(player, message)
 
 	-- Big pulls get announced to the whole server: the moment people screenshot.
-	if Creatures.tierIndex(hybrid.rarity) >= Creatures.tierIndex("Legendary") then
+	if ok and Creatures.tierIndex(hybrid.rarity) >= Creatures.tierIndex("Legendary") then
 		State.notifyAll(string.format("%s just fused a %s %s!", player.DisplayName, hybrid.rarity, hybrid.name))
 	end
 end)
 
 remotes.Sell.OnServerEvent:Connect(function(player, id)
-	local profile = getProfileForAction(player)
-	if not profile or type(id) ~= "string" then
-		return
-	end
-	local creature = State.removeCreature(profile, id)
-	if not creature then
-		return
-	end
-	local value = Creatures.sellValue(creature, Config.SELL_MULTIPLIER)
-	profile.coins += value
-	State.sync(player)
-	State.notify(player, string.format("Sold %s for %d coins.", creature.name, value))
-end)
-
-remotes.Lock.OnServerEvent:Connect(function(player)
-	local profile = getProfileForAction(player)
+	local profile = actor(player)
 	if not profile then
 		return
 	end
-	local now = os.clock()
-	if now < profile.lockCooldownUntil then
-		State.notify(player, string.format("Lock recharging: %ds", math.ceil(profile.lockCooldownUntil - now)))
+	local ok, message = Logic.sell(profile, id)
+	if ok then
+		State.sync(player)
+	end
+	State.notify(player, message)
+end)
+
+remotes.Lock.OnServerEvent:Connect(function(player)
+	local profile = actor(player)
+	if not profile then
 		return
 	end
-	profile.lockUntil = now + Config.LOCK_DURATION
-	profile.lockCooldownUntil = now + Config.LOCK_COOLDOWN
-	PlotService.setLocked(player, true)
-	remotes.LockState:FireClient(player, Config.LOCK_DURATION, Config.LOCK_COOLDOWN)
-	State.notify(player, string.format("Base locked for %ds!", Config.LOCK_DURATION))
+	local ok, message = Logic.lock(profile, os.clock())
+	if ok then
+		PlotService.setLocked(player, true)
+		remotes.LockState:FireClient(player, Config.LOCK_DURATION, Config.LOCK_COOLDOWN)
+	end
+	State.notify(player, message)
 end)
