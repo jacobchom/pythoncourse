@@ -69,8 +69,9 @@ Then click **Connect** in the Rojo Studio plugin. `default.project.json` maps th
 
 ## Known limits (fine for a prototype, fix before launch)
 
-- **Not yet run in Studio.** The code was written and reviewed, but not compiled or play-tested.
-  Expect a typo-level fix or two on first run. The Output window will name the line.
+- **Not yet run in Studio.** Every script compiles with the Luau compiler, and the creature/fusion
+  logic passes its tests. The Roblox-specific parts (plots, prompts, UI, saving) have not been play-tested.
+  If something breaks on first run, the Output window will name the line.
 - If the **owner leaves** while their creature is being carried and the steal then fails,
   that creature is lost.
 - No session locking on DataStores: joining a second server within seconds could load old data.
