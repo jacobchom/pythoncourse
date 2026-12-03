@@ -6,6 +6,8 @@
 
 local Sources = require("./generated/Sources")
 
+math.randomseed(12345) -- same hatches and fusions every run, so failures are repeatable
+
 local mock = {
 	errors = {}, -- script errors (any entry = a bug)
 	warnings = {}, -- warn() calls

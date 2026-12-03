@@ -207,6 +207,8 @@ check("thief died: back to bob", #mock.promptsOf(bob) == 2)
 mock.removeCharacter(alice)
 mock.spawn(alice)
 mock.advance(0.5)
+check("respawn lands on own base", (mock.rootOf(alice).Position - mock.plotCenter(alice)).Magnitude < Config.PLOT_SIZE)
+check("respawn walk speed normal", mock.walkSpeed(alice) == Config.NORMAL_WALKSPEED)
 
 -- Thief resets mid-carry (character removed straight away).
 standAtBase(alice, bob)

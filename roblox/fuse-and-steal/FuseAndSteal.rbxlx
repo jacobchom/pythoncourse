@@ -1747,6 +1747,7 @@ function renderList()
 		local tierColor = Color3.fromRGB(tier.color[1], tier.color[2], tier.color[3])
 		local row = Instance.new("TextButton")
 		row.LayoutOrder = order
+		row:SetAttribute("CreatureId", c.id)
 		row.Size = UDim2.new(1, -8, 0, 44)
 		row.BackgroundColor3 = if isSelected(c.id) then Color3.fromRGB(90, 90, 140) else Color3.fromRGB(50, 50, 65)
 		row.RichText = true

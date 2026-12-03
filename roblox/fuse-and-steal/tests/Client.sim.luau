@@ -181,13 +181,8 @@ end
 mock.moveTo(robber, mock.plotCenter(alice) + V3.new(0, 3, 0))
 mock.moveTo(alice, V3.new(0, 3, 0)) -- far from the thief
 -- Steal the creature that's selected in Alice's UI.
-local selectedRow = rows(gui)[1]
-local selectedId = nil
-for _, c in mock.lastInventory(alice).creatures do
-	if string.find(selectedRow.Text, c.name, 1, true) then
-		selectedId = c.id
-	end
-end
+local selectedId = rows(gui)[1]:GetAttribute("CreatureId")
+check("rows carry their creature id", type(selectedId) == "string")
 for _, prompt in mock.promptsOf(alice) do
 	if prompt:GetAttribute("CreatureId") == selectedId then
 		victimPrompt = prompt
