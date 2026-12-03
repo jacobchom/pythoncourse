@@ -195,6 +195,12 @@ function PlotService.spawnCFrame(player: Player): CFrame?
 	return plot.cframe * CFrame.new(0, 5, Config.PLOT_SIZE / 2 - 6)
 end
 
+-- Centre of the player's plot, at ground level.
+function PlotService.homePosition(player: Player): Vector3?
+	local plot = plotByPlayer[player]
+	return plot and plot.cframe.Position
+end
+
 -- True if `position` is on top of this player's plot.
 function PlotService.isOnOwnPlot(player: Player, position: Vector3): boolean
 	local plot = plotByPlayer[player]

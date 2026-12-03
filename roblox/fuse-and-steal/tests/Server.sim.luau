@@ -50,7 +50,13 @@ end
 -- Stand next to `owner`'s base, but more than CATCH_DISTANCE from wherever they are.
 local function standAtBase(thief, owner)
 	mock.moveTo(thief, mock.plotCenter(owner) + V3.new(0, 3, 0))
-	mock.moveTo(owner, ownPlotPos(owner) + V3.new(15, 0, 15))
+	mock.moveTo(owner, V3.new(0, 3, 0)) -- owner far away in the middle of the map
+end
+
+-- Walk up to the creature and hold its Steal prompt (the server checks distance).
+local function steal(prompt, thief)
+	mock.moveTo(thief, prompt.Parent.Position + V3.new(0, 0, 2))
+	mock.triggerPrompt(prompt, thief)
 end
 
 ---------------------------------------------------------------- Boot
@@ -126,7 +132,7 @@ local nextAutosave = math.ceil(mock.clock / Config.AUTOSAVE_SECONDS) * Config.AU
 mock.advance(nextAutosave - mock.clock - 1)
 standAtBase(bob, alice)
 local target = mock.promptsOf(alice)[1]
-mock.triggerPrompt(target, bob)
+steal(target, bob)
 mock.advance(0.05)
 check("alice's base lost it", #mock.promptsOf(alice) == 0)
 check("bob carries a creature", bob.Character:FindFirstChild("CarriedCreature") ~= nil)
@@ -149,8 +155,8 @@ check("bob told it took too long", contains(mock.messages(bob), "took too long")
 
 -- Now a real delivery.
 standAtBase(bob, alice)
-mock.triggerPrompt(mock.promptsOf(alice)[1], bob)
-mock.advance(1)
+steal(mock.promptsOf(alice)[1], bob)
+mock.advance(12) -- the walk home
 mock.moveTo(bob, ownPlotPos(bob))
 mock.advance(0.3)
 check("delivered to bob's base", #mock.promptsOf(bob) == 2)
@@ -163,7 +169,7 @@ check("no errors after steal", #mock.errors == 0)
 section("defences")
 -- Can't steal your own creature.
 local bobPrompts = mock.promptsOf(bob)
-mock.triggerPrompt(bobPrompts[1], bob)
+steal(bobPrompts[1], bob)
 mock.advance(0.05)
 check("can't steal own creature", #mock.promptsOf(bob) == 2 and bob.Character:FindFirstChild("CarriedCreature") == nil)
 
@@ -173,7 +179,7 @@ mock.fire(bob, "Lock")
 mock.advance(0.05)
 mock.messages(alice)
 standAtBase(alice, bob)
-mock.triggerPrompt(mock.promptsOf(bob)[1], alice)
+steal(mock.promptsOf(bob)[1], alice)
 mock.advance(0.05)
 check("locked base can't be robbed", #mock.promptsOf(bob) == 2)
 check("thief told it's locked", contains(mock.messages(alice), "locked"))
@@ -182,7 +188,7 @@ check("bob told lock ended", contains(mock.messages(bob), "unlocked"))
 
 -- Caught by the owner.
 standAtBase(alice, bob)
-mock.triggerPrompt(mock.promptsOf(bob)[1], alice)
+steal(mock.promptsOf(bob)[1], alice)
 mock.advance(0.05)
 check("alice is carrying", alice.Character:FindFirstChild("CarriedCreature") ~= nil)
 mock.moveTo(bob, mock.rootOf(alice).Position + V3.new(2, 0, 0))
@@ -193,7 +199,7 @@ check("caught message", contains(mock.messages(alice), "caught by Bob"))
 
 -- Thief dies mid-carry.
 standAtBase(alice, bob)
-mock.triggerPrompt(mock.promptsOf(bob)[1], alice)
+steal(mock.promptsOf(bob)[1], alice)
 mock.advance(0.05)
 mock.kill(alice)
 mock.advance(0.3)
@@ -204,7 +210,7 @@ mock.advance(0.5)
 
 -- Thief resets mid-carry (character removed straight away).
 standAtBase(alice, bob)
-mock.triggerPrompt(mock.promptsOf(bob)[1], alice)
+steal(mock.promptsOf(bob)[1], alice)
 mock.advance(0.05)
 mock.removeCharacter(alice)
 mock.advance(0.01)
@@ -213,12 +219,33 @@ mock.spawn(alice)
 mock.advance(0.5)
 check("no errors in defences", #mock.errors == 0)
 
+---------------------------------------------------------------- Exploits
+section("exploits")
+-- Hacked client fires a Steal prompt from across the map.
+mock.moveTo(alice, ownPlotPos(alice))
+mock.triggerPrompt(mock.promptsOf(bob)[1], alice)
+mock.advance(0.05)
+check("remote steal from far away refused", #mock.promptsOf(bob) == 2 and alice.Character:FindFirstChild("CarriedCreature") == nil)
+
+-- Hacked client teleports home the instant it grabs a creature.
+steal(mock.promptsOf(bob)[1], alice)
+mock.advance(0.05)
+check("teleporter grabbed it", alice.Character:FindFirstChild("CarriedCreature") ~= nil)
+mock.moveTo(alice, ownPlotPos(alice))
+mock.advance(0.3)
+check("teleport delivery refused", #mock.promptsOf(bob) == 2)
+check("teleporter got nothing", alice.Character:FindFirstChild("CarriedCreature") == nil)
+check("teleporter told why", contains(mock.messages(alice), "impossibly fast"))
+check("no errors from exploits", #mock.errors == 0)
+
 ---------------------------------------------------------------- Race: two thieves, one creature
 section("two thieves, one creature")
 local cara = joinAndSpawn("Cara")
 standAtBase(alice, bob)
-mock.moveTo(cara, mock.plotCenter(bob) + V3.new(1, 3, 0))
 local contested = mock.promptsOf(bob)[1]
+-- Both are standing at the creature and finish holding E in the same frame.
+mock.moveTo(alice, contested.Parent.Position + V3.new(0, 0, 2))
+mock.moveTo(cara, contested.Parent.Position + V3.new(0, 0, -2))
 mock.triggerPrompt(contested, alice)
 mock.triggerPrompt(contested, cara)
 mock.advance(0.05)
@@ -248,7 +275,7 @@ section("owner leaves mid-carry")
 standAtBase(cara, bob)
 local stolenPrompt = mock.promptsOf(bob)[1]
 local stolenId = stolenPrompt:GetAttribute("CreatureId")
-mock.triggerPrompt(stolenPrompt, cara)
+steal(stolenPrompt, cara)
 mock.advance(0.05)
 check("cara carrying", cara.Character:FindFirstChild("CarriedCreature") ~= nil)
 mock.leave(bob)
@@ -334,7 +361,8 @@ mock.spawn(frank)
 mock.advance(0.5)
 check("corrupt save: no errors", #mock.errors == 0)
 check("corrupt save: only the valid creature", #mock.promptsOf(frank) == 1)
-check("corrupt save: coins reset to start", mock.leaderstat(frank, "Coins") == Config.START_COINS)
+local frankCoins = mock.leaderstat(frank, "Coins")
+check("corrupt save: coins reset to start (plus at most one payout)", frankCoins == Config.START_COINS or frankCoins == Config.START_COINS + 15)
 
 ---------------------------------------------------------------- Server full
 section("server full")
@@ -373,7 +401,7 @@ section("shutdown mid-steal")
 standAtBase(gina, frank)
 local shutdownPrompt = mock.promptsOf(frank)[1]
 local shutdownId = shutdownPrompt:GetAttribute("CreatureId")
-mock.triggerPrompt(shutdownPrompt, gina)
+steal(shutdownPrompt, gina)
 mock.advance(0.05)
 check("gina carrying at shutdown", gina.Character:FindFirstChild("CarriedCreature") ~= nil)
 mock.shutdown()

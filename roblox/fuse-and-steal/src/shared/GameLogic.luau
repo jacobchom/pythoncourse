@@ -250,8 +250,15 @@ function GameLogic.new(deps)
 	end
 
 	------------------------------------------------------------ Stealing
+	-- Shortest believable time to carry something `distance` studs home (anti-teleport).
+	-- Allows 50% faster than carry speed for lag and slopes.
+	function Logic.minTravelTime(distance: number): number
+		return math.max(0, distance) / (Config.CARRY_WALKSPEED * 1.5)
+	end
+
 	-- ownerProfile may be nil if the owner has left.
-	function Logic.startSteal(thiefProfile, ownerProfile, creatureId, now: number)
+	-- minTravelTime: seconds before a delivery is believable (see Logic.minTravelTime).
+	function Logic.startSteal(thiefProfile, ownerProfile, creatureId, now: number, minTravelTime: number?)
 		if not thiefProfile or not ownerProfile then
 			return false, nil
 		end
@@ -276,6 +283,7 @@ function GameLogic.new(deps)
 			creature = c,
 			ownerProfile = ownerProfile,
 			deadline = now + Config.CARRY_TIMEOUT,
+			earliestDelivery = now + (minTravelTime or 0),
 		}
 		return true, string.format("Run home with %s! %ds left", c.name, Config.CARRY_TIMEOUT), c
 	end
@@ -290,6 +298,9 @@ function GameLogic.new(deps)
 			return "fail", "the thief was knocked out"
 		end
 		if onOwnPlot then
+			if now < (carry.earliestDelivery or 0) then
+				return "fail", "moved impossibly fast" -- teleport exploit
+			end
 			return "deliver", nil -- reaching home wins, even on the last tick
 		end
 		if now > carry.deadline then

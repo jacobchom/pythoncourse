@@ -272,6 +272,18 @@ do
 	check("caught fails", Logic.checkCarry(carry, 1, true, false, Config.CATCH_DISTANCE) == "fail")
 	check("owner just out of reach", Logic.checkCarry(carry, 1, true, false, Config.CATCH_DISTANCE + 0.1) == nil)
 	check("owner absent: keep running", Logic.checkCarry(carry, 1, true, false, nil) == nil)
+
+	-- Anti-teleport: home too soon after the grab is refused.
+	local fast = { deadline = 45, earliestDelivery = 5 }
+	local outcome, why = Logic.checkCarry(fast, 1, true, true, nil)
+	check("teleport home refused", outcome == "fail" and why == "moved impossibly fast")
+	check("home after a real walk delivers", Logic.checkCarry(fast, 5, true, true, nil) == "deliver")
+	check("min travel time scales with distance", Logic.minTravelTime(180) == 180 / (Config.CARRY_WALKSPEED * 1.5))
+	check("min travel time never negative", Logic.minTravelTime(-50) == 0)
+	local owner = profileWith(1, 0)
+	local thief = profileWith(0, 0)
+	Logic.startSteal(thief, owner, owner.creatures[1].id, 100, 7)
+	check("startSteal records earliest delivery", thief.carrying.earliestDelivery == 107)
 end
 
 ---------------------------------------------------------------- Leaving mid-steal

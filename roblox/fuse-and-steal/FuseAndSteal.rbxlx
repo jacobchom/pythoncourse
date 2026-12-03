@@ -1,0 +1,1860 @@
+<roblox version="4">
+  <Item class="ReplicatedStorage" referent="0">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="1">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="2">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- Config: every tunable number in one place. Change these to rebalance the game.
+local Config = {
+	-- Economy
+	START_COINS = 50,
+	EGG_COST = 25,
+	FUSE_COST = 10,
+	SELL_MULTIPLIER = 10, -- sell price = income per second * this
+	INCOME_TICK = 1, -- seconds between income payouts
+
+	-- Offline earnings: paid on join for time away
+	OFFLINE_RATE = 0.5, -- fraction of normal income
+	OFFLINE_CAP_SECONDS = 2 * 60 * 60,
+
+	-- Plots
+	PLOT_COUNT = 8,
+	PLOT_SIZE = 40,
+	PLOT_RING_RADIUS = 110, -- distance of plots from the map centre
+	SLOTS_PER_PLOT = 10,
+
+	-- Base lock
+	LOCK_DURATION = 20,
+	LOCK_COOLDOWN = 60,
+
+	-- Stealing
+	STEAL_HOLD_SECONDS = 1.5,
+	STEAL_PROMPT_DISTANCE = 8,
+	CARRY_TIMEOUT = 45, -- seconds a thief has to get home
+	CATCH_DISTANCE = 6, -- owner this close to the thief takes the creature back
+	CARRY_WALKSPEED = 12, -- thieves are slowed so owners can chase them
+	NORMAL_WALKSPEED = 16,
+
+	-- Saving
+	DATASTORE_NAME = "FuseAndSteal_v1",
+	AUTOSAVE_SECONDS = 60,
+
+	-- Remote spam guard
+	ACTION_COOLDOWN = 0.25,
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Creatures</string>
+          <string name="Source"><![CDATA[-- Creatures: pure game logic (no Roblox objects), so it can be unit-tested outside Studio.
+-- A creature is a plain table that can be saved straight to a DataStore:
+--   { id, name, head, tail, rarity, income, color = {r, g, b}, gen }
+
+local Creatures = {}
+
+-- Rarity tiers, lowest to highest. `mult` is the fusion income multiplier,
+-- `weight` is the chance of rolling that tier when fusing, `adjective` prefixes fused names.
+Creatures.TIERS = {
+	{ name = "Common", mult = 1.0, weight = 55, color = { 200, 200, 200 }, size = 2.0 },
+	{ name = "Uncommon", mult = 1.3, weight = 25, color = { 90, 220, 90 }, size = 2.3 },
+	{ name = "Rare", mult = 1.8, weight = 12, color = { 70, 150, 255 }, size = 2.6, adjective = "Shiny" },
+	{ name = "Epic", mult = 3.0, weight = 6, color = { 180, 80, 255 }, size = 3.0, adjective = "Golden" },
+	{ name = "Legendary", mult = 6.0, weight = 1.7, color = { 255, 170, 0 }, size = 3.5, adjective = "Rainbow" },
+	{ name = "Mythic", mult = 15.0, weight = 0.3, color = { 255, 60, 120 }, size = 4.2, adjective = "Cosmic" },
+}
+
+local tierIndex = {}
+for i, tier in Creatures.TIERS do
+	tierIndex[tier.name] = i
+end
+
+-- The five starter creatures you can hatch from an egg. `weight` = hatch chance.
+Creatures.BASE = {
+	{ head = "Blob", tail = "by", rarity = "Common", income = 1, weight = 45, color = { 120, 200, 255 } },
+	{ head = "Spark", tail = "fin", rarity = "Common", income = 2, weight = 30, color = { 255, 230, 80 } },
+	{ head = "Moss", tail = "back", rarity = "Uncommon", income = 4, weight = 15, color = { 90, 170, 70 } },
+	{ head = "Glim", tail = "bat", rarity = "Rare", income = 8, weight = 8, color = { 170, 110, 255 } },
+	{ head = "Volt", tail = "usk", rarity = "Epic", income = 15, weight = 2, color = { 255, 90, 50 } },
+}
+
+function Creatures.tierIndex(rarityName: string): number
+	return tierIndex[rarityName] or 1
+end
+
+function Creatures.getTier(rarityName: string)
+	return Creatures.TIERS[Creatures.tierIndex(rarityName)]
+end
+
+-- Pick one entry from a list using each entry's `weight`. `rng` is a Random object.
+local function weightedPick(list, rng)
+	local total = 0
+	for _, entry in list do
+		total += entry.weight
+	end
+	local roll = rng:NextNumber() * total
+	for _, entry in list do
+		roll -= entry.weight
+		if roll <= 0 then
+			return entry
+		end
+	end
+	return list[#list]
+end
+
+local function copyColor(c)
+	return { c[1], c[2], c[3] }
+end
+
+-- Hatch a random starter creature. The server fills in `id`.
+function Creatures.rollEgg(rng)
+	local base = weightedPick(Creatures.BASE, rng)
+	return {
+		name = base.head .. base.tail,
+		head = base.head,
+		tail = base.tail,
+		rarity = base.rarity,
+		income = base.income,
+		color = copyColor(base.color),
+		gen = 0,
+	}
+end
+
+-- Build a specific starter creature by head name (used for the free starter).
+function Creatures.makeBase(head: string)
+	for _, base in Creatures.BASE do
+		if base.head == head then
+			return {
+				name = base.head .. base.tail,
+				head = base.head,
+				tail = base.tail,
+				rarity = base.rarity,
+				income = base.income,
+				color = copyColor(base.color),
+				gen = 0,
+			}
+		end
+	end
+	error("Unknown creature head: " .. tostring(head))
+end
+
+-- Fuse two creatures into a new hybrid. Head comes from `a`, tail from `b`.
+-- Income = (a.income + b.income) * the rolled tier's multiplier, so fusing never loses income
+-- and a lucky roll can multiply it. The server fills in `id`.
+function Creatures.fuse(a, b, rng)
+	local tier = weightedPick(Creatures.TIERS, rng)
+	local baseName = a.head .. b.tail
+	local name = if tier.adjective then tier.adjective .. " " .. baseName else baseName
+
+	local color = {
+		math.floor((a.color[1] + b.color[1]) / 2),
+		math.floor((a.color[2] + b.color[2]) / 2),
+		math.floor((a.color[3] + b.color[3]) / 2),
+	}
+	if tier.name == "Mythic" then
+		color = { rng:NextInteger(0, 255), rng:NextInteger(0, 255), rng:NextInteger(0, 255) }
+	end
+
+	return {
+		name = name,
+		head = a.head,
+		tail = b.tail,
+		rarity = tier.name,
+		income = math.floor((a.income + b.income) * tier.mult),
+		color = color,
+		gen = math.max(a.gen or 0, b.gen or 0) + 1,
+	}
+end
+
+function Creatures.sellValue(c, sellMultiplier: number): number
+	return math.floor(c.income * sellMultiplier)
+end
+
+function Creatures.totalIncome(list): number
+	local total = 0
+	for _, c in list do
+		total += c.income
+	end
+	return total
+end
+
+-- Offline earnings for `seconds` away.
+function Creatures.offlineEarnings(incomePerSecond: number, seconds: number, rate: number, cap: number): number
+	if seconds <= 0 then
+		return 0
+	end
+	return math.floor(incomePerSecond * math.min(seconds, cap) * rate)
+end
+
+return Creatures
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">GameLogic</string>
+          <string name="Source"><![CDATA[-- GameLogic: every game rule, as plain Luau with no Roblox objects.
+-- The Roblox scripts call these functions and then update the world, so the rules
+-- (and their edge cases) can be tested outside Studio.
+--
+-- Create with GameLogic.new({ config = Config, creatures = Creatures, newId = function() ... end })
+-- Times (`now`) are numbers in seconds, passed in by the caller.
+
+export type Creature = {
+	id: string,
+	name: string,
+	head: string,
+	tail: string,
+	rarity: string,
+	income: number,
+	color: { number },
+	gen: number,
+}
+
+local GameLogic = {}
+
+function GameLogic.new(deps)
+	local Config = deps.config
+	local Creatures = deps.creatures
+	local newId = deps.newId
+
+	local Logic = {}
+
+	------------------------------------------------------------ Validation helpers
+	local function isFiniteNumber(x): boolean
+		return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge
+	end
+
+	local function isNonEmptyString(x, maxLen: number?): boolean
+		return type(x) == "string" and #x > 0 and #x <= (maxLen or 200)
+	end
+
+	local knownTiers = {}
+	for _, tier in Creatures.TIERS do
+		knownTiers[tier.name] = true
+	end
+
+	-- Returns a clean copy of a saved creature, or nil if it's unusable.
+	function Logic.sanitizeCreature(c): Creature?
+		if type(c) ~= "table" then
+			return nil
+		end
+		if not isNonEmptyString(c.id) or not isNonEmptyString(c.head, 40) or not isNonEmptyString(c.tail, 40) then
+			return nil
+		end
+		if not isFiniteNumber(c.income) or c.income < 0 then
+			return nil
+		end
+		local color = { 200, 200, 200 }
+		if type(c.color) == "table" then
+			for i = 1, 3 do
+				local v = c.color[i]
+				if isFiniteNumber(v) then
+					color[i] = math.clamp(math.floor(v), 0, 255)
+				end
+			end
+		end
+		return {
+			id = c.id,
+			name = if isNonEmptyString(c.name, 80) then c.name else c.head .. c.tail,
+			head = c.head,
+			tail = c.tail,
+			rarity = if knownTiers[c.rarity] then c.rarity else "Common",
+			income = math.floor(c.income),
+			color = color,
+			gen = if isFiniteNumber(c.gen) and c.gen >= 0 then math.floor(c.gen) else 0,
+		}
+	end
+
+	------------------------------------------------------------ Profiles
+	function Logic.newProfile()
+		return {
+			coins = Config.START_COINS,
+			creatures = {},
+			lockUntil = 0,
+			lockCooldownUntil = 0,
+			carrying = nil, -- { creature, ownerProfile, deadline } while this player carries a stolen creature
+			outgoing = {}, -- [id] = creature: ours, currently being carried by a thief (still saved as ours)
+			canSave = true,
+			lastAction = -math.huge,
+		}
+	end
+
+	-- Build a profile from saved data. Bad or missing fields fall back to safe values.
+	-- Returns profile, offlineEarned, isNewPlayer.
+	function Logic.loadProfile(data, nowUnix: number)
+		local profile = Logic.newProfile()
+		if type(data) ~= "table" then
+			table.insert(profile.creatures, Logic.withId(Creatures.makeBase("Blob")))
+			return profile, 0, true
+		end
+
+		if isFiniteNumber(data.coins) and data.coins >= 0 then
+			profile.coins = math.floor(data.coins)
+		end
+
+		local seen = {}
+		local refund = 0
+		if type(data.creatures) == "table" then
+			for _, raw in data.creatures do
+				local c = Logic.sanitizeCreature(raw)
+				if c and not seen[c.id] then
+					seen[c.id] = true
+					if #profile.creatures < Config.SLOTS_PER_PLOT then
+						table.insert(profile.creatures, c)
+					else
+						-- Too many creatures for the base (e.g. slot count lowered): pay them out.
+						refund += Creatures.sellValue(c, Config.SELL_MULTIPLIER)
+					end
+				end
+			end
+		end
+		profile.coins += refund
+
+		local offline = 0
+		if isFiniteNumber(data.lastSeen) then
+			offline = Creatures.offlineEarnings(
+				Creatures.totalIncome(profile.creatures),
+				nowUnix - data.lastSeen,
+				Config.OFFLINE_RATE,
+				Config.OFFLINE_CAP_SECONDS
+			)
+		end
+		profile.coins += offline
+		return profile, offline, false
+	end
+
+	-- What goes into the DataStore. Creatures being carried by a thief are still saved as ours,
+	-- so a crash mid-steal never deletes them.
+	function Logic.saveData(profile, nowUnix: number)
+		local list = table.clone(profile.creatures)
+		for _, c in profile.outgoing do
+			table.insert(list, c)
+		end
+		return {
+			coins = math.floor(profile.coins),
+			creatures = list,
+			lastSeen = nowUnix,
+		}
+	end
+
+	------------------------------------------------------------ Slots and lookups
+	function Logic.withId(c)
+		c.id = newId()
+		return c
+	end
+
+	function Logic.find(profile, id)
+		if type(id) ~= "string" then
+			return nil, nil
+		end
+		for i, c in profile.creatures do
+			if c.id == id then
+				return c, i
+			end
+		end
+		return nil, nil
+	end
+
+	function Logic.remove(profile, id)
+		local c, i = Logic.find(profile, id)
+		if c then
+			table.remove(profile.creatures, i)
+		end
+		return c
+	end
+
+	-- A creature being carried home counts as taking a slot, so delivery can never overflow.
+	function Logic.usedSlots(profile): number
+		return #profile.creatures + (if profile.carrying then 1 else 0)
+	end
+
+	function Logic.hasFreeSlot(profile): boolean
+		return Logic.usedSlots(profile) < Config.SLOTS_PER_PLOT
+	end
+
+	function Logic.isLocked(profile, now: number): boolean
+		return now < profile.lockUntil
+	end
+
+	function Logic.allowAction(profile, now: number): boolean
+		if now - profile.lastAction < Config.ACTION_COOLDOWN then
+			return false
+		end
+		profile.lastAction = now
+		return true
+	end
+
+	------------------------------------------------------------ Actions
+	-- Each returns ok, message, extra.
+
+	function Logic.tickIncome(profile, seconds: number)
+		profile.coins += Creatures.totalIncome(profile.creatures) * seconds
+	end
+
+	function Logic.buyEgg(profile, rng)
+		if profile.coins < Config.EGG_COST then
+			return false, string.format("You need %d coins for an egg.", Config.EGG_COST)
+		end
+		if not Logic.hasFreeSlot(profile) then
+			return false, "Your base is full. Fuse or sell creatures to make room."
+		end
+		profile.coins -= Config.EGG_COST
+		local c = Logic.withId(Creatures.rollEgg(rng))
+		table.insert(profile.creatures, c)
+		return true, string.format("You hatched a %s %s!", c.rarity, c.name), c
+	end
+
+	function Logic.fuse(profile, idA, idB, rng)
+		if type(idA) ~= "string" or type(idB) ~= "string" or idA == idB then
+			return false, "Pick two different creatures to fuse."
+		end
+		local a = Logic.find(profile, idA)
+		local b = Logic.find(profile, idB)
+		if not a or not b then
+			return false, "That creature isn't in your base any more."
+		end
+		if profile.coins < Config.FUSE_COST then
+			return false, string.format("Fusing costs %d coins.", Config.FUSE_COST)
+		end
+		profile.coins -= Config.FUSE_COST
+		Logic.remove(profile, idA)
+		Logic.remove(profile, idB)
+		local hybrid = Logic.withId(Creatures.fuse(a, b, rng))
+		table.insert(profile.creatures, hybrid) -- 2 out, 1 in: always fits
+		return true, string.format("FUSION! You made a %s %s (+%d/s)", hybrid.rarity, hybrid.name, hybrid.income), hybrid
+	end
+
+	function Logic.sell(profile, id)
+		local c = Logic.remove(profile, id)
+		if not c then
+			return false, "That creature isn't in your base any more."
+		end
+		local value = Creatures.sellValue(c, Config.SELL_MULTIPLIER)
+		profile.coins += value
+		return true, string.format("Sold %s for %d coins.", c.name, value), value
+	end
+
+	function Logic.lock(profile, now: number)
+		if now < profile.lockCooldownUntil then
+			return false, string.format("Lock recharging: %ds", math.ceil(profile.lockCooldownUntil - now))
+		end
+		profile.lockUntil = now + Config.LOCK_DURATION
+		profile.lockCooldownUntil = now + Config.LOCK_COOLDOWN
+		return true, string.format("Base locked for %ds!", Config.LOCK_DURATION)
+	end
+
+	------------------------------------------------------------ Stealing
+	-- Shortest believable time to carry something `distance` studs home (anti-teleport).
+	-- Allows 50% faster than carry speed for lag and slopes.
+	function Logic.minTravelTime(distance: number): number
+		return math.max(0, distance) / (Config.CARRY_WALKSPEED * 1.5)
+	end
+
+	-- ownerProfile may be nil if the owner has left.
+	-- minTravelTime: seconds before a delivery is believable (see Logic.minTravelTime).
+	function Logic.startSteal(thiefProfile, ownerProfile, creatureId, now: number, minTravelTime: number?)
+		if not thiefProfile or not ownerProfile then
+			return false, nil
+		end
+		if thiefProfile == ownerProfile then
+			return false, nil
+		end
+		if thiefProfile.carrying then
+			return false, "You're already carrying something!"
+		end
+		if Logic.isLocked(ownerProfile, now) then
+			return false, "That base is locked!"
+		end
+		if not Logic.hasFreeSlot(thiefProfile) then
+			return false, "Your base is full. Sell or fuse something first."
+		end
+		local c = Logic.remove(ownerProfile, creatureId)
+		if not c then
+			return false, nil -- already gone: someone else got it, or it was sold/fused
+		end
+		ownerProfile.outgoing[c.id] = c
+		thiefProfile.carrying = {
+			creature = c,
+			ownerProfile = ownerProfile,
+			deadline = now + Config.CARRY_TIMEOUT,
+			earliestDelivery = now + (minTravelTime or 0),
+		}
+		return true, string.format("Run home with %s! %ds left", c.name, Config.CARRY_TIMEOUT), c
+	end
+
+	-- Decide what happens to a carry this moment. Returns nil (keep going),
+	-- or "deliver" / "fail" plus a reason.
+	--   alive: thief character exists and is alive
+	--   onOwnPlot: thief is standing on their own plot
+	--   ownerDistance: studs from owner to thief, or nil if the owner can't catch (left/dead)
+	function Logic.checkCarry(carry, now: number, alive: boolean, onOwnPlot: boolean, ownerDistance: number?)
+		if not alive then
+			return "fail", "the thief was knocked out"
+		end
+		if onOwnPlot then
+			if now < (carry.earliestDelivery or 0) then
+				return "fail", "moved impossibly fast" -- teleport exploit
+			end
+			return "deliver", nil -- reaching home wins, even on the last tick
+		end
+		if now > carry.deadline then
+			return "fail", "took too long"
+		end
+		if ownerDistance and ownerDistance <= Config.CATCH_DISTANCE then
+			return "fail", "caught"
+		end
+		return nil, nil
+	end
+
+	-- Finish a carry. The owner is always still in the server here: ownerLeft() settles
+	-- their steals before they go.
+	-- Returns { delivered, creature, toOwner, refund, ownerProfile }
+	--   toOwner: the creature went back on the owner's base
+	--   refund: coins the owner got instead, because their base filled up meanwhile
+	function Logic.finishCarry(thiefProfile, delivered: boolean)
+		local carry = thiefProfile.carrying
+		if not carry then
+			return nil
+		end
+		thiefProfile.carrying = nil
+		local c = carry.creature
+		local owner = carry.ownerProfile
+		owner.outgoing[c.id] = nil
+
+		local result = { delivered = delivered, creature = c, toOwner = false, refund = 0, ownerProfile = owner }
+		if delivered then
+			table.insert(thiefProfile.creatures, c) -- slot was reserved at steal time
+		elseif #owner.creatures < Config.SLOTS_PER_PLOT then
+			table.insert(owner.creatures, c)
+			result.toOwner = true
+		else
+			result.refund = Creatures.sellValue(c, Config.SELL_MULTIPLIER)
+			owner.coins += result.refund
+		end
+		return result
+	end
+
+	-- The owner is leaving: every creature being stolen from them goes to its thief now,
+	-- BEFORE the owner is saved. (Otherwise it would be in both players' saves.)
+	-- `profiles` is a table whose values are all profiles in the server.
+	-- Returns a list of { thiefKey, result }, where thiefKey is the key in `profiles`.
+	function Logic.ownerLeft(ownerProfile, profiles)
+		local settled = {}
+		for key, p in profiles do
+			if p.carrying and p.carrying.ownerProfile == ownerProfile then
+				table.insert(settled, { thiefKey = key, result = Logic.finishCarry(p, true) })
+			end
+		end
+		return settled
+	end
+
+	-- The server is shutting down: every carry fails and goes home, so all saves are clean.
+	function Logic.cancelAllCarries(profiles)
+		for _, p in profiles do
+			if p.carrying then
+				Logic.finishCarry(p, false)
+			end
+		end
+	end
+
+	return Logic
+end
+
+return GameLogic
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="5">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="6">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">DataService</string>
+          <string name="Source"><![CDATA[-- DataService: loads and saves each player's data with a DataStore.
+-- In Studio this only works after Game Settings > Security > "Enable Studio Access to API Services".
+-- If loading fails we play with fresh data but never save, so real progress is not overwritten.
+
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local DataService = {}
+
+local store: DataStore? = nil
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[DataService] DataStore unavailable: " .. tostring(result))
+	end
+end
+
+local function keyFor(player: Player): string
+	return "u_" .. player.UserId
+end
+
+-- Errors that will never succeed on retry (e.g. Studio API access off).
+local function isPermanent(err): boolean
+	local text = tostring(err)
+	return string.find(text, "StudioAccessToApisNotAllowed", 1, true) ~= nil
+		or string.find(text, "403", 1, true) ~= nil
+end
+
+local function withRetries(fn)
+	local lastErr
+	for attempt = 1, 3 do
+		local ok, result = pcall(fn)
+		if ok then
+			return true, result
+		end
+		lastErr = result
+		if isPermanent(result) then
+			break
+		end
+		task.wait(attempt)
+	end
+	return false, lastErr
+end
+
+-- Returns (data, ok). `data` is nil for a brand-new player. `ok` is false if loading failed.
+function DataService.load(player: Player)
+	local ds = store
+	if not ds then
+		return nil, false
+	end
+	local ok, result = withRetries(function()
+		return ds:GetAsync(keyFor(player))
+	end)
+	if not ok then
+		warn("[DataService] Load failed for " .. player.Name .. ": " .. tostring(result))
+		return nil, false
+	end
+	return result, true
+end
+
+-- `data` comes from GameLogic.saveData. `canSave` is false if this player's load failed.
+function DataService.save(player: Player, data, canSave: boolean): boolean
+	local ds = store
+	if not ds or not canSave then
+		return false
+	end
+	local ok, err = withRetries(function()
+		ds:SetAsync(keyFor(player), data, { player.UserId })
+	end)
+	if not ok then
+		warn("[DataService] Save failed for " .. player.Name .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+return DataService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="8">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Main: wires everything together. Joining, leaving, income, saving, and the buttons
+-- players press. Game rules live in ReplicatedStorage.Shared.GameLogic.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Creatures = require(Shared:WaitForChild("Creatures"))
+
+local Server = script.Parent
+local PlotService = require(Server:WaitForChild("PlotService"))
+local DataService = require(Server:WaitForChild("DataService"))
+local State = require(Server:WaitForChild("State"))
+local StealService = require(Server:WaitForChild("StealService"))
+
+local Logic = State.logic
+local rng = Random.new()
+
+---------------------------------------------------------------- Remotes
+local remoteFolder = Instance.new("Folder")
+remoteFolder.Name = "Remotes"
+
+local function remote(name: string): RemoteEvent
+	local r = Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = remoteFolder
+	return r
+end
+
+local remotes = {
+	-- client -> server
+	BuyEgg = remote("BuyEgg"),
+	Fuse = remote("Fuse"), -- (idA, idB)
+	Sell = remote("Sell"), -- (id)
+	Lock = remote("Lock"),
+	-- server -> client
+	Inventory = remote("Inventory"), -- ({ creatures, slots })
+	Notify = remote("Notify"), -- (text)
+	LockState = remote("LockState"), -- (lockSeconds, cooldownSeconds)
+}
+remoteFolder.Parent = ReplicatedStorage
+State.remotes = remotes
+
+PlotService.init()
+StealService.init()
+
+local function save(player: Player, profile)
+	return DataService.save(player, Logic.saveData(profile, os.time()), profile.canSave)
+end
+
+---------------------------------------------------------------- Join / leave
+local function placeOnPlot(player: Player, character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", 5)
+	local cf = PlotService.spawnCFrame(player)
+	if root and cf then
+		task.wait() -- let the default spawn finish before moving
+		if character.Parent then
+			character:PivotTo(cf)
+		end
+	end
+end
+
+local function onPlayerAdded(player: Player)
+	local plot = PlotService.assign(player)
+	if not plot then
+		player:Kick("This server is full. Please try another one.")
+		return
+	end
+
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local coins = Instance.new("IntValue")
+	coins.Name = "Coins"
+	coins.Parent = stats
+	local perSecond = Instance.new("IntValue")
+	perSecond.Name = "Per Second"
+	perSecond.Parent = stats
+	stats.Parent = player
+
+	-- Hook spawning before the (slow) data load so players land on their base straight away.
+	player.CharacterAdded:Connect(function(character)
+		placeOnPlot(player, character)
+	end)
+	player.CharacterRemoving:Connect(function()
+		StealService.onCharacterRemoving(player)
+	end)
+	if player.Character then
+		task.spawn(placeOnPlot, player, player.Character)
+	end
+
+	local data, loadOk = DataService.load(player)
+	if not player.Parent then
+		return -- left while loading: nothing changed, nothing to save
+	end
+
+	local profile, offlineEarned = Logic.loadProfile(data, os.time())
+	profile.canSave = loadOk
+	State.profiles[player] = profile
+	State.sync(player)
+
+	if not loadOk then
+		State.notify(player, "Saving is off this session (DataStore unavailable).")
+	elseif offlineEarned > 0 then
+		State.notify(player, string.format("Welcome back! Your creatures earned %d coins while you were away.", offlineEarned))
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	local profile = State.get(player)
+	if profile then
+		StealService.onPlayerRemoving(player) -- settle steals first, so saves never duplicate
+		State.profiles[player] = nil
+		save(player, profile)
+	end
+	PlotService.release(player)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+
+game:BindToClose(function()
+	Logic.cancelAllCarries(State.profiles) -- everything goes home before the final saves
+	local pending = 0
+	for player, profile in State.profiles do
+		pending += 1
+		task.spawn(function()
+			save(player, profile)
+			pending -= 1
+		end)
+	end
+	local start = os.clock()
+	while pending > 0 and os.clock() - start < 25 do
+		task.wait(0.1)
+	end
+end)
+
+---------------------------------------------------------------- Income + lock expiry + autosave
+task.spawn(function()
+	while true do
+		task.wait(Config.INCOME_TICK)
+		local now = os.clock()
+		for player, profile in State.profiles do
+			Logic.tickIncome(profile, Config.INCOME_TICK)
+			State.updateLeaderstats(player)
+
+			if profile.lockUntil > 0 and not Logic.isLocked(profile, now) then
+				profile.lockUntil = 0
+				PlotService.setLocked(player, false)
+				State.notify(player, "Your base is unlocked.")
+			end
+		end
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(Config.AUTOSAVE_SECONDS)
+		for player, profile in State.profiles do
+			task.spawn(save, player, profile)
+		end
+	end
+end)
+
+---------------------------------------------------------------- Buttons from the client
+-- Returns the profile if this player may act right now (loaded, not spamming).
+local function actor(player: Player)
+	local profile = State.get(player)
+	if profile and Logic.allowAction(profile, os.clock()) then
+		return profile
+	end
+	return nil
+end
+
+remotes.BuyEgg.OnServerEvent:Connect(function(player)
+	local profile = actor(player)
+	if not profile then
+		return
+	end
+	local ok, message = Logic.buyEgg(profile, rng)
+	if ok then
+		State.sync(player)
+	end
+	State.notify(player, message)
+end)
+
+remotes.Fuse.OnServerEvent:Connect(function(player, idA, idB)
+	local profile = actor(player)
+	if not profile then
+		return
+	end
+	local ok, message, hybrid = Logic.fuse(profile, idA, idB, rng)
+	if ok then
+		State.sync(player)
+	end
+	State.notify(player, message)
+
+	-- Big pulls get announced to the whole server: the moment people screenshot.
+	if ok and Creatures.tierIndex(hybrid.rarity) >= Creatures.tierIndex("Legendary") then
+		State.notifyAll(string.format("%s just fused a %s %s!", player.DisplayName, hybrid.rarity, hybrid.name))
+	end
+end)
+
+remotes.Sell.OnServerEvent:Connect(function(player, id)
+	local profile = actor(player)
+	if not profile then
+		return
+	end
+	local ok, message = Logic.sell(profile, id)
+	if ok then
+		State.sync(player)
+	end
+	State.notify(player, message)
+end)
+
+remotes.Lock.OnServerEvent:Connect(function(player)
+	local profile = actor(player)
+	if not profile then
+		return
+	end
+	local ok, message = Logic.lock(profile, os.clock())
+	if ok then
+		PlotService.setLocked(player, true)
+		remotes.LockState:FireClient(player, Config.LOCK_DURATION, Config.LOCK_COOLDOWN)
+	end
+	State.notify(player, message)
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">PlotService</string>
+          <string name="Source"><![CDATA[-- PlotService: builds the plots in a ring, gives one to each player and draws their creatures.
+-- Everything is created from code, so the game runs on an empty Baseplate place.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Creatures = require(Shared:WaitForChild("Creatures"))
+
+local PlotService = {}
+
+local plots = {} -- array of plot records
+local plotByPlayer = {} -- [Player] = plot record
+
+local function rgb(c)
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+local function makePart(props): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	for key, value in props do
+		(part :: any)[key] = value
+	end
+	return part
+end
+
+local function makeLabel(parent: Instance, text: string, color: Color3, size: UDim2, offsetY: number)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = size
+	gui.StudsOffset = Vector3.new(0, offsetY, 0)
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 120
+	gui.Parent = parent
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.3
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.RichText = true
+	label.Parent = gui
+	return gui, label
+end
+
+local function ensureGround()
+	if workspace:FindFirstChild("Baseplate") then
+		return
+	end
+	makePart({
+		Name = "Baseplate",
+		Size = Vector3.new(512, 4, 512),
+		Position = Vector3.new(0, -2, 0),
+		Color = Color3.fromRGB(110, 170, 90),
+		Material = Enum.Material.Grass,
+		Parent = workspace,
+	})
+end
+
+-- Slot positions: 2 rows of 5 pedestals near the back of the plot.
+local function slotOffset(index: number): Vector3
+	local perRow = 5
+	local row = (index - 1) // perRow
+	local col = (index - 1) % perRow
+	local spacing = Config.PLOT_SIZE / (perRow + 1)
+	local x = -Config.PLOT_SIZE / 2 + spacing * (col + 1)
+	local z = -Config.PLOT_SIZE / 2 + 6 + row * 9
+	return Vector3.new(x, 0, z)
+end
+
+function PlotService.init()
+	ensureGround()
+
+	local folder = Instance.new("Folder")
+	folder.Name = "Plots"
+	folder.Parent = workspace
+
+	for i = 1, Config.PLOT_COUNT do
+		local angle = (i - 1) / Config.PLOT_COUNT * math.pi * 2
+		local position = Vector3.new(math.cos(angle), 0, math.sin(angle)) * Config.PLOT_RING_RADIUS
+		-- Face each plot towards the map centre: its open "front" (+Z local) points inward.
+		local cf = CFrame.lookAt(position, Vector3.zero) * CFrame.Angles(0, math.pi, 0)
+
+		local model = Instance.new("Model")
+		model.Name = "Plot" .. i
+
+		local base = makePart({
+			Name = "Base",
+			Size = Vector3.new(Config.PLOT_SIZE, 1, Config.PLOT_SIZE),
+			CFrame = cf * CFrame.new(0, 0.5, 0),
+			Color = Color3.fromRGB(150, 150, 160),
+			Material = Enum.Material.SmoothPlastic,
+			Parent = model,
+		})
+
+		local pedestals = {}
+		for s = 1, Config.SLOTS_PER_PLOT do
+			pedestals[s] = makePart({
+				Name = "Pedestal" .. s,
+				Size = Vector3.new(4, 1, 4),
+				CFrame = cf * CFrame.new(slotOffset(s) + Vector3.new(0, 1.5, 0)),
+				Color = Color3.fromRGB(90, 90, 100),
+				Material = Enum.Material.Slate,
+				Parent = model,
+			})
+		end
+
+		local sign = makePart({
+			Name = "Sign",
+			Size = Vector3.new(1, 1, 1),
+			Transparency = 1,
+			CanCollide = false,
+			CFrame = cf * CFrame.new(0, 10, -Config.PLOT_SIZE / 2 + 2),
+			Parent = model,
+		})
+		local _, signLabel = makeLabel(sign, "Empty plot", Color3.new(1, 1, 1), UDim2.fromOffset(300, 60), 0)
+
+		-- Visual shield shown while the base is locked. It does not block movement;
+		-- the server simply refuses steals while it is up.
+		local shield = makePart({
+			Name = "Shield",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * Config.PLOT_SIZE * 1.45, -- balls must be uniform; half sits underground
+			CFrame = cf,
+			Color = Color3.fromRGB(80, 160, 255),
+			Material = Enum.Material.ForceField,
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			Parent = model,
+		})
+
+		local creatureFolder = Instance.new("Folder")
+		creatureFolder.Name = "Creatures"
+		creatureFolder.Parent = model
+
+		model.PrimaryPart = base
+		model.Parent = folder
+
+		plots[i] = {
+			index = i,
+			model = model,
+			cframe = cf,
+			pedestals = pedestals,
+			signLabel = signLabel,
+			shield = shield,
+			creatureFolder = creatureFolder,
+			owner = nil,
+		}
+	end
+end
+
+function PlotService.assign(player: Player)
+	for _, plot in plots do
+		if plot.owner == nil then
+			plot.owner = player
+			plotByPlayer[player] = plot
+			plot.signLabel.Text = player.DisplayName .. "'s Base"
+			plot.model:SetAttribute("OwnerUserId", player.UserId)
+			return plot
+		end
+	end
+	return nil -- server full; Main kicks the player
+end
+
+function PlotService.release(player: Player)
+	local plot = plotByPlayer[player]
+	if not plot then
+		return
+	end
+	plot.owner = nil
+	plotByPlayer[player] = nil
+	plot.signLabel.Text = "Empty plot"
+	plot.model:SetAttribute("OwnerUserId", nil)
+	plot.creatureFolder:ClearAllChildren()
+	plot.shield.Transparency = 1
+end
+
+function PlotService.getPlot(player: Player)
+	return plotByPlayer[player]
+end
+
+-- Where a player's character should stand on their own plot.
+function PlotService.spawnCFrame(player: Player): CFrame?
+	local plot = plotByPlayer[player]
+	if not plot then
+		return nil
+	end
+	return plot.cframe * CFrame.new(0, 5, Config.PLOT_SIZE / 2 - 6)
+end
+
+-- Centre of the player's plot, at ground level.
+function PlotService.homePosition(player: Player): Vector3?
+	local plot = plotByPlayer[player]
+	return plot and plot.cframe.Position
+end
+
+-- True if `position` is on top of this player's plot.
+function PlotService.isOnOwnPlot(player: Player, position: Vector3): boolean
+	local plot = plotByPlayer[player]
+	if not plot then
+		return false
+	end
+	local localPos = plot.cframe:PointToObjectSpace(position)
+	local half = Config.PLOT_SIZE / 2
+	return math.abs(localPos.X) <= half and math.abs(localPos.Z) <= half and localPos.Y < 20
+end
+
+function PlotService.setLocked(player: Player, locked: boolean)
+	local plot = plotByPlayer[player]
+	if plot then
+		plot.shield.Transparency = if locked then 0.4 else 1
+	end
+end
+
+-- Redraw every creature on the player's pedestals, with a Steal prompt on each.
+function PlotService.render(player: Player, creatureList)
+	local plot = plotByPlayer[player]
+	if not plot then
+		return
+	end
+	plot.creatureFolder:ClearAllChildren()
+
+	for i, c in creatureList do
+		local pedestal = plot.pedestals[i]
+		if not pedestal then
+			break -- more creatures than slots (can happen briefly after a returned steal)
+		end
+		local tier = Creatures.getTier(c.rarity)
+
+		local body = makePart({
+			Name = c.id,
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * tier.size,
+			CFrame = pedestal.CFrame * CFrame.new(0, 0.5 + tier.size / 2, 0),
+			Color = rgb(c.color),
+			Material = if tier.name == "Mythic" or tier.name == "Legendary" then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Parent = plot.creatureFolder,
+		})
+
+		local tierHex = rgb(tier.color):ToHex()
+		makeLabel(
+			body,
+			string.format('%s\n<font color="#%s">%s</font>  +%d/s', c.name, tierHex, tier.name, c.income),
+			Color3.new(1, 1, 1),
+			UDim2.fromOffset(160, 50),
+			tier.size / 2 + 1.5
+		)
+
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "StealPrompt"
+		prompt.ActionText = "Steal"
+		prompt.ObjectText = c.name
+		prompt.HoldDuration = Config.STEAL_HOLD_SECONDS
+		prompt.MaxActivationDistance = Config.STEAL_PROMPT_DISTANCE
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("OwnerUserId", player.UserId)
+		prompt:SetAttribute("CreatureId", c.id)
+		prompt.Parent = body
+	end
+end
+
+return PlotService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">State</string>
+          <string name="Source"><![CDATA[-- State: the server's live player profiles, the shared GameLogic instance, and helpers
+-- that push changes out to the world (plots, leaderboard, the player's UI).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Creatures = require(Shared:WaitForChild("Creatures"))
+local GameLogic = require(Shared:WaitForChild("GameLogic"))
+
+local PlotService = require(script.Parent:WaitForChild("PlotService"))
+
+local State = {}
+State.profiles = {} -- [Player] = profile (see GameLogic.newProfile)
+State.remotes = nil -- set by Main
+State.logic = GameLogic.new({
+	config = Config,
+	creatures = Creatures,
+	newId = function()
+		return HttpService:GenerateGUID(false)
+	end,
+})
+
+function State.get(player: Player)
+	return State.profiles[player]
+end
+
+function State.updateLeaderstats(player: Player)
+	local profile = State.get(player)
+	local stats = player:FindFirstChild("leaderstats")
+	if not profile or not stats then
+		return
+	end
+	local coins = stats:FindFirstChild("Coins") :: IntValue?
+	local perSecond = stats:FindFirstChild("Per Second") :: IntValue?
+	if coins and perSecond then
+		coins.Value = math.floor(profile.coins)
+		perSecond.Value = Creatures.totalIncome(profile.creatures)
+	end
+end
+
+-- Call after any change to a player's creatures or coins.
+function State.sync(player: Player)
+	local profile = State.get(player)
+	if not profile or not player.Parent then
+		return
+	end
+	State.updateLeaderstats(player)
+	PlotService.render(player, profile.creatures)
+	if State.remotes then
+		State.remotes.Inventory:FireClient(player, {
+			creatures = profile.creatures,
+			slots = Config.SLOTS_PER_PLOT,
+		})
+	end
+end
+
+function State.notify(player: Player, text: string?)
+	if State.remotes and text and player.Parent then
+		State.remotes.Notify:FireClient(player, text)
+	end
+end
+
+function State.notifyAll(text: string)
+	if State.remotes then
+		State.remotes.Notify:FireAllClients(text)
+	end
+end
+
+function State.playerByUserId(userId: number): Player?
+	return Players:GetPlayerByUserId(userId)
+end
+
+return State
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">StealService</string>
+          <string name="Source"><![CDATA[-- StealService: hold the Steal prompt on someone else's creature, carry it home before
+-- time runs out, and don't let the owner catch you. The rules live in GameLogic;
+-- this script handles prompts, characters, the floating creature and messages.
+
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Creatures = require(Shared:WaitForChild("Creatures"))
+
+local State = require(script.Parent:WaitForChild("State"))
+local PlotService = require(script.Parent:WaitForChild("PlotService"))
+
+local Logic = State.logic
+local StealService = {}
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function setWalkSpeed(player: Player, speed: number)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = speed
+	end
+end
+
+-- A glowing copy of the creature floating above the thief's head.
+local function attachCarryVisual(player: Player, creature): BasePart?
+	local root = rootOf(player)
+	if not root then
+		return nil
+	end
+	local tier = Creatures.getTier(creature.rarity)
+	local ball = Instance.new("Part")
+	ball.Name = "CarriedCreature"
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one * tier.size
+	ball.Color = Color3.fromRGB(creature.color[1], creature.color[2], creature.color[3])
+	ball.Material = Enum.Material.Neon
+	ball.CanCollide = false
+	ball.CanQuery = false
+	ball.CanTouch = false
+	ball.Massless = true
+	ball.CFrame = root.CFrame * CFrame.new(0, 4 + tier.size / 2, 0)
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = ball
+	weld.Parent = ball
+	ball.Parent = player.Character
+	return ball
+end
+
+local function clearCarryEffects(thief: Player, carry)
+	if carry.visual then
+		carry.visual:Destroy()
+	end
+	setWalkSpeed(thief, Config.NORMAL_WALKSPEED)
+end
+
+-- End this thief's carry: delivered = made it home.
+local function finish(thief: Player, delivered: boolean, reason: string?)
+	local profile = State.get(thief)
+	local carry = profile and profile.carrying
+	if not carry then
+		return
+	end
+	clearCarryEffects(thief, carry)
+	local owner: Player = carry.ownerPlayer
+	local result = Logic.finishCarry(profile, delivered)
+	local name = result.creature.name
+
+	State.sync(thief)
+	State.sync(owner)
+	if delivered then
+		State.notify(thief, "You stole " .. name .. "!")
+		State.notify(owner, thief.DisplayName .. " got away with your " .. name .. "!")
+	else
+		State.notify(thief, "Steal failed: " .. (reason or "unknown"))
+		if result.toOwner then
+			State.notify(owner, name .. " came back to you (" .. (reason or "steal failed") .. ")")
+		elseif result.refund > 0 then
+			State.notify(owner, string.format("%s came back, but your base is full: +%d coins", name, result.refund))
+		end
+	end
+end
+
+local function tryStartSteal(thief: Player, prompt: ProximityPrompt)
+	local ownerId = prompt:GetAttribute("OwnerUserId")
+	local creatureId = prompt:GetAttribute("CreatureId")
+	if type(ownerId) ~= "number" or type(creatureId) ~= "string" then
+		return
+	end
+	local owner = State.playerByUserId(ownerId)
+	local root = rootOf(thief)
+	if not owner or owner == thief or not root then
+		return
+	end
+
+	-- Anti-exploit: the thief must really be next to the creature.
+	local body = prompt.Parent
+	if not body or not body:IsA("BasePart") then
+		return
+	end
+	if (root.Position - (body :: BasePart).Position).Magnitude > prompt.MaxActivationDistance + 6 then
+		return
+	end
+
+	-- Anti-exploit: how long the walk home must take at least (corner of the plot counts as home).
+	local home = PlotService.homePosition(thief)
+	if not home then
+		return
+	end
+	local distanceHome = (home - root.Position).Magnitude - Config.PLOT_SIZE * 0.75
+
+	local thiefProfile = State.get(thief)
+	local ownerProfile = State.get(owner)
+	local ok, message, creature =
+		Logic.startSteal(thiefProfile, ownerProfile, creatureId, os.clock(), Logic.minTravelTime(distanceHome))
+	if not ok then
+		State.notify(thief, message)
+		return
+	end
+
+	thiefProfile.carrying.ownerPlayer = owner
+	thiefProfile.carrying.visual = attachCarryVisual(thief, creature)
+	setWalkSpeed(thief, Config.CARRY_WALKSPEED)
+	State.sync(owner)
+	State.notify(thief, message)
+	State.notify(owner, thief.DisplayName .. " is stealing your " .. creature.name .. "! Catch them!")
+end
+
+-- Checked 5 times a second for everyone carrying.
+local function updateCarries()
+	local now = os.clock()
+	for thief, profile in State.profiles do
+		local carry = profile.carrying
+		if carry then
+			local root = rootOf(thief)
+			local onOwnPlot = root ~= nil and PlotService.isOnOwnPlot(thief, root.Position)
+			local ownerRoot = rootOf(carry.ownerPlayer)
+			local ownerDistance = if root and ownerRoot then (ownerRoot.Position - root.Position).Magnitude else nil
+
+			local outcome, reason = Logic.checkCarry(carry, now, root ~= nil, onOwnPlot, ownerDistance)
+			if outcome == "deliver" then
+				finish(thief, true)
+			elseif outcome == "fail" then
+				if reason == "caught" then
+					reason = "caught by " .. carry.ownerPlayer.DisplayName
+				end
+				finish(thief, false, reason)
+			end
+		end
+	end
+end
+
+-- A player is leaving. Call BEFORE saving them.
+function StealService.onPlayerRemoving(player: Player)
+	-- As a thief: whatever they carry goes back to its owner.
+	finish(player, false, player.DisplayName .. " left the game")
+
+	-- As an owner: steals in progress are handed to their thieves now, so the
+	-- creature is never in two saves at once.
+	local profile = State.get(player)
+	if not profile then
+		return
+	end
+	for thief, p in State.profiles do
+		if p.carrying and p.carrying.ownerProfile == profile then
+			clearCarryEffects(thief, p.carrying)
+		end
+	end
+	for _, entry in Logic.ownerLeft(profile, State.profiles) do
+		local thief: Player = entry.thiefKey
+		State.sync(thief)
+		State.notify(thief, player.DisplayName .. " left, so " .. entry.result.creature.name .. " is yours!")
+	end
+end
+
+-- A character is being removed (reset, death cleanup): the carry fails at once.
+function StealService.onCharacterRemoving(player: Player)
+	finish(player, false, "the thief was knocked out")
+end
+
+function StealService.init()
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+		if prompt.Name == "StealPrompt" then
+			tryStartSteal(player, prompt)
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local ok, err = pcall(updateCarries)
+			if not ok then
+				warn("[StealService] " .. tostring(err)) -- never let one error stop all steals
+			end
+		end
+	end)
+end
+
+return StealService
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="12">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="13">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="14">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="15">
+          <Properties>
+            <string name="Name">UI</string>
+            <string name="Source"><![CDATA[-- UI: the player's screen. Coins, Buy Egg, Lock, inventory list, Fuse/Sell, and pop-up messages.
+-- All buttons just ask the server; the server decides what actually happens.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Creatures = require(Shared:WaitForChild("Creatures"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local inventory = {} -- latest creature list from the server
+local slots = Config.SLOTS_PER_PLOT
+local selected = {} -- ordered list of selected creature ids (max 2)
+
+---------------------------------------------------------------- Hide Steal prompts on my own creatures
+local function hideIfMine(obj: Instance)
+	if obj:IsA("ProximityPrompt") and obj:GetAttribute("OwnerUserId") == player.UserId then
+		obj.Enabled = false -- local only; other players still see it
+	end
+end
+for _, obj in workspace:GetDescendants() do
+	hideIfMine(obj)
+end
+workspace.DescendantAdded:Connect(hideIfMine)
+
+---------------------------------------------------------------- Building blocks
+local function corner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local function button(parent: Instance, text: string, color: Color3, size: UDim2): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.BackgroundColor3 = color
+	b.Text = text
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.TextScaled = true
+	b.Font = Enum.Font.FredokaOne
+	b.AutoButtonColor = true
+	corner(b, 10)
+	b.Parent = parent
+	return b
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FuseAndSteal"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+---------------------------------------------------------------- Coins (top centre)
+local coinLabel = Instance.new("TextLabel")
+coinLabel.Size = UDim2.fromOffset(320, 44)
+coinLabel.Position = UDim2.new(0.5, -160, 0, 8)
+coinLabel.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+coinLabel.BackgroundTransparency = 0.2
+coinLabel.TextColor3 = Color3.fromRGB(255, 215, 60)
+coinLabel.TextScaled = true
+coinLabel.Font = Enum.Font.FredokaOne
+coinLabel.Text = "Coins: 0"
+corner(coinLabel, 12)
+coinLabel.Parent = gui
+
+local function refreshCoins()
+	local stats = player:FindFirstChild("leaderstats")
+	if not stats then
+		return
+	end
+	local coins = stats:FindFirstChild("Coins")
+	local perSecond = stats:FindFirstChild("Per Second")
+	if coins and perSecond then
+		coinLabel.Text = string.format("Coins: %d  (+%d/s)", coins.Value, perSecond.Value)
+	end
+end
+
+task.spawn(function()
+	local stats = player:WaitForChild("leaderstats")
+	local coins = stats:WaitForChild("Coins")
+	local perSecond = stats:WaitForChild("Per Second")
+	coins.Changed:Connect(refreshCoins)
+	perSecond.Changed:Connect(refreshCoins)
+	refreshCoins()
+end)
+
+---------------------------------------------------------------- Action buttons (bottom centre)
+local bar = Instance.new("Frame")
+bar.Size = UDim2.fromOffset(420, 56)
+bar.Position = UDim2.new(0.5, -210, 1, -70)
+bar.BackgroundTransparency = 1
+bar.Parent = gui
+local barLayout = Instance.new("UIListLayout")
+barLayout.FillDirection = Enum.FillDirection.Horizontal
+barLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+barLayout.Padding = UDim.new(0, 10)
+barLayout.Parent = bar
+
+local eggButton = button(bar, string.format("Buy Egg (%d)", Config.EGG_COST), Color3.fromRGB(60, 170, 90), UDim2.fromOffset(150, 56))
+local lockButton = button(bar, "Lock Base", Color3.fromRGB(60, 120, 220), UDim2.fromOffset(120, 56))
+local bagButton = button(bar, "Creatures", Color3.fromRGB(150, 90, 210), UDim2.fromOffset(130, 56))
+
+eggButton.Activated:Connect(function()
+	Remotes.BuyEgg:FireServer()
+end)
+lockButton.Activated:Connect(function()
+	Remotes.Lock:FireServer()
+end)
+
+-- Countdown on the lock button so players know when it is up/ready.
+Remotes.LockState.OnClientEvent:Connect(function(lockSeconds: number, cooldownSeconds: number)
+	task.spawn(function()
+		for t = cooldownSeconds, 1, -1 do
+			local elapsed = cooldownSeconds - t
+			if elapsed < lockSeconds then
+				lockButton.Text = string.format("Locked %ds", lockSeconds - elapsed)
+				lockButton.BackgroundColor3 = Color3.fromRGB(40, 200, 255)
+			else
+				lockButton.Text = string.format("Ready in %ds", t)
+				lockButton.BackgroundColor3 = Color3.fromRGB(90, 90, 110)
+			end
+			task.wait(1)
+		end
+		lockButton.Text = "Lock Base"
+		lockButton.BackgroundColor3 = Color3.fromRGB(60, 120, 220)
+	end)
+end)
+
+---------------------------------------------------------------- Inventory panel (right side)
+local panel = Instance.new("Frame")
+panel.Size = UDim2.fromOffset(300, 420)
+panel.Position = UDim2.new(1, -316, 0.5, -210)
+panel.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+panel.BackgroundTransparency = 0.1
+panel.Visible = false
+corner(panel, 14)
+panel.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 34)
+title.Position = UDim2.fromOffset(10, 6)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1, 1, 1)
+title.TextScaled = true
+title.Font = Enum.Font.FredokaOne
+title.Text = "Creatures"
+title.Parent = panel
+
+local hint = Instance.new("TextLabel")
+hint.Size = UDim2.new(1, -20, 0, 20)
+hint.Position = UDim2.fromOffset(10, 40)
+hint.BackgroundTransparency = 1
+hint.TextColor3 = Color3.fromRGB(180, 180, 200)
+hint.TextScaled = true
+hint.Font = Enum.Font.Gotham
+hint.Text = "Pick 2 to fuse, or 1 to sell"
+hint.Parent = panel
+
+local list = Instance.new("ScrollingFrame")
+list.Size = UDim2.new(1, -20, 1, -136)
+list.Position = UDim2.fromOffset(10, 66)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 6
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new()
+list.Parent = panel
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 6)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = list
+
+local actions = Instance.new("Frame")
+actions.Size = UDim2.new(1, -20, 0, 54)
+actions.Position = UDim2.new(0, 10, 1, -62)
+actions.BackgroundTransparency = 1
+actions.Parent = panel
+local actionsLayout = Instance.new("UIListLayout")
+actionsLayout.FillDirection = Enum.FillDirection.Horizontal
+actionsLayout.Padding = UDim.new(0, 10)
+actionsLayout.Parent = actions
+
+local fuseButton = button(actions, string.format("Fuse (%d)", Config.FUSE_COST), Color3.fromRGB(230, 90, 160), UDim2.new(0.5, -5, 1, 0))
+local sellButton = button(actions, "Sell", Color3.fromRGB(200, 140, 40), UDim2.new(0.5, -5, 1, 0))
+
+bagButton.Activated:Connect(function()
+	panel.Visible = not panel.Visible
+end)
+
+local function isSelected(id: string): boolean
+	return table.find(selected, id) ~= nil
+end
+
+local renderList -- forward declaration
+
+local function toggle(id: string)
+	local index = table.find(selected, id)
+	if index then
+		table.remove(selected, index)
+	else
+		table.insert(selected, id)
+		if #selected > 2 then
+			table.remove(selected, 1) -- keep the two most recent picks
+		end
+	end
+	renderList()
+end
+
+local function refreshActionButtons()
+	fuseButton.BackgroundTransparency = if #selected == 2 then 0 else 0.6
+	sellButton.BackgroundTransparency = if #selected == 1 then 0 else 0.6
+	if #selected == 1 then
+		for _, c in inventory do
+			if c.id == selected[1] then
+				sellButton.Text = string.format("Sell (+%d)", Creatures.sellValue(c, Config.SELL_MULTIPLIER))
+			end
+		end
+	else
+		sellButton.Text = "Sell"
+	end
+end
+
+function renderList()
+	for _, child in list:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+
+	-- Best creatures first.
+	local sorted = table.clone(inventory)
+	table.sort(sorted, function(a, b)
+		return a.income > b.income
+	end)
+
+	for order, c in sorted do
+		local tier = Creatures.getTier(c.rarity)
+		local tierColor = Color3.fromRGB(tier.color[1], tier.color[2], tier.color[3])
+		local row = Instance.new("TextButton")
+		row.LayoutOrder = order
+		row.Size = UDim2.new(1, -8, 0, 44)
+		row.BackgroundColor3 = if isSelected(c.id) then Color3.fromRGB(90, 90, 140) else Color3.fromRGB(50, 50, 65)
+		row.RichText = true
+		row.Text = string.format('  %s  <font color="#%s">%s</font>  +%d/s', c.name, tierColor:ToHex(), c.rarity, c.income)
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextColor3 = Color3.new(1, 1, 1)
+		row.TextSize = 16
+		row.Font = Enum.Font.GothamBold
+		row.AutoButtonColor = true
+		corner(row, 8)
+
+		local swatch = Instance.new("Frame")
+		swatch.Size = UDim2.fromOffset(6, 32)
+		swatch.Position = UDim2.new(1, -14, 0.5, -16)
+		swatch.BackgroundColor3 = Color3.fromRGB(c.color[1], c.color[2], c.color[3])
+		swatch.BorderSizePixel = 0
+		swatch.Parent = row
+
+		row.Activated:Connect(function()
+			toggle(c.id)
+		end)
+		row.Parent = list
+	end
+
+	title.Text = string.format("Creatures %d/%d", #inventory, slots)
+	refreshActionButtons()
+end
+
+fuseButton.Activated:Connect(function()
+	if #selected == 2 then
+		Remotes.Fuse:FireServer(selected[1], selected[2])
+		table.clear(selected)
+	end
+end)
+
+sellButton.Activated:Connect(function()
+	if #selected == 1 then
+		Remotes.Sell:FireServer(selected[1])
+		table.clear(selected)
+	end
+end)
+
+Remotes.Inventory.OnClientEvent:Connect(function(payload)
+	inventory = payload.creatures or {}
+	slots = payload.slots or slots
+	-- Drop selections for creatures we no longer own (stolen, fused, sold).
+	for i = #selected, 1, -1 do
+		local stillOwned = false
+		for _, c in inventory do
+			if c.id == selected[i] then
+				stillOwned = true
+				break
+			end
+		end
+		if not stillOwned then
+			table.remove(selected, i)
+		end
+	end
+	renderList()
+end)
+
+---------------------------------------------------------------- Pop-up messages (stacked under coins)
+local toastHolder = Instance.new("Frame")
+toastHolder.Size = UDim2.fromOffset(520, 200)
+toastHolder.Position = UDim2.new(0.5, -260, 0, 60)
+toastHolder.BackgroundTransparency = 1
+toastHolder.Parent = gui
+local toastLayout = Instance.new("UIListLayout")
+toastLayout.Padding = UDim.new(0, 4)
+toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+toastLayout.Parent = toastHolder
+
+Remotes.Notify.OnClientEvent:Connect(function(text: string)
+	local toast = Instance.new("TextLabel")
+	toast.Size = UDim2.fromOffset(500, 34)
+	toast.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+	toast.BackgroundTransparency = 0.15
+	toast.TextColor3 = Color3.new(1, 1, 1)
+	toast.TextScaled = true
+	toast.Font = Enum.Font.GothamBold
+	toast.Text = text
+	corner(toast, 8)
+	toast.Parent = toastHolder
+
+	-- Keep at most 4 messages on screen.
+	local toasts = {}
+	for _, child in toastHolder:GetChildren() do
+		if child:IsA("TextLabel") then
+			table.insert(toasts, child)
+		end
+	end
+	if #toasts > 4 then
+		toasts[1]:Destroy()
+	end
+
+	task.delay(3.5, function()
+		if toast.Parent then
+			local fade = TweenService:Create(toast, TweenInfo.new(0.5), { TextTransparency = 1, BackgroundTransparency = 1 })
+			fade:Play()
+			fade.Completed:Wait()
+			toast:Destroy()
+		end
+	end)
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

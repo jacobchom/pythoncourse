@@ -103,13 +103,31 @@ local function tryStartSteal(thief: Player, prompt: ProximityPrompt)
 		return
 	end
 	local owner = State.playerByUserId(ownerId)
-	if not owner or owner == thief or not rootOf(thief) then
+	local root = rootOf(thief)
+	if not owner or owner == thief or not root then
 		return
 	end
+
+	-- Anti-exploit: the thief must really be next to the creature.
+	local body = prompt.Parent
+	if not body or not body:IsA("BasePart") then
+		return
+	end
+	if (root.Position - (body :: BasePart).Position).Magnitude > prompt.MaxActivationDistance + 6 then
+		return
+	end
+
+	-- Anti-exploit: how long the walk home must take at least (corner of the plot counts as home).
+	local home = PlotService.homePosition(thief)
+	if not home then
+		return
+	end
+	local distanceHome = (home - root.Position).Magnitude - Config.PLOT_SIZE * 0.75
+
 	local thiefProfile = State.get(thief)
 	local ownerProfile = State.get(owner)
-
-	local ok, message, creature = Logic.startSteal(thiefProfile, ownerProfile, creatureId, os.clock())
+	local ok, message, creature =
+		Logic.startSteal(thiefProfile, ownerProfile, creatureId, os.clock(), Logic.minTravelTime(distanceHome))
 	if not ok then
 		State.notify(thief, message)
 		return

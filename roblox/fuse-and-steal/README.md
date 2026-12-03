@@ -1,84 +1,112 @@
-# Fuse & Steal — first prototype
+# Fuse & Steal: prototype
 
 You hatch creatures, they earn coins every second (even while you're offline),
 you fuse two into a random hybrid that can roll a rare mutation,
 and you steal other players' creatures and carry them home before the owner catches you.
 
-## What's in the prototype
+## Open it in Roblox Studio (easiest)
+
+1. Download **`FuseAndSteal.rbxlx`** from this folder.
+2. In Roblox Studio: **File → Open from File…** and pick it.
+3. Press **Play**.
+
+To test stealing you need 2 players. Go to the **Test** tab, set **Clients and Servers** to **2 Players** and press **Start**.
+
+Saving only works in Studio after **Game Settings → Security → Enable Studio Access to API Services**
+(the place must be published first). Without it you'll see "Saving is off this session" and everything else still works.
+
+## What's in it
 
 | Feature | How it works |
 |---|---|
-| Plots | 8 bases arranged in a ring and built from code. Each player gets one and spawns on it. |
+| Plots | 8 bases arranged in a ring, built by the code. Each player gets one and spawns on it. A 9th player is told the server is full. |
 | Hatching | **Buy Egg** (25 coins) gives one of 5 creatures: Blobby, Sparkfin, Mossback, Glimmerbat, Voltusk. |
-| Income | Every creature pays its `+N/s` every second. Shown in the leaderboard and at the top of the screen. |
-| Fusion | Pick 2 in **Creatures** → **Fuse** (10 coins). The head of the first + tail of the second make a new creature. Its income is (A + B) × a mutation multiplier (×1 to ×15). Legendary and Mythic fusions are announced to the whole server. |
-| Stealing | Hold **E** on someone else's creature for 1.5s. You carry it (slowed) and have 45s to reach your own plot. If the owner touches you, you die, you reset or time runs out, it goes back to the owner. |
-| Lock | **Lock Base** blocks steals for 20s and has a 60s cooldown. A blue shield shows while it's up. |
-| Selling | Pick 1 → **Sell** for 10× its income. Frees a slot (10 slots per base). |
+| Income | Every creature pays its `+N/s` every second. Shown on the leaderboard and at the top of the screen. |
+| Fusion | Open **Creatures**, pick 2, press **Fuse** (10 coins). The head of the first + tail of the second make a new creature. Its income is (A + B) × a mutation bonus (×1 to ×15). Legendary and Cosmic fusions are announced to the whole server. |
+| Stealing | Hold **E** on someone else's creature. You carry it (slowed down) and have 45s to reach your own base. If the owner touches you, or you die, reset or run out of time, it goes back to the owner. |
+| Lock | **Lock Base** blocks steals for 20s and has a 60s recharge. A blue shield shows while it's up. |
+| Selling | Pick 1, then **Sell** for 10× its income. Frees a slot (10 slots per base). |
 | Saving | Coins and creatures are saved with DataStores, and you get 50% of your income for time away (up to 2 hours). |
 
 All the numbers are in `src/shared/Config.luau` (economy) and `src/shared/Creatures.luau`
-(creatures, drop rates, mutation odds).
+(creatures, hatch chances, mutation odds).
+
+## Built to survive the risky moments
+
+These are all covered by automated tests (see below):
+
+- **Spamming buttons or sending junk from a hacked client** (wrong types, huge strings, other players' IDs) does nothing.
+- **Exploiters can't steal from across the map** (the server checks you're next to the creature)
+  **or teleport home** (delivery faster than walking speed is refused).
+- **Two thieves grabbing the same creature in the same frame:** only one gets it.
+- **Owner sells or fuses a creature while it's being stolen:** the steal fails cleanly.
+- **Thief leaves, dies or resets mid-steal:** the creature goes straight back to the owner.
+  If the owner's base filled up meanwhile, they get its sell value in coins instead.
+- **Owner leaves mid-steal:** the thief gets it *before* the owner is saved, so it can't end up in both saves.
+- **Autosave or server crash mid-steal:** the creature is still saved as the owner's, so it's never lost.
+- **Server shutdown mid-steal:** every carry is cancelled first, then everyone is saved.
+- **DataStore down when you join:** you can still play, but your real save is never overwritten with fresh data.
+- **Saving fails:** a warning is logged and nothing crashes.
+- **Leaving while your data is still loading:** no crash, and nothing is saved.
+- **Corrupt or old save data** (missing fields, wrong types, too many creatures, clock in the future)
+  is cleaned up on load. Extra creatures are paid out as coins.
 
 ## Files
 
 ```
-src/shared/Config.luau          -> ReplicatedStorage.Shared.Config       (ModuleScript)
-src/shared/Creatures.luau       -> ReplicatedStorage.Shared.Creatures    (ModuleScript)
-src/server/Main.server.luau     -> ServerScriptService.Server.Main       (Script)
-src/server/State.luau           -> ServerScriptService.Server.State      (ModuleScript)
-src/server/PlotService.luau     -> ServerScriptService.Server.PlotService (ModuleScript)
-src/server/DataService.luau     -> ServerScriptService.Server.DataService (ModuleScript)
-src/server/StealService.luau    -> ServerScriptService.Server.StealService (ModuleScript)
+src/shared/Config.luau          -> ReplicatedStorage.Shared.Config          (ModuleScript)
+src/shared/Creatures.luau       -> ReplicatedStorage.Shared.Creatures       (ModuleScript)
+src/shared/GameLogic.luau       -> ReplicatedStorage.Shared.GameLogic       (ModuleScript)  every game rule
+src/server/Main.server.luau     -> ServerScriptService.Server.Main          (Script)
+src/server/State.luau           -> ServerScriptService.Server.State         (ModuleScript)
+src/server/PlotService.luau     -> ServerScriptService.Server.PlotService   (ModuleScript)
+src/server/DataService.luau     -> ServerScriptService.Server.DataService   (ModuleScript)
+src/server/StealService.luau    -> ServerScriptService.Server.StealService  (ModuleScript)
 src/client/UI.client.luau       -> StarterPlayer.StarterPlayerScripts.Client.UI (LocalScript)
-tests/Creatures.test.luau       -> not used in Roblox; tests the logic with the Luau CLI
+FuseAndSteal.rbxlx              -> all of the above in one place file, built with Rojo
+tests/                          -> automated tests (not part of the game)
 ```
 
-## Setup, option A: copy and paste (no extra tools)
+### Other ways to load it
 
-1. Open Roblox Studio and create a new **Baseplate** place.
-2. In **ReplicatedStorage**, add a **Folder** named `Shared`. Inside it add two **ModuleScripts**
-   named `Config` and `Creatures`, and paste in the matching files.
-3. In **ServerScriptService**, add a **Folder** named `Server`. Inside it add:
-   - a **Script** named `Main` (paste `Main.server.luau`)
-   - **ModuleScripts** named `State`, `PlotService`, `DataService`, `StealService`
-4. In **StarterPlayer > StarterPlayerScripts**, add a **Folder** named `Client`
-   with a **LocalScript** named `UI` (paste `UI.client.luau`).
-5. Names must match exactly, because scripts find each other by name.
+- **Rojo (live sync while editing):** run `rojo serve` here and click **Connect** in the Rojo Studio plugin.
+  To rebuild the place file, run `rojo build default.project.json -o FuseAndSteal.rbxlx`.
+- **Copy and paste:** recreate the tree above in Studio by hand. Script names must match exactly,
+  because scripts find each other by name.
 
-## Setup, option B: Rojo (live sync from this folder)
+## Tests
+
+Run every test with one command (needs Python 3 and the [Luau CLI](https://github.com/luau-lang/luau/releases)):
 
 ```bash
-rojo serve
+./run_tests.sh
 ```
 
-Then click **Connect** in the Rojo Studio plugin. `default.project.json` maps the folders as above.
+| Suite | What it checks |
+|---|---|
+| `Creatures.test` | Hatch and mutation odds match the settings (20,000 rolls each), fused names and income |
+| `GameLogic.test` | Every rule and edge case above, plus a 20,000-action random soak test that checks nothing is ever duplicated or lost, no base overflows and no coins go negative |
+| `Server.sim` | Runs the **real server scripts, unmodified**, inside a small fake Roblox engine (`tests/RobloxMock.luau`) with virtual time, and plays through joins, steals, chases, resets, exploits, players leaving mid-steal, DataStore failures, a full server and shutdown |
+| `Client.sim` | Runs the **real UI script** for one player and clicks through it: buttons, selecting, fusing, selling, lock countdown, messages, and being robbed while something is selected |
 
-## Testing it
+Each suite was also checked by planting bugs in the game on purpose and confirming the tests caught them.
 
-- **Solo:** press **Play**. Buy eggs, fuse, sell, lock. Saving only works after
-  *Game Settings > Security > Enable Studio Access to API Services*. Without it you'll see
-  "Saving is off this session", and everything else still works.
-- **Stealing needs 2 players:** go to the **Test** tab, set **Clients and Servers** to 2 players and press **Start**.
-  Steal from one window and chase from the other.
-- **Logic tests** (outside Studio, with the [Luau CLI](https://github.com/luau-lang/luau/releases)):
+## What the tests can't prove
 
-  ```bash
-  luau tests/Creatures.test.luau
-  ```
+The fake engine has no physics, rendering or networking, and it doesn't check that every Roblox
+property name and enum is spelled correctly. What that leaves for you to check in Studio:
 
-## Known limits (fine for a prototype, fix before launch)
+- How it looks and feels: plot layout, labels, the UI on different screen sizes, whether chasing is fun.
+- Real movement and physics: walking, jumping, the carried creature welded above your head.
+- Anything Roblox does differently from the fake engine. If something breaks, the **Output** window names the script and line.
 
-- **Not yet run in Studio.** Every script compiles with the Luau compiler, and the creature/fusion
-  logic passes its tests. The Roblox-specific parts (plots, prompts, UI, saving) have not been play-tested.
-  If something breaks on first run, the Output window will name the line.
-- If the **owner leaves** while their creature is being carried and the steal then fails,
-  that creature is lost.
-- No session locking on DataStores: joining a second server within seconds could load old data.
-  Switch to ProfileStore before a public launch.
+## Known limits (fix before a public launch)
+
+- **No DataStore session locking.** Hopping to a new server within seconds could load slightly old data.
+  Switch to a library such as ProfileStore before launch.
 - The lock shield is only a visual. Steals are blocked by the server check, not by a wall.
 - Creatures are coloured balls. Swap in real models once the loop is fun.
-- No monetization, no trading and no daily rewards yet. Add them after the core loop is proven fun.
+- No monetization, trading or daily rewards yet. Add them after the core loop is proven.
 
 ## What to test with friends (the only question that matters right now)
 

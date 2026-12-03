@@ -57,6 +57,12 @@ local function hasToast(gui, needle)
 	return false
 end
 
+-- Walk up to the creature and hold its Steal prompt (the server checks distance).
+local function steal(prompt, thief)
+	mock.moveTo(thief, prompt.Parent.Position + V3.new(0, 0, 2))
+	mock.triggerPrompt(prompt, thief)
+end
+
 ---------------------------------------------------------------- Start
 section("UI boots")
 mock.start()
@@ -173,7 +179,7 @@ for _, prompt in mock.promptsOf(alice) do
 	victimPrompt = prompt
 end
 mock.moveTo(robber, mock.plotCenter(alice) + V3.new(0, 3, 0))
-mock.moveTo(alice, mock.plotCenter(alice) + V3.new(18, 3, 18))
+mock.moveTo(alice, V3.new(0, 3, 0)) -- far from the thief
 -- Steal the creature that's selected in Alice's UI.
 local selectedRow = rows(gui)[1]
 local selectedId = nil
@@ -187,7 +193,7 @@ for _, prompt in mock.promptsOf(alice) do
 		victimPrompt = prompt
 	end
 end
-mock.triggerPrompt(victimPrompt, robber)
+steal(victimPrompt, robber)
 mock.advance(0.1)
 check("list updates when robbed", #rows(gui) == before - 1)
 check("stolen creature dropped from selection", sellButton.Text == "Sell")
