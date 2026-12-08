@@ -36,7 +36,7 @@ primary databases):
   Central figures as quoted by nutrition sites
 - Soya milk 3.3-3.5, oat milk 0.7-1.1 per 100 ml: British Heart Foundation, Which?
 - Cheddar ~25, parmesan ~35, ice cream ~4: general UK/US tables
-- Cow's milk 3.4: from memory, not re-checked this session (standard UK figure is about 3.4-3.6)
+- Cow's milk 3.4-3.5: UK composition tables (CoFID) via patient.info
 - Veggie sausages and soya burgers 16-17: retailer and UK table entries for grilled products
 - Butter ~1, mayonnaise ~1, double cream 1.5, boiled chickpeas ~8.5, plain yoghurt ~4,
   coconut cream ~4, maple syrup 0: UK composition tables via patient.info and similar

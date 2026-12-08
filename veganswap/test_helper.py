@@ -5,7 +5,8 @@ import json
 import re
 
 from build_web import build
-from helper import find_food, format_swaps, protein_warning
+from data import DISHES
+from helper import find_dish, find_food, format_swaps, lookup, protein_warning
 
 
 class FindFoodTests(unittest.TestCase):
@@ -61,6 +62,24 @@ class UnknownProteinTests(unittest.TestCase):
     def test_no_warning_when_a_figure_is_unknown(self):
         self.assertIsNone(protein_warning(None, {"protein": 1}))
         self.assertIsNone(protein_warning(25, {"protein": None}))
+
+
+class DishTests(unittest.TestCase):
+    def test_every_dish_food_exists(self):
+        for dish, entry in DISHES.items():
+            for food in entry["foods"]:
+                self.assertIn(food, SWAPS, f"{dish} -> {food}")
+
+    def test_dish_matching(self):
+        self.assertEqual(find_dish("lasagne"), "lasagne")
+        self.assertEqual(find_dish("spag bol"), "spaghetti bolognese")
+        self.assertEqual(find_dish("mac and cheese"), "macaroni cheese")
+        self.assertIsNone(find_dish("milk"))
+
+    def test_lookup_dish_and_food(self):
+        self.assertIn("beef mince", lookup("lasagne"))
+        self.assertIn("soya milk", lookup("milk"))
+        self.assertIsNone(lookup("moon rocks"))
 
 
 class SmallPortionTests(unittest.TestCase):

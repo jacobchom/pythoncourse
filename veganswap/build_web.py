@@ -3,7 +3,7 @@ Run:  python3 build_web.py   then open web/index.html in any browser."""
 import json
 from pathlib import Path
 
-from data import NUTRITION_NOTES, SWAPS
+from data import DISHES, NUTRITION_NOTES, SWAPS
 
 TEMPLATE = r'''<!DOCTYPE html>
 <html lang="en">
@@ -52,14 +52,16 @@ TEMPLATE = r'''<!DOCTYPE html>
 <body>
 <main>
   <h1>Vegan Swap Helper</h1>
-  <p class="sub">Type something you already eat. Get plant-based swaps, with an honest protein comparison.</p>
+  <p class="sub">Type a food or dish you already eat. Get plant-based swaps, with an honest protein comparison.</p>
 
   <label for="q">What do you usually eat?</label>
-  <input id="q" type="search" placeholder="e.g. milk, mince, eggs, cheese" autocomplete="off" style="margin-bottom:16px">
+  <input id="q" type="search" placeholder="e.g. milk, mince, lasagne, cheese" autocomplete="off" style="margin-bottom:16px">
   <div id="out" aria-live="polite"></div>
 
   <p class="meta" style="margin-top:22px">Foods I know:</p>
   <ul class="chips" id="chips" aria-label="Foods I know"></ul>
+  <p class="meta">Or a whole dish:</p>
+  <ul class="chips" id="dishchips" aria-label="Dishes I know"></ul>
 
   <details>
     <summary>Before you switch: what a vegan diet doesn't give you automatically</summary>
@@ -74,12 +76,17 @@ TEMPLATE = r'''<!DOCTYPE html>
 <script>
 const SWAPS = __SWAPS__;
 const NOTES = __NOTES__;
+const DISHES = __DISHES__;
 
-const names = {};
-for (const [key, e] of Object.entries(SWAPS)) {
-  names[key] = key;
-  for (const a of e.aliases || []) names[a] = key;
+function table(mapping) {
+  const t = {};
+  for (const [key, e] of Object.entries(mapping)) {
+    t[key] = key;
+    for (const a of e.aliases || []) t[a] = key;
+  }
+  return t;
 }
+const foodNames = table(SWAPS), dishNames = table(DISHES);
 const clean = s => s.trim().toLowerCase().replace(/-/g, " ").replace(/'s\b/g, "s");
 
 function lev(a, b) {
@@ -92,7 +99,7 @@ function lev(a, b) {
   return d[a.length][b.length];
 }
 
-function findFood(raw) {
+function match(raw, names) {
   const q = clean(raw);
   if (!q) return null;
   if (names[q]) return names[q];
@@ -121,9 +128,7 @@ function el(tag, cls, text) {
   return n;
 }
 
-function render(food) {
-  const out = document.getElementById("out");
-  out.replaceChildren();
+function renderFood(out, food) {
   const e = SWAPS[food];
   out.append(el("h2", "heading", e.protein == null
     ? `Instead of ${food}`
@@ -144,17 +149,33 @@ function render(food) {
   }
 }
 
+function render(food) {
+  const out = document.getElementById("out");
+  out.replaceChildren();
+  renderFood(out, food);
+}
+
+function renderDish(dish) {
+  const out = document.getElementById("out");
+  out.replaceChildren();
+  const foods = DISHES[dish].foods;
+  out.append(el("div", "miss", `${dish[0].toUpperCase() + dish.slice(1)} usually contains: ${foods.join(", ")}. Here is a swap for each.`));
+  for (const f of foods) renderFood(out, f);
+}
+
 function notFound(text) {
   const out = document.getElementById("out");
   out.replaceChildren();
   out.append(el("div", "miss",
-    `I don't have "${text}" yet. Try one of the foods below, or a simpler word like "milk" or "mince".`));
+    `I don't have "${text}" yet. Try one of the foods or dishes below, or a simpler word like "milk" or "mince".`));
 }
 
 const input = document.getElementById("q");
 function run(text) {
   if (!text.trim()) { document.getElementById("out").replaceChildren(); return; }
-  const food = findFood(text);
+  const dish = match(text, dishNames);
+  if (dish) return renderDish(dish);
+  const food = match(text, foodNames);
   food ? render(food) : notFound(text.trim());
 }
 input.addEventListener("input", () => run(input.value));
@@ -168,6 +189,15 @@ for (const key of Object.keys(SWAPS).sort()) {
   li.append(b);
   chips.append(li);
 }
+const dishChips = document.getElementById("dishchips");
+for (const key of Object.keys(DISHES).sort()) {
+  const li = document.createElement("li");
+  const b = el("button", null, key);
+  b.type = "button";
+  b.addEventListener("click", () => { input.value = key; renderDish(key); });
+  li.append(b);
+  dishChips.append(li);
+}
 const notes = document.getElementById("notes");
 for (const n of NOTES) notes.append(el("li", null, n));
 </script>
@@ -179,7 +209,8 @@ for (const n of NOTES) notes.append(el("li", null, n));
 def build():
     html = (TEMPLATE
             .replace("__SWAPS__", json.dumps(SWAPS, ensure_ascii=False))
-            .replace("__NOTES__", json.dumps(NUTRITION_NOTES, ensure_ascii=False)))
+            .replace("__NOTES__", json.dumps(NUTRITION_NOTES, ensure_ascii=False))
+            .replace("__DISHES__", json.dumps(DISHES, ensure_ascii=False)))
     out = Path(__file__).parent / "web" / "index.html"
     out.write_text(html, encoding="utf-8")
     return out

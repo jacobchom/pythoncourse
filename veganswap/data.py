@@ -226,3 +226,29 @@ NUTRITION_NOTES = [
     "Iron: lentils, beans and tofu help. Vitamin C (fruit, peppers) improves absorption.",
     "If you are under 18 or have a health condition, talk to a doctor or dietitian first.",
 ]
+
+
+# Dishes break down into the foods above. Each swap list comes from SWAPS.
+DISHES = {
+    "lasagne": {"aliases": ["lasagna"], "foods": ["beef mince", "cheese", "milk", "butter"]},
+    "spaghetti bolognese": {"aliases": ["bolognese", "spag bol", "ragu"], "foods": ["beef mince", "parmesan"]},
+    "cottage pie": {"aliases": ["shepherds pie", "shepherd's pie"], "foods": ["beef mince", "butter", "milk"]},
+    "chilli con carne": {"aliases": ["chilli", "chili"], "foods": ["beef mince", "cheese", "yoghurt"]},
+    "pizza": {"aliases": ["cheese pizza", "pepperoni pizza"], "foods": ["cheese", "ham"]},
+    "carbonara": {"aliases": ["spaghetti carbonara"], "foods": ["bacon", "egg", "parmesan", "cream"]},
+    "caesar salad": {"aliases": ["chicken caesar", "caesar"],
+                     "foods": ["chicken breast", "parmesan", "worcestershire sauce", "egg"]},
+    "macaroni cheese": {"aliases": ["mac and cheese", "mac n cheese"], "foods": ["cheese", "milk", "butter"]},
+    "full english": {"aliases": ["fry up", "english breakfast", "full english breakfast"],
+                     "foods": ["bacon", "sausages", "egg"]},
+    "fish and chips": {"aliases": ["fish finger", "fish fingers"], "foods": ["salmon"]},
+    "chicken curry": {"aliases": ["curry", "butter chicken", "chicken tikka masala"],
+                      "foods": ["chicken breast", "yoghurt", "cream", "butter"]},
+    "burger and chips": {"aliases": ["cheeseburger", "burger meal"], "foods": ["beef burger", "cheese", "mayonnaise"]},
+    "tuna sandwich": {"aliases": ["tuna melt", "tuna pasta bake"], "foods": ["tuna", "mayonnaise", "butter"]},
+    "ham and cheese sandwich": {"aliases": ["ham sandwich", "cheese sandwich", "toastie", "sandwich"],
+                                "foods": ["ham", "cheese", "butter", "mayonnaise"]},
+    "pancakes": {"aliases": ["pancake", "waffles", "crepes"], "foods": ["egg", "milk", "butter", "honey"]},
+    "cake": {"aliases": ["sponge cake", "cupcakes", "brownies", "muffins", "baking"],
+             "foods": ["egg", "milk", "butter"]},
+}

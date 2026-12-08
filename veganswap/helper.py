@@ -1,38 +1,49 @@
 """Vegan swap helper: type a food you eat, get plant-based swaps."""
 import difflib
 
-from data import NUTRITION_NOTES, SWAPS
+from data import DISHES, NUTRITION_NOTES, SWAPS
 
 
-def find_food(query):
-    """Return the best matching food key, or None."""
+def match(query, table):
+    """Match a query against {name: key} (names include aliases). Returns key or None."""
     query = query.strip().lower().replace("-", " ")
     if not query:
         return None
-    if query in SWAPS:
-        return query
-    names = {}
-    for key, entry in SWAPS.items():
-        names[key] = key
-        for alias in entry.get("aliases", []):
-            names[alias] = key
-    if query in names:
-        return names[query]
-    # whole-word match first ("cow's milk" -> milk), longest name wins
+    if query in table:
+        return table[query]
+    # whole-word match ("cow's milk" -> milk); the longest matching name wins
     words = set(query.replace("'s", "").split())
     best = None
-    for name, key in names.items():
+    for name, key in table.items():
         parts = set(name.split())
         if (name in query or parts <= words) and (best is None or len(name) > len(best[0])):
             best = (name, key)
     if best:
         return best[1]
-    # plurals ("eggs" -> egg)
-    for name, key in names.items():
+    for name, key in table.items():  # plurals: "eggs" -> egg
         if query.rstrip("s") == name.rstrip("s"):
             return key
-    close = difflib.get_close_matches(query, list(names), n=1, cutoff=0.75)
-    return names[close[0]] if close else None
+    close = difflib.get_close_matches(query, list(table), n=1, cutoff=0.75)
+    return table[close[0]] if close else None
+
+
+def _table(mapping):
+    table = {}
+    for key, entry in mapping.items():
+        table[key] = key
+        for alias in entry.get("aliases", []):
+            table[alias] = key
+    return table
+
+
+def find_food(query):
+    """Return the best matching food key, or None."""
+    return match(query, _table(SWAPS))
+
+
+def find_dish(query):
+    """Return the best matching dish key, or None."""
+    return match(query, _table(DISHES))
 
 
 def describe(protein):
@@ -66,6 +77,22 @@ def format_swaps(food):
     return "\n".join(lines)
 
 
+def format_dish(dish):
+    foods = DISHES[dish]["foods"]
+    parts = [f"{dish.capitalize()} usually contains: {', '.join(foods)}.\n"]
+    parts += [format_swaps(food) + "\n" for food in foods]
+    return "\n".join(parts).rstrip()
+
+
+def lookup(text):
+    """Return the text to show for a query (dish first, then single food)."""
+    dish = find_dish(text)
+    if dish:
+        return format_dish(dish)
+    food = find_food(text)
+    return format_swaps(food) if food else None
+
+
 def main():
     print("Vegan swap helper. Type a food (or 'list', 'notes', 'quit').")
     print("Figures are rough. Check packet labels.\n")
@@ -77,12 +104,12 @@ def main():
         if text in ("quit", "q", "exit"):
             break
         if text == "list":
-            print(", ".join(sorted(SWAPS)))
+            print("Foods:", ", ".join(sorted(SWAPS)))
+            print("Dishes:", ", ".join(sorted(DISHES)))
         elif text == "notes":
             print("\n".join(f"- {n}" for n in NUTRITION_NOTES))
         else:
-            food = find_food(text)
-            print(format_swaps(food) if food else
+            print(lookup(text) or
                   "Not in my list yet. Type 'list' to see what I know.")
         print()
 
