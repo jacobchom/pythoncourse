@@ -48,13 +48,13 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 #reticle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; }
 #heading { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; display: none; }
 #pullup { top: 42%; left: 50%; transform: translateX(-50%); font: 600 16px var(--f-data); letter-spacing: .25em; color: #fff; background: rgba(200,50,40,.75); padding: 6px 14px; border-radius: 6px; opacity: 0; transition: opacity .15s; }
-#chip { top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 12px; font-size: 13px; color: var(--lift); white-space: nowrap; opacity: 0; transition: opacity .3s; }
+#chip { top: calc(60px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 12px; font-size: 13px; color: var(--lift); white-space: nowrap; opacity: 0; transition: opacity .3s; }
 #coach { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); padding: 10px 14px; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; }
 #coach .n { font: 500 12px var(--f-data); color: var(--gold); grid-row: span 2; border: 1px solid var(--gold); border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; }
 #coach .t { font-size: 15px; font-weight: 600; }
 #coach .h { font-size: 12px; color: var(--ink-dim); }
 #coach.done .n { background: var(--gold); color: #13202e; }
-#pausebtn { position: fixed; top: calc(122px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--glass-edge); background: var(--glass); color: var(--ink); font: 600 14px var(--f-body); display: none; cursor: pointer; }
+#pausebtn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; margin-left: -19px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--glass-edge); background: var(--glass); color: var(--ink); font: 600 14px var(--f-body); display: none; cursor: pointer; }
 #pausebtn.on { display: block; }
 /* menus */
 .overlay { position: fixed; inset: 0; display: grid; place-items: center; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(20,40,70,.15), rgba(10,20,35,.6)); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); z-index: 5; }
@@ -87,7 +87,46 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 #tflap { bottom: calc(110px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; }
 #tdive { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); right: calc(130px + env(safe-area-inset-right, 0px)); width: 70px; height: 70px; }
 .tbtn.on { background: rgba(255,207,90,.5); }
-@media (max-width: 640px) { #keys { display: none; } .set { grid-template-columns: 1fr; gap: 4px; } .set > span { margin-top: 8px; } #coach { bottom: calc(230px + env(safe-area-inset-bottom, 0px)); } #minimap { width: 110px; height: 110px; } #rings { top: calc(136px + env(safe-area-inset-top, 0px)); } #instruments .v { font-size: 14px; } }
+/* survival meters */
+#meters { top: calc(150px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); padding: 8px 12px; display: grid; gap: 5px; width: 150px; box-sizing: border-box; }
+.m { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-dim); }
+.m i { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); overflow: hidden; }
+.m b { display: block; height: 100%; background: var(--c); transform-origin: left center; transition: transform .25s; }
+.m.low span { color: var(--sink); }
+.m.low b { animation: pulse 0.9s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+#m-food { --c: #ffb35a; } #m-water { --c: #6cc7ff; } #m-warm { --c: #ff8a5c; } #m-energy { --c: #ffe36a; } #m-health { --c: #7dffb0; }
+.marker.threat { --c: #ff4a3d; }
+.marker.threat .dot { width: 24px; height: 24px; left: -14px; top: -14px; border-width: 3px; }
+.marker.nest { --c: #e8eef4; }
+#danger { inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 50%, rgba(190,20,15,.42) 85%, rgba(190,20,15,.7) 100%); }
+#hurt { inset: 0; opacity: 0; background: rgba(200, 25, 20, .45); transition: opacity .5s; }
+#flash { inset: 0; opacity: 0; background: #eef3ff; mix-blend-mode: screen; }
+/* start screen pickers */
+.card.wide { max-width: 860px; }
+.card h3 { font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin: 4px 0 8px; }
+.pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 16px; }
+.pick button { text-align: left; font: 13px var(--f-body); color: var(--ink); background: rgba(255,255,255,.05); border: 1px solid var(--glass-edge); border-radius: 10px; padding: 10px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.pick button[aria-pressed="true"] { border-color: var(--gold); background: rgba(255,207,90,.14); box-shadow: inset 0 0 0 1px var(--gold); }
+.pick button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pick button:disabled { opacity: .55; cursor: wait; }
+.pick .nm { font-weight: 600; font-size: 14px; }
+.pick .bl { color: var(--ink-dim); font-size: 12px; line-height: 1.35; }
+.pick .sw { height: 26px; border-radius: 6px; }
+.stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); }
+.stats i { display: flex; gap: 2px; }
+.stats i s { flex: 1; height: 5px; border-radius: 2px; background: rgba(255,255,255,.15); text-decoration: none; }
+.stats i s.on { background: var(--gold); }
+@media (max-width: 760px) { .pick { grid-template-columns: repeat(2, 1fr); } }
+@media (max-height: 520px) and (pointer: coarse) {
+  #instruments { grid-template-columns: auto auto auto auto; padding: 6px 10px; } #instruments .k { font-size: 9px; } #instruments .v { font-size: 13px; }
+  #instruments .x { display: none; }
+  #minimap { width: 92px; height: 92px; } #rings { top: calc(118px + env(safe-area-inset-top, 0px)); font-size: 11px; padding: 5px 9px; }
+  #meters { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); grid-auto-flow: column; width: auto; gap: 10px; padding: 6px 10px; }
+  .m { grid-template-columns: 1fr; gap: 2px; width: 52px; font-size: 9px; }
+  #coach { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 640px) { #pausebtn { left: auto; margin-left: 0; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(212px + env(safe-area-inset-top, 0px)); } #keys { display: none; } .set { grid-template-columns: 1fr; gap: 4px; } .set > span { margin-top: 8px; } #coach { bottom: calc(230px + env(safe-area-inset-bottom, 0px)); } #minimap { width: 110px; height: 110px; } #rings { top: calc(136px + env(safe-area-inset-top, 0px)); } #instruments .v { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #toast, #warn, #chip, #pullup { transition: none; } }
 </style>
 
@@ -96,17 +135,30 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 <div id="instruments" class="hud panel">
   <span class="k">Airspeed</span><span class="v" id="spd">0 km/h</span>
   <span class="k">Altitude</span><span class="v" id="alt">0 m</span>
-  <span class="k">Above ground</span><span class="v" id="agl">0 m</span>
-  <span class="k">Vario</span><span class="v" id="vario">0.0 m/s</span>
+  <span class="k x">Above ground</span><span class="v x" id="agl">0 m</span>
+  <span class="k x">Vario</span><span class="v x" id="vario">0.0 m/s</span>
+  <span class="k x">Weather</span><span class="v x" id="wxname" style="font-size:13px">Clear</span>
+</div>
+<div id="meters" class="hud panel">
+  <div class="m" id="m-food"><span>Food</span><i><b></b></i></div>
+  <div class="m" id="m-water"><span>Water</span><i><b></b></i></div>
+  <div class="m" id="m-warm"><span>Warmth</span><i><b></b></i></div>
+  <div class="m" id="m-energy"><span>Energy</span><i><b></b></i></div>
+  <div class="m" id="m-health"><span>Health</span><i><b></b></i></div>
 </div>
 <div id="mapwrap" class="hud panel"><canvas id="minimap" width="300" height="300"></canvas></div>
 <div id="rings" class="hud panel">Catches <b class="hl" id="huntcount">0</b> · <span id="huntscore">0</span> pts<br>top <span id="topspd">0</span> km/h<br>Rings <b id="ringcount">0/12</b> <span id="ringdist"></span></div>
 <div id="rush" class="hud"></div>
+<div id="danger" class="hud"></div>
+<div id="hurt" class="hud"></div>
+<div id="flash" class="hud"></div>
 <div id="toast" class="hud"></div>
 <div id="warn" class="hud">STALL</div>
 <div id="ringmark" class="marker"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="preymark" class="marker prey"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="liftmark" class="marker lift"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
+<div id="threatmark" class="marker threat"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
+<div id="nestmark" class="marker nest"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="reticle"></div><div id="heading"></div>
 <div id="pullup" class="hud">PULL UP</div>
 <div id="chip" class="hud panel"></div>
@@ -121,11 +173,15 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 </div>
 
 <div id="start" class="overlay">
-  <div class="card panel">
+  <div class="card panel wide">
     <h1>Updraft</h1>
-    <p>You are a peregrine falcon, the fastest animal alive. Climb high on rising air, pick out a pigeon, a rabbit or a fish, then fold your wings and stoop on it at over 300 km/h.</p>
+    <p>Pick a bird and a wild place. Dive on prey to eat, skim low over water to drink, sit out storms in the trees or at your nest, and keep an eye on the sky: something bigger may be hunting you.</p>
+    <h3>Bird</h3>
+    <div class="pick" id="birdpick"></div>
+    <h3>Map</h3>
+    <div class="pick" id="mappick"></div>
     <div class="how" id="howto"></div>
-    <div class="row"><button id="go" class="btn" type="button" disabled>Building island…</button><span id="loading"></span></div>
+    <div class="row"><button id="go" class="btn" type="button" disabled>Building world…</button><span id="loading"></span></div>
     <div class="hint" id="starthint">A short tutorial guides your first flight. Esc pauses and opens settings.</div>
   </div>
 </div>
@@ -136,12 +192,15 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
     <div class="set">
       <span>Steering</span><div class="seg" data-key="control"><button data-v="mouse">Mouse aim</button><button data-v="keys">Keys only</button></div>
       <span>Help</span><div class="seg" data-key="assist"><button data-v="easy">Easy</button><button data-v="real">Realistic</button></div>
+      <span>Survival</span><div class="seg" data-key="survival"><button data-v="off">Off</button><button data-v="relaxed">Relaxed</button><button data-v="hard">Hard</button></div>
+      <span>Predators</span><div class="seg" data-key="predators"><button data-v="true">On</button><button data-v="false">Off</button></div>
+      <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
       <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button></div>
       <span>Graphics</span><div class="seg" data-key="quality"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Fast</button></div>
       <span>Pitch</span><div class="seg" data-key="invert"><button data-v="false">Up = climb</button><button data-v="true">Up = dive</button></div>
       <span>Sound</span><div class="seg" data-key="sound"><button data-v="true">On</button><button data-v="false">Off</button></div>
     </div>
-    <div class="row"><button id="resume" class="btn" type="button">Resume</button><button id="retut" class="btn ghost" type="button">Replay tutorial</button><button id="home" class="btn ghost" type="button">Back to village</button></div>
+    <div class="row"><button id="resume" class="btn" type="button">Resume</button><button id="retut" class="btn ghost" type="button">Replay tutorial</button><button id="home" class="btn ghost" type="button">Back to nest</button><button id="tomenu" class="btn ghost" type="button">Change bird or map</button></div>
     <div class="hint" id="assisthint"></div>
   </div>
 </div>
@@ -160,7 +219,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const $ = id => document.getElementById(id);
 // ---------------------------------------------------------------- utilities
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const rand = mulberry32(20261121);
+let rand = mulberry32(20261121);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -186,15 +245,16 @@ function makeNoise(seed) {
     return 70 * n;
   };
 }
-const noise = makeNoise(7), noise2 = makeNoise(99);
+let noise = makeNoise(7), noise2 = makeNoise(99);
 function fbm(x, z, oct, nz = noise) { let a = 1, f = 1, s = 0, n = 0; for (let i = 0; i < oct; i++) { s += a * nz(x * f, z * f); n += a; a *= 0.5; f *= 2.03; } return s / n; }
 function ridged(x, z, oct) { let a = 1, f = 1, s = 0, n = 0, prev = 1; for (let i = 0; i < oct; i++) { let v = 1 - Math.abs(noise2(x * f, z * f)); v = v * v * (0.55 + 0.45 * prev); prev = v; s += a * v; n += a; a *= 0.42; f *= 2.0; } return s / n; }
 
 // ---------------------------------------------------------------- world constants
-const WORLD = 8000, HALF = WORLD / 2, SEG = 640, STEP = WORLD / SEG, ISLAND_R = 2900, SEA = 0;
+const WORLD = 8000, HALF = WORLD / 2, SEG = 640, STEP = WORLD / SEG, SEA = 0;
+let ISLAND_R = 2900;
 const PEAK = new THREE.Vector2(700, -650);
 
-function rawHeight(x, z) {
+function islandHeight(x, z) {
   const warp = fbm(x * 0.0006 + 3, z * 0.0006 - 2, 3) * 0.28;
   const d = Math.hypot(x, z) / ISLAND_R + warp;
   let h = 28 + fbm(x * 0.0009, z * 0.0009, 5) * 50;
@@ -207,6 +267,143 @@ function rawHeight(x, z) {
   const island = 1 - smooth(0.62, 1.0, d);
   return h * island + (-60) * (1 - island) * smooth(0.6, 1.1, d) + (island < 1 ? -8 * (1 - island) : 0);
 }
+// desert: sandy floor, terraced mesas, and a river canyon winding through it with an oasis lake
+const LAKE = new THREE.Vector2(-350, 420);
+function desertHeight(x, z) {
+  let h = 34 + fbm(x * 0.0007, z * 0.0007, 4) * 24 + Math.abs(noise(x * 0.006 + 3, z * 0.0022)) * 4;
+  const m = fbm(x * 0.00055 + 21, z * 0.00055 - 4, 4);
+  const top = (140 + fbm(x * 0.0012 + 7, z * 0.0012, 3) * 110) * smooth(0.1, 0.17, m);
+  const step = 28, q = Math.floor(top / step), fr = top / step - q;
+  h += (q + smooth(0.7, 1, fr)) * step; // flat ledges with steep risers
+  const pd = Math.hypot(x - PEAK.x, z - PEAK.y);
+  h += smooth(330, 220, pd) * 260; // one tall butte
+  const rv = Math.abs(fbm(x * 0.00042 + 5, z * 0.00042 - 9, 3));
+  h = lerp(h, -5, 1 - smooth(0.016, 0.06, rv)); // river canyon
+  h = lerp(h, -7, smooth(340, 200, Math.hypot(x - LAKE.x, z - LAKE.y))); // oasis lake
+  return h;
+}
+// arctic: steep snowy peaks cut by deep fjords
+function arcticHeight(x, z) {
+  const warp = fbm(x * 0.0005 + 3, z * 0.0005 - 2, 3) * 0.25;
+  const d = Math.hypot(x, z) / 3300 + warp;
+  let h = 16 + fbm(x * 0.0008, z * 0.0008, 5) * 55;
+  const r = ridged(x * 0.0007, z * 0.0007, 5);
+  h += Math.pow(r, 1.4) * 640 * smooth(-0.25, 0.3, fbm(x * 0.0003 + 11, z * 0.0003 - 7, 3) + 0.05);
+  const pd = ((x - PEAK.x) ** 2 + (z - PEAK.y) ** 2) / (800 * 800);
+  h += Math.exp(-pd) * (300 + 250 * r);
+  const f = Math.abs(fbm(x * 0.00035 - 13, z * 0.00035 + 4, 3));
+  h = lerp(h, -40, (1 - smooth(0.02, 0.075, f)) * smooth(1.0, 0.45, d));
+  const island = 1 - smooth(0.72, 1.0, d);
+  return h * island - 70 * (1 - island);
+}
+// tropics: a volcano and a scatter of jungle islands on shallow turquoise reefs
+function tropicsHeight(x, z) {
+  const d = Math.hypot(x, z) / 3300;
+  let h = (fbm(x * 0.0006 + 1, z * 0.0006 + 2, 5) * 1.4 + 0.38 - d * 0.9) * 230;
+  const pd = Math.hypot(x - PEAK.x, z - PEAK.y);
+  h += 560 * Math.exp(-((pd / 650) ** 2)) - 160 * Math.exp(-((pd / 110) ** 2));
+  h += fbm(x * 0.005, z * 0.005, 3) * 5;
+  if (h < 0) h = Math.max(-1.6 + h * 0.07, -16) - smooth(0.85, 1.15, d) * 45;
+  else h = h < 10 ? h * 0.6 : h - 4;
+  return h;
+}
+
+const C = hex => new THREE.Color(hex);
+const PAL = {
+  island: { sand: C(0xd8c9a0), wet: C(0xa89a78), g1: C(0x6e9a3e), g2: C(0x4d7a2f), dry: C(0x9c9a55), rock: C(0x7d746a), rock2: C(0x5f5953), snow: C(0xf4f6fa), bed: C(0x8f8a6e), fields: [C(0xd9c26a), C(0x8fb04a), C(0xa8875a), C(0x6e9a3e)] },
+  desert: { sand: C(0xdcb985), sand2: C(0xc99a5f), red: C(0xb5562f), red2: C(0x8e3f22), orange: C(0xd9874f), top: C(0xb46a3c), green: C(0x6f8a3a), bed: C(0x7a6d52) },
+  arctic: { tundra: C(0x7d7a54), tundra2: C(0x8f8a68), rock: C(0x4c4f55), rock2: C(0x3a3c40), snow: C(0xf3f6fb), gravel: C(0x6b6a66), bed: C(0x3e4a4f) },
+  tropics: { sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x2d6a2c), j2: C(0x3b7f34), j3: C(0x55883a), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
+};
+const _c2 = new THREE.Color();
+function paintIsland(x, z, h, slope, n1, n2, c) {
+  const P = PAL.island;
+  if (h < -1) return c.copy(P.bed).lerp(P.wet, clamp((h + 20) / 19, 0, 1));
+  if (h < 3 + n2 * 1.5) return c.copy(P.sand).lerp(P.wet, clamp(1 - h, 0, 1) * 0.6);
+  c.copy(P.g1).lerp(P.g2, clamp(n1 * 0.7 + 0.5, 0, 1));
+  c.lerp(P.dry, clamp(n2 * 0.4 + 0.15, 0, 0.5));
+  const vd = Math.hypot(x - village.x, z - village.z);
+  if (vd < 650 && slope < 0.18 && h < 120) { // farm fields near the village
+    const ca = 0.5, rx = x * Math.cos(ca) - z * Math.sin(ca), rz = x * Math.sin(ca) + z * Math.cos(ca);
+    const fx = Math.floor(rx / 70), fz = Math.floor(rz / 45), hsh = Math.abs(Math.sin(fx * 12.9898 + fz * 78.233) * 43758.5453) % 1;
+    const edge = Math.min((rx / 70 - fx), 1 - (rx / 70 - fx), (rz / 45 - fz), 1 - (rz / 45 - fz));
+    c.lerp(P.fields[Math.floor(hsh * 4)], smooth(650, 380, vd) * (edge > 0.04 ? 1 : 0.4) * 0.85);
+  }
+  c.lerp(_c2.copy(P.rock).lerp(P.rock2, n1 * 0.5 + 0.5), clamp(smooth(0.55, 0.95, slope + n2 * 0.12) + smooth(260, 420, h) * 0.6, 0, 1));
+  return c.lerp(P.snow, smooth(470, 560, h + n1 * 60) * (1 - smooth(0.9, 1.3, slope)));
+}
+function paintDesert(x, z, h, slope, n1, n2, c) {
+  const P = PAL.desert;
+  if (h < -0.8) return c.copy(P.bed);
+  c.copy(P.sand).lerp(P.sand2, clamp(n1 * 0.8 + 0.5, 0, 1));
+  const band = 0.5 + 0.5 * Math.sin(h * 0.22 + n1 * 2.5);
+  const rockC = _c2.copy(P.red).lerp(P.red2, band).lerp(P.orange, clamp(n2, 0, 0.6));
+  c.lerp(rockC, smooth(0.35, 0.7, slope + n2 * 0.1));
+  c.lerp(P.top, smooth(90, 140, h) * (1 - smooth(0.3, 0.5, slope)) * 0.6);
+  return c.lerp(P.green, smooth(9, 2, h) * (0.6 + 0.4 * n2)); // green strip along the river
+}
+function paintArctic(x, z, h, slope, n1, n2, c) {
+  const P = PAL.arctic;
+  if (h < -1) return c.copy(P.bed).lerp(P.gravel, clamp((h + 20) / 19, 0, 1));
+  if (h < 2.5) return c.copy(P.gravel);
+  c.copy(P.tundra).lerp(P.tundra2, clamp(n1 + 0.5, 0, 1));
+  c.lerp(_c2.copy(P.rock).lerp(P.rock2, n2 * 0.5 + 0.5), smooth(0.45, 0.85, slope + n2 * 0.1));
+  return c.lerp(P.snow, smooth(70, 150, h + n1 * 50) * (1 - smooth(0.75, 1.15, slope)));
+}
+function paintTropics(x, z, h, slope, n1, n2, c) {
+  const P = PAL.tropics;
+  if (h < -0.5) return c.copy(P.bed);
+  if (h < 2.5 + n2 * 1.5) return c.copy(P.sand).lerp(P.wet, clamp(1 - h, 0, 1) * 0.6);
+  c.copy(P.j1).lerp(P.j2, clamp(n1 * 0.8 + 0.5, 0, 1)).lerp(P.j3, clamp(n2 * 0.5, 0, 0.4));
+  c.lerp(P.ash2, smooth(0.6, 0.95, slope));
+  return c.lerp(_c2.copy(P.ash).lerp(P.ash2, n2 + 0.5), smooth(300, 380, h + n1 * 40));
+}
+
+// every map: terrain, colours, plants, animals, predators, weather, and how thirsty/cold it is
+const BIOMES = {
+  island: {
+    name: 'Green isle', blurb: 'Farmland, forests and sea cliffs. Mild weather.', swatch: 'linear-gradient(135deg,#6e9a3e,#3d6fae)', seed: 7, seed2: 99, randSeed: 20261121,
+    height: islandHeight, paint: paintIsland, radius: 2900, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
+    water: { deep: 0x306987, shallow: 0x61bfc4 }, thermals: 16, thermalW: [3.2, 5.5], fields: true, coast: true,
+    village: { walls: [0xf1e6d2, 0xe8d8bc, 0xf4f0e8, 0xd9c4a8, 0xe9e2d0], roofs: [0xa4472f, 0x8c3a2a, 0x5b5f66, 0xb3593a] },
+    plants: [{ geo: 'pine', n: 2600, h: [5, 430], forest: true }, { geo: 'broad', n: 3900, h: [5, 150], forest: true }], flockKind: 'gull',
+    prey: { bird: { name: 'Pigeon', col: [0x8a94a3, 0x6f7987, 0x5d7f78] }, rabbit: { name: 'Rabbit', col: [0x8b6e52, 0xd8c7ad], ears: 1 }, fish: { name: 'Fish', col: [0xb9c6d1, 0x3d5566], n: 28 } },
+    air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Fox', col: 0xc8642a },
+    thirst: 1, cold: 0, weather: [['clear', 4], ['cloudy', 3], ['rain', 2], ['storm', 1]], edge: 'Open ocean. Turn back.'
+  },
+  desert: {
+    name: 'Red canyon', blurb: 'Mesas, huge thermals, one river. Water is scarce.', swatch: 'linear-gradient(135deg,#d9874f,#8e3f22)', seed: 31,
+    height: desertHeight, paint: paintDesert, radius: 3200, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
+    water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
+    village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
+    plants: [{ geo: 'cactus', n: 900, h: [3, 300], slope: 0.25 }, { geo: 'shrub', n: 1800, h: [1, 400], slope: 0.35 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }], flockKind: 'vulture',
+    prey: { bird: { name: 'Dove', col: [0xc9b49a, 0xa8957c, 0x9c8a74] }, rabbit: { name: 'Jackrabbit', col: [0xb09270, 0xe8dcc6], ears: 1.5 }, fish: { name: 'Catfish', col: [0x8a7a5a, 0x4a4030], n: 10 } },
+    air: { name: 'Ferruginous hawk', kind: 'hawk', speed: 30 }, ground: { name: 'Coyote', col: 0xa08560 },
+    thirst: 1.9, cold: 0, weather: [['clear', 5], ['haze', 3], ['sandstorm', 1.5], ['storm', 0.5]], edge: 'Endless desert. Turn back.'
+  },
+  arctic: {
+    name: 'Frozen fjords', blurb: 'Huge snowy peaks and deep fjords. Cold: stay warm.', swatch: 'linear-gradient(135deg,#f3f6fb,#2f5b7a)', seed: 53,
+    height: arcticHeight, paint: paintArctic, radius: 3100, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
+    water: { deep: 0x1f4a63, shallow: 0x4f8f98 }, thermals: 10, thermalW: [2.4, 4], fields: false, coast: true,
+    village: { walls: [0x9c2b23, 0xb8362b, 0xe9e2d0, 0xd9b23a, 0x9c2b23], roofs: [0x3a3d40, 0x4b3f33, 0x2e3236] },
+    plants: [{ geo: 'snowpine', n: 3000, h: [3, 160], forest: true }], flockKind: 'gull',
+    prey: { bird: { name: 'Ptarmigan', col: [0xf2f0ea, 0xe6e2d8, 0xd8d2c4] }, rabbit: { name: 'Arctic hare', col: [0xf4f2ee, 0xffffff], ears: 1.15 }, fish: { name: 'Arctic char', col: [0xd88a6a, 0x3d5566], n: 26 } },
+    air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Arctic fox', col: 0xeeeeea },
+    thirst: 0.7, cold: 1, weather: [['clear', 3], ['cloudy', 3], ['snow', 2.5], ['blizzard', 1]], edge: 'Open sea and pack ice. Turn back.'
+  },
+  tropics: {
+    name: 'Coral islands', blurb: 'Jungle, a volcano and turquoise reefs full of fish.', swatch: 'linear-gradient(135deg,#3f9336,#22c3c0)', seed: 77,
+    height: tropicsHeight, paint: paintTropics, radius: 3000, outside: -60, wind: [4, -2], fog: 0.0002, fogTint: 0xb5d6e4,
+    water: { deep: 0x2a6f9a, shallow: 0x5fe3d8 }, thermals: 13, thermalW: [3, 5], fields: false, coast: true,
+    village: { walls: [0xf2c4a8, 0x9fd3c7, 0xf5e6a8, 0xffffff, 0xf0a8a0], roofs: [0xb08b4f, 0x9c7a44, 0xc29a5a] },
+    plants: [{ geo: 'palm', n: 2600, h: [1, 40] }, { geo: 'broad', n: 4200, h: [8, 380], forest: true, jungle: true }], flockKind: 'gull',
+    prey: { bird: { name: 'Parakeet', col: [0x4fb84a, 0x2f8f3a, 0xd83c2a] }, rabbit: { name: 'Agouti', col: [0xa0643a, 0xc89a6a], ears: 0.45 }, fish: { name: 'Reef fish', col: [0xffa62b, 0x2a5fb0], n: 40 } },
+    air: { name: 'Harpy eagle', kind: 'harpy', speed: 29 }, ground: { name: 'Ocelot', col: 0xd0a050 },
+    thirst: 1.25, cold: 0, weather: [['clear', 4], ['cloudy', 2], ['rain', 3], ['storm', 1.5]], edge: 'Open ocean. Turn back.'
+  }
+};
+let B = BIOMES.island, biomeBuilt = null;
+function rawHeight(x, z) { return B.height(x, z); }
 
 // ---------------------------------------------------------------- heights grid
 const NV = SEG + 1;
@@ -214,7 +411,7 @@ const heights = new Float32Array(NV * NV);
 function buildHeights() { for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) heights[iz * NV + ix] = rawHeight(-HALF + ix * STEP, -HALF + iz * STEP); }
 function terrainH(x, z) {
   const fx = (x + HALF) / STEP, fz = (z + HALF) / STEP;
-  if (fx < 0 || fz < 0 || fx >= SEG || fz >= SEG) return -60;
+  if (fx < 0 || fz < 0 || fx >= SEG || fz >= SEG) return B.outside;
   const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
   const a = iz * NV + ix;
   const h00 = heights[a], h10 = heights[a + 1], h01 = heights[a + NV], h11 = heights[a + NV + 1];
@@ -235,6 +432,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
+const world = new THREE.Group(); scene.add(world); // everything that belongs to one map, so maps can be swapped
 const FOG_COLOR = new THREE.Color(0xa9c6e2);
 scene.fog = new THREE.FogExp2(FOG_COLOR, 0.00017);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.2, 26000);
@@ -311,15 +509,14 @@ function findVillage() {
     const score = s + h * 0.3;
     if (score < bestScore) { bestScore = score; best = new THREE.Vector3(x, h, z); }
   }
-  return best;
+  if (!best) for (let i = 0; i < 4000 && !best; i++) { const x = (rand() - 0.5) * 3000, z = (rand() - 0.5) * 3000, h = terrainH(x, z); if (h > 4 && h < 150) best = new THREE.Vector3(x, h, z); }
+  return best || new THREE.Vector3(0, Math.max(terrainH(0, 0), 0), 0);
 }
 
 function buildTerrain() {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3), uv = new Float32Array(NV * NV * 2);
-  const c = new THREE.Color(), sand = new THREE.Color(0xd8c9a0), wetSand = new THREE.Color(0xa89a78), grass1 = new THREE.Color(0x6e9a3e), grass2 = new THREE.Color(0x4d7a2f),
-    dry = new THREE.Color(0x9c9a55), rock = new THREE.Color(0x7d746a), rock2 = new THREE.Color(0x5f5953), snow = new THREE.Color(0xf4f6fa), field1 = new THREE.Color(0xd9c26a), field2 = new THREE.Color(0x8fb04a), field3 = new THREE.Color(0xa8875a), seabed = new THREE.Color(0x8f8a6e);
-  const fieldCols = [field1, field2, field3, grass1];
+  const c = new THREE.Color();
   for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) {
     const i = iz * NV + ix, x = -HALF + ix * STEP, z = -HALF + iz * STEP, h = heights[i];
     pos[i * 3] = x; pos[i * 3 + 1] = h; pos[i * 3 + 2] = z;
@@ -327,26 +524,7 @@ function buildTerrain() {
     const hl = heights[iz * NV + Math.max(ix - 1, 0)], hr = heights[iz * NV + Math.min(ix + 1, SEG)], hd = heights[Math.max(iz - 1, 0) * NV + ix], hu = heights[Math.min(iz + 1, SEG) * NV + ix];
     const slope = Math.hypot(hr - hl, hu - hd) / (2 * STEP);
     const n1 = noise(x * 0.004, z * 0.004), n2 = noise(x * 0.02 + 50, z * 0.02);
-    if (h < -1) c.copy(seabed).lerp(wetSand, clamp((h + 20) / 19, 0, 1));
-    else if (h < 3 + n2 * 1.5) c.copy(sand).lerp(wetSand, clamp(1 - h, 0, 1) * 0.6);
-    else {
-      c.copy(grass1).lerp(grass2, clamp(n1 * 0.7 + 0.5, 0, 1));
-      c.lerp(dry, clamp(n2 * 0.4 + 0.15, 0, 0.5));
-      // farm fields near the village
-      const vd = Math.hypot(x - village.x, z - village.z);
-      if (vd < 650 && slope < 0.18 && h < 120) {
-        const ca = 0.5, rx = x * Math.cos(ca) - z * Math.sin(ca), rz = x * Math.sin(ca) + z * Math.cos(ca);
-        const fx = Math.floor(rx / 70), fz = Math.floor(rz / 45), hsh = Math.abs(Math.sin(fx * 12.9898 + fz * 78.233) * 43758.5453) % 1;
-        const edge = Math.min((rx / 70 - fx), 1 - (rx / 70 - fx), (rz / 45 - fz), 1 - (rz / 45 - fz));
-        const fc = fieldCols[Math.floor(hsh * 4)];
-        const k = smooth(650, 380, vd) * (edge > 0.04 ? 1 : 0.4);
-        c.lerp(fc, k * 0.85);
-      }
-      const rk = smooth(0.55, 0.95, slope + n2 * 0.12) + smooth(260, 420, h) * 0.6;
-      c.lerp(rock.clone().lerp(rock2, n1 * 0.5 + 0.5), clamp(rk, 0, 1));
-      const sn = smooth(470, 560, h + n1 * 60) * (1 - smooth(0.9, 1.3, slope));
-      c.lerp(snow, sn);
-    }
+    B.paint(x, z, h, slope, n1, n2, c);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   const idx = new Uint32Array(SEG * SEG * 6); let k = 0;
@@ -363,7 +541,7 @@ function buildTerrain() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: detail, roughness: 0.94, metalness: 0, envMapIntensity: 0.5 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  world.add(mesh);
 }
 
 function buildWater() {
@@ -379,11 +557,12 @@ function buildWater() {
     uniforms: {
       uTime: { value: 0 }, uSunDir: { value: sunDir }, uDepth: { value: depthTex }, uWorld: { value: WORLD },
       uFogColor: { value: FOG_COLOR }, uFogDensity: { value: scene.fog.density },
-      uZenith: { value: new THREE.Color(0x3d6fae) }, uHorizon: { value: new THREE.Color(0xbcd4ea) }
+      uZenith: { value: new THREE.Color(0x3d6fae) }, uHorizon: { value: new THREE.Color(0xbcd4ea) },
+      uDeep: { value: new THREE.Color(B.water.deep) }, uShallow: { value: new THREE.Color(B.water.shallow) }
     },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `
-      uniform float uTime, uWorld, uFogDensity; uniform vec3 uSunDir, uFogColor, uZenith, uHorizon; uniform sampler2D uDepth; varying vec3 vW;
+      uniform float uTime, uWorld, uFogDensity; uniform vec3 uSunDir, uFogColor, uZenith, uHorizon, uDeep, uShallow; uniform sampler2D uDepth; varying vec3 vW;
       vec2 wv(vec2 p, vec2 d, float f, float s, float a){ float ph=dot(p,d)*f+uTime*s; return d*cos(ph)*a*f; }
       float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
@@ -403,8 +582,7 @@ function buildWater() {
         vec3 skyc=mix(uHorizon,uZenith,pow(clamp(R.y,0.,1.),.45));
         vec2 uv=p/uWorld+.5; vec4 dt=texture2D(uDepth,uv);
         float depth = (uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) ? 1. : dt.r;
-        vec3 deep=vec3(.03,.14,.24), shallow=vec3(.12,.52,.55);
-        vec3 water=mix(shallow,deep,smoothstep(0.,.55,depth));
+        vec3 water=mix(uShallow,uDeep,smoothstep(0.,.55,depth));
         float diff=max(dot(n,uSunDir),0.);
         vec3 col=mix(water*(.55+.45*diff),skyc,fres);
         float spec=pow(max(dot(R,uSunDir),0.),350.)*6.+pow(max(dot(R,uSunDir),0.),40.)*.25;
@@ -423,7 +601,7 @@ function buildWater() {
   });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), mat);
   water.rotation.x = -Math.PI / 2; water.position.y = SEA;
-  scene.add(water);
+  world.add(water);
   return mat;
 }
 
@@ -442,41 +620,64 @@ function treeGeometries() {
     tint(trunk.clone().scale(1, 0.5, 1), 0x5e4632),
     tint(blob(0.36, 0, 0.62, 0), 0x4f7f2e), tint(blob(0.26, 0.2, 0.72, 0.08), 0x5d8f34), tint(blob(0.25, -0.18, 0.7, -0.1), 0x47752a), tint(blob(0.22, 0.02, 0.86, -0.05), 0x66993a)
   ]);
-  pine.computeVertexNormals(); broad.computeVertexNormals();
-  return { pine, broad };
+  const snowpine = mergeGeometries([
+    tint(trunk.clone().scale(1, 0.3, 1), 0x4a3a2c),
+    tint(strip(new THREE.ConeGeometry(0.36, 0.5, 7)).translate(0, 0.45, 0), 0x2a4a34),
+    tint(strip(new THREE.ConeGeometry(0.28, 0.42, 7)).translate(0, 0.68, 0), 0xdfe8ee),
+    tint(strip(new THREE.ConeGeometry(0.18, 0.34, 7)).translate(0, 0.88, 0), 0xf4f8fb)
+  ]);
+  const cyl = (r, h) => strip(new THREE.CylinderGeometry(r, r * 1.1, h, 7));
+  const cactus = mergeGeometries([
+    tint(cyl(0.07, 1).translate(0, 0.5, 0), 0x5a7f3c), tint(strip(new THREE.SphereGeometry(0.07, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2)).translate(0, 1, 0), 0x5a7f3c),
+    tint(cyl(0.045, 0.25).rotateZ(Math.PI / 2).translate(0.12, 0.45, 0), 0x557a38), tint(cyl(0.045, 0.32).translate(0.235, 0.6, 0), 0x557a38),
+    tint(cyl(0.04, 0.2).rotateZ(Math.PI / 2).translate(-0.1, 0.6, 0), 0x4f7434), tint(cyl(0.04, 0.24).translate(-0.19, 0.72, 0), 0x4f7434)
+  ]);
+  const shrub = mergeGeometries([tint(blob(0.45, 0, 0.3, 0), 0x7b7a45), tint(blob(0.32, 0.3, 0.22, 0.1), 0x8a7f4e), tint(blob(0.3, -0.25, 0.2, -0.1), 0x6f6c3e)]);
+  const palmParts = [];
+  for (let k = 0; k < 5; k++) palmParts.push(tint(cyl(0.035 - k * 0.003, 0.2).translate(0.03 * k * k * 0.25, 0.1 + k * 0.19, 0), 0x8a6a48));
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2, frond = strip(new THREE.BoxGeometry(0.42, 0.012, 0.09)).translate(0.21, 0, 0);
+    frond.rotateZ(-0.35 - (k % 2) * 0.15).rotateY(a).translate(0.1, 0.98, 0);
+    palmParts.push(tint(frond, k % 2 ? 0x3f8a34 : 0x4f9c3a));
+  }
+  const palm = mergeGeometries(palmParts);
+  for (const g of [pine, broad, snowpine, cactus, shrub, palm]) g.computeVertexNormals();
+  return { pine, broad, snowpine, cactus, shrub, palm };
 }
 
+function nearWater(x, z) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; if (terrainH(x + Math.cos(a) * 25, z + Math.sin(a) * 25) < 0) return true; } return false; }
 function buildTrees() {
-  const { pine, broad } = treeGeometries();
+  const geos = treeGeometries();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, envMapIntensity: 0.6 });
-  const MAX = 6500, pines = [], broads = [];
-  for (let i = 0; i < 90000 && pines.length + broads.length < MAX; i++) {
-    const x = (rand() - 0.5) * 2 * ISLAND_R * 1.05, z = (rand() - 0.5) * 2 * ISLAND_R * 1.05, h = terrainH(x, z);
-    if (h < 5 || h > 430) continue;
-    const forest = fbm(x * 0.0018 + 40, z * 0.0018, 3);
-    if (forest < 0.02 + rand() * 0.12) continue;
-    if (slopeAt(x, z) > 0.32) continue;
-    if (Math.hypot(x - village.x, z - village.z) < 260) continue;
-    const isPine = h > 150 ? rand() < 0.9 : rand() < 0.35;
-    const H = (isPine ? 11 : 9) + rand() * 9;
-    (isPine ? pines : broads).push({ x, z, h, H, rot: rand() * Math.PI * 2, w: 0.85 + rand() * 0.4 });
-  }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
-  for (const [list, geo] of [[pines, pine], [broads, broad]]) {
-    const im = new THREE.InstancedMesh(geo, mat, list.length);
+  const SIZE = { pine: [11, 9], broad: [9, 9], snowpine: [9, 8], cactus: [5, 5], shrub: [1.6, 1.6], palm: [10, 7] };
+  for (const spec of B.plants) {
+    const list = [];
+    for (let i = 0; i < spec.n * 14 && list.length < spec.n; i++) {
+      const x = (rand() - 0.5) * 2 * ISLAND_R * 1.05, z = (rand() - 0.5) * 2 * ISLAND_R * 1.05, h = terrainH(x, z);
+      if (h < spec.h[0] || h > spec.h[1]) continue;
+      if (spec.forest && fbm(x * 0.0018 + 40, z * 0.0018, 3) < (spec.jungle ? -0.12 : 0.02) + rand() * 0.12) continue;
+      if (slopeAt(x, z) > (spec.slope ?? 0.32)) continue;
+      if (Math.hypot(x - village.x, z - village.z) < 240) continue;
+      if (spec.nearWater && !nearWater(x, z)) continue;
+      const H = SIZE[spec.geo][0] + rand() * SIZE[spec.geo][1];
+      list.push({ x, z, h, H, rot: rand() * Math.PI * 2, w: 0.85 + rand() * 0.4 });
+    }
+    if (!list.length) continue;
+    const im = new THREE.InstancedMesh(geos[spec.geo], mat, list.length);
     list.forEach((t, i) => {
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - 0.5, t.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
       col.setHSL(0.25 + (rand() - 0.5) * 0.06, 0.4 + rand() * 0.2, 0.75 + rand() * 0.25); im.setColorAt(i, col);
-      addObstacle({ x: t.x, z: t.z, r: t.H * t.w * 0.36, base: t.h, top: t.h + t.H * 0.97, kind: 'tree' });
+      if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree' });
     });
     im.castShadow = true; im.receiveShadow = true;
-    scene.add(im);
+    world.add(im);
   }
 }
 
 function buildVillage() {
-  const wallCols = [0xf1e6d2, 0xe8d8bc, 0xf4f0e8, 0xd9c4a8, 0xe9e2d0], roofCols = [0xa4472f, 0x8c3a2a, 0x5b5f66, 0xb3593a];
+  const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
   const g = new THREE.Group();
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roofShape = new THREE.Shape(); roofShape.moveTo(-0.58, 0); roofShape.lineTo(0.58, 0); roofShape.lineTo(0, 0.5); roofShape.closePath();
@@ -492,28 +693,34 @@ function buildVillage() {
     const w = 7 + rand() * 5, d = 9 + rand() * 6, hh = 5 + rand() * 4, yaw = Math.atan2(village.z - z, village.x - x) + (rand() < 0.5 ? 0 : Math.PI / 2);
     const house = new THREE.Group();
     const walls = new THREE.Mesh(box, M(wallCols[Math.floor(rand() * wallCols.length)])); walls.scale.set(w, hh + 2, d); walls.position.y = -2;
-    const roof = new THREE.Mesh(roofGeo, M(roofCols[Math.floor(rand() * roofCols.length)])); roof.scale.set(w, w * 0.9, d); roof.position.y = hh;
-    const chim = new THREE.Mesh(box, M(0x7b6a5e)); chim.scale.set(1, 2.6, 1); chim.position.set(w * 0.25, hh + w * 0.2, d * 0.2);
-    house.add(walls, roof, chim);
+    if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par); }
+    else {
+      const roof = new THREE.Mesh(roofGeo, M(roofCols[Math.floor(rand() * roofCols.length)])); roof.scale.set(w, w * 0.9, d); roof.position.y = hh;
+      const chim = new THREE.Mesh(box, M(0x7b6a5e)); chim.scale.set(1, 2.6, 1); chim.position.set(w * 0.25, hh + w * 0.2, d * 0.2);
+      house.add(walls, roof, chim);
+    }
     house.position.set(x, h, z); house.rotation.y = yaw;
     house.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(house);
-    addObstacle({ x, z, r: Math.max(w, d) * 0.55, base: h, top: h + hh + w * 0.45, kind: 'roof' });
+    addObstacle({ x, z, r: Math.max(w, d) * 0.55, base: h, top: h + hh + (flat ? 0.6 : w * 0.45), kind: 'roof' });
   }
-  // church with tower at the centre
+  // church (or domed tower) at the centre
   const ch = village.y = Math.min(terrainH(village.x - 8, village.z - 8), terrainH(village.x + 8, village.z + 8), terrainH(village.x, village.z));
-  const church = new THREE.Group();
-  const nave = new THREE.Mesh(box, M(0xeeeae2)); nave.scale.set(11, 11, 24); nave.position.y = -2;
-  const nroof = new THREE.Mesh(roofGeo, M(0x5b5f66)); nroof.scale.set(11, 9, 24); nroof.position.y = 9;
-  const tower = new THREE.Mesh(box, M(0xeeeae2)); tower.scale.set(6, 26, 6); tower.position.set(0, -2, 14);
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(4.6, 13, 4), M(0x4f5a62)); spire.position.set(0, 30.5, 14); spire.rotation.y = Math.PI / 4;
+  const church = new THREE.Group(), stone = B.dome ? 0xe2c49a : 0xeeeae2;
+  const nave = new THREE.Mesh(box, M(stone)); nave.scale.set(11, 11, 24); nave.position.y = -2;
+  const nroof = B.dome ? new THREE.Mesh(box, M(0xc9a57a)) : new THREE.Mesh(roofGeo, M(0x5b5f66));
+  if (B.dome) { nroof.scale.set(11.4, 0.8, 24.4); nroof.position.y = 9; } else { nroof.scale.set(11, 9, 24); nroof.position.y = 9; }
+  const tower = new THREE.Mesh(box, M(stone)); tower.scale.set(6, 26, 6); tower.position.set(0, -2, 14);
+  const spire = B.dome ? new THREE.Mesh(new THREE.SphereGeometry(3.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x3f8f8a)) : new THREE.Mesh(new THREE.ConeGeometry(4.6, 13, 4), M(0x4f5a62));
+  spire.position.set(0, B.dome ? 24 : 30.5, 14); spire.rotation.y = Math.PI / 4;
   church.add(nave, nroof, tower, spire); church.position.set(village.x, ch, village.z); church.rotation.y = 0.4;
   church.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.add(church);
   const tp = new THREE.Vector3(0, 0, 14).applyAxisAngle(THREE.Object3D.DEFAULT_UP, 0.4);
   addObstacle({ x: village.x, z: village.z, r: 9, base: ch, top: ch + 15, kind: 'roof' });
-  addObstacle({ x: village.x + tp.x, z: village.z + tp.z, r: 3.5, base: ch, top: ch + 37, kind: 'roof' });
+  addObstacle({ x: village.x + tp.x, z: village.z + tp.z, r: 3.5, base: ch, top: ch + (B.dome ? 27 : 37), kind: 'roof' });
 
+  if (!B.coast) { world.add(g); return; }
   // lighthouse on the nearest coast
   const dir = new THREE.Vector2(village.x, village.z).normalize();
   let lx = 0, lz = 0;
@@ -528,44 +735,72 @@ function buildVillage() {
   lhG.traverse(o => { if (o.isMesh) o.castShadow = true; });
   g.add(lhG);
   addObstacle({ x: lx, z: lz, r: 3, base: lh, top: lh + 29, kind: 'roof' });
-  scene.add(g);
+  world.add(g);
+}
+
+// home nest: a rock stack near the village. Perch on it to rest, warm up and heal; you respawn here.
+const nest = new THREE.Vector3();
+function buildNest() {
+  let best = null, bestS = -Infinity;
+  for (let i = 0; i < 1500; i++) {
+    const a = rand() * 6.283, r = 160 + rand() * 260, x = village.x + Math.cos(a) * r, z = village.z + Math.sin(a) * r, h = terrainH(x, z);
+    if (h < 3 || slopeAt(x, z) > 0.3) continue;
+    let ok = true; nearObstacles(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < o.r + 10) ok = false; }); if (!ok) continue;
+    const s = h * 0.15 - Math.abs(r - 260) * 0.05 - slopeAt(x, z) * 60;
+    if (s > bestS) { bestS = s; best = new THREE.Vector3(x, h, z); }
+  }
+  if (!best) best = new THREE.Vector3(village.x + 120, Math.max(terrainH(village.x + 120, village.z), 1), village.z);
+  const H = 24, grp = new THREE.Group();
+  const rockM = new THREE.MeshStandardMaterial({ color: B === BIOMES.desert ? 0xa8603a : B === BIOMES.arctic ? 0x5a5d63 : 0x7a7068, roughness: 0.95, flatShading: true });
+  for (let k = 0; k < 5; k++) {
+    const r = 4.6 - k * 0.55, m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM);
+    m.scale.set(1, (H / 5) / r * 0.75, 1); m.position.set((rand() - 0.5) * 0.8, k * H / 5 + 1.5, (rand() - 0.5) * 0.8); m.rotation.y = rand() * 6;
+    m.castShadow = m.receiveShadow = true; grp.add(m);
+  }
+  const twig = new THREE.MeshStandardMaterial({ color: 0x6b4f33, roughness: 1 });
+  const ringM = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.45, 6, 14), twig); ringM.rotation.x = Math.PI / 2; ringM.position.y = H + 0.6; ringM.castShadow = true; grp.add(ringM);
+  for (let k = 0; k < 2; k++) { const egg = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc98f6a, roughness: 0.6 })); egg.scale.y = 1.3; egg.position.set(k * 0.35 - 0.17, H + 0.55, 0.1); grp.add(egg); }
+  grp.position.copy(best); grp.position.y -= 1;
+  world.add(grp);
+  nest.set(best.x, best.y - 1 + H + 0.7, best.z);
+  addObstacle({ x: best.x, z: best.z, r: 4.2, base: best.y - 1, top: nest.y, kind: 'nest' });
 }
 
 // ---------------------------------------------------------------- clouds and thermals
 const cloudTexs = [softSprite(256, 14), softSprite(256, 10), softSprite(256, 18)];
-const cloudMats = [];
+const cloudMats = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
 function cloudCluster(x, y, z, size) {
   const grp = new THREE.Group();
   const n = 7 + Math.floor(rand() * 9);
   for (let i = 0; i < n; i++) {
-    const m = new THREE.SpriteMaterial({ map: cloudTexs[i % 3], color: 0xffffff, transparent: true, depthWrite: false, opacity: 0.95, fog: true, toneMapped: false });
+    const m = new THREE.SpriteMaterial({ map: cloudTexs[i % 3], color: 0xffffff, transparent: true, depthWrite: false, opacity: 0.95, fog: true });
     const sp = new THREE.Sprite(m);
     const s = size * (0.5 + rand() * 0.7);
     sp.scale.set(s * 1.6, s, 1);
     sp.position.set((rand() - 0.5) * size * 1.6, (rand() - 0.2) * size * 0.35, (rand() - 0.5) * size * 1.6);
     // flat base: lower sprites slightly greyer
-    m.userData.base = sp.position.y < 0 ? 0.88 : 1; m.color.setScalar(m.userData.base); cloudMats.push(m);
+    m.userData.base = (sp.position.y < 0 ? 0.88 : 1) * CLOUD_BRIGHT; m.color.setScalar(m.userData.base); cloudMats.push(m);
     grp.add(sp);
   }
   grp.position.set(x, y, z);
-  scene.add(grp);
+  world.add(grp);
   return grp;
 }
 
 const thermals = [];
-const WIND = new THREE.Vector3(3.2, 0, 1.2);
+const WIND = new THREE.Vector3(3.2, 0, 1.2), WIND_BASE = WIND.clone();
 function buildThermals() {
   let tries = 0;
-  while (thermals.length < 16 && tries++ < 4000) {
+  while (thermals.length < B.thermals && tries++ < 4000) {
     const a = rand() * Math.PI * 2, r = 200 + rand() * ISLAND_R * 0.85, x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainH(x, z);
-    if (h < 8 || h > 380) continue;
-    if (thermals.some(t => Math.hypot(t.x - x, t.z - z) < 500)) continue;
-    const top = 520 + rand() * 260;
-    thermals.push({ x, z, ground: h, top, R: 55 + rand() * 40, w: 3.2 + rand() * 2.3 });
+    if (h < 8 || h > 420) continue;
+    if (thermals.some(t => Math.hypot(t.x - x, t.z - z) < 450)) continue;
+    const top = Math.max(520 + rand() * 260, h + 260);
+    thermals.push({ x, z, ground: h, top, R: 55 + rand() * 40, w: lerp(B.thermalW[0], B.thermalW[1], rand()) });
   }
   // one guaranteed thermal close to the village
   const vx = village.x + 160, vz = village.z + 120;
-  thermals.unshift({ x: vx, z: vz, ground: terrainH(vx, vz), top: 620, R: 70, w: 4.2 });
+  thermals.unshift({ x: vx, z: vz, ground: Math.max(terrainH(vx, vz), 0), top: 620, R: 70, w: 4.2 });
   for (const t of thermals) {
     const drift = WIND.clone().multiplyScalar((t.top - t.ground) / 4.5);
     t.cloud = cloudCluster(t.x + drift.x, t.top + 40, t.z + drift.z, 150);
@@ -587,7 +822,7 @@ function buildMotes() {
   const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, 'rgba(255,250,235,1)'); grd.addColorStop(1, 'rgba(255,250,235,0)'); g.fillStyle = grd; g.fillRect(0, 0, 32, 32);
   motes = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.55, depthWrite: false, color: 0xfff3dc }));
   motes.frustumCulled = false;
-  scene.add(motes);
+  world.add(motes);
 }
 function updateMotes(dt) {
   const pos = motes.geometry.attributes.position.array;
@@ -610,9 +845,11 @@ function windAt(p, groundH, out = _w) {
   const agl = p.y - Math.max(groundH, 0);
   const shear = clamp(0.35 + agl / 160, 0.35, 1.6);
   out.copy(WIND).multiplyScalar(shear);
-  out.x += noise(gustT * 0.35, p.x * 0.004) * 1.4;
-  out.z += noise(p.z * 0.004, gustT * 0.35 + 9) * 1.4;
-  let up = noise(p.x * 0.01 + gustT * 0.2, p.z * 0.01) * 0.6;
+  const gust = 1.4 * wx.p.wind * wx.p.wind;
+  out.x += noise(gustT * 0.35, p.x * 0.004) * gust;
+  out.z += noise(p.z * 0.004, gustT * 0.35 + 9) * gust;
+  let up = noise(p.x * 0.01 + gustT * 0.2, p.z * 0.01) * 0.6 * wx.p.wind;
+  const therm = 1 - 0.65 * clamp(wx.p.wet, 0, 1);
   for (const t of thermals) {
     if (p.y > t.top + 60) continue;
     const drift = (p.y - t.ground) / 4.5;
@@ -620,7 +857,7 @@ function windAt(p, groundH, out = _w) {
     if (r2 > t.R * t.R * 9) continue;
     const core = Math.exp(-r2 / (t.R * t.R));
     const sink = -0.9 * Math.exp(-r2 / (t.R * t.R * 4)) + 0.9 * core; // ring of sink around the core
-    up += (t.w * core + sink * 0.6) * smooth(0, 40, p.y - t.ground) * (1 - smooth(t.top - 80, t.top + 40, p.y));
+    up += (t.w * core + sink * 0.6) * therm * smooth(0, 40, p.y - t.ground) * (1 - smooth(t.top - 80, t.top + 40, p.y));
   }
   // ridge lift: wind blowing up a slope
   if (groundH > 0 && agl < 260) {
@@ -640,60 +877,79 @@ function barTexture(base, bar, n, wavy = 1) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const BIRD_KINDS = {
-  gull: { falcon: false, body: 0xf3f3ef, back: 0x9aa5b1, head: 0xf3f3ef, wing: 0x9aa5b1, tip: 0x1f2226, tail: 0xf3f3ef, beak: 0xf0b430, legs: 0xe39a52 },
-  falcon: { falcon: true, body: 0xe9e1cf, back: 0x46515c, head: 0x24282d, wing: 0x56616c, tip: 0x2a3036, tail: 0x4b5560, beak: 0x3a3f45, legs: 0xf2c230 }
+  gull: { style: 'gull', body: 0xf3f3ef, back: 0x9aa5b1, head: 0xf3f3ef, wing: 0x9aa5b1, tip: 0x1f2226, tail: 0xf3f3ef, beak: 0xf0b430, legs: 0xe39a52 },
+  falcon: { style: 'falcon', body: 0xe9e1cf, back: 0x46515c, head: 0x24282d, wing: 0x56616c, tip: 0x2a3036, tail: 0x4b5560, beak: 0x3a3f45, legs: 0xf2c230 },
+  eagle: { style: 'raptor', body: 0x5e4430, back: 0x553c28, head: 0xc4954a, wing: 0x5f4630, tip: 0x261c14, tail: 0x4a3724, beak: 0x2f2a26, legs: 0xe8c040, span: 1.35, chord: 1.3, fingers: true },
+  hawk: { style: 'raptor', body: 0xf0e8da, back: 0x9a5a34, head: 0xcfc0a8, wing: 0xa86a40, tip: 0x3a2a20, tail: 0xe8dccb, beak: 0x2f2a26, legs: 0xe8c040, span: 1.2, chord: 1.2, fingers: true },
+  harpy: { style: 'raptor', body: 0xf2f0ea, back: 0x3a3c40, head: 0x9a9ea4, wing: 0x404448, tip: 0x1c1d20, tail: 0x45484c, beak: 0x1c1d20, legs: 0xe8c040, span: 1.3, chord: 1.35, fingers: true, crest: true },
+  vulture: { style: 'raptor', body: 0x2a2624, back: 0x24201e, head: 0xb0483a, wing: 0x2c2826, tip: 0x161413, tail: 0x22201e, beak: 0xe8e0d0, legs: 0xcfc8bc, span: 1.45, chord: 1.35, fingers: true },
+  osprey: { style: 'raptor', body: 0xf4f2ec, back: 0x4b3a2c, head: 0xf4f2ec, wing: 0x4e3d2e, tip: 0x241c16, tail: 0x5a4838, beak: 0x1f1f22, legs: 0xb9c4c8, span: 1.35, chord: 0.9, stripe: true, carpal: true },
+  owl: { style: 'owl', body: 0xf6efe0, back: 0xc99c5c, head: 0xc99c5c, wing: 0xd3aa6c, tip: 0xbe9258, tail: 0xc99c5c, beak: 0xe6d4bc, legs: 0xeee0c8, span: 1.05, chord: 1.35 }
 };
 function buildBirdMesh(scale = 1, kind = 'gull') {
-  const K = BIRD_KINDS[kind], FAL = K.falcon;
+  const K = BIRD_KINDS[kind], ST = K.style, FAL = ST === 'falcon', RAP = ST === 'raptor', OWL = ST === 'owl', HOOK = FAL || RAP || OWL;
   const std = (hex, rough = 0.75, map = null) => new THREE.MeshStandardMaterial({ color: map ? 0xffffff : hex, map, roughness: rough, side: THREE.DoubleSide });
   const dark = std(0x1c1f23), legM = std(K.legs);
-  const bodyM = FAL ? std(0, 0.8, barTexture('#ece4d2', '#5d5248', 11)) : std(K.body);
+  const bodyM = FAL ? std(0, 0.8, barTexture('#ece4d2', '#5d5248', 11)) : OWL ? std(0, 0.85, barTexture('#f6efe0', '#e6d6bc', 9, 0.5)) : std(K.body);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const sph = new THREE.SphereGeometry(1, 22, 16);
   const add = (geo, mat, sx, sy, sz, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  add(sph, bodyM, FAL ? 0.12 : 0.13, 0.12, FAL ? 0.36 : 0.38, 0, 0, 0);
-  add(sph, std(K.back), 0.112, 0.068, 0.3, 0, 0.062, -0.02);
-  add(sph, std(K.head), 0.1, 0.1, 0.115, 0, 0.07, 0.33);
-  if (FAL) {
-    const cheek = std(0xf2ede3);
-    for (const s of [1, -1]) {
-      add(sph, cheek, 0.045, 0.06, 0.05, s * 0.06, 0.035, 0.37);           // pale cheek patch
-      add(sph, std(K.head), 0.018, 0.055, 0.025, s * 0.082, 0.03, 0.385);   // dark "moustache" stripe
-      add(sph, std(0xf2c230, 0.5), 0.026, 0.026, 0.02, s * 0.07, 0.1, 0.4); // yellow eye ring
-      add(sph, dark, 0.02, 0.02, 0.016, s * 0.078, 0.1, 0.405);
-    }
-    add(sph, std(0xf2c230, 0.5), 0.032, 0.026, 0.03, 0, 0.065, 0.43);      // cere
-    const hook = add(new THREE.ConeGeometry(0.026, 0.075, 8).rotateX(Math.PI / 2), std(K.beak, 0.4), 1, 1, 1, 0, 0.055, 0.47);
-    hook.rotation.x = 0.45;
+  add(sph, bodyM, FAL ? 0.12 : OWL ? 0.14 : 0.13, OWL ? 0.14 : 0.12, FAL ? 0.36 : OWL ? 0.3 : 0.38, 0, 0, 0);
+  add(sph, std(K.back), 0.112, 0.068, OWL ? 0.24 : 0.3, 0, 0.062, -0.02);
+  if (OWL) {
+    add(sph, std(K.head), 0.135, 0.125, 0.12, 0, 0.1, 0.27);
+    add(sph, std(0xfbf8f2), 0.115, 0.11, 0.04, 0, 0.09, 0.355);                         // white heart-shaped face
+    for (const s of [1, -1]) add(sph, dark, 0.024, 0.026, 0.015, s * 0.045, 0.105, 0.392); // dark eyes
+    const b = add(new THREE.ConeGeometry(0.018, 0.05, 6).rotateX(Math.PI / 2), std(K.beak, 0.5), 1, 1, 1, 0, 0.07, 0.4); b.rotation.x = 0.7;
   } else {
-    add(new THREE.ConeGeometry(0.028, 0.14, 8).rotateX(Math.PI / 2), std(K.beak, 0.5), 1, 1, 1, 0, 0.05, 0.5);
-    add(sph, std(0xd2402c), 0.012, 0.012, 0.012, 0, 0.035, 0.49);
-    add(sph, dark, 0.017, 0.017, 0.017, 0.065, 0.1, 0.4); add(sph, dark, 0.017, 0.017, 0.017, -0.065, 0.1, 0.4);
+    add(sph, std(K.head), 0.1, 0.1, 0.115, 0, 0.07, 0.33);
+    if (FAL) for (const s of [1, -1]) {
+      add(sph, std(0xf2ede3), 0.045, 0.06, 0.05, s * 0.06, 0.035, 0.37);  // pale cheek patch
+      add(sph, std(K.head), 0.018, 0.055, 0.025, s * 0.082, 0.03, 0.385); // dark "moustache" stripe
+    }
+    if (K.stripe) for (const s of [1, -1]) add(sph, std(0x3a2c20), 0.012, 0.018, 0.08, s * 0.085, 0.09, 0.33); // osprey eye stripe
+    if (K.crest) add(sph, std(0x3a3c40), 0.06, 0.05, 0.06, 0, 0.15, 0.27);
+    if (HOOK) {
+      for (const s of [1, -1]) { add(sph, std(RAP ? 0xe8c040 : 0xf2c230, 0.5), 0.026, 0.026, 0.02, s * 0.07, 0.1, 0.4); add(sph, dark, 0.02, 0.02, 0.016, s * 0.078, 0.1, 0.405); }
+      add(sph, std(0xf2c230, 0.5), 0.032, 0.026, 0.03, 0, 0.065, 0.43); // cere
+      const hook = add(new THREE.ConeGeometry(RAP ? 0.032 : 0.026, RAP ? 0.09 : 0.075, 8).rotateX(Math.PI / 2), std(K.beak, 0.4), 1, 1, 1, 0, 0.055, 0.47);
+      hook.rotation.x = 0.45;
+    } else {
+      add(new THREE.ConeGeometry(0.028, 0.14, 8).rotateX(Math.PI / 2), std(K.beak, 0.5), 1, 1, 1, 0, 0.05, 0.5);
+      add(sph, std(0xd2402c), 0.012, 0.012, 0.012, 0, 0.035, 0.49);
+      add(sph, dark, 0.017, 0.017, 0.017, 0.065, 0.1, 0.4); add(sph, dark, 0.017, 0.017, 0.017, -0.065, 0.1, 0.4);
+    }
   }
   const ts = new THREE.Shape();
   if (FAL) { ts.moveTo(-0.05, 0); ts.lineTo(0.05, 0); ts.lineTo(0.075, -0.26); ts.lineTo(0, -0.27); ts.lineTo(-0.075, -0.26); }
+  else if (OWL) { ts.moveTo(-0.06, 0); ts.lineTo(0.06, 0); ts.lineTo(0.08, -0.13); ts.lineTo(0, -0.15); ts.lineTo(-0.08, -0.13); }
+  else if (RAP) { ts.moveTo(-0.07, 0); ts.lineTo(0.07, 0); ts.lineTo(0.11, -0.27); ts.lineTo(0, -0.29); ts.lineTo(-0.11, -0.27); }
   else { ts.moveTo(-0.07, 0); ts.lineTo(0.07, 0); ts.lineTo(0.12, -0.22); ts.lineTo(0, -0.25); ts.lineTo(-0.12, -0.22); }
   ts.closePath();
   const tailGeo = new THREE.ShapeGeometry(ts).rotateX(Math.PI / 2);
   const tailM = FAL ? std(0, 0.8, barTexture('#56606a', '#2b3036', 6, 0)) : std(K.tail);
   if (FAL) { const uv = tailGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4 + 0.5, uv.getY(i) * 4 + 1.2); }
-  const tail = new THREE.Mesh(tailGeo, tailM); tail.position.set(0, 0.02, -0.29); tail.castShadow = true; body.add(tail);
+  const tail = new THREE.Mesh(tailGeo, tailM); tail.position.set(0, 0.02, OWL ? -0.24 : -0.29); tail.castShadow = true; body.add(tail);
   const legs = new THREE.Group(); body.add(legs);
   for (const s of [1, -1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 5), legM); l.position.set(s * 0.05, -0.17, 0.02); legs.add(l); const f = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.09), legM); f.position.set(s * 0.05, -0.25, 0.05); legs.add(f); }
-  const wingShape = pts => { const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }).rotateX(Math.PI / 2); };
-  const elbowX = FAL ? 0.36 : 0.44;
-  const innerG = FAL ? wingShape([[0, 0.1], [0.2, 0.09], [0.36, 0.07], [0.36, -0.09], [0.2, -0.13], [0, -0.17]]) : wingShape([[0, 0.11], [0.2, 0.1], [0.44, 0.07], [0.44, -0.12], [0.2, -0.16], [0, -0.18]]);
-  const outerG = FAL ? wingShape([[0, 0.07], [0.26, 0.035], [0.26, -0.075], [0, -0.09]]) : wingShape([[0, 0.07], [0.3, 0.035], [0.3, -0.1], [0, -0.12]]);
-  const tipG = FAL ? wingShape([[0.26, 0.035], [0.48, -0.05], [0.57, -0.13], [0.42, -0.1], [0.26, -0.075]]) : wingShape([[0.3, 0.035], [0.47, -0.02], [0.52, -0.07], [0.42, -0.1], [0.3, -0.1]]);
-  const wingM = std(K.wing), tipM = std(K.tip);
+  const span = K.span || 1, chord = K.chord || 1;
+  const wingShape = pts => { const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }).rotateX(Math.PI / 2).scale(span, 1, chord); };
+  let innerP, outerP, tipP, elbowX;
+  if (FAL) { elbowX = 0.36; innerP = [[0, 0.1], [0.2, 0.09], [0.36, 0.07], [0.36, -0.09], [0.2, -0.13], [0, -0.17]]; outerP = [[0, 0.07], [0.26, 0.035], [0.26, -0.075], [0, -0.09]]; tipP = [[0.26, 0.035], [0.48, -0.05], [0.57, -0.13], [0.42, -0.1], [0.26, -0.075]]; }
+  else if (OWL) { elbowX = 0.36; innerP = [[0, 0.1], [0.2, 0.1], [0.36, 0.09], [0.36, -0.12], [0.2, -0.15], [0, -0.16]]; outerP = [[0, 0.09], [0.22, 0.07], [0.22, -0.11], [0, -0.12]]; tipP = [[0.22, 0.07], [0.33, 0.03], [0.38, -0.04], [0.34, -0.1], [0.22, -0.11]]; }
+  else if (K.fingers) { elbowX = 0.4; innerP = [[0, 0.1], [0.2, 0.1], [0.4, 0.08], [0.4, -0.12], [0.2, -0.15], [0, -0.17]]; outerP = [[0, 0.08], [0.24, 0.06], [0.24, -0.11], [0, -0.12]]; tipP = [[0.24, 0.06], [0.4, 0.04], [0.33, 0.0], [0.43, -0.02], [0.34, -0.04], [0.42, -0.07], [0.32, -0.08], [0.37, -0.11], [0.24, -0.11]]; }
+  else { elbowX = 0.44; innerP = [[0, 0.11], [0.2, 0.1], [0.44, 0.07], [0.44, -0.12], [0.2, -0.16], [0, -0.18]]; outerP = [[0, 0.07], [0.3, 0.035], [0.3, -0.1], [0, -0.12]]; tipP = [[0.3, 0.035], [0.47, -0.02], [0.52, -0.07], [0.42, -0.1], [0.3, -0.1]]; }
+  const innerG = wingShape(innerP), outerG = wingShape(outerP), tipG = wingShape(tipP);
+  const wingM = OWL ? std(0, 0.85, barTexture('#d3aa6c', '#b88a50', 7, 0.6)) : std(K.wing), tipM = std(K.tip);
   const wings = [];
   for (const s of [1, -1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(s * 0.09, 0.05, 0.06); body.add(shoulder);
     const mk = (geo, mat, parent) => { const m = new THREE.Mesh(geo, mat); if (s < 0) m.scale.x = -1; m.castShadow = true; parent.add(m); return m; };
     mk(innerG, wingM, shoulder);
-    const elbow = new THREE.Group(); elbow.position.set(s * elbowX, 0, 0); shoulder.add(elbow);
+    const elbow = new THREE.Group(); elbow.position.set(s * elbowX * span, 0, 0); shoulder.add(elbow);
     mk(outerG, wingM, elbow); mk(tipG, tipM, elbow);
-    wings.push({ s, shoulder, elbow });
+    if (K.carpal) { const c = add(sph, std(0x1f1812), 0.03, 0.008, 0.035, s * 0.02, -0.008, -0.02, elbow); c.castShadow = false; }
+    wings.push({ s, shoulder, elbow, tipX: (tipP.reduce((m, p) => Math.max(m, p[0]), 0)) * span });
   }
   g.scale.setScalar(scale);
   return { group: g, body, wings, legs };
@@ -707,15 +963,32 @@ function poseWings(b, flap, elbowFlap, sweep, fold) {
 }
 
 // ---------------------------------------------------------------- player bird physics
-// peregrine falcon: ~0.9 kg, ~1.1 m span, cruises ~55 km/h, stoops past 300 km/h with wings tucked
+// each species: mass, wing area, flap power, g-limit, tucked drag; plus handling and survival traits.
+// stats shown on the picker: speed, agility, power, stealth, toughness (1-5)
+const SPECIES = {
+  falcon: { name: 'Peregrine falcon', blurb: 'Fastest animal alive. Stoops past 300 km/h onto birds in flight.', kind: 'falcon', scale: 0.68, m: 0.9, S: 0.12, flapForce: 17, gMax: 10, bodyCdA: 0.0009, tuck: 0.14, roll: 1, vGlide: 22, vFlap: 40, stealth: 1, threat: 1, tough: 1, diet: { bird: 1.5, rabbit: 1, fish: 0.8, fox: 0 }, stats: [5, 4, 3, 2, 2] },
+  eagle: { name: 'Golden eagle', blurb: 'Huge and strong. Takes hares, even foxes. Nothing hunts it.', kind: 'eagle', scale: 1.12, m: 4.2, S: 0.62, flapForce: 68, gMax: 7, bodyCdA: 0.0085, tuck: 0.26, roll: 0.72, vGlide: 20, vFlap: 32, stealth: 1.3, threat: 0, tough: 1.6, diet: { bird: 0.7, rabbit: 1.5, fish: 1, fox: 1.6 }, stats: [3, 2, 5, 1, 5] },
+  osprey: { name: 'Osprey', blurb: 'Fish specialist. Fish are worth double. Can\'t catch birds.', kind: 'osprey', scale: 0.9, m: 1.5, S: 0.3, flapForce: 27, gMax: 8, bodyCdA: 0.0032, tuck: 0.22, roll: 0.9, vGlide: 17, vFlap: 31, stealth: 1, threat: 0.8, tough: 1.2, diet: { bird: 0, rabbit: 0.6, fish: 2.2, fox: 0 }, stats: [3, 3, 4, 3, 3] },
+  owl: { name: 'Barn owl', blurb: 'Silent flight: prey and predators notice you late. Slow, turns on a dime.', kind: 'owl', scale: 0.74, m: 0.5, S: 0.17, flapForce: 11, gMax: 8, bodyCdA: 0.0028, tuck: 0.32, roll: 1.4, vGlide: 12, vFlap: 19, stealth: 0.5, threat: 1, tough: 0.9, diet: { bird: 0.8, rabbit: 1.8, fish: 0, fox: 0 }, stats: [1, 5, 2, 5, 2] }
+};
+let SPEC = SPECIES.falcon;
 const P = { m: 0.9, g: 9.81, rho: 1.225, S: 0.12, cl0: 0.35, cla: 4.6, cd0: 0.02, k: 0.065, bodyCdA: 0.0009, flapForce: 17, gMax: 10, aoaTrim: -0.015 };
 const bird = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(),
   state: 'flying', stamina: 1, flapPhase: 0, flapAmp: 0, ext: 1, aoa: 0, airspeed: 0, crashT: 0, landY: 0, onWater: false,
   safe: { pos: new THREE.Vector3(), q: new THREE.Quaternion() }, safeT: 0, vario: 0, lastGamma: 0, flapping: false
 };
-const birdMesh = buildBirdMesh(0.68, 'falcon'); // drawn slightly larger than life so it reads on screen
+let birdMesh = buildBirdMesh(0.68, 'falcon'); // drawn slightly larger than life so it reads on screen
 scene.add(birdMesh.group);
+function applySpecies(id) {
+  SPEC = SPECIES[id] || SPECIES.falcon;
+  for (const k of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA']) P[k] = SPEC[k];
+  scene.remove(birdMesh.group);
+  birdMesh.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  birdMesh = buildBirdMesh(SPEC.scale, SPEC.kind); scene.add(birdMesh.group);
+  if (hunt.carry) hunt.carry = null;
+  trails.forEach(t => { t.fresh = true; });
+}
 
 const input = { pitch: 0, roll: 0, flap: false, dive: false, autoFlap: false, strike: false };
 const F = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), right = new THREE.Vector3(), va = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
@@ -745,7 +1018,6 @@ function physicsStep(dt) {
   }
   if (bird.state === 'landed') {
     bird.vel.set(0, 0, 0);
-    bird.stamina = Math.min(1, bird.stamina + dt * 0.3);
     // walk / turn on the spot
     let yaw = yawOf(bird.q);
     yaw -= input.roll * dt * 2.2;
@@ -769,7 +1041,7 @@ function physicsStep(dt) {
   const V = va.length();
   bird.airspeed = V;
   bird.ext = damp(bird.ext, input.dive ? 0.04 : 1, input.dive ? 5 : 3.5, dt);
-  const Seff = P.S * (0.14 + 0.86 * bird.ext);
+  const Seff = P.S * (SPEC.tuck + (1 - SPEC.tuck) * bird.ext);
   F.set(0, -P.m * P.g, 0);
   let aoa = 0;
   if (V > 0.3) {
@@ -798,7 +1070,7 @@ function physicsStep(dt) {
     // instinctive speed hold + flight-path damping (suppresses the phugoid), fades out as the player pitches
     const gamma = Math.asin(clamp(va.y / V, -1, 1));
     const gdot = clamp((gamma - bird.lastGamma) / dt, -3, 3); bird.lastGamma = gamma;
-    const vTrim = input.flap ? 40 : 22; // glides near 80 km/h; flapping drives toward ~130 km/h instead of just climbing
+    const vTrim = input.flap ? SPEC.vFlap : SPEC.vGlide; // falcon glides near 80 km/h; flapping drives toward ~150 km/h instead of just climbing
     const assist = (1 - Math.abs(pIn)) * (input.dive ? 0 : 1);
     const hold = assist * (clamp((V - vTrim) * 0.02, -0.06, 0.12) - clamp(gdot * 0.13, -0.12, 0.12) + clamp((-0.06 - gamma) * 0.3, -0.08, 0.08));
     const aoaCmd = P.aoaTrim + (P.cl0 + P.cla * 0.08) * (nTurn - 1) * 1.1 / P.cla + hold + (pIn > 0 ? pIn * 0.3 : pIn * 0.14);
@@ -811,7 +1083,7 @@ function physicsStep(dt) {
     const pitchRate = clamp((cmd - aoa) * 5.5 * auth, -2.2, 2.2);
     rotLocal(AX, -pitchRate * dt);
     const bankCmd = input.roll * 0.9;
-    const rollRate = clamp(wrapPi(bankCmd - bank) * 3.6, -3.2, 3.2);
+    const rollRate = clamp(wrapPi(bankCmd - bank) * 3.6 * SPEC.roll, -3.2 * SPEC.roll, 3.2 * SPEC.roll);
     rotLocal(AZ, rollRate * dt);
     rotLocal(AY, -clamp(beta * 4 * auth, -2, 2) * dt);
     // gentle level-out of pitch when no input and very steep (helps beginners)
@@ -826,21 +1098,19 @@ function physicsStep(dt) {
     const prev = Math.sin(bird.flapPhase);
     bird.flapPhase += dt * Math.PI * 2 * 3.6;
     const down = Math.max(0, -Math.cos(bird.flapPhase)); // power stroke while wings travel down
-    const weak = 1;
+    const weak = surv.energy > 0.01 ? 1 : 0.55; // tired: flapping still works, just weaker
     const lowSpeed = 1 + 0.9 * clamp(1 - V / 14, 0, 1);
     const f = P.flapForce * down * bird.flapAmp * weak * lowSpeed;
     F.addScaledVector(fwd, f * 0.9).addScaledVector(up, f * (0.25 + 0.4 * clamp(1 - V / 12, 0, 1)));
 
     if (prev > 0 && Math.sin(bird.flapPhase) <= 0 && canFlap) sfx.flap();
-  } else {
-    bird.stamina = Math.min(1, bird.stamina + dt * (0.055 + 0.04 * clamp(wind.y / 3, 0, 1)));
   }
   bird.flapping = canFlap;
 
   // boundary: open ocean pushes you home
   const dc = Math.hypot(bird.pos.x, bird.pos.z);
-  if (dc > 4300) { F.x -= bird.pos.x / dc * 4 * (dc - 4300) / 300; F.z -= bird.pos.z / dc * 4 * (dc - 4300) / 300; if (toastTimer <= 0) toast('Open ocean. Turn back.', 2); }
-  if (bird.pos.y > 1600) F.y -= (bird.pos.y - 1600) * 0.05;
+  if (dc > 4300) { const k = 4.4 * P.m * (dc - 4300) / 300; F.x -= bird.pos.x / dc * k; F.z -= bird.pos.z / dc * k; if (toastTimer <= 0) toast(B.edge, 2); }
+  if (bird.pos.y > 1600) F.y -= (bird.pos.y - 1600) * 0.055 * P.m;
 
   bird.vel.addScaledVector(F, dt / P.m);
   // strike homing (easy mode): bend the flight path toward the intercept point, at most ~90 deg/s
@@ -875,7 +1145,11 @@ function collide() {
   });
   if (hit) {
     const { o } = hit;
-    if (p.y > o.top - 2.5 && v.y <= 0.5 && speed < 11) { landAt(o.top, false, true); toast(o.kind === 'tree' ? 'Perched on a treetop' : 'Perched on a roof', 1.6); return; }
+    const nestK = o.kind === 'nest', slowOk = (nestK ? 15 : 11) + (settings.assist === 'easy' ? 2 : 0);
+    if (p.y > o.top - (nestK ? 4 : 2.5) && v.y <= (nestK ? 2 : 0.5) && speed < slowOk) {
+      landAt(o.top, false, o.kind);
+      toast(nestK ? 'Home nest · resting and warming up' : o.kind === 'tree' ? 'Perched in a tree · sheltered' : 'Perched on a roof', 1.8); return;
+    }
     if (speed > 9) { crash(o.kind === 'tree' ? 'Into the branches!' : 'Bonk!'); return; }
     const away = tmp.set(p.x - o.x, 0, p.z - o.z).normalize();
     p.x = o.x + away.x * (o.r + 0.05); p.z = o.z + away.z * (o.r + 0.05);
@@ -916,22 +1190,30 @@ function takeoff() {
 }
 function crash(msg) {
   bird.state = 'crashed'; bird.crashT = 2.2; toast(msg, 2); shake = 1; sfx.thump();
+  if (settings.survival !== 'off') { surv.health -= 0.12; flashHurt(0.6); }
   bird.vel.multiplyScalar(-0.25); bird.vel.y = Math.abs(bird.vel.y) + 3;
   spawnSplash(bird.pos, 1, true);
 }
 function respawn() {
+  if (bird.dead || surv.health <= 0) { bird.dead = false; toNest(); surv.health = 0.7; surv.food = Math.max(surv.food, 0.5); surv.water = Math.max(surv.water, 0.5); surv.warm = Math.max(surv.warm, 0.6); surv.energy = 1; return; }
   bird.state = 'flying';
   bird.pos.copy(bird.safe.pos); bird.q.copy(headingQuat(yawOf(bird.safe.q), 0));
-  axes(); bird.vel.copy(fwd).multiplyScalar(22); bird.stamina = Math.max(bird.stamina, 0.6); camSnap = true;
+  axes(); bird.vel.copy(fwd).multiplyScalar(SPEC.vGlide); camSnap = true;
 }
 function resetToStart() {
   const yaw = Math.atan2(PEAK.x - village.x, PEAK.y - village.z);
   bird.pos.set(village.x - Math.sin(yaw) * 220, 0, village.z - Math.cos(yaw) * 220);
   bird.pos.y = Math.max(terrainH(bird.pos.x, bird.pos.z), 0) + 70;
   bird.q.copy(headingQuat(yaw, 0)); axes();
-  bird.vel.copy(fwd).multiplyScalar(22);
-  bird.state = 'flying'; bird.stamina = 1;
+  bird.vel.copy(fwd).multiplyScalar(SPEC.vGlide);
+  bird.state = 'flying'; bird.perched = false; bird.onWater = false;
   bird.safe.pos.copy(bird.pos); bird.safe.q.copy(bird.q); camSnap = true;
+}
+function toNest() {
+  const yaw = Math.atan2(village.x - nest.x, village.z - nest.z);
+  bird.pos.copy(nest); bird.q.copy(headingQuat(yaw, 0)); bird.vel.set(0, 0, 0);
+  landAt(nest.y, false, 'nest'); bird.pos.y = nest.y + 0.2;
+  bird.safe.pos.copy(nest).add(new THREE.Vector3(0, 30, 0)); bird.safe.q.copy(bird.q); camSnap = true;
 }
 
 // ---------------------------------------------------------------- particles (feathers / spray)
@@ -979,7 +1261,7 @@ function buildRings() {
     const dir = next.clone().sub(prev).setY(0).normalize();
     m.lookAt(p.clone().add(dir));
     m.userData.normal = dir; m.castShadow = true;
-    scene.add(m);
+    world.add(m);
     rings.push(m);
   });
   styleRings();
@@ -1002,7 +1284,7 @@ function checkRings(a, b) {
     const hitP = new THREE.Vector3().lerpVectors(a, b, da / (da - db));
     if (hitP.distanceTo(r.position) < 8.2) {
       if (ringIdx === 0) courseStart = clock;
-      ringIdx++; sfx.chime(ringIdx); bird.stamina = Math.min(1, bird.stamina + 0.25);
+      ringIdx++; sfx.chime(ringIdx); surv.energy = Math.min(1, surv.energy + 0.25);
       if (ringIdx >= rings.length) {
         courseDone = true; const t = clock - courseStart, fmt = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
         const best = !settings.best || t < settings.best; if (best) { settings.best = t; saveSettings(); }
@@ -1020,12 +1302,12 @@ function buildFlock() {
   thermals.slice(0, 7).forEach((t, ti) => {
     const n = 2 + (ti % 3);
     for (let i = 0; i < n; i++) {
-      const b = buildBirdMesh(0.8); scene.add(b.group);
+      const b = buildBirdMesh(B.flockKind === "vulture" ? 1.1 : 0.8, B.flockKind); world.add(b.group);
       flock.push({ b, t, a: rand() * 6.28, r: 25 + rand() * 35, h: 60 + rand() * 220, sp: 0.32 + rand() * 0.12, phase: rand() * 6.28, flap: 0 });
     }
   });
   // a few gulls cruising the coast
-  for (let i = 0; i < 5; i++) { const b = buildBirdMesh(0.8); scene.add(b.group); flock.push({ b, t: null, a: rand() * 6.28, r: ISLAND_R * 0.9, h: 25 + rand() * 30, sp: 0.006 + rand() * 0.004, phase: rand() * 6.28, flap: 0 }); }
+  for (let i = 0; i < 5; i++) { const b = buildBirdMesh(B.flockKind === "vulture" ? 1.1 : 0.8, B.flockKind); world.add(b.group); flock.push({ b, t: null, a: rand() * 6.28, r: ISLAND_R * 0.9, h: 25 + rand() * 30, sp: 0.006 + rand() * 0.004, phase: rand() * 6.28, flap: 0 }); }
 }
 function updateFlock(dt) {
   for (const f of flock) {
@@ -1053,21 +1335,33 @@ function updateFlock(dt) {
   }
 }
 
-// ---------------------------------------------------------------- prey: pigeons, rabbits, fish
+// ---------------------------------------------------------------- prey: birds, ground animals, fish (names and colours depend on the map)
 const prey = [], preyFlocks = [];
 const hunt = { count: 0, score: 0, top: 0, target: null, pickT: 0, carry: null, carryT: 0 };
-const PREY_INFO = { bird: { name: 'Pigeon', base: 120 }, rabbit: { name: 'Rabbit', base: 90 }, fish: { name: 'Fish', base: 70 } };
+const PREY_BASE = { bird: 120, rabbit: 90, fish: 70, fox: 170 }, PREY_FOOD = { bird: 0.35, rabbit: 0.5, fish: 0.35, fox: 0.8 };
+const preyName = t => t === 'fox' ? B.ground.name : B.prey[t].name;
+const canEat = t => (SPEC.diet[t] || 0) > 0;
 const preyGeo = { sph: new THREE.SphereGeometry(1, 14, 10) };
 const pm = (hex, opts = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8, side: THREE.DoubleSide, ...opts });
-const preyMats = { pigeon: pm(0x8a94a3), pigeonWing: pm(0x6f7987), pigeonNeck: pm(0x5d7f78), beak: pm(0x333333), rabbit: pm(0x8b6e52), rabbitBelly: pm(0xd8c7ad), white: pm(0xf4f1ea), dark: pm(0x111111), fish: pm(0xb9c6d1, { metalness: 0.55, roughness: 0.35 }), fishBack: pm(0x3d5566, { metalness: 0.4, roughness: 0.4 }) };
+let preyMats = null;
+function makePreyMats() {
+  const P = B.prey;
+  preyMats = {
+    pigeon: pm(P.bird.col[0]), pigeonWing: pm(P.bird.col[1]), pigeonNeck: pm(P.bird.col[2]), beak: pm(0x333333),
+    rabbit: pm(P.rabbit.col[0]), rabbitBelly: pm(P.rabbit.col[1]), white: pm(0xf4f1ea), dark: pm(0x111111),
+    fish: pm(P.fish.col[0], { metalness: 0.55, roughness: 0.35 }), fishBack: pm(P.fish.col[1], { metalness: 0.4, roughness: 0.4 }),
+    fox: pm(B.ground.col), foxBelly: pm(0xf2ede4), foxDark: pm(0x2a221c)
+  };
+}
 function part(parent, mat, sx, sy, sz, x, y, z, geo = preyGeo.sph) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 const pigeonWingGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 0.06); s.lineTo(0.2, 0.03); s.lineTo(0.27, -0.04); s.lineTo(0.12, -0.08); s.lineTo(0, -0.07); s.closePath(); return new THREE.ShapeGeometry(s).rotateX(Math.PI / 2); })();
 const finGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.12, 0.1); s.lineTo(0.12, -0.1); s.closePath(); return new THREE.ShapeGeometry(s); })();
+const coneGeo = new THREE.ConeGeometry(1, 1, 6);
 function makePigeon() {
   const g = new THREE.Group();
   part(g, preyMats.pigeon, 0.075, 0.07, 0.15, 0, 0, 0);
   part(g, preyMats.pigeonNeck, 0.055, 0.055, 0.06, 0, 0.035, 0.1);
-  part(g, preyMats.pigeon, 0.045, 0.045, 0.05, 0, 0.06, 0.15);
+  part(g, B === BIOMES.tropics ? preyMats.pigeonNeck : preyMats.pigeon, 0.045, 0.045, 0.05, 0, 0.06, 0.15);
   part(g, preyMats.beak, 0.012, 0.012, 0.03, 0, 0.055, 0.2);
   part(g, preyMats.pigeonWing, 0.05, 0.015, 0.09, 0, 0.01, -0.17);
   const wings = [];
@@ -1076,11 +1370,11 @@ function makePigeon() {
   return { g, wings };
 }
 function makeRabbit() {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), ears = B.prey.rabbit.ears;
   part(g, preyMats.rabbit, 0.12, 0.11, 0.18, 0, 0.12, 0);
   part(g, preyMats.rabbitBelly, 0.09, 0.07, 0.12, 0, 0.07, 0.03);
   part(g, preyMats.rabbit, 0.075, 0.075, 0.085, 0, 0.21, 0.15);
-  for (const s of [1, -1]) { const e = part(g, preyMats.rabbit, 0.022, 0.085, 0.014, s * 0.03, 0.32, 0.12); e.rotation.x = -0.3; part(g, preyMats.dark, 0.012, 0.012, 0.012, s * 0.05, 0.23, 0.2); }
+  for (const s of [1, -1]) { const e = part(g, preyMats.rabbit, 0.022, 0.085 * ears, 0.014, s * 0.03, 0.24 + 0.08 * ears, 0.12); e.rotation.x = -0.3; part(g, preyMats.dark, 0.012, 0.012, 0.012, s * 0.05, 0.23, 0.2); }
   part(g, preyMats.white, 0.04, 0.04, 0.04, 0, 0.15, -0.18);
   g.scale.setScalar(2.6);
   return { g };
@@ -1094,6 +1388,24 @@ function makeFish() {
   g.scale.setScalar(2.8);
   return { g };
 }
+function makeFox() {
+  const g = new THREE.Group(), M = preyMats;
+  part(g, M.fox, 0.15, 0.14, 0.36, 0, 0.42, 0);
+  part(g, M.foxBelly, 0.11, 0.09, 0.26, 0, 0.36, 0.04);
+  part(g, M.fox, 0.12, 0.11, 0.13, 0, 0.56, 0.38);
+  const snout = part(g, M.foxBelly, 0.05, 0.12, 0.05, 0, 0.53, 0.52, coneGeo); snout.rotation.x = Math.PI / 2;
+  part(g, M.foxDark, 0.018, 0.018, 0.018, 0, 0.535, 0.585);
+  for (const s of [1, -1]) {
+    const e = part(g, M.fox, 0.045, 0.1, 0.03, s * 0.065, 0.69, 0.36, coneGeo); e.rotation.z = -s * 0.2;
+    part(g, M.foxDark, 0.015, 0.015, 0.015, s * 0.055, 0.6, 0.48);
+  }
+  const legs = [];
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.08, 0.38, sz * 0.22); part(l, M.foxDark, 0.03, 0.2, 0.03, 0, -0.18, 0); g.add(l); legs.push(l); }
+  const tail = new THREE.Group(); tail.position.set(0, 0.48, -0.34); g.add(tail);
+  part(tail, M.fox, 0.08, 0.08, 0.26, 0, -0.04, -0.2); part(tail, M.foxBelly, 0.06, 0.06, 0.08, 0, -0.06, -0.44);
+  g.scale.setScalar(1.6);
+  return { g, legs, tail };
+}
 function randomLand(minH, maxH, maxSlope, near = null, radius = 0) {
   for (let i = 0; i < 400; i++) {
     const a = rand() * 6.283, r = near ? Math.sqrt(rand()) * radius : Math.sqrt(rand()) * ISLAND_R * 0.85;
@@ -1103,8 +1415,8 @@ function randomLand(minH, maxH, maxSlope, near = null, radius = 0) {
   return null;
 }
 function randomShallows() {
-  for (let i = 0; i < 2000; i++) {
-    const a = rand() * 6.283, r = ISLAND_R * (0.6 + rand() * 0.5), x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainH(x, z);
+  for (let i = 0; i < 4000; i++) {
+    const a = rand() * 6.283, r = ISLAND_R * Math.sqrt(rand()) * 1.1, x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainH(x, z);
     if (h < -1.5 && h > -12) return new THREE.Vector3(x, 0, z);
   }
   return new THREE.Vector3(ISLAND_R, -0.12, 0);
@@ -1116,36 +1428,50 @@ function newWaypoint(f, awayFrom = null) {
   f.way.set(p.x, Math.max(terrainH(p.x, p.z), 0) + 35 + rand() * 120, p.z);
 }
 function buildPrey() {
+  makePreyMats();
   const homes = [village.clone()];
   for (let i = 0; i < 6; i++) homes.push(randomLand(5, 200, 0.6) || village.clone());
-  homes.forEach((home, fi) => {
+  homes.forEach(home => {
     const f = { home, center: home.clone().setY(Math.max(home.y, 0) + 80), vel: new THREE.Vector3(), way: new THREE.Vector3(), alarm: 0 };
     newWaypoint(f); preyFlocks.push(f);
     for (let i = 0; i < 6; i++) {
-      const m = makePigeon(); scene.add(m.g);
+      const m = makePigeon(); world.add(m.g);
       prey.push({ type: 'bird', mesh: m, flock: f, pos: f.center.clone().add(new THREE.Vector3((rand() - 0.5) * 20, (rand() - 0.5) * 6, (rand() - 0.5) * 20)), vel: new THREE.Vector3(0, 0, 12), off: new THREE.Vector3((rand() - 0.5) * 16, (rand() - 0.5) * 6, (rand() - 0.5) * 16), alive: true, fleeT: 0, jinkT: 0, jink: new THREE.Vector3(), phase: rand() * 6 });
     }
   });
   for (let i = 0; i < 28; i++) {
     const p = randomLand(4, 180, 0.28, i < 12 ? village : null, 700); if (!p) continue;
-    const m = makeRabbit(); scene.add(m.g);
+    const m = makeRabbit(); world.add(m.g);
     prey.push({ type: 'rabbit', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'graze', modeT: rand() * 3, hop: 0, alive: true });
   }
-  for (let i = 0; i < 28; i++) {
-    const p = randomShallows(); const m = makeFish(); scene.add(m.g);
+  for (let i = 0; i < B.prey.fish.n; i++) {
+    const p = randomShallows(); const m = makeFish(); world.add(m.g);
     prey.push({ type: 'fish', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'swim', modeT: 2 + rand() * 5, alive: true });
+  }
+  // ground predators: they hunt you when you sit on open ground, and a golden eagle can hunt them
+  for (let i = 0; i < 6; i++) {
+    const p = randomLand(4, 250, 0.3, i < 3 ? village : null, 900); if (!p) continue;
+    const m = makeFox(); world.add(m.g);
+    prey.push({ type: 'fox', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'wander', modeT: rand() * 4, cool: 0, gait: 0, alive: true });
   }
 }
 function respawnPrey(p) {
   p.alive = true; p.mesh.g.visible = true;
   if (p.type === 'bird') { p.pos.copy(p.flock.center).add(p.off); p.fleeT = 0; }
-  else if (p.type === 'rabbit') { const q = randomLand(4, 180, 0.28); if (q) p.pos.copy(q); p.mode = 'graze'; }
+  else if (p.type === 'rabbit' || p.type === 'fox') { const q = randomLand(4, p.type === 'fox' ? 250 : 180, 0.28); if (q) p.pos.copy(q); p.mode = p.type === 'fox' ? 'wander' : 'graze'; }
   else { p.pos.copy(randomShallows()); p.mode = 'swim'; }
   if (p.pos.distanceTo(bird.pos) < 150) { p.alive = false; p.mesh.g.visible = false; p.respawnT = 5; }
 }
+// what is hunting the player right now (nearest), for the HUD
+const threat = { who: null, name: '', pos: new THREE.Vector3(), dist: 0, level: 0 };
+function reportThreat(name, pos, level) {
+  const d = pos.distanceTo(bird.pos);
+  if (!threat.who || level > threat.level || (level === threat.level && d < threat.dist)) { threat.who = true; threat.name = name; threat.pos.copy(pos); threat.dist = d; threat.level = level; }
+}
+const predatorsOn = () => settings.predators !== false;
 const _pv = new THREE.Vector3(), _pd = new THREE.Vector3();
 function updatePrey(dt) {
-  const fp = bird.pos, fs = bird.state === 'flying' ? bird.vel.length() : 0;
+  const fp = bird.pos, fs = bird.state === 'flying' ? bird.vel.length() : 0, stealth = SPEC.stealth;
   for (const f of preyFlocks) {
     f.alarm = Math.max(0, f.alarm - dt);
     _pd.copy(f.way).sub(f.center); const d = _pd.length();
@@ -1161,7 +1487,7 @@ function updatePrey(dt) {
     g.visible = dist < 1100;
     if (p.type === 'bird') {
       const f = p.flock;
-      if (dist < 70 && fs > 10) { if (p.fleeT <= 0 && f.alarm <= 0) newWaypoint(f, fp); p.fleeT = 3; f.alarm = 6; }
+      if (dist < 70 * stealth && fs > 10) { if (p.fleeT <= 0 && f.alarm <= 0) newWaypoint(f, fp); p.fleeT = 3; f.alarm = 6; }
       if (p.fleeT > 0) {
         p.fleeT -= dt; p.jinkT -= dt;
         if (p.jinkT <= 0) { p.jinkT = 0.45 + rand() * 0.5; p.jink.set(rand() - 0.5, (rand() - 0.5) * 0.5, rand() - 0.5).normalize(); }
@@ -1181,7 +1507,7 @@ function updatePrey(dt) {
       const flap = Math.sin(p.phase) * 0.9;
       for (const w of p.mesh.wings) w.w.rotation.z = w.s * flap;
     } else if (p.type === 'rabbit') {
-      if (hd < 45 && fp.y - p.pos.y < 70 && fs > 6 && p.mode !== 'run') { p.mode = 'run'; p.modeT = 3.5; p.heading = Math.atan2(dx, dz); p.zig = 0; }
+      if (hd < 45 * stealth && fp.y - p.pos.y < 70 && fs > 6 && p.mode !== 'run') { p.mode = 'run'; p.modeT = 3.5; p.heading = Math.atan2(dx, dz); p.zig = 0; }
       p.modeT -= dt;
       if (p.mode === 'run') { p.speed = 8.5; p.zig -= dt; if (p.zig <= 0) { p.zig = 0.4 + rand() * 0.4; p.heading = Math.atan2(dx, dz) + (rand() - 0.5) * 1.8; } if (p.modeT <= 0) { p.mode = 'graze'; p.modeT = 2 + rand() * 3; } }
       else if (p.mode === 'hop') { p.speed = 1.8; if (p.modeT <= 0) { p.mode = 'graze'; p.modeT = 2 + rand() * 4; } }
@@ -1192,6 +1518,8 @@ function updatePrey(dt) {
       p.hop += dt * p.speed * 2.4;
       g.position.set(p.pos.x, p.pos.y + (p.speed > 0 ? Math.abs(Math.sin(p.hop)) * (p.mode === 'run' ? 0.45 : 0.2) : 0), p.pos.z);
       g.rotation.y = p.heading;
+    } else if (p.type === 'fox') {
+      updateFox(p, dt, dx, dz, hd, fs);
     } else {
       if (hd < 12 && fp.y < 6 && fs < 16 && p.mode !== 'deep' && p.mode !== 'jump') { p.mode = 'deep'; p.modeT = 3 + rand() * 2; }
       p.modeT -= dt;
@@ -1207,13 +1535,13 @@ function updatePrey(dt) {
       g.position.copy(p.pos); g.rotation.set(pitch, p.heading, 0, 'YXZ');
     }
   }
-  // choose the prey you are most likely going for: near, and in front of the camera
+  // choose the prey you are most likely going for: near, in front of the camera, and something you can eat
   hunt.pickT -= dt;
   if (hunt.pickT <= 0) {
     hunt.pickT = 0.25; let best = null, bestS = Infinity;
     const cf = _pd.subVectors(camLook, camera.position).normalize();
     for (const p of prey) {
-      if (!p.alive || (p.type === 'fish' && p.pos.y < -0.6)) continue;
+      if (!p.alive || !canEat(p.type) || (p.type === 'fish' && p.pos.y < -0.6)) continue;
       const d = p.pos.distanceTo(fp); if (d > 700) continue;
       const dot = _pv.copy(p.pos).sub(camera.position).normalize().dot(cf);
       if (dot < 0.35) continue;
@@ -1227,53 +1555,386 @@ function updatePrey(dt) {
     if (hunt.carryT <= 0 && bird.state === 'flying') { hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; }
   }
 }
+// fox / coyote / ocelot: wanders, and stalks then pounces on a bird sitting on open ground
+function updateFox(p, dt, dx, dz, hd, fs) {
+  const g = p.mesh.g, eagle = canEat('fox');
+  p.cool = Math.max(0, p.cool - dt); p.modeT -= dt;
+  const exposed = predatorsOn() && !eagle && bird.state === 'landed' && !bird.perched && !bird.onWater && p.cool <= 0 && Math.abs(p.pos.y - bird.pos.y) < 6;
+  const toBird = Math.atan2(-dx, -dz);
+  if (eagle && hd < 60 * SPEC.stealth && fs > 8 && p.mode !== 'run') { p.mode = 'run'; p.modeT = 4; }
+  if (p.mode === 'run') { p.speed = 10; p.heading = Math.atan2(dx, dz) + Math.sin(clock * 3 + p.pos.x) * 0.5; if (p.modeT <= 0) { p.mode = 'wander'; p.modeT = 3; } }
+  else if (exposed && hd < 75 * Math.sqrt(SPEC.stealth)) {
+    p.mode = hd < 16 ? 'pounce' : 'stalk';
+    p.speed = p.mode === 'pounce' ? 11.5 : 3.4; p.heading = toBird;
+    reportThreat(B.ground.name, p.pos, p.mode === 'pounce' ? 3 : 2);
+    if (hd < 1.5) {
+      p.cool = 14; p.mode = 'wander'; p.modeT = 5; p.heading = toBird + Math.PI;
+      hurtPlayer(0.3, `${B.ground.name} pounced!`);
+      if (bird.state === 'landed') { takeoff(); bird.vel.y += 3; }
+    }
+  } else {
+    if (p.mode === 'stalk' || p.mode === 'pounce') { p.mode = 'wander'; p.modeT = 2; }
+    if (p.mode === 'sit') { p.speed = 0; if (p.modeT <= 0) { p.mode = 'wander'; p.modeT = 3 + rand() * 5; p.heading += (rand() - 0.5) * 2; } }
+    else { p.speed = 1.8; p.heading += Math.sin(clock * 0.7 + p.pos.z * 0.1) * 0.4 * dt; if (p.modeT <= 0) { p.mode = 'sit'; p.modeT = 2 + rand() * 4; } }
+  }
+  const nx = p.pos.x + Math.sin(p.heading) * p.speed * dt, nz = p.pos.z + Math.cos(p.heading) * p.speed * dt, nh = terrainH(nx, nz);
+  if (nh > 1.5 && Math.abs(nh - p.pos.y) < 2.5) { p.vel.set(nx - p.pos.x, nh - p.pos.y, nz - p.pos.z).divideScalar(Math.max(dt, 1e-4)); p.pos.set(nx, nh, nz); } else { p.heading += 2.2; p.vel.set(0, 0, 0); }
+  if (!g.visible) return;
+  p.gait += dt * (2 + p.speed * 1.6);
+  const sw = Math.min(p.speed / 4, 1) * 0.6;
+  p.mesh.legs.forEach((l, i) => { l.rotation.x = Math.sin(p.gait + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * sw; });
+  p.mesh.tail.rotation.x = p.mode === 'stalk' ? -0.2 : 0.25 + Math.sin(p.gait * 0.5) * 0.1;
+  g.position.set(p.pos.x, p.pos.y + (p.mode === 'stalk' ? -0.12 : 0) + (p.speed > 6 ? Math.abs(Math.sin(p.gait)) * 0.15 : 0), p.pos.z);
+  g.rotation.y = p.heading;
+}
 function checkCatch() {
   if (bird.state !== 'flying') return;
-  const easy = settings.assist === 'easy';
+  const easy = settings.assist === 'easy', size = Math.sqrt(SPEC.scale / 0.68);
   for (const p of prey) {
-    if (!p.alive || (p.type === 'fish' && p.pos.y < -0.5)) continue;
-    const R = (p.type === 'bird' ? 1.5 : 2.0) * (easy ? 1.6 : 1);
-    if (bird.pos.distanceToSquared(p.pos) < R * R) { onCatch(p); return; }
+    if (!p.alive || !canEat(p.type) || (p.type === 'fish' && p.pos.y < -0.5)) continue;
+    const R = (p.type === 'bird' ? 1.5 : 2.0) * (easy ? 1.6 : 1) * size;
+    if (bird.pos.distanceToSquared(_pv.copy(p.pos).setY(p.pos.y + (p.type === 'fox' ? 0.6 : 0))) < R * R) { onCatch(p); return; }
   }
 }
 function onCatch(p) {
-  const kmh = bird.vel.length() * 3.6, info = PREY_INFO[p.type];
-  const pts = Math.round(info.base * (0.6 + kmh / 150));
+  const kmh = bird.vel.length() * 3.6, name = preyName(p.type), mult = SPEC.diet[p.type];
+  const pts = Math.round(PREY_BASE[p.type] * mult * (0.6 + kmh / 150));
   hunt.count++; hunt.score += pts;
-  p.alive = false; p.mesh.g.visible = false; p.respawnT = 25;
+  p.alive = false; p.mesh.g.visible = false; p.respawnT = p.type === 'fox' ? 60 : 25;
   if (hunt.target === p) hunt.target = null;
   spawnSplash(p.pos, 0.9, p.type !== 'fish');
   sfx.catch(); shake = 0.3;
-  bird.stamina = 1;
+  const food = PREY_FOOD[p.type] * clamp(mult, 0.7, 1.4);
+  surv.food = Math.min(1, surv.food + food); surv.energy = Math.min(1, surv.energy + 0.3);
+  if (p.type === 'fish') surv.water = Math.min(1, surv.water + 0.1);
   const best = !settings.bestHunt || hunt.score > settings.bestHunt; if (best) { settings.bestHunt = hunt.score; saveSettings(); }
-  toast(`${info.name} · ${Math.round(kmh)} km/h strike · +${pts}`, 2.6);
+  toast(`${name} · ${Math.round(kmh)} km/h strike · +${pts}`, 2.6);
   // carry the catch in the talons
   if (hunt.carry) hunt.carry.parent?.remove(hunt.carry);
-  const c = (p.type === 'bird' ? makePigeon() : p.type === 'rabbit' ? makeRabbit() : makeFish()).g;
-  c.scale.multiplyScalar(1 / birdMesh.group.scale.x * 0.45);
+  const c = (p.type === 'bird' ? makePigeon() : p.type === 'rabbit' ? makeRabbit() : p.type === 'fox' ? makeFox() : makeFish()).g;
+  c.scale.multiplyScalar(1 / birdMesh.group.scale.x * (p.type === 'fox' ? 0.28 : 0.45));
   c.position.set(0, -0.34, 0.05);
   if (p.type === 'bird') c.rotation.z = Math.PI;
-  if (p.type === 'rabbit') { c.position.y = -0.3; c.rotation.y = Math.PI / 2; }
+  if (p.type === 'rabbit' || p.type === 'fox') { c.position.y = p.type === 'fox' ? -0.45 : -0.3; c.rotation.y = Math.PI / 2; }
   birdMesh.body.add(c); hunt.carry = c; hunt.carryT = 5;
-  if (p.type === 'rabbit') {
-    landAt(terrainH(bird.pos.x, bird.pos.z), false, false);
-    toast(`Rabbit · ${Math.round(kmh)} km/h strike · +${pts}`, 2.6);
-  } else if (p.type === 'fish') { bird.vel.y = Math.max(bird.vel.y, 3); }
+  if (p.type === 'rabbit' || p.type === 'fox') landAt(terrainH(bird.pos.x, bird.pos.z), false, false);
+  else if (p.type === 'fish') { bird.vel.y = Math.max(bird.vel.y, 3); }
   if (p.type === 'bird') p.flock.alarm = 8;
+}
+
+// ---------------------------------------------------------------- air predators: they patrol high and stoop on you
+const raptors = [];
+function buildPredators() {
+  const n = 2;
+  for (let i = 0; i < n; i++) {
+    const mesh = buildBirdMesh(1.15, B.air.kind); world.add(mesh.group);
+    const t = thermals[(i * 5 + 3) % thermals.length];
+    const pos = new THREE.Vector3(t.x, t.ground + 260 + i * 60, t.z);
+    raptors.push({ mesh, pos, vel: new THREE.Vector3(14, 0, 0), state: 'patrol', t: 0, cool: 40 + i * 30, home: t, a: rand() * 6.28, flap: 0, phase: 0, bank: 0, lastYaw: 0, warned: false });
+  }
+}
+const _r1 = new THREE.Vector3(), _r2 = new THREE.Vector3();
+function birdHidden() { return bird.state === 'landed' && (bird.perched === 'tree' || bird.perched === 'nest'); }
+function updateRaptors(dt) {
+  const easy = settings.assist === 'easy';
+  for (const r of raptors) {
+    r.cool -= dt;
+    const toB = _r1.copy(bird.pos).sub(r.pos), d = toB.length();
+    const target = predatorsOn() && SPEC.threat > 0 && bird.state !== 'crashed' && !birdHidden();
+    let want;
+    if (r.state === 'patrol') {
+      // circle the home thermal, drifting between thermals now and then
+      r.a += dt * 0.28;
+      if (Math.random() < dt / 60) r.home = thermals[Math.floor(Math.random() * thermals.length)];
+      const cy = Math.max(r.home.ground, 0) + 240 + Math.sin(r.a * 0.3) * 40;
+      want = _r2.set(r.home.x + Math.cos(r.a) * 90, cy, r.home.z + Math.sin(r.a) * 90).sub(r.pos);
+      want.setLength(15);
+      const notice = 330 * SPEC.stealth * SPEC.threat * (easy ? 0.8 : 1);
+      if (target && r.cool <= 0 && d < notice) {
+        r.state = 'chase'; r.t = 0; sfx.screech(); toast(`${B.air.name} is hunting you!`, 2.2);
+        if (!settings.warnedRaptor) { settings.warnedRaptor = true; saveSettings(); setTimeout(() => toast('Escape: stoop, flap hard, out-turn it, or hide in a tree', 3.5), 2300); }
+      }
+    } else if (r.state === 'chase') {
+      r.t += dt;
+      const lead = _r2.copy(bird.pos).addScaledVector(bird.vel, clamp(d / 45, 0, 1.2)).sub(r.pos);
+      const dir = lead.normalize();
+      // it stoops when above you (fast), cruises at its own speed when level, and surges in the last 50 m
+      const vmax = (B.air.speed + Math.max(0, -dir.y) * 60) * (easy ? 0.92 : 1) * (d < 50 ? 1.2 : 1);
+      want = dir.multiplyScalar(vmax);
+      reportThreat(B.air.name, r.pos, 3);
+      if (!target || r.t > (easy ? 20 : 26) || d > 650) { r.state = 'leave'; r.t = 0; r.cool = 30; if (target || birdHidden()) toast(birdHidden() ? 'Hidden. It lost you.' : 'It gave up the chase', 1.8); }
+      else if (d < (easy ? 1.8 : 2.2) * Math.sqrt(SPEC.scale / 0.68)) {
+        r.state = 'leave'; r.t = 0; r.cool = easy ? 35 : 22;
+        hurtPlayer(easy ? 0.3 : 0.4, `Struck by the ${B.air.name.toLowerCase()}!`);
+        if (bird.state === 'flying') bird.vel.addScaledVector(r.vel, 0.25).add(new THREE.Vector3(0, -3, 0));
+        else if (bird.state === 'landed') { takeoff(); }
+      }
+    } else {
+      r.t += dt;
+      want = _r2.copy(r.pos).sub(bird.pos).setY(0).normalize().multiplyScalar(18); want.y = 6;
+      if (r.t > 8) r.state = 'patrol';
+    }
+    // turn-rate limited steering: it cannot turn as tight as a small bird
+    const sp = r.vel.length(), wsp = want.length();
+    const cur = _r1.copy(r.vel).divideScalar(Math.max(sp, 1e-3)), wd = want.divideScalar(Math.max(wsp, 1e-3));
+    const ang = cur.angleTo(wd), maxTurn = (r.state === 'chase' ? 1.25 : 0.8) * dt;
+    if (ang > 1e-4) cur.lerp(wd, Math.min(1, maxTurn / ang)).normalize();
+    const nsp = damp(sp, wsp, wsp > sp ? (cur.y < -0.2 ? 2.2 : 1.0) : 0.5, dt);
+    r.vel.copy(cur).multiplyScalar(Math.max(nsp, 8));
+    r.pos.addScaledVector(r.vel, dt);
+    const gh = Math.max(terrainH(r.pos.x, r.pos.z), 0) + (r.state === 'chase' && bird.state === 'landed' ? 1 : 6);
+    if (r.pos.y < gh) { r.pos.y = gh; if (r.vel.y < 0) r.vel.y = 0; }
+    // pose: bank into turns, tuck in fast dives, flap when climbing
+    const g = r.mesh.group, yaw = Math.atan2(r.vel.x, r.vel.z), turn = wrapPi(yaw - r.lastYaw) / Math.max(dt, 1e-3); r.lastYaw = yaw;
+    r.bank = damp(r.bank, clamp(-turn * 0.6, -1.1, 1.1), 4, dt);
+    g.position.copy(r.pos); g.lookAt(_r2.copy(r.pos).add(r.vel)); g.rotateZ(r.bank);
+    const tuck = smooth(28, 45, r.vel.length());
+    r.flap = damp(r.flap, r.vel.y > 1.5 || (r.state === 'chase' && tuck < 0.3) ? 1 : 0, 3, dt);
+    r.phase += dt * 11;
+    poseWings(r.mesh, Math.sin(r.phase) * 0.7 * r.flap, Math.sin(r.phase - 0.9) * 0.4 * r.flap, tuck * 1.1, 0);
+    r.mesh.legs.visible = r.state === 'chase' && d < 25;
+  }
+}
+// damage the player (0..1 of health), with all the feedback
+function hurtPlayer(amt, msg) {
+  if (bird.state === 'crashed') return;
+  const k = (settings.survival === 'hard' ? 1.3 : 1) / SPEC.tough;
+  surv.health -= amt * k;
+  shake = 0.8; flashHurt(1); sfx.thump(); sfx.screech(0.6);
+  spawnSplash(bird.pos, 0.8, true);
+  if (surv.health <= 0) die(`${msg} You didn't make it.`);
+  else toast(msg, 2);
+}
+function flashHurt(a) { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = a; requestAnimationFrame(() => { h.style.transition = 'opacity .7s'; h.style.opacity = 0; }); }
+function die(msg) {
+  surv.health = 0; bird.dead = true;
+  bird.state = 'crashed'; bird.crashT = 3; toast(msg, 3); shake = 1;
+  bird.vel.multiplyScalar(0.3); bird.vel.y = 2;
+  if (hunt.carry) { hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; }
+}
+
+// ---------------------------------------------------------------- survival: food, water, warmth, energy, health (gentle by design)
+const surv = { food: 1, water: 1, warm: 1, energy: 1, health: 1, drinking: false, sheltered: false, tips: {}, lowT: 0 };
+function resetSurvival() { Object.assign(surv, { food: 0.85, water: 0.85, warm: 1, energy: 1, health: 1, tips: {} }); bird.dead = false; }
+function tip(key, msg) { if (surv.tips[key]) return; surv.tips[key] = true; toast(msg, 3.2); }
+function updateSurvival(dt) {
+  const mode = settings.survival, on = mode !== 'off', k = mode === 'hard' ? 1.8 : 1;
+  const flying = bird.state === 'flying', landed = bird.state === 'landed';
+  const atNest = landed && bird.perched === 'nest';
+  surv.sheltered = landed && (bird.perched === 'tree' || atNest);
+  const gh = terrainH(bird.pos.x, bird.pos.z), overWater = gh < SEA, agl = bird.pos.y - Math.max(gh, SEA);
+  // energy: flapping tires you, gliding and soaring rest you. Flapping never stops, it just gets weaker when you're spent.
+  if (!on) surv.energy = 1;
+  else if (flying && bird.flapping) surv.energy -= dt / 45 * k;
+  else surv.energy += dt * (landed ? 1 / 7 : 1 / 28 + clamp(bird.vario, 0, 3) / 90) * (surv.food > 0 ? 1 : 0.4);
+  // drinking: skim low over water, float on it, eat snow in the arctic, or catch rain
+  surv.drinking = false;
+  let drink = 0;
+  if (flying && overWater && agl < 2.2) drink = 0.32;
+  else if (landed && bird.onWater) drink = 0.4;
+  else if (landed && B === BIOMES.arctic && !bird.perched) drink = 0.15;
+  if (drink) { surv.water += dt * drink; surv.drinking = surv.water < 0.995; if (flying && Math.random() < dt * 8) spawnSplash(bird.pos, 0.15); }
+  if (flying && wx.p.wet > 0.3) surv.water += dt * 0.004;
+  if (on) {
+    surv.food -= dt / 540 * k * (bird.flapping ? 1.3 : 1);
+    surv.water -= dt / 600 * k * B.thirst * (1 + wx.p.hot * 0.5);
+    // warmth: cold maps, wet weather and great height chill you; shelter, the nest and sunshine warm you
+    const cold = B.cold * 0.8 + wx.p.wet * 0.9 + smooth(450, 1100, bird.pos.y) * 0.7 + (flying && bird.airspeed > 45 ? 0.15 : 0);
+    const heat = atNest ? 0.12 : surv.sheltered ? 0.06 : (1 - wx.p.over) ** 2 * (B.cold ? 0.004 : 0.02);
+    surv.warm += dt * (heat - cold / 260 * k);
+  } else { surv.food = surv.water = surv.warm = 1; }
+  surv.food = clamp(surv.food, 0, 1); surv.water = clamp(surv.water, 0, 1); surv.warm = clamp(surv.warm, 0, 1); surv.energy = clamp(surv.energy, 0, 1);
+  // health: slowly heals when fed, watered and warm; slowly drops while any of them is empty
+  const empty = on ? (surv.food <= 0) + (surv.water <= 0) + (surv.warm <= 0) : 0;
+  if (bird.state !== 'crashed') {
+    if (empty) surv.health -= dt * empty / 140 * k;
+    else if (surv.food > 0.2 && surv.water > 0.2 && surv.warm > 0.2) surv.health += dt * (atNest ? 1 / 12 : 1 / 90);
+    surv.health = Math.min(1, surv.health);
+    if (surv.health <= 0) die(surv.food <= 0 ? 'You starved.' : surv.water <= 0 ? 'Dehydrated.' : 'Too cold.');
+  }
+  if (on && started) {
+    if (surv.food < 0.25) tip('food', 'Hungry · dive on prey to eat');
+    if (surv.water < 0.25) tip('water', 'Thirsty · skim low over water to drink');
+    if (surv.warm < 0.3) tip('warm', 'Cold · perch in a tree or fly home to your nest');
+    if (surv.energy < 0.12) tip('energy', 'Tired · stop flapping and glide, or ride rising air');
+    if (surv.health < 0.3) tip('health', 'Badly hurt · rest at your nest (white marker)');
+  }
+}
+
+// ---------------------------------------------------------------- weather: drifts between states every couple of minutes
+const WEATHER = {
+  clear: { label: 'Clear', over: 0, wet: 0, storm: 0, wind: 1, fog: 1, hot: 0, precip: null },
+  cloudy: { label: 'Overcast', over: 0.6, wet: 0, storm: 0, wind: 1.25, fog: 1.4, hot: 0, precip: null },
+  rain: { label: 'Rain', over: 0.85, wet: 0.6, storm: 0, wind: 1.45, fog: 2.4, hot: 0, precip: 'rain' },
+  storm: { label: 'Thunderstorm', over: 1, wet: 1, storm: 1, wind: 2.0, fog: 3.2, hot: 0, precip: 'rain' },
+  snow: { label: 'Snow', over: 0.8, wet: 0.5, storm: 0, wind: 1.2, fog: 2.8, hot: 0, precip: 'snow' },
+  blizzard: { label: 'Blizzard', over: 1, wet: 1.1, storm: 0, wind: 2.3, fog: 6, hot: 0, precip: 'snow' },
+  haze: { label: 'Heat haze', over: 0.15, wet: 0, storm: 0, wind: 0.85, fog: 1.7, hot: 1, precip: null },
+  sandstorm: { label: 'Sandstorm', over: 0.55, wet: 0, storm: 0, wind: 2.6, fog: 16, hot: 0.6, precip: 'sand' }
+};
+const wx = { kind: 'clear', t: 150, p: { over: 0, wet: 0, storm: 0, wind: 1, fog: 1, hot: 0 }, flashT: 8, thunder: [] };
+function setWeather(kind, announce = true) {
+  wx.kind = kind; wx.t = 100 + Math.random() * 110;
+  if (!announce) return;
+  const msg = { rain: 'Rain moving in', storm: 'Thunderstorm! Shelter in the trees', snow: 'Snow is falling', blizzard: 'Blizzard! Get to shelter', sandstorm: 'Sandstorm rolling in', cloudy: 'Clouds gathering', haze: 'Heat haze', clear: 'Skies clearing' }[kind];
+  if (msg) toast(msg, 2.4);
+}
+function pickWeather() {
+  const list = B.weather.filter(([k]) => k !== wx.kind), tot = list.reduce((a, [, w]) => a + w, 0);
+  let r = Math.random() * tot; for (const [k, w] of list) { r -= w; if (r <= 0) return k; } return 'clear';
+}
+const envBase = { sunI: 3.4, hemiI: 1.1, fog: new THREE.Color(), turb: 5, ray: 1.4, exp: 0.55, cloud: new THREE.Color(0xffffff) };
+// grey dome just inside the sky: overcast skies go dull instead of staying postcard blue
+const skyShade = new THREE.Mesh(new THREE.SphereGeometry(15000, 24, 12), new THREE.MeshBasicMaterial({ color: 0x808890, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, fog: false }));
+skyShade.renderOrder = -1; scene.add(skyShade);
+const _wc = new THREE.Color(), STORM_GREY = new THREE.Color(0x7e8790), SAND_FOG = new THREE.Color(0xc9a06a), SNOW_FOG = new THREE.Color(0xd6dde6);
+function updateWeather(dt) {
+  if (settings.weather === 'clear') { if (wx.kind !== 'clear') setWeather('clear', false); }
+  else if (playing()) { wx.t -= dt; if (wx.t <= 0) setWeather(pickWeather()); }
+  const W = WEATHER[wx.kind], r = 1 - Math.exp(-dt / 12);
+  for (const key of ['over', 'wet', 'storm', 'wind', 'fog', 'hot']) wx.p[key] = lerp(wx.p[key], W[key], r);
+  const o = wx.p.over;
+  WIND.copy(WIND_BASE).multiplyScalar(wx.p.wind);
+  sun.intensity = envBase.sunI * (1 - 0.72 * o);
+  hemi.intensity = envBase.hemiI * (1 - 0.3 * o);
+  scene.fog.density = B.fog * wx.p.fog;
+  const tint = wx.kind === 'sandstorm' ? SAND_FOG : (wx.kind === 'snow' || wx.kind === 'blizzard') ? SNOW_FOG : STORM_GREY;
+  FOG_COLOR.copy(envBase.fog).lerp(tint, clamp(o * 0.7 + (wx.p.fog - 1) * 0.06, 0, 0.85));
+  su.turbidity.value = envBase.turb + o * 8; su.rayleigh.value = envBase.ray * (1 - 0.6 * o);
+  renderer.toneMappingExposure = envBase.exp * (1 - 0.22 * o);
+  skyShade.material.opacity = o * 0.78 * (wx.kind === 'sandstorm' ? 0.9 : 1); skyShade.material.color.copy(FOG_COLOR).multiplyScalar(0.92); skyShade.visible = o > 0.02; skyShade.position.copy(camera.position);
+  if (waterMat) waterMat.uniforms.uFogDensity.value = scene.fog.density;
+  _wc.copy(envBase.cloud).multiplyScalar(1 - 0.5 * o);
+  for (const m of cloudMats) m.color.copy(_wc).multiplyScalar(m.userData.base);
+  // lightning
+  const fl = $('flash');
+  if (wx.p.storm > 0.6 && playing()) {
+    wx.flashT -= dt;
+    if (wx.flashT <= 0) { wx.flashT = 5 + Math.random() * 10; wx.flash = 1; wx.thunder.push(0.6 + Math.random() * 2); }
+  }
+  if (wx.flash > 0) { wx.flash = Math.max(0, wx.flash - dt * 3); fl.style.opacity = (wx.flash > 0.6 || (wx.flash > 0.25 && wx.flash < 0.4) ? wx.flash * 0.55 : 0).toFixed(3); hemi.intensity += wx.flash * 3; }
+  else fl.style.opacity = 0;
+  for (let i = wx.thunder.length - 1; i >= 0; i--) { wx.thunder[i] -= dt; if (wx.thunder[i] <= 0) { sfx.thunder(); wx.thunder.splice(i, 1); } }
+  sfx.rain(WEATHER[wx.kind].precip === 'rain' ? wx.p.wet : wx.kind === 'sandstorm' || wx.kind === 'blizzard' ? 0.6 * (wx.p.wind - 1) : 0);
+}
+
+// ---------------------------------------------------------------- air particles: dust, rain, snow, sand. Real world-space streaks = honest speed cue
+const AIR_N = 1400, airPos = new Float32Array(AIR_N * 3), airSeg = new Float32Array(AIR_N * 6), airCol = new Float32Array(AIR_N * 6);
+const airGeo = new THREE.BufferGeometry();
+airGeo.setAttribute('position', new THREE.BufferAttribute(airSeg, 3)); airGeo.setAttribute('color', new THREE.BufferAttribute(airCol, 3));
+const airMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, fog: false });
+const air = new THREE.LineSegments(airGeo, airMat); air.frustumCulled = false; scene.add(air);
+for (let i = 0; i < AIR_N; i++) { airPos[i * 3] = (Math.random() - 0.5) * 50; airPos[i * 3 + 1] = (Math.random() - 0.5) * 50; airPos[i * 3 + 2] = (Math.random() - 0.5) * 50; }
+const AIR_MODES = {
+  dust: { n: 260, box: 46, fall: 0, len: 0.04, col: [1, 0.97, 0.88], a: 0.45 },
+  rain: { n: 1400, box: 36, fall: -11, len: 0.045, col: [0.75, 0.82, 0.9], a: 0.55 },
+  snow: { n: 1100, box: 36, fall: -1.6, len: 0.03, col: [1, 1, 1], a: 0.85 },
+  sand: { n: 1300, box: 36, fall: -0.5, len: 0.035, col: [0.86, 0.7, 0.48], a: 0.6 }
+};
+const _av = new THREE.Vector3();
+function updateAir(dt) {
+  const precip = WEATHER[wx.kind].precip, M = AIR_MODES[precip || 'dust'];
+  const strength = precip ? clamp(precip === 'rain' ? wx.p.wet / 0.6 : (wx.p.wind - 1) * 1.2 + wx.p.wet, 0, 1) : 1;
+  const n = Math.round(precip ? Math.max(260, M.n * strength) : M.n);
+  air.geometry.setDrawRange(0, n * 2);
+  const flying = bird.state === 'flying' && started, bv = flying ? bird.vel : _av.set(0, 0, 0);
+  const sp = flying ? bird.airspeed : 0;
+  // dust is faint at rest and shows up as you speed up; weather is always visible
+  airMat.opacity = precip ? M.a : M.a * (0.25 + 0.75 * smooth(8, 40, sp));
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, H = M.box / 2;
+  const wxv = WIND.x * wx.p.wind, wzv = WIND.z * wx.p.wind;
+  for (let i = 0; i < n; i++) {
+    const j = i * 3;
+    const vx = wxv + (precip === 'snow' ? Math.sin(clock * 1.3 + i) * 0.8 : 0), vy = M.fall, vz = wzv + (precip === 'snow' ? Math.cos(clock * 1.1 + i * 1.7) * 0.8 : 0);
+    let x = airPos[j] + vx * dt, y = airPos[j + 1] + vy * dt, z = airPos[j + 2] + vz * dt;
+    // wrap into a box around the camera
+    x = cx + ((((x - cx) + H) % M.box + M.box) % M.box) - H;
+    y = cy + ((((y - cy) + H) % M.box + M.box) % M.box) - H;
+    z = cz + ((((z - cz) + H) % M.box + M.box) % M.box) - H;
+    airPos[j] = x; airPos[j + 1] = y; airPos[j + 2] = z;
+    // streak = how far the particle moves relative to the bird during a short "shutter"
+    const L = M.len + (precip === 'rain' ? 0.03 : 0);
+    const rx = (vx - bv.x) * L, ry = (vy - bv.y) * L, rz = (vz - bv.z) * L;
+    const minL = precip === 'snow' || precip === 'sand' || !precip ? 0.06 : 0;
+    const rl = Math.hypot(rx, ry, rz), s = rl < minL ? minL / Math.max(rl, 1e-4) : 1;
+    const k = i * 6;
+    airSeg[k] = x; airSeg[k + 1] = y; airSeg[k + 2] = z;
+    airSeg[k + 3] = x - rx * s; airSeg[k + 4] = y - ry * s; airSeg[k + 5] = z - rz * s;
+    airCol[k] = airCol[k + 3] = M.col[0]; airCol[k + 1] = airCol[k + 4] = M.col[1]; airCol[k + 2] = airCol[k + 5] = M.col[2];
+  }
+  air.geometry.attributes.position.needsUpdate = true; air.geometry.attributes.color.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- speed effects: radial blur + colour fringing post pass, ground spray, whooshes
+const post = { rt: null, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), k: 0 };
+post.mat = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: null }, uBlur: { value: 0 }, uAberr: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.5) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uBlur, uAberr; uniform vec2 uCenter; varying vec2 vUv;
+    void main(){
+      vec2 d = vUv - uCenter; float r = length(d);
+      float k = uBlur * smoothstep(0.1, 0.75, r);
+      vec3 acc = vec3(0.); float w = 0.;
+      for (int i = 0; i < 10; i++) { float t = float(i) / 9.; float wt = 1. - t * 0.6; acc += texture2D(tDiffuse, vUv - d * k * t).rgb * wt; w += wt; }
+      vec3 col = acc / w;
+      vec2 o = d * uAberr * r;
+      col.r = mix(col.r, texture2D(tDiffuse, vUv + o).r, 0.6);
+      col.b = mix(col.b, texture2D(tDiffuse, vUv - o).b, 0.6);
+      gl_FragColor = vec4(col, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  depthTest: false, depthWrite: false
+});
+post.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post.mat));
+function sizePost() {
+  const v = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (!post.rt) post.rt = new THREE.WebGLRenderTarget(v.x, v.y, { type: THREE.HalfFloatType, samples: 4 });
+  else post.rt.setSize(v.x, v.y);
+}
+function render() {
+  const sp = bird.state === 'flying' && playing() ? bird.airspeed : 0;
+  const want = qual.level < 2 && settings.speedfx !== false ? smooth(30, 95, sp) : 0;
+  post.k = damp(post.k, want + (input.dive && sp > 20 ? 0.12 : 0), 3, 1 / 60);
+  if (post.k < 0.01) { renderer.render(scene, camera); return; }
+  if (!post.rt) sizePost();
+  // blur centred on where you are heading
+  const h = _p.copy(bird.pos).addScaledVector(travel.dir, 60).project(camera);
+  if (h.z < 1) post.mat.uniforms.uCenter.value.set(clamp(h.x * 0.5 + 0.5, 0.2, 0.8), clamp(h.y * 0.5 + 0.5, 0.2, 0.8));
+  post.mat.uniforms.uBlur.value = post.k * 0.085;
+  post.mat.uniforms.uAberr.value = post.k * 0.012;
+  renderer.setRenderTarget(post.rt); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); post.mat.uniforms.tDiffuse.value = post.rt.texture;
+  renderer.render(post.scene, post.cam);
+}
+let whooshT = 0, sprayT = 0;
+function updateSpeedFx(dt) {
+  whooshT -= dt; sprayT -= dt;
+  if (bird.state !== 'flying' || !playing()) return;
+  const sp = bird.airspeed, p = bird.pos;
+  // whoosh as you scream past trees, roofs and the ground
+  if (sp > 24 && whooshT <= 0) {
+    let close = Infinity;
+    nearObstacles(p.x, p.z, o => { if (p.y < o.top + 4 && p.y > o.base) close = Math.min(close, Math.hypot(p.x - o.x, p.z - o.z) - o.r); });
+    const agl = p.y - Math.max(terrainH(p.x, p.z), SEA);
+    if (close < 5 || agl < 3.5) { sfx.whoosh(sp); whooshT = 0.45; shake = Math.max(shake, 0.12); }
+  }
+  // dust or spray kicked up when skimming the surface fast
+  const th = terrainH(p.x, p.z), agl = p.y - Math.max(th, SEA);
+  if (agl < 3 && sp > 18 && sprayT <= 0) { spawnSplash(_p.set(p.x, Math.max(th, SEA) + 0.1, p.z), 0.35); sprayT = 0.1; }
 }
 
 // ---------------------------------------------------------------- minimap
 const mm = document.getElementById('minimap'), mctx = mm.getContext('2d');
 let mmBase;
-const MM_RANGE = 3400;
+const MM_RANGE = 3400, _mmc = new THREE.Color();
 function buildMinimap() {
   const S = 300, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const wx = (x / S - 0.5) * 2 * MM_RANGE, wz = (y / S - 0.5) * 2 * MM_RANGE, h = terrainH(wx, wz), i = (y * S + x) * 4;
     let r, gg, b;
     if (h < 0) { const d = clamp(-h / 40, 0, 1); r = lerp(70, 22, d); gg = lerp(150, 70, d); b = lerp(170, 120, d); }
-    else if (h < 3) { r = 214; gg = 200; b = 160; }
-    else { const t = clamp(h / 520, 0, 1); r = lerp(96, 235, t * t); gg = lerp(140, 235, t * t); b = lerp(70, 235, t * t); const shade = (terrainH(wx + 15, wz + 15) - h) * -0.9; r += shade; gg += shade; b += shade; }
+    else { B.paint(wx, wz, h, slopeAt(wx, wz), noise(wx * 0.004, wz * 0.004), 0, _mmc); const hx = _mmc.getHex(); r = hx >> 16 & 255; gg = hx >> 8 & 255; b = hx & 255; const shade = (terrainH(wx + 15, wz + 15) - h) * -0.9; r += shade; gg += shade; b += shade; }
     img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
@@ -1285,7 +1946,11 @@ function drawMinimap() {
   mctx.strokeStyle = 'rgba(255,250,235,.55)'; mctx.lineWidth = 2;
   for (const t of thermals) { mctx.beginPath(); mctx.arc(X(t.x), X(t.z), 5, 0, 7); mctx.stroke(); }
   rings.forEach((r, i) => { if (i < ringIdx) return; mctx.fillStyle = i === ringIdx ? '#ffcf5a' : 'rgba(255,207,90,.45)'; mctx.beginPath(); mctx.arc(X(r.position.x), X(r.position.z), i === ringIdx ? 6 : 3.5, 0, 7); mctx.fill(); });
-  mctx.fillStyle = '#e8eef4'; mctx.fillRect(X(village.x) - 4, X(village.z) - 4, 8, 8);
+  mctx.fillStyle = 'rgba(232,238,244,.7)'; mctx.fillRect(X(village.x) - 3, X(village.z) - 3, 6, 6);
+  // home nest: a little house
+  const nx = X(nest.x), nz = X(nest.z); mctx.fillStyle = '#ffffff'; mctx.strokeStyle = '#13202e'; mctx.lineWidth = 2;
+  mctx.beginPath(); mctx.moveTo(nx, nz - 9); mctx.lineTo(nx + 8, nz - 1); mctx.lineTo(nx + 6, nz - 1); mctx.lineTo(nx + 6, nz + 7); mctx.lineTo(nx - 6, nz + 7); mctx.lineTo(nx - 6, nz - 1); mctx.lineTo(nx - 8, nz - 1); mctx.closePath(); mctx.stroke(); mctx.fill();
+  for (const r of raptors) if (r.state === 'chase') { mctx.fillStyle = '#ff4a3d'; mctx.beginPath(); mctx.arc(X(r.pos.x), X(r.pos.z), 6, 0, 7); mctx.fill(); }
   if (hunt.target) { mctx.fillStyle = '#ff7a66'; mctx.beginPath(); mctx.arc(X(hunt.target.pos.x), X(hunt.target.pos.z), 5, 0, 7); mctx.fill(); }
   const yaw = yawOf(bird.q), bx = X(bird.pos.x), bz = X(bird.pos.z);
   mctx.save(); mctx.translate(bx, bz); mctx.rotate(-yaw + Math.PI);
@@ -1296,14 +1961,16 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0 };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
+if (!BIOMES[settings.biome]) settings.biome = 'island';
+if (!SPECIES[settings.species]) settings.species = 'falcon';
 function saveSettings() { try { localStorage.setItem('updraft.v2', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
 
 // ---------------------------------------------------------------- audio
 const sfx = (() => {
-  let ctx = null, windGain, windFilter, master, noiseBuf;
+  let ctx = null, windGain, windFilter, master, noiseBuf, rainGain;
   const vol = () => settings.sound ? 0.8 : 0;
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -1315,6 +1982,8 @@ const sfx = (() => {
     windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 400; windFilter.Q.value = 0.6;
     windGain = ctx.createGain(); windGain.gain.value = 0;
     src.connect(windFilter).connect(windGain).connect(master); src.start();
+    const rs = ctx.createBufferSource(); rs.buffer = noiseBuf; rs.loop = true; const rf = ctx.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 2400;
+    rainGain = ctx.createGain(); rainGain.gain.value = 0; rs.connect(rf).connect(rainGain).connect(master); rs.start(0, 0.7);
   }
   function burst(dur, freq, type, gain) {
     if (!ctx || !settings.sound) return; const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = ctx.createGain(); const t = ctx.currentTime;
@@ -1335,6 +2004,22 @@ const sfx = (() => {
     beep(v) { tone(640 + v * 120, 0.07, 0.07); },
     catch() { burst(0.25, 300, 'lowpass', 0.7); tone(523, 0.18, 0.14, 0.05); tone(784, 0.3, 0.14, 0.16); },
     step() { tone(880, 0.12, 0.12); tone(1320, 0.2, 0.1, 0.09); },
+    rain(a) { if (rainGain) rainGain.gain.setTargetAtTime(clamp(a, 0, 1) * 0.22, ctx.currentTime, 0.5); },
+    whoosh(v) {
+      if (!ctx || !settings.sound) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(400 + v * 12, t); f.frequency.exponentialRampToValueAtTime(180 + v * 4, t + 0.35);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(clamp(v / 60, 0.2, 1) * 0.8, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + 0.45);
+    },
+    screech(a = 1) {
+      if (!ctx || !settings.sound) return; const t = ctx.currentTime, o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(2300, t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.9);
+      lfo.frequency.value = 38; lg.gain.value = 90; lfo.connect(lg).connect(o.frequency);
+      f.type = 'bandpass'; f.frequency.value = 2000; f.Q.value = 3;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * a, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      o.connect(f).connect(g).connect(master); o.start(t); lfo.start(t); o.stop(t + 1); lfo.stop(t + 1);
+    },
+    thunder() { burst(2.6, 110, 'lowpass', 1.0); setTimeout(() => burst(1.6, 70, 'lowpass', 0.7), 250); },
     chime(i) { [0, 4, 7].forEach((st, j) => tone(660 * Math.pow(2, (st + (i % 5)) / 12), 0.7, 0.18, j * 0.07)); }
   };
 })();
@@ -1355,6 +2040,7 @@ addEventListener('keydown', e => {
   keys.add(e.code);
   if (e.code === 'KeyI') { setSetting('invert', !settings.invert); toast(settings.invert ? 'Up = dive' : 'Up = climb', 1.5); }
   if (e.code === 'KeyR' && playing()) { resetToStart(); toast('Back to the village', 1.2); }
+  if (e.code === 'KeyN' && playing()) { toNest(); toast('Home nest', 1.2); }
   if (e.code === 'KeyM') { setSetting('sound', !settings.sound); toast(settings.sound ? 'Sound on' : 'Sound off', 1); }
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
@@ -1396,7 +2082,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 // touch controls
 const touchUI = $('touch'), stick = $('stick'), knob = $('knob');
 const touchState = { x: 0, y: 0, flap: false, dive: false };
-if (isTouch) { touchUI.classList.add('on'); $('pausebtn').classList.add('on'); }
+if (isTouch) { touchUI.classList.add('on'); $('pausebtn').classList.add('on'); $('keys').hidden = true; }
 let stickId = null;
 stick.addEventListener('pointerdown', e => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
 stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
@@ -1498,8 +2184,9 @@ function updateCamera(dt) {
   const spk = bird.state === 'flying' ? smooth(15, 85, bird.airspeed) : 0;
   const accel = bird.state === 'flying' ? clamp((bird.airspeed - (updateCamera.lastSp ?? bird.airspeed)) / Math.max(dt, 1e-3), -20, 20) : 0;
   updateCamera.lastSp = bird.airspeed; camAccel = damp(camAccel, accel, 4, dt);
-  const effDist = camDist * (1 - 0.4 * spk) + clamp(camAccel, 0, 15) * 0.05;
-  const want = bird.pos.clone().addScaledVector(dir, -effDist).add(new THREE.Vector3(0, (1.1 + camDist * 0.1) * (1 - 0.45 * spk), 0));
+  const sz = SPEC.scale / 0.68;
+  const effDist = (camDist * (1 - 0.4 * spk) + clamp(camAccel, 0, 15) * 0.05) * sz;
+  const want = bird.pos.clone().addScaledVector(dir, -effDist).add(new THREE.Vector3(0, (1.1 + camDist * 0.1) * (1 - 0.45 * spk) * sz, 0));
   const gh = Math.max(terrainH(want.x, want.z), SEA) + 1.2;
   if (want.y < gh) want.y = gh;
   // smooth the camera's offset from the bird, not its world position, so it never falls behind at speed
@@ -1516,7 +2203,9 @@ function updateCamera(dt) {
   camera.up.set(0, 1, 0).applyAxisAngle(camFwd, -bank * 0.22);
   camera.lookAt(camLook);
   const sp = bird.state === 'flying' ? bird.airspeed : 0;
-  camera.fov = damp(camera.fov, 58 + smooth(12, 85, sp) * 32 + (input.dive && bird.state === 'flying' ? 4 : 0), 4, dt);
+  // ground rush: low and fast widens the view a little more
+  const aglC = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA);
+  camera.fov = damp(camera.fov, 58 + smooth(12, 85, sp) * 32 + (input.dive && bird.state === 'flying' ? 4 : 0) + smooth(18, 3, aglC) * smooth(15, 35, sp) * 7, 4, dt);
   rush.style.opacity = (smooth(25, 80, sp) * 0.9).toFixed(3);
   camera.updateProjectionMatrix();
 }
@@ -1557,7 +2246,7 @@ function updateTrails() {
   trails.forEach((t, w) => {
     t.line.material.opacity = k * 0.55;
     const wing = birdMesh.wings[w];
-    wing.elbow.localToWorld(_tip.set(wing.s * 0.5, 0, -0.08));
+    wing.elbow.localToWorld(_tip.set(wing.s * wing.tipX * 0.9, 0, -0.08));
     if (k < 0.01 || t.fresh) { for (let i = 0; i < TRAIL_N; i++) t.pos.set([_tip.x, _tip.y, _tip.z], i * 3); t.fresh = k < 0.01; }
     else { t.pos.copyWithin(3, 0, (TRAIL_N - 1) * 3); t.pos.set([_tip.x, _tip.y, _tip.z], 0); }
     t.line.geometry.attributes.position.needsUpdate = true;
@@ -1578,7 +2267,7 @@ function updateBlob() {
 
 // ---------------------------------------------------------------- markers, warnings, tutorial
 const $m = id => { const el = $(id); return { el, tri: el.querySelector('.tri'), dot: el.querySelector('.dot'), lbl: el.querySelector('.lbl') }; };
-const ringMark = $m('ringmark'), liftMark = $m('liftmark'), preyMark = $m('preymark');
+const ringMark = $m('ringmark'), liftMark = $m('liftmark'), preyMark = $m('preymark'), threatMark = $m('threatmark'), nestMark = $m('nestmark');
 const _p = new THREE.Vector3();
 function placeMarker(m, world, label) {
   if (!world) { m.el.style.display = 'none'; return; }
@@ -1622,10 +2311,10 @@ function groundAhead() {
 const kind = () => isTouch ? 'touch' : mouseMode() ? 'mouse' : 'keys';
 const TUT = [
   { t: 'Climb', h: { mouse: 'Hold Space to flap. Let go to glide.', keys: 'Hold Space to flap. Let go to glide.', touch: 'Hold FLAP. Let go to glide.' }, start: s => { s.y0 = bird.pos.y; }, check: s => bird.pos.y - s.y0 > 15 },
-  { t: 'Turn', h: { mouse: 'Move the mouse sideways. The falcon flies toward the white circle.', keys: 'Press A or D. Let go and the falcon levels out.', touch: 'Push the stick left or right.' }, start: s => { s.turn = 0; s.yaw = yawOf(bird.q); }, check: s => { const y = yawOf(bird.q); s.turn += Math.abs(wrapPi(y - s.yaw)); s.yaw = y; return s.turn > 2.4; } },
-  { t: 'Gain height', h: { all: 'Fly to the green marker and circle inside the rising air. Climb 25 m without flapping.' }, start: s => { s.y0 = null; }, check: s => { if (!lift.inside || bird.flapAmp > 0.3) { s.y0 = null; return false; } if (s.y0 === null) s.y0 = bird.pos.y; return bird.pos.y - s.y0 > 25; } },
+  { t: 'Turn', h: { mouse: 'Move the mouse sideways. Your bird flies toward the white circle.', keys: 'Press A or D. Let go and your bird levels out.', touch: 'Push the stick left or right.' }, start: s => { s.turn = 0; s.yaw = yawOf(bird.q); }, check: s => { const y = yawOf(bird.q); s.turn += Math.abs(wrapPi(y - s.yaw)); s.yaw = y; return s.turn > 2.4; } },
+  { t: 'Gain height', h: { all: 'Fly to the green marker and circle in the rising air. Climb 25 m without flapping: free height, and it rests your Energy.' }, start: s => { s.y0 = null; }, check: s => { if (!lift.inside || bird.flapAmp > 0.3) { s.y0 = null; return false; } if (s.y0 === null) s.y0 = bird.pos.y; return bird.pos.y - s.y0 > 25; } },
   { t: 'Stoop', h: { mouse: 'Point steeply down and hold right-click or Shift to fold your wings. Reach 160 km/h.', keys: 'Hold S and Shift to fold your wings and dive. Reach 160 km/h.', touch: 'Pull the stick down and hold TUCK. Reach 160 km/h.' }, check: () => bird.airspeed * 3.6 > 160 },
-  { t: 'Hunt', h: { all: 'The red diamond marks prey. Get above it, stoop, and fly right through it. Faster strikes score more.' }, start: s => { s.c0 = hunt.count; }, check: s => hunt.count > s.c0 },
+  { t: 'Hunt', h: { all: 'The red diamond marks prey. Get above it, stoop, and fly right through it. Eating fills Food; faster strikes score more.' }, start: s => { s.c0 = hunt.count; }, check: s => hunt.count > s.c0 },
   { t: 'Land', h: { all: 'Glide low and slow, then touch down gently. Flap to take off again.' }, check: () => bird.state === 'landed' },
 ];
 const tut = { active: false, i: 0, s: {}, doneT: 0 };
@@ -1638,7 +2327,7 @@ function updateTutorial(dt) {
     tut.doneT -= dt;
     if (tut.doneT <= 0) {
       tut.i++;
-      if (tut.i >= TUT.length) { tut.active = false; $('coach').hidden = true; settings.tutorialDone = true; saveSettings(); toast('You can fly. Explore the island.', 3); return; }
+      if (tut.i >= TUT.length) { tut.active = false; $('coach').hidden = true; settings.tutorialDone = true; saveSettings(); toast('You can fly. Watch your Food, Water and Warmth, and the sky above.', 3.5); return; }
       tut.s = {}; TUT[tut.i].start?.(tut.s); showTut();
     }
     return;
@@ -1648,7 +2337,9 @@ function updateTutorial(dt) {
 }
 
 // ---------------------------------------------------------------- HUD
-const hud = { spd: $('spd'), alt: $('alt'), agl: $('agl'), vario: $('vario'), warn: $('warn'), toast: $('toast'), dist: $('ringdist'), reticle: $('reticle'), heading: $('heading'), pull: $('pullup'), chip: $('chip') };
+let dangerK = 0;
+const meterEls = ['food', 'water', 'warm', 'energy', 'health'].map(k => ({ k, el: $('m-' + k), bar: $('m-' + k).querySelector('b') }));
+const hud = { danger: $('danger'), wx: $('wxname'), meters: $('meters'), spd: $('spd'), alt: $('alt'), agl: $('agl'), vario: $('vario'), warn: $('warn'), toast: $('toast'), dist: $('ringdist'), reticle: $('reticle'), heading: $('heading'), pull: $('pullup'), chip: $('chip') };
 let hudT = 0, beepT = 0;
 function screenOf(world) { const v = _p.copy(world).project(camera); return v.z < 1 ? [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] : null; }
 function updateHud(dt) {
@@ -1668,12 +2359,22 @@ function updateHud(dt) {
   const r = rings[ringIdx];
   placeMarker(ringMark, started && r && !courseDone ? r.position : null, r ? `${Math.round(r.position.distanceTo(bird.pos))} m` : '');
   const T = hunt.target;
-  placeMarker(preyMark, started && T && bird.state === 'flying' ? T.pos : null, T ? `${PREY_INFO[T.type].name.toLowerCase()} ${Math.round(T.pos.distanceTo(bird.pos))} m` : '');
+  placeMarker(preyMark, started && T && bird.state === 'flying' ? T.pos : null, T ? `${preyName(T.type).toLowerCase()} ${Math.round(T.pos.distanceTo(bird.pos))} m` : '');
   if (bird.state === 'flying') hunt.top = Math.max(hunt.top, bird.airspeed);
   const showLift = started && lift.t && !lift.inside && bird.state === 'flying' && (lift.dist < 900 || (tut.active && tut.i === 3));
   placeMarker(liftMark, showLift ? lift.pos : null, `lift ${Math.round(lift.dist)} m`);
-  hud.chip.style.opacity = flying && lift.inside ? 1 : 0;
-  if (lift.inside) hud.chip.textContent = bird.vario > 0.3 ? 'Rising air · keep circling' : 'Rising air · turn tighter to stay in it';
+  // threats: red marker + red screen edge while something is hunting you
+  const th = threat.who && playing() ? threat : null;
+  placeMarker(threatMark, th ? th.pos : null, th ? `${th.name.toLowerCase()} ${Math.round(th.dist)} m` : '');
+  dangerK = damp(dangerK, th ? (th.level >= 3 ? 1 : 0.55) : 0, 5, dt);
+  hud.danger.style.opacity = (dangerK * (0.65 + 0.35 * Math.sin(clock * 9))).toFixed(3);
+  // home nest marker when you need it (hurt, cold, tired) or it's close
+  const needNest = settings.survival !== 'off' && (surv.health < 0.5 || surv.warm < 0.35 || wx.p.wet > 0.5);
+  const nd = nest.distanceTo(bird.pos);
+  placeMarker(nestMark, started && bird.perched !== 'nest' && (needNest || nd < 500) && !(tut.active && tut.i < 4) ? nest : null, `nest ${Math.round(nd)} m`);
+  const chipMsg = surv.drinking ? 'Drinking' : bird.perched === 'nest' && bird.state === 'landed' ? 'Home nest · resting, warming up, healing' : surv.sheltered ? 'Sheltered' : flying && lift.inside ? (bird.vario > 0.3 ? 'Rising air · keep circling' : 'Rising air · turn tighter to stay in it') : '';
+  hud.chip.style.opacity = chipMsg && playing() ? 1 : 0;
+  if (chipMsg) hud.chip.textContent = chipMsg;
   // variometer beeps, like a paraglider's
   beepT -= dt;
   if (flying && bird.vario > 0.5 && beepT <= 0) { sfx.beep(bird.vario); beepT = 1 / (1.4 + bird.vario * 1.1); }
@@ -1687,6 +2388,15 @@ function updateHud(dt) {
   hud.vario.className = 'v ' + (v > 0.4 ? 'up' : v < -2.5 ? 'down' : '');
   hud.dist.textContent = courseDone ? '✓' : '';
   $('huntcount').textContent = hunt.count; $('huntscore').textContent = hunt.score.toLocaleString(); $('topspd').textContent = Math.round(hunt.top * 3.6);
+  hud.wx.textContent = WEATHER[wx.kind].label;
+  const survOn = settings.survival !== 'off';
+  hud.meters.hidden = !started || (!survOn && !predatorsOn());
+  for (const m of meterEls) {
+    const v = surv[m.k], show = survOn || m.k === 'health';
+    m.el.hidden = !show; if (!show) continue;
+    m.bar.style.transform = `scaleX(${clamp(v, 0, 1).toFixed(3)})`;
+    m.el.classList.toggle('low', v < 0.25);
+  }
   drawMinimap();
 }
 
@@ -1724,10 +2434,13 @@ function applyTimeOfDay(name) {
   su.sunPosition.value.copy(sunDir); su.turbidity.value = t.turb; su.rayleigh.value = t.ray; su.mieCoefficient.value = t.mie;
   sun.color.set(t.sun); sun.intensity = t.si;
   hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi;
-  FOG_COLOR.set(t.fog); renderer.toneMappingExposure = t.exp;
+  FOG_COLOR.set(t.fog); if (B.fogTint) FOG_COLOR.lerp(new THREE.Color(B.fogTint), 0.5);
+  renderer.toneMappingExposure = t.exp;
+  if (B === BIOMES.desert) { su.turbidity.value *= 1.5; }
   if (waterMat) { waterMat.uniforms.uZenith.value.set(t.zen); waterMat.uniforms.uHorizon.value.set(t.hor); }
   const cc = new THREE.Color(t.cloud);
   for (const m of cloudMats) m.color.copy(cc).multiplyScalar(m.userData.base);
+  Object.assign(envBase, { sunI: t.si, hemiI: t.hi, turb: su.turbidity.value, ray: t.ray, exp: t.exp }); envBase.fog.copy(FOG_COLOR); envBase.cloud.copy(cc);
   regenEnv();
 }
 
@@ -1750,13 +2463,13 @@ function monitorQuality(rawDt) {
 }
 
 // ---------------------------------------------------------------- settings menu
-const assistText = { easy: 'Easy: no stalls, the falcon leads its target in the last 70 m of a strike, bigger catch radius, flare before touchdown, gentler landings.', real: 'Realistic: you manage speed, stalls and landings yourself.' };
+const assistText = { easy: 'Easy: no stalls, your bird leads its target in the last 70 m of a strike, bigger catch radius, flare before touchdown, gentler landings, slower predators.', real: 'Realistic: you manage speed, stalls and landings yourself.' };
 function syncMenu() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(settings[seg.dataset.key]) === b.dataset.v))));
-  $('assisthint').textContent = assistText[settings.assist];
+  $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '');
   const kp = $('keys');
   kp.innerHTML = mouseMode()
-    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> menu'
+    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
     : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>drag</kbd> look &nbsp; <kbd>Esc</kbd> menu';
 }
 function setSetting(key, v) {
@@ -1778,18 +2491,43 @@ function resume() {
 }
 $('resume').addEventListener('click', resume);
 $('retut').addEventListener('click', () => { resume(); startTutorial(); });
-$('home').addEventListener('click', () => { resume(); resetToStart(); });
+$('home').addEventListener('click', () => { resume(); toNest(); });
+$('tomenu').addEventListener('click', () => {
+  paused = false; started = false; $('pause').hidden = true; $('start').hidden = false; $('coach').hidden = true; tut.active = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  resetToStart(); syncPickers(); $('go').focus();
+});
+
+// ---------------------------------------------------------------- start screen: bird and map pickers
+function statRow(label, n) { return `<span>${label}</span><i>${[1, 2, 3, 4, 5].map(k => `<s class="${k <= n ? 'on' : ''}"></s>`).join('')}</i>`; }
+function buildPickers() {
+  $('birdpick').innerHTML = Object.entries(SPECIES).map(([id, sp]) => `<button type="button" data-id="${id}"><span class="nm">${sp.name}</span><span class="bl">${sp.blurb}</span><span class="stats">${['Speed', 'Agility', 'Power', 'Stealth', 'Tough'].map((l, i) => statRow(l, sp.stats[i])).join('')}</span></button>`).join('');
+  $('mappick').innerHTML = Object.entries(BIOMES).map(([id, b]) => `<button type="button" data-id="${id}"><span class="sw" style="background:${b.swatch}"></span><span class="nm">${b.name}</span><span class="bl">${b.blurb}</span></button>`).join('');
+  $('birdpick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.species = b.dataset.id; saveSettings(); applySpecies(b.dataset.id); resetToStart(); syncPickers(); });
+  $('mappick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || building) return; if (b.dataset.id === biomeBuilt) return; settings.biome = b.dataset.id; saveSettings(); syncPickers(); buildWorld(); });
+}
+function syncPickers() {
+  $('birdpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === settings.species)));
+  $('mappick').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.id === settings.biome)); b.disabled = building; });
+  const go = $('go'); go.disabled = building;
+  go.textContent = building ? 'Building world…' : `Fly as ${SPECIES[settings.species].name.toLowerCase()}`;
+}
 
 // ---------------------------------------------------------------- main loop
 const FIXED = 1 / 120; let acc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.05, raw); frame.last = now;
+  if (building) return;
   clock += dt; gustT += dt;
+  threat.who = null; threat.level = 0;
   if (playing()) {
     readInput(dt);
     acc += dt; while (acc >= FIXED) { physicsStep(FIXED); acc -= FIXED; }
+    updateSurvival(dt);
+    updateRaptors(dt);
   } else updateTravel();
+  updateWeather(dt);
   updateBirdVisual(dt);
   updateFlock(dt);
   if (started) updatePrey(playing() ? dt : 0);
@@ -1798,6 +2536,8 @@ function frame(now) {
   if (!started) { orbitYaw += dt * 0.12; lastDrag = clock; }
   updateCamera(dt);
   updateSpeedLines(dt);
+  updateAir(dt);
+  updateSpeedFx(dt);
   updateTrails();
   updateBlob();
   updateLift();
@@ -1807,56 +2547,85 @@ function frame(now) {
   sfx.wind(bird.state === 'flying' && playing() ? bird.airspeed : 0);
   updateHud(dt);
   monitorQuality(raw);
-  renderer.render(scene, camera);
+  render();
 }
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (post.rt) sizePost(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
-// ---------------------------------------------------------------- boot
+// ---------------------------------------------------------------- world (re)building
 const loading = $('loading');
 $('howto').innerHTML = isTouch
-  ? '<div><b>Steer</b>Left stick. Let go to fly straight.</div><div><b>Climb</b>Hold FLAP, or circle in rising air (green).</div><div><b>Stoop</b>Stick down, hold TUCK.</div><div><b>Hunt</b>Dive through the red diamond to catch it.</div>'
-  : '<div><b>Steer</b>Move the mouse. The falcon flies to the circle. Or <kbd>WASD</kbd>.</div><div><b>Climb</b>Hold <kbd>Space</kbd> to flap. Let go to glide.</div><div><b>Stoop</b>Hold <kbd>right-click</kbd> / <kbd>Shift</kbd> and point down.</div><div><b>Hunt</b>Dive through the red diamond to catch it.</div>';
+  ? '<div><b>Steer</b>Left stick. Let go to fly straight.</div><div><b>Climb</b>Hold FLAP, or circle in rising air (green).</div><div><b>Hunt</b>Stick down, hold TUCK, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>'
+  : '<div><b>Steer</b>Move the mouse. Your bird flies to the circle. Or <kbd>WASD</kbd>.</div><div><b>Climb</b>Hold <kbd>Space</kbd> to flap. Let go to glide.</div><div><b>Hunt</b>Hold <kbd>right-click</kbd>/<kbd>Shift</kbd>, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>';
 if (isTouch) $('starthint').textContent = settings.tutorialDone ? 'Tap II to pause and change settings.' : 'A short tutorial guides your first flight. Tap II to pause and change settings.';
-else if (settings.tutorialDone) $('starthint').textContent = 'Esc pauses and opens settings. Replay the tutorial from there.';
+else if (settings.tutorialDone) $('starthint').textContent = 'Esc pauses: survival level, predators, weather and more. Replay the tutorial from there.';
+function clearWorld() {
+  world.traverse(o => { if (o.geometry && o.geometry !== preyGeo.sph && o.geometry !== coneGeo && o.geometry !== pigeonWingGeo && o.geometry !== finGeo) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+  world.clear();
+  if (waterMat) waterMat.uniforms.uDepth.value.dispose();
+  obstacles.clear();
+  for (const a of [thermals, cloudMats, flock, prey, preyFlocks, rings, raptors]) a.length = 0;
+  ringIdx = 0; courseDone = false; hunt.target = null; hunt.carry = null;
+}
+function seedBiome() {
+  B = BIOMES[settings.biome] || BIOMES.island;
+  rand = mulberry32(B.randSeed ?? 20261121 + B.seed); noise = makeNoise(B.seed); noise2 = makeNoise(B.seed2 ?? B.seed * 13 + 1);
+  ISLAND_R = B.radius; WIND_BASE.set(B.wind[0], 0, B.wind[1]); WIND.copy(WIND_BASE);
+}
 const steps = [
-  ['shaping terrain', () => { buildHeights(); village = findVillage(); }],
+  ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); village = findVillage(); }],
   ['painting land', buildTerrain],
-  ['filling the sea', () => { waterMat = buildWater(); }],
-  ['growing forests', buildTrees],
-  ['building the village', buildVillage],
+  ['filling water', () => { waterMat = buildWater(); }],
+  ['growing plants', buildTrees],
+  ['building the village', () => { buildVillage(); buildNest(); }],
   ['raising thermals', () => { buildThermals(); buildMotes(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
-  ['releasing prey', buildPrey],
-  ['setting the sun', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); }],
+  ['releasing animals', () => { buildPrey(); buildPredators(); }],
+  ['setting the sky', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); setWeather('clear', false); }],
 ];
-let si = 0;
-function boot() {
-  if (si < steps.length) { loading.textContent = steps[si][0] + '…'; setTimeout(() => { steps[si][1](); si++; boot(); }, 16); return; }
-  loading.textContent = '';
-  resetToStart();
-  const go = $('go'); go.disabled = false; go.textContent = settings.tutorialDone ? 'Fly' : 'Start flying'; go.focus();
-  window.__updraft = {
-    bird, input, aim, settings, hunt, prey, terrainH, windAt, thermals, rings, village, lift, tut, get ringIdx() { return ringIdx; },
-    sim(sec, inp) {
-      const useAim = inp.aim; Object.assign(input, { pitch: 0, roll: 0, flap: false, dive: false }, inp);
-      for (let t = 0; t < sec; t += FIXED) {
-        if (inp.hunt) { updatePrey(FIXED); updateTravel(); const a = strikeAssist(inp.pitch || 0, inp.roll || 0); input.pitch = a.p; input.roll = a.r; }
-        if (useAim) { updateTravel(); const a = autopilot(); input.roll = a.r; input.pitch = a.p; input.flap = !!inp.flap; }
-        physicsStep(FIXED);
-      }
-      updateTravel();
-      return { state: bird.state, y: +bird.pos.y.toFixed(1), agl: +(bird.pos.y - Math.max(0, terrainH(bird.pos.x, bird.pos.z))).toFixed(1), v: +bird.airspeed.toFixed(1), vy: +bird.vel.y.toFixed(2), aoa: +bird.aoa.toFixed(3), bank: +(bankAngle() * 57.3).toFixed(0), pitch: +(Math.asin(fwd.y) * 57.3).toFixed(0), yaw: +(yawOf(bird.q) * 57.3).toFixed(0), tyaw: +(travel.yaw * 57.3).toFixed(0), stam: +bird.stamina.toFixed(2) };
-    },
-    reset: resetToStart, freeze(v) { paused = v; }, snap() { camSnap = true; }, setSetting
+let building = false;
+function buildWorld(done) {
+  building = true; syncPickers();
+  let si = 0;
+  const next = () => {
+    if (si < steps.length) { loading.textContent = steps[si][0] + '…'; setTimeout(() => { steps[si][1](); si++; next(); }, 16); return; }
+    loading.textContent = ''; building = false; biomeBuilt = settings.biome;
+    resetToStart(); camSnap = true; syncPickers(); done?.();
   };
+  next();
+}
+function boot() {
+  applySpecies(settings.species);
+  buildPickers(); syncPickers();
+  buildWorld(() => {
+    $('go').focus();
+    window.__updraft = {
+      bird, input, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
+      get B() { return B; }, applySpecies, updatePrey, buildWorld, setWeather, updateRaptors, updateSurvival, toNest,
+      sim(sec, inp) {
+        const useAim = inp.aim; Object.assign(input, { pitch: 0, roll: 0, flap: false, dive: false }, inp);
+        for (let t = 0; t < sec; t += FIXED) {
+          if (inp.hunt) { updatePrey(FIXED); updateTravel(); const a = strikeAssist(inp.pitch || 0, inp.roll || 0); input.pitch = a.p; input.roll = a.r; }
+          if (useAim) { updateTravel(); const a = autopilot(); input.roll = a.r; input.pitch = a.p; input.flap = !!inp.flap; }
+          physicsStep(FIXED);
+        }
+        updateTravel();
+        return { state: bird.state, y: +bird.pos.y.toFixed(1), agl: +(bird.pos.y - Math.max(0, terrainH(bird.pos.x, bird.pos.z))).toFixed(1), v: +bird.airspeed.toFixed(1), vy: +bird.vel.y.toFixed(2), aoa: +bird.aoa.toFixed(3), bank: +(bankAngle() * 57.3).toFixed(0), pitch: +(Math.asin(fwd.y) * 57.3).toFixed(0), yaw: +(yawOf(bird.q) * 57.3).toFixed(0), tyaw: +(travel.yaw * 57.3).toFixed(0), stam: +surv.energy.toFixed(2) };
+      },
+      reset: resetToStart, freeze(v) { paused = v; }, snap() { camSnap = true; }, setSetting
+    };
+  });
   requestAnimationFrame(frame);
 }
 $('go').addEventListener('click', () => {
+  if (building) return;
   sfx.init(); started = true; $('start').hidden = true; orbitYaw = 0; lastDrag = -10;
+  resetSurvival(); hunt.count = hunt.score = hunt.top = 0;
+  setWeather(settings.weather === 'clear' ? 'clear' : B.weather[0][0], false); wx.t = 60 + Math.random() * 60;
+  for (const r of raptors) { r.cool = 45 + Math.random() * 30; r.state = 'patrol'; }
   if (mouseMode()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ } aim.engaged = true; }
   if (!settings.tutorialDone) startTutorial();
-  else toast(isTouch ? 'Hold FLAP to climb' : mouseMode() ? 'Move the mouse to steer' : 'Hold Space to flap', 2.5);
+  else toast(`${B.name} · ${SPECIES[settings.species].name}`, 2.5);
 });
 boot();
 </script>
