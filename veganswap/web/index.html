@@ -4,72 +4,179 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vegan Swap Helper</title>
-<meta name="claude:search" content="A small tool where you type a food you already eat, such as milk, mince or cheese, and get plant-based swaps with cooking tips and an honest protein comparison. Clean mobile-friendly page with a search box, clickable food chips and a nutrition-notes panel. Also known as a vegan substitute finder or plant-based alternatives lookup.">
+<meta name="claude:search" content="A small tool where you type a food or dish you already eat, such as milk, mince or lasagne, and get plant-based swaps with cooking tips. Each swap shows a bar chart comparing its protein with the original. Mobile-friendly page with a sentence-style search field, scrolling suggestion chips and a nutrition-notes section. Also known as a vegan substitute finder or plant-based alternatives lookup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#faf8f4; --card:#fff; --ink:#1f2a24; --muted:#5d6b63; --line:#e3dfd6;
-          --green:#2f6b45; --greenbg:#e6f1ea; --warn:#8a5a00; --warnbg:#fff3d6; }
+  /* Layout: one column. Sentence-style prompt on top, suggestion rails, then a grid of swap cards
+     with protein bars on one shared 0-35 g scale. Bold move: the prompt is set as display type. */
+  :root {
+    --paper:#f2f4ef; --card:#fbfcf9; --ink:#17231d; --muted:#56635b; --line:#dbe1d7;
+    --accent:#a8325e; --accent-soft:#f5dde6; --on-accent:#ffffff;
+    --bar-base:#a7b2a9; --track:#e5eae1;
+    --warn:#85500a; --warn-bg:#fcebc6;
+    --display:"Young Serif", Georgia, "Times New Roman", serif;
+    --body:"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#141a16; --card:#1c241f; --ink:#e8efe9; --muted:#9fb0a5; --line:#2c3a31;
-            --green:#7fcf9c; --greenbg:#1f3327; --warn:#f0c46a; --warnbg:#3a2f12; } }
+    :root:not([data-theme="light"]) {
+      --paper:#111815; --card:#1a231f; --ink:#e9efe9; --muted:#9aa99f; --line:#2b3730;
+      --accent:#ec7b9b; --accent-soft:#3b1e29; --on-accent:#1a0d13;
+      --bar-base:#5b6b60; --track:#26312b;
+      --warn:#f1c36c; --warn-bg:#3a2e12;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#111815; --card:#1a231f; --ink:#e9efe9; --muted:#9aa99f; --line:#2b3730;
+    --accent:#ec7b9b; --accent-soft:#3b1e29; --on-accent:#1a0d13;
+    --bar-base:#5b6b60; --track:#26312b;
+    --warn:#f1c36c; --warn-bg:#3a2e12;
+    color-scheme: dark;
+  }
+
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  main { max-width:720px; margin:0 auto; padding:24px 16px 64px; }
-  h1 { font-size:1.7rem; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 20px; }
-  label { font-weight:600; display:block; margin-bottom:6px; }
-  input[type=search] { width:100%; padding:12px 14px; font-size:1rem; color:var(--ink);
-         background:var(--card); border:1px solid var(--line); border-radius:10px; }
-  input:focus-visible, button:focus-visible, summary:focus-visible
-         { outline:3px solid var(--green); outline-offset:2px; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 22px; padding:0; list-style:none; }
-  .chips button { font:inherit; padding:6px 12px; border-radius:999px; cursor:pointer;
-         border:1px solid var(--line); background:var(--card); color:var(--ink); }
-  .chips button:hover { border-color:var(--green); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
-          padding:16px; margin-bottom:12px; }
-  .card h2 { font-size:1.05rem; margin:0 0 2px; }
-  .meta { color:var(--muted); font-size:.9rem; margin:0 0 6px; }
-  .tip { margin:6px 0 0; }
-  .warn { margin:8px 0 0; padding:8px 10px; border-radius:8px; font-size:.92rem;
-          background:var(--warnbg); color:var(--warn); }
-  .heading { font-size:1.1rem; margin:0 0 10px; }
-  .miss { background:var(--greenbg); border-radius:12px; padding:14px 16px; }
-  details { background:var(--card); border:1px solid var(--line); border-radius:12px;
-            padding:12px 16px; margin-top:28px; }
-  summary { cursor:pointer; font-weight:600; }
-  details ul { margin:10px 0 0; padding-left:20px; }
-  footer { color:var(--muted); font-size:.85rem; margin-top:28px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font:400 1rem/1.55 var(--body); }
+  .wrap { max-width:940px; margin:0 auto; padding:20px 16px 72px; }
+  h1, h2, h3, h4, p { margin:0; }
+  h2, h3, h4 { text-wrap: balance; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:3px; border-radius:6px; }
+
+  /* top bar */
+  .top { display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+         padding-bottom:14px; border-bottom:1px solid var(--line); }
+  .mark { font:400 1.35rem/1 var(--display); letter-spacing:-.01em; }
+  .mark span { color:var(--accent); }
+  .basis { color:var(--muted); font-size:.85rem; text-align:right; }
+
+  /* the prompt, set as a sentence */
+  .ask { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding:36px 0 8px; }
+  .ask label { font:400 clamp(1.7rem, 6vw, 3rem)/1.15 var(--display); letter-spacing:-.015em; }
+  .ask input { flex:1 1 11ch; min-width:0; background:transparent; color:var(--accent);
+         font:400 clamp(1.7rem, 6vw, 3rem)/1.15 var(--display); letter-spacing:-.015em;
+         border:0; border-bottom:3px solid var(--accent); border-radius:0; padding:0 2px 2px; }
+  .ask input::placeholder { color:var(--muted); opacity:.55; }
+  .ask input:focus-visible { outline:0; border-bottom-color:var(--ink); }
+  .lede { color:var(--muted); max-width:62ch; padding-bottom:22px; }
+
+  /* suggestion rails: native horizontal scrollers */
+  .rails { display:grid; gap:10px; padding-bottom:26px; }
+  .rail { display:flex; align-items:center; gap:10px; min-width:0; }
+  .rail h2 { flex:none; width:4.6rem; font:600 .72rem/1.2 var(--body); letter-spacing:.08em;
+             text-transform:uppercase; color:var(--muted); }
+  .rail ul { display:flex; gap:8px; margin:0; padding:2px 2px 8px; list-style:none; min-width:0;
+             overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .rail li { flex:none; }
+  .chip { cursor:pointer; padding:6px 13px; border-radius:999px; white-space:nowrap;
+          border:1px solid var(--line); background:var(--card); font-size:.92rem; }
+  .chip:hover { border-color:var(--accent); }
+  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+
+  /* results */
+  #out { display:grid; gap:28px; min-height:12rem; }
+  .banner { background:var(--accent-soft); border-radius:16px; padding:18px 20px; display:grid; gap:10px; }
+  .banner h2 { font:400 1.6rem/1.15 var(--display); }
+  .banner p { color:var(--muted); }
+  .parts { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; list-style:none; }
+  .parts li { background:var(--card); border:1px solid var(--line); border-radius:999px;
+              padding:2px 11px; font-size:.9rem; }
+  .sect { display:grid; gap:12px; }
+  .sect-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+  .sect-head h2, .sect-head h3 { font:400 1.45rem/1.2 var(--display); }
+  .sect-head .eyebrow { font:600 .72rem/1 var(--body); letter-spacing:.08em; text-transform:uppercase;
+                        color:var(--muted); flex-basis:100%; }
+  .pill { font-size:.82rem; padding:2px 10px; border-radius:999px; background:var(--track);
+          color:var(--muted); font-variant-numeric:tabular-nums; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap:12px; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px;
+          padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0;
+          animation:rise .45s cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i, 0) * 55ms); }
+  .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .card-head :is(h3, h4) { font:600 1.05rem/1.3 var(--body); }
+  .flag { flex:none; font-size:.75rem; font-weight:600; padding:2px 9px; border-radius:999px;
+          background:var(--warn-bg); color:var(--warn); white-space:nowrap; }
+  .tip { color:var(--ink); }
+  .note { color:var(--muted); font-size:.92rem; padding:8px 10px; background:var(--track); border-radius:10px; }
+  .warn { font-size:.9rem; padding:8px 10px; border-radius:10px; background:var(--warn-bg); color:var(--warn); }
+
+  /* protein bars: original vs swap on a shared 0-35 g scale */
+  .cmp { display:grid; gap:6px; }
+  .row { display:grid; grid-template-columns:3.6rem 1fr 3.4rem; align-items:center; gap:8px; font-size:.85rem; }
+  .row .who { color:var(--muted); }
+  .row .num { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  .track { height:12px; border-radius:6px; background:var(--track); overflow:hidden; }
+  .fill { display:block; height:100%; width:var(--w); border-radius:6px; background:var(--bar-base);
+          transform-origin:left; animation:grow .7s cubic-bezier(.2,.7,.2,1) .12s both; }
+  .row.swap .fill { background:var(--accent); }
+  .row.unknown .track { background:transparent; border:1px dashed var(--line); }
+  .row.unknown .num { font-weight:400; color:var(--muted); font-size:.8rem; }
+  .scale { color:var(--muted); font-size:.75rem; display:flex; justify-content:space-between; padding-left:calc(3.6rem + 8px); padding-right:calc(3.4rem + 8px); }
+
+  .empty { padding:22px; border:1px dashed var(--line); border-radius:16px; color:var(--muted); }
+  .empty strong { color:var(--ink); }
+
+  /* nutrition notes */
+  .notes { margin-top:44px; display:grid; gap:14px; }
+  .notes h2 { font:400 1.45rem/1.2 var(--display); }
+  .notes .grid { grid-template-columns:repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .nut { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:4px; }
+  .nut b { font-size:.95rem; }
+  .nut span { color:var(--muted); font-size:.92rem; }
+  .callout { border-left:4px solid var(--accent); background:var(--accent-soft); padding:12px 14px; border-radius:0 12px 12px 0; }
+  footer { margin-top:32px; color:var(--muted); font-size:.85rem; max-width:70ch; }
+
+  @keyframes rise { from { transform:translateY(8px); } to { transform:none; } }
+  @keyframes grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .card, .fill { animation:none; } }
+  @media (max-width:520px) {
+    .rail { align-items:flex-start; flex-direction:column; gap:2px; }
+    .rail h2 { width:auto; }
+    .rail ul { width:100%; }
+    .basis { display:none; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Vegan Swap Helper</h1>
-  <p class="sub">Type a food or dish you already eat. Get plant-based swaps, with an honest protein comparison.</p>
+<div class="wrap">
+  <header class="top">
+    <div class="mark">Swap<span>.</span></div>
+    <div class="basis">Protein per 100&nbsp;g, as eaten</div>
+  </header>
 
-  <label for="q">What do you usually eat?</label>
-  <input id="q" type="search" placeholder="e.g. milk, mince, lasagne, cheese" autocomplete="off" style="margin-bottom:16px">
-  <div id="out" aria-live="polite"></div>
+  <section class="ask">
+    <label for="q">I usually eat</label>
+    <input id="q" type="search" placeholder="lasagne, milk, mince" autocomplete="off" spellcheck="false">
+  </section>
+  <p class="lede">Type a food or a dish. You get plant-based swaps, how to cook them, and how their protein compares.</p>
 
-  <p class="meta" style="margin-top:22px">Foods I know:</p>
-  <ul class="chips" id="chips" aria-label="Foods I know"></ul>
-  <p class="meta">Or a whole dish:</p>
-  <ul class="chips" id="dishchips" aria-label="Dishes I know"></ul>
+  <div class="rails">
+    <div class="rail"><h2>Dishes</h2><ul id="dishchips" aria-label="Dishes I know"></ul></div>
+    <div class="rail"><h2>Foods</h2><ul id="chips" aria-label="Foods I know"></ul></div>
+  </div>
 
-  <details>
-    <summary>Before you switch: what a vegan diet doesn't give you automatically</summary>
-    <ul id="notes"></ul>
-  </details>
+  <main id="out" aria-live="polite"></main>
+
+  <section class="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h">Before you switch</h2>
+    <div class="grid" id="notes"></div>
+  </section>
 
   <footer>
-    Protein is per 100&nbsp;g (or 100&nbsp;ml) as eaten, so cooked for meat and lentils, and varies by brand.
-    Check packet labels. This is not medical advice.
+    Protein is rough, per 100&nbsp;g (or 100&nbsp;ml) as eaten, so cooked for meat and lentils. It varies by brand.
+    Where sources disagreed, the page says to check the label. This is not medical advice.
   </footer>
-</main>
+</div>
 <script>
 const SWAPS = {"beef mince": {"protein": 25, "aliases": ["mince", "ground beef", "beef", "minced beef"], "swaps": [{"name": "red lentils or brown lentils (cooked)", "protein": 9, "tip": "Cheap. Works in bolognese, chilli and shepherd's pie."}, {"name": "soya mince (rehydrated)", "protein": 16, "tip": "Closest texture to mince. Season well, it is bland alone."}]}, "chicken breast": {"protein": 31, "aliases": ["chicken", "chicken fillet"], "swaps": [{"name": "firm tofu (press it first)", "protein": 15, "tip": "Press for 20 minutes, then bake or pan-fry for a crisp edge."}, {"name": "tempeh", "protein": 20, "tip": "Nutty and firm. Steam for 10 minutes first to remove bitterness."}]}, "milk": {"protein": 3.4, "aliases": ["cows milk", "semi skimmed milk", "whole milk"], "swaps": [{"name": "soya milk (unsweetened, fortified)", "protein": 3.3, "tip": "Nearest to cow's milk for protein. Choose one with added calcium."}, {"name": "oat milk (fortified)", "protein": 1, "tip": "Creamy in coffee, but much lower in protein."}]}, "egg": {"protein": 14, "aliases": ["boiled egg", "scrambled eggs", "omelette", "omelet", "fried egg"], "swaps": [{"name": "scrambled tofu", "protein": 14, "tip": "Add turmeric for colour and black salt (kala namak) for an eggy taste."}, {"name": "ground flax 'egg' (baking only)", "protein": null, "small_portion": true, "tip": "1 tbsp ground flax + 3 tbsp water per egg. Binds, does not scramble."}]}, "cheese": {"protein": 25, "aliases": ["cheddar", "mozzarella", "cheese slices"], "swaps": [{"name": "nutritional yeast (sprinkled)", "protein": null, "small_portion": true, "tip": "Cheesy flavour, eaten in small amounts. Good on pasta and popcorn."}, {"name": "shop-bought vegan cheese", "protein": 0.5, "tip": "Most coconut-oil and starch blocks have under 1g protein. A few add lentil or pea protein and have much more, so check the label."}]}, "butter": {"protein": 1, "aliases": ["margarine"], "swaps": [{"name": "plant-based spread", "protein": null, "tip": "Check the label is dairy-free. Fine for toast and baking."}, {"name": "olive or rapeseed oil", "protein": 0, "tip": "For frying and roasting. Use about 3/4 of the butter amount."}]}, "yoghurt": {"protein": 4, "swaps": [{"name": "soya yoghurt (unsweetened)", "protein": null, "tip": "Plant yoghurts range from about 0.5 to 6g protein per 100g, so check the label. Soya is usually highest. Choose a calcium-fortified one."}]}, "honey": {"protein": null, "swaps": [{"name": "maple syrup", "protein": 0, "tip": "Similar sweetness. Use slightly less."}]}, "mayonnaise": {"protein": 1, "swaps": [{"name": "vegan mayonnaise", "protein": null, "tip": "Widely sold now. Same use, very similar taste."}]}, "bacon": {"protein": null, "aliases": ["rashers"], "swaps": [{"name": "smoked tofu, sliced thin and fried", "protein": null, "tip": "Fry in a little oil with smoked paprika and soy sauce until crisp."}, {"name": "tempeh strips", "protein": 20, "tip": "Marinate in soy sauce, maple syrup and smoked paprika, then fry."}]}, "sausages": {"protein": null, "aliases": ["sausage", "bangers"], "swaps": [{"name": "veggie sausages", "protein": 16, "tip": "Protein varies a lot by brand (roughly 10 to 18g). Check the label."}]}, "beef burger": {"protein": null, "aliases": ["burger", "burgers", "hamburger"], "swaps": [{"name": "soya or pea protein burger", "protein": 17, "tip": "Closest for protein and texture. Cook from frozen on a hot pan."}, {"name": "bean burger", "protein": null, "tip": "Cheap and easy to make at home, but lower in protein. Add a side of tofu or lentils."}]}, "tuna": {"protein": 25, "aliases": ["tuna mayo", "fish"], "swaps": [{"name": "mashed chickpeas with vegan mayo", "protein": 8.5, "tip": "Add chopped nori or capers for a sea taste. Good in sandwiches."}]}, "cream": {"protein": 1.5, "aliases": ["double cream", "single cream"], "swaps": [{"name": "oat or soya cream", "protein": null, "tip": "Works in sauces and soups. Check it says 'for cooking' if you heat it."}, {"name": "coconut cream", "protein": 4, "tip": "Rich and thick. Whips when chilled. Expect a mild coconut taste."}]}, "ice cream": {"protein": 4, "aliases": ["icecream"], "swaps": [{"name": "soya or oat ice cream", "protein": null, "tip": "Widely sold. Taste varies, so try a few brands."}, {"name": "frozen banana blended ('nice cream')", "protein": null, "tip": "Freeze ripe banana chunks and blend. Two ingredients, very cheap."}]}, "milk chocolate": {"protein": null, "aliases": ["chocolate"], "swaps": [{"name": "dark chocolate (check the label)", "protein": null, "tip": "Many dark chocolates are vegan, but some contain milk. Look for 'may contain milk' versus milk listed as an ingredient."}, {"name": "oat-milk chocolate", "protein": null, "tip": "Closest to milk chocolate in taste and texture."}]}, "gelatine sweets": {"protein": 0, "aliases": ["gummy sweets", "haribo", "jelly sweets", "gummies", "marshmallows"], "swaps": [{"name": "sweets set with pectin or agar", "protein": 0, "tip": "Check for gelatine. Also watch for carmine or 'E120' (a red dye made from insects)."}]}, "egg pasta": {"protein": null, "aliases": ["fresh pasta", "pasta", "noodles"], "swaps": [{"name": "dried pasta (usually egg-free)", "protein": null, "tip": "Most dried pasta is just wheat and water. Fresh and filled pasta often contains egg, so check."}]}, "parmesan": {"protein": 35, "aliases": ["parmigiano", "grated cheese"], "swaps": [{"name": "nutritional yeast mixed with ground cashews or almonds", "protein": null, "small_portion": true, "tip": "Blitz 3 tbsp yeast, 1/2 cup nuts, a pinch of salt. Sprinkle like parmesan."}, {"name": "vegan hard cheese", "protein": 1, "tip": "Mostly starch and oil. Also note that real parmesan is usually made with animal rennet."}]}, "worcestershire sauce": {"protein": 0, "aliases": ["worcester sauce", "caesar dressing"], "swaps": [{"name": "vegan Worcestershire sauce", "protein": 0, "tip": "The usual kind contains anchovies. Vegan versions are in most big supermarkets."}]}, "greek yoghurt": {"protein": null, "aliases": ["greek yogurt", "skyr"], "swaps": [{"name": "high-protein soya yoghurt", "protein": null, "tip": "Brands vary a lot. Look for 'high protein' and added calcium on the label."}]}, "ham": {"protein": null, "aliases": ["deli meat", "sandwich meat", "turkey slices"], "swaps": [{"name": "plant-based deli slices", "protein": null, "tip": "Protein varies by brand. They can be salty, so check the label."}, {"name": "hummus and sliced cucumber or tomato", "protein": null, "tip": "Cheaper and just as quick in a sandwich."}]}, "prawns": {"protein": null, "aliases": ["shrimp"], "swaps": [{"name": "marinated king oyster mushroom, sliced", "protein": null, "tip": "Score the stems and fry in garlic and chilli. Texture is close, protein is not."}]}, "salmon": {"protein": null, "aliases": ["fish fillet", "white fish", "cod", "fish and chips"], "swaps": [{"name": "marinated tofu or tempeh with lemon and nori", "protein": null, "tip": "Nori (seaweed) gives a sea taste. Bake or pan-fry."}, {"name": "algae-based omega-3 supplement", "protein": null, "tip": "Oily fish is a main source of long-chain omega-3 (DHA and EPA). Algae oil supplies the same fats without fish. Not a food swap, but worth knowing."}]}, "steak": {"protein": null, "aliases": ["lamb", "pork", "pork chops", "red meat", "roast beef"], "swaps": [{"name": "mushroom steaks (large portobello)", "protein": null, "tip": "Sear hard, with garlic and soy sauce. Good texture, but low in protein, so add beans or tofu."}, {"name": "seitan (wheat protein)", "protein": null, "tip": "Chewy and meaty, and high in protein, but not suitable for coeliac disease or gluten intolerance."}]}};
 const NOTES = ["Vitamin B12: no reliable plant source. Use fortified foods or a supplement.", "Calcium: pick fortified plant milks or yoghurts.", "Iron: lentils, beans and tofu help. Vitamin C (fruit, peppers) improves absorption.", "If you are under 18 or have a health condition, talk to a doctor or dietitian first."];
 const DISHES = {"lasagne": {"aliases": ["lasagna"], "foods": ["beef mince", "cheese", "milk", "butter"]}, "spaghetti bolognese": {"aliases": ["bolognese", "spag bol", "ragu"], "foods": ["beef mince", "parmesan"]}, "cottage pie": {"aliases": ["shepherds pie", "shepherd's pie"], "foods": ["beef mince", "butter", "milk"]}, "chilli con carne": {"aliases": ["chilli", "chili"], "foods": ["beef mince", "cheese", "yoghurt"]}, "pizza": {"aliases": ["cheese pizza", "pepperoni pizza"], "foods": ["cheese", "ham"]}, "carbonara": {"aliases": ["spaghetti carbonara"], "foods": ["bacon", "egg", "parmesan", "cream"]}, "caesar salad": {"aliases": ["chicken caesar", "caesar"], "foods": ["chicken breast", "parmesan", "worcestershire sauce", "egg"]}, "macaroni cheese": {"aliases": ["mac and cheese", "mac n cheese"], "foods": ["cheese", "milk", "butter"]}, "full english": {"aliases": ["fry up", "english breakfast", "full english breakfast"], "foods": ["bacon", "sausages", "egg"]}, "fish and chips": {"aliases": ["fish finger", "fish fingers"], "foods": ["salmon"]}, "chicken curry": {"aliases": ["curry", "butter chicken", "chicken tikka masala"], "foods": ["chicken breast", "yoghurt", "cream", "butter"]}, "burger and chips": {"aliases": ["cheeseburger", "burger meal"], "foods": ["beef burger", "cheese", "mayonnaise"]}, "tuna sandwich": {"aliases": ["tuna melt", "tuna pasta bake"], "foods": ["tuna", "mayonnaise", "butter"]}, "ham and cheese sandwich": {"aliases": ["ham sandwich", "cheese sandwich", "toastie", "sandwich"], "foods": ["ham", "cheese", "butter", "mayonnaise"]}, "pancakes": {"aliases": ["pancake", "waffles", "crepes"], "foods": ["egg", "milk", "butter", "honey"]}, "cake": {"aliases": ["sponge cake", "cupcakes", "brownies", "muffins", "baking"], "foods": ["egg", "milk", "butter"]}};
+const SCALE = 35;  // grams of protein at the right edge of every bar
 
 function table(mapping) {
   const t = {};
@@ -120,79 +227,155 @@ function el(tag, cls, text) {
   if (text !== undefined) n.textContent = text;
   return n;
 }
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const g = v => `${v} g`;
 
-function renderFood(out, food) {
-  const e = SWAPS[food];
-  out.append(el("h2", "heading", e.protein == null
-    ? `Instead of ${food}`
-    : `Instead of ${food} (about ${e.protein}g protein per 100g)`));
-  for (const s of e.swaps) {
-    const card = el("div", "card");
-    card.append(el("h2", null, s.name));
-    card.append(el("p", "meta", s.small_portion
-      ? "Used in small amounts, so it adds little protein."
-      : s.protein == null ? "Protein varies a lot by brand. Check the label."
-      : `About ${s.protein}g protein per 100g`));
-    card.append(el("p", "tip", s.tip));
-    if (!s.small_portion && e.protein != null && s.protein != null &&
-        e.protein >= 3 && s.protein < e.protein * 0.5)
-      card.append(el("p", "warn",
-        `Much lower in protein than ${food} (${s.protein}g vs ${e.protein}g). Get protein elsewhere in the meal.`));
-    out.append(card);
+function barRow(kind, label, value) {
+  const row = el("div", `row ${kind}${value == null ? " unknown" : ""}`);
+  row.append(el("span", "who", label));
+  const track = el("span", "track");
+  if (value != null) {
+    const fill = el("i", "fill");
+    fill.style.setProperty("--w", Math.min(100, value / SCALE * 100) + "%");
+    track.append(fill);
   }
+  row.append(track, el("span", "num", value == null ? "varies" : g(value)));
+  return row;
 }
 
-function render(food) {
-  const out = document.getElementById("out");
-  out.replaceChildren();
-  renderFood(out, food);
+function swapCard(food, s, i, level) {
+  const e = SWAPS[food];
+  const low = !s.small_portion && e.protein != null && s.protein != null &&
+              e.protein >= 3 && s.protein < e.protein * 0.5;
+  const card = el("article", "card");
+  card.style.setProperty("--i", i);
+  const head = el("div", "card-head");
+  head.append(el(level, null, s.name));
+  if (low) head.append(el("span", "flag", "Lower protein"));
+  card.append(head);
+
+  if (s.small_portion) {
+    card.append(el("p", "note", "Used in small amounts, so it adds little protein."));
+  } else {
+    const cmp = el("div", "cmp");
+    const label = `Protein per 100 grams: original ${e.protein == null ? "varies by brand" : e.protein}, swap ${s.protein == null ? "varies by brand" : s.protein}`;
+    cmp.setAttribute("role", "img");
+    cmp.setAttribute("aria-label", label);
+    cmp.append(barRow("orig", "Original", e.protein), barRow("swap", "Swap", s.protein));
+    const scale = el("div", "scale");
+    scale.append(el("span", null, "0"), el("span", null, `${SCALE} g`));
+    scale.setAttribute("aria-hidden", "true");
+    cmp.append(scale);
+    card.append(cmp);
+    if (e.protein == null || s.protein == null)
+      card.append(el("p", "note", "No reliable figure for one side, because brands vary. Check the label."));
+  }
+  card.append(el("p", "tip", s.tip));
+  if (low) card.append(el("p", "warn",
+    `Much lower in protein than ${food} (${s.protein}g vs ${e.protein}g). Get protein elsewhere in the meal.`));
+  return card;
 }
 
-function renderDish(dish) {
-  const out = document.getElementById("out");
-  out.replaceChildren();
+function foodSection(food, headLevel, startIndex) {
+  const e = SWAPS[food];
+  const sect = el("section", "sect");
+  const head = el("div", "sect-head");
+  head.append(el("span", "eyebrow", "Instead of"));
+  head.append(el(headLevel, null, cap(food)));
+  if (e.protein != null) head.append(el("span", "pill", `${g(e.protein)} protein`));
+  sect.append(head);
+  const grid = el("div", "grid");
+  const cardLevel = headLevel === "h2" ? "h3" : "h4";
+  e.swaps.forEach((s, i) => grid.append(swapCard(food, s, startIndex + i, cardLevel)));
+  sect.append(grid);
+  return sect;
+}
+
+const out = document.getElementById("out");
+function showFood(food) {
+  out.replaceChildren(foodSection(food, "h2", 0));
+}
+function showDish(dish) {
   const foods = DISHES[dish].foods;
-  out.append(el("div", "miss", `${dish[0].toUpperCase() + dish.slice(1)} usually contains: ${foods.join(", ")}. Here is a swap for each.`));
-  for (const f of foods) renderFood(out, f);
+  const banner = el("section", "banner");
+  banner.append(el("h2", null, cap(dish)));
+  banner.append(el("p", null, "Usually made with these animal-based foods. Each has a swap below."));
+  const parts = el("ul", "parts");
+  for (const f of foods) parts.append(el("li", null, f));
+  banner.append(parts);
+  out.replaceChildren(banner, ...foods.map((f, i) => foodSection(f, "h3", i)));
 }
-
-function notFound(text) {
-  const out = document.getElementById("out");
-  out.replaceChildren();
-  out.append(el("div", "miss",
-    `I don't have "${text}" yet. Try one of the foods or dishes below, or a simpler word like "milk" or "mince".`));
+function showMissing(text) {
+  const box = el("div", "empty");
+  box.append(el("strong", null, `I don't have "${text}" yet. `),
+             document.createTextNode("Pick a dish or food above, or try a simpler word like milk or mince."));
+  out.replaceChildren(box);
+}
+function showEmpty() {
+  const box = el("div", "empty");
+  box.append(el("strong", null, "Nothing typed yet. "),
+             document.createTextNode("Start typing, or tap a dish or food above."));
+  out.replaceChildren(box);
 }
 
 const input = document.getElementById("q");
+const chipButtons = [];
+function markActive(kind, key) {
+  for (const c of chipButtons)
+    c.btn.setAttribute("aria-pressed", String(c.kind === kind && c.key === key));
+}
 function run(text) {
-  if (!text.trim()) { document.getElementById("out").replaceChildren(); return; }
+  if (!text.trim()) { markActive(null, null); showEmpty(); return; }
   const dish = match(text, dishNames);
-  if (dish) return renderDish(dish);
+  if (dish) { markActive("dish", dish); showDish(dish); return; }
   const food = match(text, foodNames);
-  food ? render(food) : notFound(text.trim());
+  if (food) { markActive("food", food); showFood(food); return; }
+  markActive(null, null);
+  showMissing(text.trim());
 }
 input.addEventListener("input", () => run(input.value));
 
-const chips = document.getElementById("chips");
-for (const key of Object.keys(SWAPS).sort()) {
-  const li = document.createElement("li");
-  const b = el("button", null, key);
-  b.type = "button";
-  b.addEventListener("click", () => { input.value = key; render(key); });
-  li.append(b);
-  chips.append(li);
+function buildChips(listId, mapping, kind) {
+  const ul = document.getElementById(listId);
+  for (const key of Object.keys(mapping).sort()) {
+    const li = document.createElement("li");
+    const btn = el("button", "chip", key);
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", () => { input.value = key; run(key); });
+    li.append(btn);
+    ul.append(li);
+    chipButtons.push({btn, kind, key});
+  }
 }
-const dishChips = document.getElementById("dishchips");
-for (const key of Object.keys(DISHES).sort()) {
-  const li = document.createElement("li");
-  const b = el("button", null, key);
-  b.type = "button";
-  b.addEventListener("click", () => { input.value = key; renderDish(key); });
-  li.append(b);
-  dishChips.append(li);
-}
+buildChips("dishchips", DISHES, "dish");
+buildChips("chips", SWAPS, "food");
+
 const notes = document.getElementById("notes");
-for (const n of NOTES) notes.append(el("li", null, n));
+for (const n of NOTES) {
+  const i = n.indexOf(":");
+  if (i > 0) {
+    const card = el("div", "nut");
+    card.append(el("b", null, n.slice(0, i)), el("span", null, n.slice(i + 1).trim()));
+    notes.append(card);
+  } else {
+    const c = el("p", "callout", n);
+    c.style.gridColumn = "1 / -1";
+    notes.append(c);
+  }
+}
+
+// Open on a real example, and keep the typed text across a republish.
+function start(data) {
+  input.value = (data && typeof data.q === "string") ? data.q : "lasagne";
+  run(input.value);
+}
+if (window.claude && window.claude.hot) {
+  window.claude.hot.snapshot(() => ({q: input.value}));
+  window.claude.hot.ready ? window.claude.hot.ready(start) : start(window.claude.hot.data || {});
+} else {
+  start({});
+}
 </script>
 </body>
 </html>
