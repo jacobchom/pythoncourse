@@ -44,6 +44,11 @@ Radial motion blur and colour fringing at high speed, world-space dust and rain 
 speed lines, a wider field of view (more when low and fast), camera tuck-in and buffeting, wingtip vapour trails,
 spray and dust when skimming the surface, and whooshes when you pass close to trees or the ground.
 
+## Graphics
+Height-based fog with warm haze toward the sun, bloom and a light colour grade (High quality), swaying grass near
+the ground and trees that move in the wind, a less repetitive ground texture with bump detail, and clouds lit on
+their sun side. Graphics quality lowers itself automatically if frames get slow; Low turns grass, bloom and shadows off.
+
 ## Controls
 - **Mouse aim (default):** move the mouse and the bird flies toward the white circle.
   Hold **Space** to flap (let go to glide), **right click / Shift** to tuck and dive.
