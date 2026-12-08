@@ -1,22 +1,32 @@
-"""Swap data. Protein figures are rough grams per 100 g (or 100 ml) as sold,
-from typical labels. They vary by brand, so always check the packet."""
+"""Swap data. Protein is grams per 100 g (or 100 ml) AS EATEN: meat and
+legumes are cooked, tofu and tempeh as sold, rehydrated soya mince.
+Comparing raw to cooked is misleading because cooking changes water content.
+
+None means "varies a lot by brand or source, check the label".
+
+Sources checked (see README): UK Nutrition Society protein table (beef mince,
+tuna, egg), USDA FoodData Central via secondary sites (tofu, tempeh, lentils,
+chicken), British Heart Foundation / Which? (plant milks), retailer labels
+(nutritional yeast, Linda McCartney sausages). Items with no source found keep
+the older rough estimate and are listed in README under "Still unverified".
+"""
 
 SWAPS = {
     "beef mince": {
-        "protein": 20, "aliases": ["mince", "ground beef", "beef", "minced beef"],
+        "protein": 25, "aliases": ["mince", "ground beef", "beef", "minced beef"],
         "swaps": [
             {"name": "red lentils or brown lentils (cooked)", "protein": 9,
              "tip": "Cheap. Works in bolognese, chilli and shepherd's pie."},
-            {"name": "soya mince (rehydrated)", "protein": 17,
+            {"name": "soya mince (rehydrated)", "protein": 16,
              "tip": "Closest texture to mince. Season well, it is bland alone."},
         ],
     },
     "chicken breast": {
-        "protein": 22, "aliases": ["chicken", "chicken fillet"],
+        "protein": 31, "aliases": ["chicken", "chicken fillet"],
         "swaps": [
-            {"name": "firm tofu (press it first)", "protein": 12,
+            {"name": "firm tofu (press it first)", "protein": 15,
              "tip": "Press for 20 minutes, then bake or pan-fry for a crisp edge."},
-            {"name": "tempeh", "protein": 19,
+            {"name": "tempeh", "protein": 20,
              "tip": "Nutty and firm. Steam for 10 minutes first to remove bitterness."},
         ],
     },
@@ -30,18 +40,18 @@ SWAPS = {
         ],
     },
     "egg": {
-        "protein": 13, "aliases": ["boiled egg"],
+        "protein": 14, "aliases": ["boiled egg", "scrambled eggs", "omelette", "omelet", "fried egg"],
         "swaps": [
-            {"name": "scrambled tofu", "protein": 10,
+            {"name": "scrambled tofu", "protein": 14,
              "tip": "Add turmeric for colour and black salt (kala namak) for an eggy taste."},
-            {"name": "ground flax 'egg' (baking only)", "protein": 18, "small_portion": True,
+            {"name": "ground flax 'egg' (baking only)", "protein": None, "small_portion": True,
              "tip": "1 tbsp ground flax + 3 tbsp water per egg. Binds, does not scramble."},
         ],
     },
     "cheese": {
         "protein": 25,
         "swaps": [
-            {"name": "nutritional yeast (sprinkled)", "protein": 50, "small_portion": True,
+            {"name": "nutritional yeast (sprinkled)", "protein": None, "small_portion": True,
              "tip": "Cheesy flavour, eaten in small amounts. Good on pasta and popcorn."},
             {"name": "shop-bought vegan cheese", "protein": 1,
              "tip": "Usually mostly starch and oil, so little protein. Treat as a flavour, not a protein source."},
@@ -78,27 +88,27 @@ SWAPS = {
         ],
     },
     "bacon": {
-        "protein": 13, "aliases": ["rashers"],
+        "protein": None, "aliases": ["rashers"],
         "swaps": [
-            {"name": "smoked tofu, sliced thin and fried", "protein": 15,
+            {"name": "smoked tofu, sliced thin and fried", "protein": None,
              "tip": "Fry in a little oil with smoked paprika and soy sauce until crisp."},
-            {"name": "tempeh strips", "protein": 19,
+            {"name": "tempeh strips", "protein": 20,
              "tip": "Marinate in soy sauce, maple syrup and smoked paprika, then fry."},
         ],
     },
     "sausages": {
-        "protein": 13, "aliases": ["sausage", "bangers"],
+        "protein": None, "aliases": ["sausage", "bangers"],
         "swaps": [
-            {"name": "veggie sausages", "protein": 14,
+            {"name": "veggie sausages", "protein": 16,
              "tip": "Protein varies a lot by brand (roughly 10 to 18g). Check the label."},
         ],
     },
     "beef burger": {
-        "protein": 18, "aliases": ["burger", "burgers", "hamburger"],
+        "protein": None, "aliases": ["burger", "burgers", "hamburger"],
         "swaps": [
-            {"name": "soya or pea protein burger", "protein": 16,
+            {"name": "soya or pea protein burger", "protein": 17,
              "tip": "Closest for protein and texture. Cook from frozen on a hot pan."},
-            {"name": "bean burger", "protein": 8,
+            {"name": "bean burger", "protein": None,
              "tip": "Cheap and easy to make at home, but lower in protein. Add a side of tofu or lentils."},
         ],
     },
@@ -119,20 +129,20 @@ SWAPS = {
         ],
     },
     "ice cream": {
-        "protein": 3.5, "aliases": ["icecream"],
+        "protein": 4, "aliases": ["icecream"],
         "swaps": [
-            {"name": "soya or oat ice cream", "protein": 2.5,
+            {"name": "soya or oat ice cream", "protein": None,
              "tip": "Widely sold. Taste varies, so try a few brands."},
-            {"name": "frozen banana blended ('nice cream')", "protein": 1,
+            {"name": "frozen banana blended ('nice cream')", "protein": None,
              "tip": "Freeze ripe banana chunks and blend. Two ingredients, very cheap."},
         ],
     },
     "milk chocolate": {
-        "protein": 7, "aliases": ["chocolate"],
+        "protein": None, "aliases": ["chocolate"],
         "swaps": [
-            {"name": "dark chocolate (check the label)", "protein": 7,
+            {"name": "dark chocolate (check the label)", "protein": None,
              "tip": "Many dark chocolates are vegan, but some contain milk. Look for 'may contain milk' versus milk listed as an ingredient."},
-            {"name": "oat-milk chocolate", "protein": 6,
+            {"name": "oat-milk chocolate", "protein": None,
              "tip": "Closest to milk chocolate in taste and texture."},
         ],
     },
@@ -144,16 +154,16 @@ SWAPS = {
         ],
     },
     "egg pasta": {
-        "protein": 12, "aliases": ["fresh pasta", "pasta", "noodles"],
+        "protein": None, "aliases": ["fresh pasta", "pasta", "noodles"],
         "swaps": [
-            {"name": "dried pasta (usually egg-free)", "protein": 12,
+            {"name": "dried pasta (usually egg-free)", "protein": None,
              "tip": "Most dried pasta is just wheat and water. Fresh and filled pasta often contains egg, so check."},
         ],
     },
     "parmesan": {
         "protein": 35, "aliases": ["parmigiano", "grated cheese"],
         "swaps": [
-            {"name": "nutritional yeast mixed with ground cashews or almonds", "protein": 25, "small_portion": True,
+            {"name": "nutritional yeast mixed with ground cashews or almonds", "protein": None, "small_portion": True,
              "tip": "Blitz 3 tbsp yeast, 1/2 cup nuts, a pinch of salt. Sprinkle like parmesan."},
             {"name": "vegan hard cheese", "protein": 1,
              "tip": "Mostly starch and oil. Also note that real parmesan is usually made with animal rennet."},
@@ -167,35 +177,26 @@ SWAPS = {
         ],
     },
     "greek yoghurt": {
-        "protein": 9, "aliases": ["greek yogurt", "skyr"],
+        "protein": None, "aliases": ["greek yogurt", "skyr"],
         "swaps": [
-            {"name": "high-protein soya yoghurt", "protein": 6,
+            {"name": "high-protein soya yoghurt", "protein": None,
              "tip": "Brands vary a lot. Look for 'high protein' and added calcium on the label."},
         ],
     },
     "ham": {
-        "protein": 20, "aliases": ["deli meat", "sandwich meat", "turkey slices"],
+        "protein": None, "aliases": ["deli meat", "sandwich meat", "turkey slices"],
         "swaps": [
-            {"name": "plant-based deli slices", "protein": 12,
+            {"name": "plant-based deli slices", "protein": None,
              "tip": "Protein varies by brand. They can be salty, so check the label."},
-            {"name": "hummus and sliced cucumber or tomato", "protein": 8,
+            {"name": "hummus and sliced cucumber or tomato", "protein": None,
              "tip": "Cheaper and just as quick in a sandwich."},
         ],
     },
     "prawns": {
-        "protein": 24, "aliases": ["shrimp"],
+        "protein": None, "aliases": ["shrimp"],
         "swaps": [
-            {"name": "marinated king oyster mushroom, sliced", "protein": 3,
+            {"name": "marinated king oyster mushroom, sliced", "protein": None,
              "tip": "Score the stems and fry in garlic and chilli. Texture is close, protein is not."},
-        ],
-    },
-    "scrambled eggs": {
-        "protein": 10, "aliases": ["omelette", "omelet", "fried egg"],
-        "swaps": [
-            {"name": "scrambled tofu", "protein": 10,
-             "tip": "Crumble firm tofu into the pan with turmeric and a splash of plant milk."},
-            {"name": "chickpea flour omelette", "protein": 20, "small_portion": True,
-             "tip": "Mix chickpea flour and water into a batter, then fry like a pancake. Protein depends on how much flour you use."},
         ],
     },
 }

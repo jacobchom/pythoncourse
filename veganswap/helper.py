@@ -35,8 +35,16 @@ def find_food(query):
     return names[close[0]] if close else None
 
 
+def describe(protein):
+    if protein is None:
+        return "protein varies by brand, check the label"
+    return f"~{protein}g protein/100g"
+
+
 def protein_warning(original, swap):
     """Warn if a swap has a lot less protein than the original."""
+    if original is None or swap["protein"] is None:
+        return None  # no reliable figure on one side, so no comparison
     if original >= 3 and swap["protein"] < original * 0.5:
         return (f"Note: about {swap['protein']}g protein per 100g "
                 f"vs {original}g. Eat protein elsewhere in the meal.")
@@ -45,12 +53,12 @@ def protein_warning(original, swap):
 
 def format_swaps(food):
     entry = SWAPS[food]
-    lines = [f"Instead of {food} (~{entry['protein']}g protein/100g):"]
+    lines = [f"Instead of {food} ({describe(entry['protein'])}):"]
     for swap in entry["swaps"]:
         if swap.get("small_portion"):
             lines.append(f"  - {swap['name']} (used in small amounts, adds little protein)")
         else:
-            lines.append(f"  - {swap['name']} (~{swap['protein']}g protein/100g)")
+            lines.append(f"  - {swap['name']} ({describe(swap['protein'])})")
         lines.append(f"      {swap['tip']}")
         warning = None if swap.get("small_portion") else protein_warning(entry["protein"], swap)
         if warning:

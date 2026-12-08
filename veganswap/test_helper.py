@@ -52,6 +52,17 @@ class DataTests(unittest.TestCase):
         self.assertIn("soya milk", format_swaps("milk"))
 
 
+class UnknownProteinTests(unittest.TestCase):
+    def test_none_never_crashes_or_prints_none(self):
+        for food in SWAPS:
+            out = format_swaps(food)
+            self.assertNotIn("None", out, food)
+
+    def test_no_warning_when_a_figure_is_unknown(self):
+        self.assertIsNone(protein_warning(None, {"protein": 1}))
+        self.assertIsNone(protein_warning(25, {"protein": None}))
+
+
 class SmallPortionTests(unittest.TestCase):
     def test_small_portion_not_shown_as_per_100g(self):
         out = format_swaps("egg")

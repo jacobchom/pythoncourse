@@ -66,7 +66,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   </details>
 
   <footer>
-    Protein figures are rough, per 100&nbsp;g (or 100&nbsp;ml) as sold, and vary by brand.
+    Protein is per 100&nbsp;g (or 100&nbsp;ml) as eaten, so cooked for meat and lentils, and varies by brand.
     Check packet labels. This is not medical advice.
   </footer>
 </main>
@@ -124,15 +124,19 @@ function render(food) {
   const out = document.getElementById("out");
   out.replaceChildren();
   const e = SWAPS[food];
-  out.append(el("h2", "heading", `Instead of ${food} (about ${e.protein}g protein per 100g)`));
+  out.append(el("h2", "heading", e.protein == null
+    ? `Instead of ${food}`
+    : `Instead of ${food} (about ${e.protein}g protein per 100g)`));
   for (const s of e.swaps) {
     const card = el("div", "card");
     card.append(el("h2", null, s.name));
     card.append(el("p", "meta", s.small_portion
       ? "Used in small amounts, so it adds little protein."
+      : s.protein == null ? "Protein varies a lot by brand. Check the label."
       : `About ${s.protein}g protein per 100g`));
     card.append(el("p", "tip", s.tip));
-    if (!s.small_portion && e.protein >= 3 && s.protein < e.protein * 0.5)
+    if (!s.small_portion && e.protein != null && s.protein != null &&
+        e.protein >= 3 && s.protein < e.protein * 0.5)
       card.append(el("p", "warn",
         `Much lower in protein than ${food} (${s.protein}g vs ${e.protein}g). Get protein elsewhere in the meal.`));
     out.append(card);
