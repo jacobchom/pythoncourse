@@ -6,21 +6,38 @@ from data import NUTRITION_NOTES, SWAPS
 
 def find_food(query):
     """Return the best matching food key, or None."""
-    query = query.strip().lower()
+    query = query.strip().lower().replace("-", " ")
     if not query:
         return None
     if query in SWAPS:
         return query
-    for key in SWAPS:  # "eggs" -> "egg", "cow's milk" -> "milk"
-        if key in query or query in key:
+    names = {}
+    for key, entry in SWAPS.items():
+        names[key] = key
+        for alias in entry.get("aliases", []):
+            names[alias] = key
+    if query in names:
+        return names[query]
+    # whole-word match first ("cow's milk" -> milk), longest name wins
+    words = set(query.replace("'s", "").split())
+    best = None
+    for name, key in names.items():
+        parts = set(name.split())
+        if (name in query or parts <= words) and (best is None or len(name) > len(best[0])):
+            best = (name, key)
+    if best:
+        return best[1]
+    # plurals ("eggs" -> egg)
+    for name, key in names.items():
+        if query.rstrip("s") == name.rstrip("s"):
             return key
-    close = difflib.get_close_matches(query, SWAPS, n=1, cutoff=0.7)
-    return close[0] if close else None
+    close = difflib.get_close_matches(query, list(names), n=1, cutoff=0.75)
+    return names[close[0]] if close else None
 
 
 def protein_warning(original, swap):
     """Warn if a swap has a lot less protein than the original."""
-    if original and swap["protein"] < original * 0.5:
+    if original >= 3 and swap["protein"] < original * 0.5:
         return (f"Note: about {swap['protein']}g protein per 100g "
                 f"vs {original}g. Eat protein elsewhere in the meal.")
     return None

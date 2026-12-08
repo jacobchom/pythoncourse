@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vegan Swap Helper</title>
+<style>
+  :root { --bg:#faf8f4; --card:#fff; --ink:#1f2a24; --muted:#5d6b63; --line:#e3dfd6;
+          --green:#2f6b45; --greenbg:#e6f1ea; --warn:#8a5a00; --warnbg:#fff3d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141a16; --card:#1c241f; --ink:#e8efe9; --muted:#9fb0a5; --line:#2c3a31;
+            --green:#7fcf9c; --greenbg:#1f3327; --warn:#f0c46a; --warnbg:#3a2f12; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  input[type=search] { width:100%; padding:12px 14px; font-size:1rem; color:var(--ink);
+         background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  input:focus-visible, button:focus-visible, summary:focus-visible
+         { outline:3px solid var(--green); outline-offset:2px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 22px; padding:0; list-style:none; }
+  .chips button { font:inherit; padding:6px 12px; border-radius:999px; cursor:pointer;
+         border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .chips button:hover { border-color:var(--green); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+          padding:16px; margin-bottom:12px; }
+  .card h2 { font-size:1.05rem; margin:0 0 2px; }
+  .meta { color:var(--muted); font-size:.9rem; margin:0 0 6px; }
+  .tip { margin:6px 0 0; }
+  .warn { margin:8px 0 0; padding:8px 10px; border-radius:8px; font-size:.92rem;
+          background:var(--warnbg); color:var(--warn); }
+  .heading { font-size:1.1rem; margin:0 0 10px; }
+  .miss { background:var(--greenbg); border-radius:12px; padding:14px 16px; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:12px;
+            padding:12px 16px; margin-top:28px; }
+  summary { cursor:pointer; font-weight:600; }
+  details ul { margin:10px 0 0; padding-left:20px; }
+  footer { color:var(--muted); font-size:.85rem; margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vegan Swap Helper</h1>
+  <p class="sub">Type something you already eat. Get plant-based swaps, with an honest protein comparison.</p>
+
+  <label for="q">What do you usually eat?</label>
+  <input id="q" type="search" placeholder="e.g. milk, mince, eggs, cheese" autocomplete="off" style="margin-bottom:16px">
+  <div id="out" aria-live="polite"></div>
+
+  <p class="meta" style="margin-top:22px">Foods I know:</p>
+  <ul class="chips" id="chips" aria-label="Foods I know"></ul>
+
+  <details>
+    <summary>Before you switch: what a vegan diet doesn't give you automatically</summary>
+    <ul id="notes"></ul>
+  </details>
+
+  <footer>
+    Protein figures are rough, per 100&nbsp;g (or 100&nbsp;ml) as sold, and vary by brand.
+    Check packet labels. This is not medical advice.
+  </footer>
+</main>
+<script>
+const SWAPS = {"beef mince": {"protein": 20, "aliases": ["mince", "ground beef", "beef", "minced beef"], "swaps": [{"name": "red lentils or brown lentils (cooked)", "protein": 9, "tip": "Cheap. Works in bolognese, chilli and shepherd's pie."}, {"name": "soya mince (rehydrated)", "protein": 17, "tip": "Closest texture to mince. Season well, it is bland alone."}]}, "chicken breast": {"protein": 22, "aliases": ["chicken", "chicken fillet"], "swaps": [{"name": "firm tofu (press it first)", "protein": 12, "tip": "Press for 20 minutes, then bake or pan-fry for a crisp edge."}, {"name": "tempeh", "protein": 19, "tip": "Nutty and firm. Steam for 10 minutes first to remove bitterness."}]}, "milk": {"protein": 3.4, "aliases": ["cows milk", "semi skimmed milk", "whole milk"], "swaps": [{"name": "soya milk (unsweetened, fortified)", "protein": 3.3, "tip": "Nearest to cow's milk for protein. Choose one with added calcium."}, {"name": "oat milk (fortified)", "protein": 1, "tip": "Creamy in coffee, but much lower in protein."}]}, "egg": {"protein": 13, "aliases": ["boiled egg"], "swaps": [{"name": "scrambled tofu", "protein": 10, "tip": "Add turmeric for colour and black salt (kala namak) for an eggy taste."}, {"name": "ground flax 'egg' (baking only)", "protein": 18, "small_portion": true, "tip": "1 tbsp ground flax + 3 tbsp water per egg. Binds, does not scramble."}]}, "cheese": {"protein": 25, "swaps": [{"name": "nutritional yeast (sprinkled)", "protein": 50, "small_portion": true, "tip": "Cheesy flavour, eaten in small amounts. Good on pasta and popcorn."}, {"name": "shop-bought vegan cheese", "protein": 1, "tip": "Usually mostly starch and oil, so little protein. Treat as a flavour, not a protein source."}]}, "butter": {"protein": 1, "swaps": [{"name": "plant-based spread", "protein": 0, "tip": "Check the label is dairy-free. Fine for toast and baking."}, {"name": "olive or rapeseed oil", "protein": 0, "tip": "For frying and roasting. Use about 3/4 of the butter amount."}]}, "yoghurt": {"protein": 5, "swaps": [{"name": "soya yoghurt (unsweetened)", "protein": 4, "tip": "Closest for protein. Choose a calcium-fortified one."}]}, "honey": {"protein": 0, "swaps": [{"name": "maple syrup", "protein": 0, "tip": "Similar sweetness. Use slightly less."}]}, "mayonnaise": {"protein": 1, "swaps": [{"name": "vegan mayonnaise", "protein": 0.5, "tip": "Widely sold now. Same use, very similar taste."}]}, "bacon": {"protein": 13, "aliases": ["rashers"], "swaps": [{"name": "smoked tofu, sliced thin and fried", "protein": 15, "tip": "Fry in a little oil with smoked paprika and soy sauce until crisp."}, {"name": "tempeh strips", "protein": 19, "tip": "Marinate in soy sauce, maple syrup and smoked paprika, then fry."}]}, "sausages": {"protein": 13, "aliases": ["sausage", "bangers"], "swaps": [{"name": "veggie sausages", "protein": 14, "tip": "Protein varies a lot by brand (roughly 10 to 18g). Check the label."}]}, "beef burger": {"protein": 18, "aliases": ["burger", "burgers", "hamburger"], "swaps": [{"name": "soya or pea protein burger", "protein": 16, "tip": "Closest for protein and texture. Cook from frozen on a hot pan."}, {"name": "bean burger", "protein": 8, "tip": "Cheap and easy to make at home, but lower in protein. Add a side of tofu or lentils."}]}, "tuna": {"protein": 25, "aliases": ["tuna mayo", "fish"], "swaps": [{"name": "mashed chickpeas with vegan mayo", "protein": 8, "tip": "Add chopped nori or capers for a sea taste. Good in sandwiches."}]}, "cream": {"protein": 2, "aliases": ["double cream", "single cream"], "swaps": [{"name": "oat or soya cream", "protein": 1, "tip": "Works in sauces and soups. Check it says 'for cooking' if you heat it."}, {"name": "coconut cream", "protein": 1, "tip": "Rich and thick. Whips when chilled. Expect a mild coconut taste."}]}, "ice cream": {"protein": 3.5, "aliases": ["icecream"], "swaps": [{"name": "soya or oat ice cream", "protein": 2.5, "tip": "Widely sold. Taste varies, so try a few brands."}, {"name": "frozen banana blended ('nice cream')", "protein": 1, "tip": "Freeze ripe banana chunks and blend. Two ingredients, very cheap."}]}, "milk chocolate": {"protein": 7, "aliases": ["chocolate"], "swaps": [{"name": "dark chocolate (check the label)", "protein": 7, "tip": "Many dark chocolates are vegan, but some contain milk. Look for 'may contain milk' versus milk listed as an ingredient."}, {"name": "oat-milk chocolate", "protein": 6, "tip": "Closest to milk chocolate in taste and texture."}]}, "gelatine sweets": {"protein": 0, "aliases": ["gummy sweets", "haribo", "jelly sweets", "gummies", "marshmallows"], "swaps": [{"name": "sweets set with pectin or agar", "protein": 0, "tip": "Check for gelatine. Also watch for carmine or 'E120' (a red dye made from insects)."}]}, "egg pasta": {"protein": 12, "aliases": ["fresh pasta", "pasta", "noodles"], "swaps": [{"name": "dried pasta (usually egg-free)", "protein": 12, "tip": "Most dried pasta is just wheat and water. Fresh and filled pasta often contains egg, so check."}]}, "parmesan": {"protein": 35, "aliases": ["parmigiano", "grated cheese"], "swaps": [{"name": "nutritional yeast mixed with ground cashews or almonds", "protein": 25, "small_portion": true, "tip": "Blitz 3 tbsp yeast, 1/2 cup nuts, a pinch of salt. Sprinkle like parmesan."}, {"name": "vegan hard cheese", "protein": 1, "tip": "Mostly starch and oil. Also note that real parmesan is usually made with animal rennet."}]}, "worcestershire sauce": {"protein": 0, "aliases": ["worcester sauce", "caesar dressing"], "swaps": [{"name": "vegan Worcestershire sauce", "protein": 0, "tip": "The usual kind contains anchovies. Vegan versions are in most big supermarkets."}]}, "greek yoghurt": {"protein": 9, "aliases": ["greek yogurt", "skyr"], "swaps": [{"name": "high-protein soya yoghurt", "protein": 6, "tip": "Brands vary a lot. Look for 'high protein' and added calcium on the label."}]}, "ham": {"protein": 20, "aliases": ["deli meat", "sandwich meat", "turkey slices"], "swaps": [{"name": "plant-based deli slices", "protein": 12, "tip": "Protein varies by brand. They can be salty, so check the label."}, {"name": "hummus and sliced cucumber or tomato", "protein": 8, "tip": "Cheaper and just as quick in a sandwich."}]}, "prawns": {"protein": 24, "aliases": ["shrimp"], "swaps": [{"name": "marinated king oyster mushroom, sliced", "protein": 3, "tip": "Score the stems and fry in garlic and chilli. Texture is close, protein is not."}]}, "scrambled eggs": {"protein": 10, "aliases": ["omelette", "omelet", "fried egg"], "swaps": [{"name": "scrambled tofu", "protein": 10, "tip": "Crumble firm tofu into the pan with turmeric and a splash of plant milk."}, {"name": "chickpea flour omelette", "protein": 20, "small_portion": true, "tip": "Mix chickpea flour and water into a batter, then fry like a pancake. Protein depends on how much flour you use."}]}};
+const NOTES = ["Vitamin B12: no reliable plant source. Use fortified foods or a supplement.", "Calcium: pick fortified plant milks or yoghurts.", "Iron: lentils, beans and tofu help. Vitamin C (fruit, peppers) improves absorption.", "If you are under 18 or have a health condition, talk to a doctor or dietitian first."];
+
+const names = {};
+for (const [key, e] of Object.entries(SWAPS)) {
+  names[key] = key;
+  for (const a of e.aliases || []) names[a] = key;
+}
+const clean = s => s.trim().toLowerCase().replace(/-/g, " ").replace(/'s\b/g, "s");
+
+function lev(a, b) {
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1,
+                         d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+function findFood(raw) {
+  const q = clean(raw);
+  if (!q) return null;
+  if (names[q]) return names[q];
+  const words = new Set(q.split(/\s+/));
+  let best = null;
+  for (const name of Object.keys(names)) {
+    const parts = name.split(" ");
+    if ((q.includes(name) || parts.every(p => words.has(p))) &&
+        (!best || name.length > best.length)) best = name;
+  }
+  if (best) return names[best];
+  const strip = s => s.replace(/s$/, "");
+  for (const name of Object.keys(names)) if (strip(q) === strip(name)) return names[name];
+  let close = null, dist = 3;
+  for (const name of Object.keys(names)) {
+    const d = lev(q, name);
+    if (d < dist && d <= Math.max(1, Math.floor(name.length / 5))) { close = name; dist = d; }
+  }
+  return close ? names[close] : null;
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function render(food) {
+  const out = document.getElementById("out");
+  out.replaceChildren();
+  const e = SWAPS[food];
+  out.append(el("h2", "heading", `Instead of ${food} (about ${e.protein}g protein per 100g)`));
+  for (const s of e.swaps) {
+    const card = el("div", "card");
+    card.append(el("h2", null, s.name));
+    card.append(el("p", "meta", s.small_portion
+      ? "Used in small amounts, so it adds little protein."
+      : `About ${s.protein}g protein per 100g`));
+    card.append(el("p", "tip", s.tip));
+    if (!s.small_portion && e.protein >= 3 && s.protein < e.protein * 0.5)
+      card.append(el("p", "warn",
+        `Much lower in protein than ${food} (${s.protein}g vs ${e.protein}g). Get protein elsewhere in the meal.`));
+    out.append(card);
+  }
+}
+
+function notFound(text) {
+  const out = document.getElementById("out");
+  out.replaceChildren();
+  out.append(el("div", "miss",
+    `I don't have "${text}" yet. Try one of the foods below, or a simpler word like "milk" or "mince".`));
+}
+
+const input = document.getElementById("q");
+function run(text) {
+  if (!text.trim()) { document.getElementById("out").replaceChildren(); return; }
+  const food = findFood(text);
+  food ? render(food) : notFound(text.trim());
+}
+input.addEventListener("input", () => run(input.value));
+
+const chips = document.getElementById("chips");
+for (const key of Object.keys(SWAPS).sort()) {
+  const li = document.createElement("li");
+  const b = el("button", null, key);
+  b.type = "button";
+  b.addEventListener("click", () => { input.value = key; render(key); });
+  li.append(b);
+  chips.append(li);
+}
+const notes = document.getElementById("notes");
+for (const n of NOTES) notes.append(el("li", null, n));
+</script>
+</body>
+</html>

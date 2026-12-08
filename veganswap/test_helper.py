@@ -1,6 +1,10 @@
 import unittest
 
 from data import SWAPS
+import json
+import re
+
+from build_web import build
 from helper import find_food, format_swaps, protein_warning
 
 
@@ -14,6 +18,12 @@ class FindFoodTests(unittest.TestCase):
 
     def test_typo(self):
         self.assertEqual(find_food("mayonaise"), "mayonnaise")
+
+    def test_aliases(self):
+        self.assertEqual(find_food("mince"), "beef mince")
+        self.assertEqual(find_food("chicken"), "chicken breast")
+        self.assertEqual(find_food("ice-cream"), "ice cream")
+        self.assertEqual(find_food("gummies"), "gelatine sweets")
 
     def test_unknown_and_empty(self):
         self.assertIsNone(find_food("pizza"))
@@ -47,6 +57,15 @@ class SmallPortionTests(unittest.TestCase):
         out = format_swaps("egg")
         self.assertIn("small amounts", out)
         self.assertNotIn("flax 'egg' (baking only) (~18g", out)
+
+
+class WebBuildTests(unittest.TestCase):
+    def test_page_embeds_all_data(self):
+        html = build().read_text(encoding="utf-8")
+        self.assertNotIn("__SWAPS__", html)
+        self.assertNotIn("__NOTES__", html)
+        embedded = re.search(r"const SWAPS = (\{.*?\});\nconst NOTES", html, re.S)
+        self.assertEqual(json.loads(embedded.group(1)), SWAPS)
 
 
 if __name__ == "__main__":
