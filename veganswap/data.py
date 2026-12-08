@@ -49,32 +49,32 @@ SWAPS = {
         ],
     },
     "cheese": {
-        "protein": 25,
+        "protein": 25, "aliases": ["cheddar", "mozzarella", "cheese slices"],
         "swaps": [
             {"name": "nutritional yeast (sprinkled)", "protein": None, "small_portion": True,
              "tip": "Cheesy flavour, eaten in small amounts. Good on pasta and popcorn."},
-            {"name": "shop-bought vegan cheese", "protein": 1,
-             "tip": "Usually mostly starch and oil, so little protein. Treat as a flavour, not a protein source."},
+            {"name": "shop-bought vegan cheese", "protein": 0.5,
+             "tip": "Most coconut-oil and starch blocks have under 1g protein. A few add lentil or pea protein and have much more, so check the label."},
         ],
     },
     "butter": {
-        "protein": 1,
+        "protein": 1, "aliases": ["margarine"],
         "swaps": [
-            {"name": "plant-based spread", "protein": 0,
+            {"name": "plant-based spread", "protein": None,
              "tip": "Check the label is dairy-free. Fine for toast and baking."},
             {"name": "olive or rapeseed oil", "protein": 0,
              "tip": "For frying and roasting. Use about 3/4 of the butter amount."},
         ],
     },
     "yoghurt": {
-        "protein": 5,
+        "protein": 4,
         "swaps": [
-            {"name": "soya yoghurt (unsweetened)", "protein": 4,
-             "tip": "Closest for protein. Choose a calcium-fortified one."},
+            {"name": "soya yoghurt (unsweetened)", "protein": None,
+             "tip": "Plant yoghurts range from about 0.5 to 6g protein per 100g, so check the label. Soya is usually highest. Choose a calcium-fortified one."},
         ],
     },
     "honey": {
-        "protein": 0,
+        "protein": None,
         "swaps": [
             {"name": "maple syrup", "protein": 0,
              "tip": "Similar sweetness. Use slightly less."},
@@ -83,7 +83,7 @@ SWAPS = {
     "mayonnaise": {
         "protein": 1,
         "swaps": [
-            {"name": "vegan mayonnaise", "protein": 0.5,
+            {"name": "vegan mayonnaise", "protein": None,
              "tip": "Widely sold now. Same use, very similar taste."},
         ],
     },
@@ -115,16 +115,16 @@ SWAPS = {
     "tuna": {
         "protein": 25, "aliases": ["tuna mayo", "fish"],
         "swaps": [
-            {"name": "mashed chickpeas with vegan mayo", "protein": 8,
+            {"name": "mashed chickpeas with vegan mayo", "protein": 8.5,
              "tip": "Add chopped nori or capers for a sea taste. Good in sandwiches."},
         ],
     },
     "cream": {
-        "protein": 2, "aliases": ["double cream", "single cream"],
+        "protein": 1.5, "aliases": ["double cream", "single cream"],
         "swaps": [
-            {"name": "oat or soya cream", "protein": 1,
+            {"name": "oat or soya cream", "protein": None,
              "tip": "Works in sauces and soups. Check it says 'for cooking' if you heat it."},
-            {"name": "coconut cream", "protein": 1,
+            {"name": "coconut cream", "protein": 4,
              "tip": "Rich and thick. Whips when chilled. Expect a mild coconut taste."},
         ],
     },
@@ -197,6 +197,24 @@ SWAPS = {
         "swaps": [
             {"name": "marinated king oyster mushroom, sliced", "protein": None,
              "tip": "Score the stems and fry in garlic and chilli. Texture is close, protein is not."},
+        ],
+    },
+    "salmon": {
+        "protein": None, "aliases": ["fish fillet", "white fish", "cod", "fish and chips"],
+        "swaps": [
+            {"name": "marinated tofu or tempeh with lemon and nori", "protein": None,
+             "tip": "Nori (seaweed) gives a sea taste. Bake or pan-fry."},
+            {"name": "algae-based omega-3 supplement", "protein": None,
+             "tip": "Oily fish is a main source of long-chain omega-3 (DHA and EPA). Algae oil supplies the same fats without fish. Not a food swap, but worth knowing."},
+        ],
+    },
+    "steak": {
+        "protein": None, "aliases": ["lamb", "pork", "pork chops", "red meat", "roast beef"],
+        "swaps": [
+            {"name": "mushroom steaks (large portobello)", "protein": None,
+             "tip": "Sear hard, with garlic and soy sauce. Good texture, but low in protein, so add beans or tofu."},
+            {"name": "seitan (wheat protein)", "protein": None,
+             "tip": "Chewy and meaty, and high in protein, but not suitable for coeliac disease or gluten intolerance."},
         ],
     },
 }

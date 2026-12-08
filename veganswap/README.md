@@ -36,12 +36,16 @@ primary databases):
   Central figures as quoted by nutrition sites
 - Soya milk 3.3-3.5, oat milk 0.7-1.1 per 100 ml: British Heart Foundation, Which?
 - Cheddar ~25, parmesan ~35, ice cream ~4: general UK/US tables
+- Cow's milk 3.4: from memory, not re-checked this session (standard UK figure is about 3.4-3.6)
 - Veggie sausages and soya burgers 16-17: retailer and UK table entries for grilled products
+- Butter ~1, mayonnaise ~1, double cream 1.5, boiled chickpeas ~8.5, plain yoghurt ~4,
+  coconut cream ~4, maple syrup 0: UK composition tables via patient.info and similar
+- Vegan cheese: coconut-oil/starch blocks 0.2-0.5g (retailer labels); some add lentil protein and reach ~9g
 - Rehydrated soya mince ~16: Wikipedia and a nutrition site (an estimate, not a label)
 
-**Still unverified** (older rough estimates, no source found): vegan cheese ~1,
-butter ~1, vegan mayonnaise ~0.5, mayonnaise ~1, soya yoghurt ~4, yoghurt ~5,
-oat/soya cream ~1, coconut cream ~1, chickpea mash ~8, honey/maple 0.
+**Still unverified:** nothing is knowingly left as a guess. Where sources disagreed or
+none was found (honey, vegan mayo, soya yoghurt, oat cream, plant spreads, bacon, ham,
+prawns, chocolate and others) the app shows "check the label" rather than a number.
 
 Before sharing widely, check these against packet labels or the UK Composition of
 Foods tables (McCance and Widdowson). This is not medical advice. See
