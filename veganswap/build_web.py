@@ -11,179 +11,211 @@ TEMPLATE = r'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vegan Swap Helper</title>
-<meta name="claude:search" content="A small tool where you type a food or dish you already eat, such as milk, mince or lasagne, and get plant-based swaps with cooking tips. Each swap shows a bar chart comparing its protein with the original. Mobile-friendly page with a sentence-style search field, scrolling suggestion chips and a nutrition-notes section. Also known as a vegan substitute finder or plant-based alternatives lookup.">
+<meta name="claude:search" content="A bold supermarket-shelf-label styled tool. Type a food or dish you already eat, such as milk, mince or lasagne, and get plant-based swaps shown as price tags: a huge yellow protein number, a barcode of the swap's name, and a 35-block meter comparing its protein with the original. Black, white and signal yellow, condensed poster type, light and dark themes. Also known as a vegan substitute finder or plant-based alternatives lookup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <style>
-  /* Layout: one column. Sentence-style prompt on top, suggestion rails, then a grid of swap cards
-     with protein bars on one shared 0-35 g scale. Bold move: the prompt is set as display type. */
+  /* Layout: a supermarket shelf-label. Signal-yellow hero with a giant typed field, then swap tags with a
+     price-style protein number, a Code 39 barcode of the swap's name, and a 35-block meter (1 block = 1 g).
+     All the colour is in the yellow; everything else is black on white. */
   :root {
-    --paper:#f2f4ef; --card:#fbfcf9; --ink:#17231d; --muted:#56635b; --line:#dbe1d7;
-    --accent:#a8325e; --accent-soft:#f5dde6; --on-accent:#ffffff;
-    --bar-base:#a7b2a9; --track:#e5eae1;
-    --warn:#85500a; --warn-bg:#fcebc6;
-    --display:"Young Serif", Georgia, "Times New Roman", serif;
-    --body:"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --paper:#f7f7f2; --card:#ffffff; --ink:#0f0f0e; --muted:#51514b; --line:#cfcfc6;
+    --signal:#ffd60a; --on-signal:#0f0f0e;
+    --red:#cf2a1b;
+    --block-off:#e3e3da; --block-orig:#9a9a90;
+    --display:"Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    --body:"Archivo", "Helvetica Neue", Arial, system-ui, sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --paper:#111815; --card:#1a231f; --ink:#e9efe9; --muted:#9aa99f; --line:#2b3730;
-      --accent:#ec7b9b; --accent-soft:#3b1e29; --on-accent:#1a0d13;
-      --bar-base:#5b6b60; --track:#26312b;
-      --warn:#f1c36c; --warn-bg:#3a2e12;
+      --paper:#0f0f0e; --card:#191917; --ink:#f4f4ec; --muted:#a3a39a; --line:#3a3a35;
+      --red:#ff6e5e; --block-off:#2a2a26; --block-orig:#6d6d64;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --paper:#111815; --card:#1a231f; --ink:#e9efe9; --muted:#9aa99f; --line:#2b3730;
-    --accent:#ec7b9b; --accent-soft:#3b1e29; --on-accent:#1a0d13;
-    --bar-base:#5b6b60; --track:#26312b;
-    --warn:#f1c36c; --warn-bg:#3a2e12;
+    --paper:#0f0f0e; --card:#191917; --ink:#f4f4ec; --muted:#a3a39a; --line:#3a3a35;
+    --red:#ff6e5e; --block-off:#2a2a26; --block-orig:#6d6d64;
     color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin:0; background:var(--paper); color:var(--ink);
-         font:400 1rem/1.55 var(--body); }
-  .wrap { max-width:940px; margin:0 auto; padding:20px 16px 72px; }
-  h1, h2, h3, h4, p { margin:0; }
-  h2, h3, h4 { text-wrap: balance; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:400 1rem/1.5 var(--body); }
+  h1, h2, h3, h4, p, ul { margin:0; }
+  h2, h3, h4 { text-wrap:balance; }
   button { font:inherit; color:inherit; }
-  :focus-visible { outline:3px solid var(--accent); outline-offset:3px; border-radius:6px; }
+  :focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 16px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .caps { font-weight:700; font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; }
 
   /* top bar */
-  .top { display:flex; align-items:baseline; justify-content:space-between; gap:12px;
-         padding-bottom:14px; border-bottom:1px solid var(--line); }
-  .mark { font:400 1.35rem/1 var(--display); letter-spacing:-.01em; }
-  .mark span { color:var(--accent); }
-  .basis { color:var(--muted); font-size:.85rem; text-align:right; }
+  .bar { background:#0f0f0e; color:var(--signal); }
+  .bar .wrap { display:flex; justify-content:space-between; align-items:center; gap:12px; height:46px; }
+  .mark { font:900 1.5rem/1 var(--display); font-stretch:70%; letter-spacing:.02em; text-transform:uppercase; }
+  .bar .caps { color:#d9d9cf; }
 
-  /* the prompt, set as a sentence */
-  .ask { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding:36px 0 8px; }
-  .ask label { font:400 clamp(1.7rem, 6vw, 3rem)/1.15 var(--display); letter-spacing:-.015em; }
-  .ask input { flex:1 1 11ch; min-width:0; background:transparent; color:var(--accent);
-         font:400 clamp(1.7rem, 6vw, 3rem)/1.15 var(--display); letter-spacing:-.015em;
-         border:0; border-bottom:3px solid var(--accent); border-radius:0; padding:0 2px 2px; }
-  .ask input::placeholder { color:var(--muted); opacity:.55; }
-  .ask input:focus-visible { outline:0; border-bottom-color:var(--ink); }
-  .lede { color:var(--muted); max-width:62ch; padding-bottom:22px; }
-
-  /* suggestion rails: native horizontal scrollers */
-  .rails { display:grid; gap:10px; padding-bottom:26px; }
-  .rail { display:flex; align-items:center; gap:10px; min-width:0; }
-  .rail h2 { flex:none; width:4.6rem; font:600 .72rem/1.2 var(--body); letter-spacing:.08em;
-             text-transform:uppercase; color:var(--muted); }
-  .rail ul { display:flex; gap:8px; margin:0; padding:2px 2px 8px; list-style:none; min-width:0;
-             overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  /* hero */
+  .hero { background:var(--signal); color:var(--on-signal); padding:30px 0 22px; }
+  .hero :focus-visible { outline-color:var(--on-signal); }
+  .ask-label { display:block; }
+  .ask { display:block; width:100%; margin:6px 0 0; padding:0 0 4px; background:transparent; color:var(--on-signal);
+         font:900 clamp(3.2rem, 14vw, 8rem)/.92 var(--display); font-stretch:62%; text-transform:uppercase;
+         letter-spacing:-.005em; border:0; border-bottom:10px solid var(--on-signal); border-radius:0;
+         -webkit-appearance:none; appearance:none; }
+  .ask::placeholder { color:var(--on-signal); opacity:.28; }
+  .ask:focus-visible { outline:0; }
+  .ask::-webkit-search-cancel-button { -webkit-appearance:none; display:none; }
+  .lede { max-width:58ch; padding:14px 0 18px; font-size:1.05rem; font-weight:500; }
+  .rails { display:grid; gap:8px; }
+  .rail { display:grid; grid-template-columns:4.4rem minmax(0,1fr); align-items:center; gap:10px; }
+  .rail ul { display:flex; gap:8px; padding:2px 2px 8px; list-style:none; overflow-x:auto;
+             scrollbar-width:thin; scrollbar-color:var(--on-signal) transparent; }
   .rail li { flex:none; }
-  .chip { cursor:pointer; padding:6px 13px; border-radius:999px; white-space:nowrap;
-          border:1px solid var(--line); background:var(--card); font-size:.92rem; }
-  .chip:hover { border-color:var(--accent); }
-  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .chip { cursor:pointer; padding:6px 13px; white-space:nowrap; font-weight:600; font-size:.92rem;
+          background:transparent; color:var(--on-signal); border:2px solid var(--on-signal); border-radius:0; }
+  .chip:hover { background:rgba(15,15,14,.12); }
+  .chip[aria-pressed="true"] { background:var(--on-signal); color:var(--signal); }
 
   /* results */
-  #out { display:grid; gap:28px; min-height:12rem; }
-  .banner { background:var(--accent-soft); border-radius:16px; padding:18px 20px; display:grid; gap:10px; }
-  .banner h2 { font:400 1.6rem/1.15 var(--display); }
-  .banner p { color:var(--muted); }
-  .parts { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; list-style:none; }
-  .parts li { background:var(--card); border:1px solid var(--line); border-radius:999px;
-              padding:2px 11px; font-size:.9rem; }
-  .sect { display:grid; gap:12px; }
-  .sect-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
-  .sect-head h2, .sect-head h3 { font:400 1.45rem/1.2 var(--display); }
-  .sect-head .eyebrow { font:600 .72rem/1 var(--body); letter-spacing:.08em; text-transform:uppercase;
-                        color:var(--muted); flex-basis:100%; }
-  .pill { font-size:.82rem; padding:2px 10px; border-radius:999px; background:var(--track);
-          color:var(--muted); font-variant-numeric:tabular-nums; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap:12px; }
+  #out { display:grid; gap:52px; padding:32px 0 8px; min-height:14rem; }
+  .banner { background:var(--ink); color:var(--paper); padding:16px 20px 18px; display:grid; gap:10px; }
+  .banner .caps { color:var(--signal); }
+  .banner p { max-width:60ch; font-size:1.1rem; font-weight:600; }
+  .parts { display:flex; flex-wrap:wrap; gap:8px; padding:0; list-style:none; }
+  .parts li { border:2px solid var(--signal); color:var(--signal); padding:2px 10px; font-weight:700;
+              text-transform:uppercase; font-size:.85rem; letter-spacing:.06em; }
 
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px;
-          padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0;
-          animation:rise .45s cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i, 0) * 55ms); }
-  .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
-  .card-head :is(h3, h4) { font:600 1.05rem/1.3 var(--body); }
-  .flag { flex:none; font-size:.75rem; font-weight:600; padding:2px 9px; border-radius:999px;
-          background:var(--warn-bg); color:var(--warn); white-space:nowrap; }
-  .tip { color:var(--ink); }
-  .note { color:var(--muted); font-size:.92rem; padding:8px 10px; background:var(--track); border-radius:10px; }
-  .warn { font-size:.9rem; padding:8px 10px; border-radius:10px; background:var(--warn-bg); color:var(--warn); }
+  .sect { display:grid; gap:18px; }
+  .sect-head { display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 16px; }
+  .sect-head .caps { flex-basis:100%; color:var(--muted); }
+  .sect-head h2, .sect-head h3 { font:900 clamp(2.4rem, 8.5vw, 4.6rem)/.92 var(--display); font-stretch:62%; text-transform:uppercase; }
+  .ref { font-weight:700; font-size:.85rem; padding:3px 10px; border:2px solid var(--ink); text-transform:uppercase;
+         letter-spacing:.06em; font-variant-numeric:tabular-nums; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap:20px; align-items:start; }
 
-  /* protein bars: original vs swap on a shared 0-35 g scale */
-  .cmp { display:grid; gap:6px; }
-  .row { display:grid; grid-template-columns:3.6rem 1fr 3.4rem; align-items:center; gap:8px; font-size:.85rem; }
-  .row .who { color:var(--muted); }
-  .row .num { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
-  .track { height:12px; border-radius:6px; background:var(--track); overflow:hidden; }
-  .fill { display:block; height:100%; width:var(--w); border-radius:6px; background:var(--bar-base);
-          transform-origin:left; animation:grow .7s cubic-bezier(.2,.7,.2,1) .12s both; }
-  .row.swap .fill { background:var(--accent); }
-  .row.unknown .track { background:transparent; border:1px dashed var(--line); }
-  .row.unknown .num { font-weight:400; color:var(--muted); font-size:.8rem; }
-  .scale { color:var(--muted); font-size:.75rem; display:flex; justify-content:space-between; padding-left:calc(3.6rem + 8px); padding-right:calc(3.4rem + 8px); }
+  /* the tag */
+  .tag { background:var(--card); border:3px solid var(--ink); padding:16px; display:grid; gap:14px; min-width:0;
+         animation:drop .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i, 0) * 70ms); }
+  .tag-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .tag-top .caps { color:var(--muted); padding-top:3px; }
+  .stamp { flex:none; transform:rotate(-4deg); border:2px solid var(--red); color:var(--red); padding:1px 8px;
+           font-weight:800; font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; }
+  .tag h3, .tag h4 { font:800 1.7rem/1.02 var(--display); font-stretch:70%; text-transform:uppercase; text-wrap:balance; }
+  .figs { display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; align-items:stretch; }
+  .price { background:var(--signal); color:var(--on-signal); padding:8px 14px 8px; display:grid; align-content:center; min-width:9.5rem; }
+  .price .big { font:900 5.4rem/.82 var(--display); font-stretch:62%; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .price .big small { font-size:.32em; font-weight:800; letter-spacing:0; margin-left:.08em; }
+  .price .big.word { font-size:2.2rem; line-height:.9; text-transform:uppercase; }
+  .price .unit { margin-top:6px; font-weight:700; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; }
+  .was { display:grid; align-content:center; gap:2px; }
+  .was .caps { color:var(--muted); font-size:.68rem; }
+  .was .old { font:800 1.7rem/1 var(--display); font-stretch:75%; font-variant-numeric:tabular-nums; }
+  .was .old.struck { text-decoration:line-through; text-decoration-thickness:3px; text-decoration-color:var(--red); }
+  .was .delta { font:800 1.15rem/1.1 var(--display); font-stretch:75%; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .was .delta.down { color:var(--red); }
 
-  .empty { padding:22px; border:1px dashed var(--line); border-radius:16px; color:var(--muted); }
-  .empty strong { color:var(--ink); }
+  /* the meter: every block is 1 g of protein per 100 g, 35 g across */
+  .meter { display:grid; gap:7px; }
+  .mrow { display:grid; grid-template-columns:4.1rem 1fr 3rem; align-items:center; gap:8px; font-size:.8rem; }
+  .mrow .who { color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.06em; font-size:.68rem; }
+  .mrow .n { text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
+  .track { position:relative; height:16px;
+           background-image:linear-gradient(to right, var(--block-off) calc(100% - 2px), transparent 0);
+           background-size:calc(100% / 35) 100%; background-repeat:repeat-x; }
+  .fill { position:absolute; inset:0 auto 0 0; width:calc(var(--v) / 35 * 100%);
+          background-image:linear-gradient(to right, var(--c) calc(100% - 2px), transparent 0);
+          background-size:calc(100% / var(--v)) 100%; background-repeat:repeat-x;
+          animation:fillin .9s steps(14) .2s both; }
+  .mrow.orig .fill { --c:var(--block-orig); }
+  .mrow.swap .fill { --c:var(--ink); }
+  .mrow.unknown .track { background:none; outline:2px dashed var(--line); outline-offset:-2px; }
+  .mrow.unknown .n { font-weight:500; font-size:.72rem; color:var(--muted); }
+  .ticks { display:flex; justify-content:space-between; font-size:.68rem; color:var(--muted); font-weight:600;
+           padding:0 calc(3rem + 8px) 0 calc(4.1rem + 8px); font-variant-numeric:tabular-nums; }
 
-  /* nutrition notes */
-  .notes { margin-top:44px; display:grid; gap:14px; }
-  .notes h2 { font:400 1.45rem/1.2 var(--display); }
-  .notes .grid { grid-template-columns:repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-  .nut { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:4px; }
-  .nut b { font-size:.95rem; }
-  .nut span { color:var(--muted); font-size:.92rem; }
-  .callout { border-left:4px solid var(--accent); background:var(--accent-soft); padding:12px 14px; border-radius:0 12px 12px 0; }
-  footer { margin-top:32px; color:var(--muted); font-size:.85rem; max-width:70ch; }
+  .tip { font-size:1.02rem; }
+  .callout { font-weight:700; padding:8px 0 0; border-top:2px solid var(--red); color:var(--red); font-size:.92rem; }
+  .small-note { font-weight:600; font-size:.92rem; padding:8px 10px; background:var(--block-off); }
+  .code { display:grid; gap:3px; padding-top:10px; border-top:2px solid var(--ink); color:var(--ink); }
+  .barcode { height:34px; display:block; max-width:100%; }
+  .code span { font-size:.64rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); font-variant-numeric:tabular-nums; }
 
-  @keyframes rise { from { transform:translateY(8px); } to { transform:none; } }
-  @keyframes grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
-  @media (prefers-reduced-motion: reduce) { .card, .fill { animation:none; } }
-  @media (max-width:520px) {
-    .rail { align-items:flex-start; flex-direction:column; gap:2px; }
-    .rail h2 { width:auto; }
-    .rail ul { width:100%; }
-    .basis { display:none; }
+  .empty { padding:26px; border:3px dashed var(--line); font-size:1.1rem; }
+
+  /* notes */
+  .notes { margin-top:64px; padding-bottom:8px; display:grid; gap:18px; }
+  .notes h2 { font:900 clamp(2.4rem, 8.5vw, 4.6rem)/.92 var(--display); font-stretch:62%; text-transform:uppercase; }
+  .nutgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap:14px; }
+  .nut { border:3px solid var(--ink); background:var(--card); padding:14px; display:grid; gap:6px; align-content:start; }
+  .nut b { font:800 1.7rem/1 var(--display); font-stretch:70%; text-transform:uppercase; }
+  .nut span { color:var(--muted); }
+  .doctor { grid-column:1 / -1; background:var(--ink); color:var(--paper); padding:16px 18px; font-weight:600; font-size:1.05rem; }
+  footer { margin-top:40px; padding:18px 0 40px; border-top:2px solid var(--ink); color:var(--muted); font-size:.85rem; }
+  footer p { max-width:72ch; }
+
+  @keyframes drop { from { transform:translateY(-14px); } to { transform:none; } }
+  @keyframes fillin { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } }
+  @media (prefers-reduced-motion: reduce) { .tag, .fill { animation:none; } }
+  @media (max-width:560px) {
+    .bar .caps { display:none; }
+    .rail { grid-template-columns:1fr; gap:0; }
+    .figs { grid-template-columns:1fr; }
+    .price { min-width:0; }
+    .was { grid-template-columns:auto auto; justify-content:start; align-items:baseline; gap:2px 16px; }
+    .was .caps { grid-column:1 / -1; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="mark">Swap<span>.</span></div>
-    <div class="basis">Protein per 100&nbsp;g, as eaten</div>
-  </header>
-
-  <section class="ask">
-    <label for="q">I usually eat</label>
-    <input id="q" type="search" placeholder="lasagne, milk, mince" autocomplete="off" spellcheck="false">
-  </section>
-  <p class="lede">Type a food or a dish. You get plant-based swaps, how to cook them, and how their protein compares.</p>
-
-  <div class="rails">
-    <div class="rail"><h2>Dishes</h2><ul id="dishchips" aria-label="Dishes I know"></ul></div>
-    <div class="rail"><h2>Foods</h2><ul id="chips" aria-label="Foods I know"></ul></div>
+<header class="bar">
+  <div class="wrap">
+    <h1 class="mark">Vegan swap helper</h1>
+    <span class="caps">Protein per 100&nbsp;g, as eaten</span>
   </div>
+</header>
 
+<section class="hero">
+  <div class="wrap">
+    <label class="caps ask-label" for="q">I usually eat</label>
+    <input class="ask" id="q" type="search" placeholder="Lasagne" autocomplete="off" spellcheck="false">
+    <p class="lede">Type a food or a dish. Every swap comes as a price tag: the protein you get, how it compares, and how to cook it.</p>
+    <div class="rails">
+      <div class="rail"><span class="caps">Dishes</span><ul id="dishchips" aria-label="Dishes I know"></ul></div>
+      <div class="rail"><span class="caps">Foods</span><ul id="chips" aria-label="Foods I know"></ul></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
   <main id="out" aria-live="polite"></main>
 
   <section class="notes" aria-labelledby="notes-h">
     <h2 id="notes-h">Before you switch</h2>
-    <div class="grid" id="notes"></div>
+    <div class="nutgrid" id="notes"></div>
   </section>
 
   <footer>
-    Protein is rough, per 100&nbsp;g (or 100&nbsp;ml) as eaten, so cooked for meat and lentils. It varies by brand.
-    Where sources disagreed, the page says to check the label. This is not medical advice.
+    <p>Protein is rough, per 100&nbsp;g (or 100&nbsp;ml) as eaten, so cooked for meat and lentils. It varies by brand.
+    Where sources disagreed, the tag says to check the label. The barcode on each tag is a real Code 39 barcode of the swap's name. This is not medical advice.</p>
   </footer>
 </div>
 <script>
 const SWAPS = __SWAPS__;
 const NOTES = __NOTES__;
 const DISHES = __DISHES__;
-const SCALE = 35;  // grams of protein at the right edge of every bar
+const SCALE = 35;  // grams of protein across a full meter: 35 blocks, 1 block = 1 g
+
+// Code 39: 9 elements per character (bar, space, bar ...), 1 = wide, 0 = narrow.
+const CODE39 = {"0":"000110100","1":"100100001","2":"001100001","3":"101100000","4":"000110001","5":"100110000",
+ "6":"001110000","7":"000100101","8":"100100100","9":"001100100","A":"100001001","B":"001001001","C":"101001000",
+ "D":"000011001","E":"100011000","F":"001011000","G":"000001101","H":"100001100","I":"001001100","J":"000011100",
+ "K":"100000011","L":"001000011","M":"101000010","N":"000010011","O":"100010010","P":"001010010","Q":"000000111",
+ "R":"100000110","S":"001000110","T":"000010110","U":"110000001","V":"011000001","W":"111000000","X":"010010001",
+ "Y":"110010000","Z":"011010000","-":"010000101",".":"110000100"," ":"011000100","*":"010010100"};
 
 function table(mapping) {
   const t = {};
@@ -234,94 +266,173 @@ function el(tag, cls, text) {
   if (text !== undefined) n.textContent = text;
   return n;
 }
-const cap = s => s[0].toUpperCase() + s.slice(1);
+const NS = "http://www.w3.org/2000/svg";
+const num = v => String(v);
 const g = v => `${v} g`;
+const pad2 = n => String(n).padStart(2, "0");
 
-function barRow(kind, label, value) {
-  const row = el("div", `row ${kind}${value == null ? " unknown" : ""}`);
+function barcode(name) {
+  let text = name.toUpperCase().replace(/[^A-Z0-9 .\-]/g, "").replace(/\s+/g, " ").trim();
+  if (text.length > 18) {  // cut at a word boundary, never mid-word
+    const words = text.split(" ");
+    text = "";
+    for (const w of words) {
+      if ((text + " " + w).trim().length > 18) break;
+      text = (text + " " + w).trim();
+    }
+    if (!text) text = words[0].slice(0, 18);
+  }
+  if (!text) text = "SWAP";
+  const bars = [];
+  let x = 0;
+  for (const ch of ["*", ...text, "*"]) {
+    const pat = CODE39[ch];
+    for (let i = 0; i < 9; i++) {
+      const w = pat[i] === "1" ? 3 : 1;
+      if (i % 2 === 0) bars.push([x, w]);
+      x += w;
+    }
+    x += 1;  // gap between characters
+  }
+  x -= 1;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${x} 10`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("class", "barcode");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.width = Math.min(x * 1.5, 560) + "px";
+  for (const [bx, bw] of bars) {
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", bx); r.setAttribute("y", 0);
+    r.setAttribute("width", bw); r.setAttribute("height", 10);
+    r.setAttribute("fill", "currentColor");
+    svg.append(r);
+  }
+  return {svg, text};
+}
+
+function meterRow(kind, label, value) {
+  const row = el("div", `mrow ${kind}${value == null ? " unknown" : ""}`);
   row.append(el("span", "who", label));
   const track = el("span", "track");
-  if (value != null) {
+  if (value) {
     const fill = el("i", "fill");
-    fill.style.setProperty("--w", Math.min(100, value / SCALE * 100) + "%");
+    fill.style.setProperty("--v", value);
     track.append(fill);
   }
-  row.append(track, el("span", "num", value == null ? "varies" : g(value)));
+  row.append(track, el("span", "n", value == null ? "varies" : g(value)));
   return row;
 }
 
-function swapCard(food, s, i, level) {
+function priceBlock(s) {
+  const box = el("div", "price");
+  const big = el("div", "big");
+  let unit;
+  if (s.small_portion) {
+    big.className = "big word"; big.textContent = "Small amounts"; unit = "Adds little protein";
+  } else if (s.protein == null) {
+    big.textContent = "?"; unit = "Varies. Check the label";
+  } else {
+    big.append(document.createTextNode(num(s.protein)), el("small", null, "g")); unit = "Protein per 100 g";
+  }
+  box.append(big, el("div", "unit", unit));
+  return box;
+}
+
+function wasBlock(food, e, s) {
+  const was = el("div", "was");
+  was.append(el("span", "caps", `Was, as ${food}`));
+  if (e.protein == null) {
+    was.append(el("span", "old", "Varies"));
+  } else {
+    const same = s.protein != null && s.protein === e.protein;
+    was.append(el("span", `old${s.protein != null && !same ? " struck" : ""}`, g(e.protein)));
+  }
+  if (e.protein != null && s.protein != null) {
+    const d = Math.round((s.protein - e.protein) * 10) / 10;
+    if (d < 0) was.append(el("span", "delta down", `−${Math.abs(d)} g`));
+    else if (d > 0) was.append(el("span", "delta", `+${d} g`));
+    else was.append(el("span", "delta", "Same"));
+  }
+  return was;
+}
+
+function swapTag(food, s, i, level, total) {
   const e = SWAPS[food];
   const low = !s.small_portion && e.protein != null && s.protein != null &&
               e.protein >= 3 && s.protein < e.protein * 0.5;
-  const card = el("article", "card");
-  card.style.setProperty("--i", i);
-  const head = el("div", "card-head");
-  head.append(el(level, null, s.name));
-  if (low) head.append(el("span", "flag", "Lower protein"));
-  card.append(head);
+  const tag = el("article", "tag");
+  tag.style.setProperty("--i", i);
+
+  const top = el("div", "tag-top");
+  top.append(el("span", "caps", `Swap ${i + 1} of ${total}`));
+  if (low) top.append(el("span", "stamp", "Lower protein"));
+  tag.append(top, el(level, null, s.name));
 
   if (s.small_portion) {
-    card.append(el("p", "note", "Used in small amounts, so it adds little protein."));
+    tag.append(priceBlock(s));
   } else {
-    const cmp = el("div", "cmp");
-    const label = `Protein per 100 grams: original ${e.protein == null ? "varies by brand" : e.protein}, swap ${s.protein == null ? "varies by brand" : s.protein}`;
-    cmp.setAttribute("role", "img");
-    cmp.setAttribute("aria-label", label);
-    cmp.append(barRow("orig", "Original", e.protein), barRow("swap", "Swap", s.protein));
-    const scale = el("div", "scale");
-    scale.append(el("span", null, "0"), el("span", null, `${SCALE} g`));
-    scale.setAttribute("aria-hidden", "true");
-    cmp.append(scale);
-    card.append(cmp);
-    if (e.protein == null || s.protein == null)
-      card.append(el("p", "note", "No reliable figure for one side, because brands vary. Check the label."));
+    const figs = el("div", "figs");
+    figs.append(priceBlock(s), wasBlock(food, e, s));
+    tag.append(figs);
+    const meter = el("div", "meter");
+    meter.setAttribute("role", "img");
+    meter.setAttribute("aria-label",
+      `Protein per 100 grams. Original ${e.protein == null ? "varies by brand" : e.protein}. Swap ${s.protein == null ? "varies by brand" : s.protein}.`);
+    meter.append(meterRow("orig", "Was", e.protein), meterRow("swap", "Swap", s.protein));
+    const ticks = el("div", "ticks");
+    ticks.setAttribute("aria-hidden", "true");
+    ticks.append(el("span", null, "0 g"), el("span", null, `${SCALE} g`));
+    meter.append(ticks);
+    tag.append(meter);
   }
-  card.append(el("p", "tip", s.tip));
-  if (low) card.append(el("p", "warn",
-    `Much lower in protein than ${food} (${s.protein}g vs ${e.protein}g). Get protein elsewhere in the meal.`));
-  return card;
+  tag.append(el("p", "tip", s.tip));
+  if (low) tag.append(el("p", "callout", "Get protein elsewhere in the meal."));
+
+  const code = barcode(s.name);
+  const foot = el("div", "code");
+  foot.append(code.svg, el("span", null, `*${code.text}*`));
+  tag.append(foot);
+  return tag;
 }
 
 function foodSection(food, headLevel, startIndex) {
   const e = SWAPS[food];
   const sect = el("section", "sect");
   const head = el("div", "sect-head");
-  head.append(el("span", "eyebrow", "Instead of"));
-  head.append(el(headLevel, null, cap(food)));
-  if (e.protein != null) head.append(el("span", "pill", `${g(e.protein)} protein`));
+  head.append(el("span", "caps", "Instead of"), el(headLevel, null, food));
+  if (e.protein != null) head.append(el("span", "ref", `${g(e.protein)} protein / 100 g`));
   sect.append(head);
   const grid = el("div", "grid");
-  const cardLevel = headLevel === "h2" ? "h3" : "h4";
-  e.swaps.forEach((s, i) => grid.append(swapCard(food, s, startIndex + i, cardLevel)));
+  const level = headLevel === "h2" ? "h3" : "h4";
+  e.swaps.forEach((s, i) => grid.append(swapTag(food, s, startIndex + i, level, e.swaps.length)));
   sect.append(grid);
   return sect;
 }
 
 const out = document.getElementById("out");
-function showFood(food) {
-  out.replaceChildren(foodSection(food, "h2", 0));
-}
+function showFood(food) { out.replaceChildren(foodSection(food, "h2", 0)); }
 function showDish(dish) {
   const foods = DISHES[dish].foods;
   const banner = el("section", "banner");
-  banner.append(el("h2", null, cap(dish)));
-  banner.append(el("p", null, "Usually made with these animal-based foods. Each has a swap below."));
+  banner.append(el("span", "caps", "Dish"));
+  banner.append(el("h2", "sr", dish));
+  banner.append(el("p", null, `${dish[0].toUpperCase() + dish.slice(1)} is made with ${foods.length} animal-based ingredients. Each one has a swap below.`));
   const parts = el("ul", "parts");
   for (const f of foods) parts.append(el("li", null, f));
   banner.append(parts);
-  out.replaceChildren(banner, ...foods.map((f, i) => foodSection(f, "h3", i)));
+  out.replaceChildren(banner, ...foods.map(f => foodSection(f, "h3", 0)));
 }
 function showMissing(text) {
   const box = el("div", "empty");
-  box.append(el("strong", null, `I don't have "${text}" yet. `),
+  box.append(el("strong", null, `Nothing on the shelf for "${text}" yet. `),
              document.createTextNode("Pick a dish or food above, or try a simpler word like milk or mince."));
   out.replaceChildren(box);
 }
 function showEmpty() {
   const box = el("div", "empty");
   box.append(el("strong", null, "Nothing typed yet. "),
-             document.createTextNode("Start typing, or tap a dish or food above."));
+             document.createTextNode("Start typing, or pick a dish or food above."));
   out.replaceChildren(box);
 }
 
@@ -366,9 +477,7 @@ for (const n of NOTES) {
     card.append(el("b", null, n.slice(0, i)), el("span", null, n.slice(i + 1).trim()));
     notes.append(card);
   } else {
-    const c = el("p", "callout", n);
-    c.style.gridColumn = "1 / -1";
-    notes.append(c);
+    notes.append(el("p", "doctor", n));
   }
 }
 
