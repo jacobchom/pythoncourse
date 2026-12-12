@@ -1208,7 +1208,7 @@ function cumulusSprite(S) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const cloudTexs = [0, 1, 2, 3].map(() => cumulusSprite(256));
-const cloudMats = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
+const cloudMats = [], cloudSprites = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
 function cloudCluster(x, y, z, size) {
   const grp = new THREE.Group();
   const n = 3 + Math.floor(rand() * 4), t0 = Math.floor(rand() * 4);
@@ -1222,7 +1222,7 @@ function cloudCluster(x, y, z, size) {
     // flat base: lower sprites slightly greyer
     m.userData.off = sp.position.clone().normalize(); m.userData.low = sp.position.y < 0;
     m.userData.base = (sp.position.y < 0 ? 0.88 : 1) * CLOUD_BRIGHT; m.color.setScalar(m.userData.base); cloudMats.push(m);
-    grp.add(sp);
+    grp.add(sp); cloudSprites.push(sp);
   }
   grp.position.set(x, y, z);
   world.add(grp);
@@ -1255,7 +1255,23 @@ cirrus.material.onBeforeCompile = sh => {
 };
 cirrus.material.customProgramCacheKey = () => 'cirrus';
 scene.add(cirrus);
+// a sprite is flat, so fade each puff out as you close in on it and wrap the view in white mist instead
+const _cp = new THREE.Vector3();
+function updateCloudFade() {
+  let mist = 0;
+  for (const sp of cloudSprites) {
+    sp.getWorldPosition(_cp); const r = sp.scale.y * 0.5, d = _cp.distanceTo(camera.position);
+    if (d > r * 2.2) { if (sp.material.opacity !== 1) sp.material.opacity = 1; continue; }
+    sp.material.opacity = smooth(r * 0.5, r * 2.2, d);
+    mist = Math.max(mist, smooth(r * 1.1, r * 0.35, d));
+  }
+  cloudMist.style.opacity = (mist * 0.85).toFixed(3);
+}
+const cloudMist = document.createElement('div');
+cloudMist.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(240,244,248,0.75),rgba(235,240,246,0.97))';
+document.getElementById('scene').after(cloudMist);
 function updateCirrus(dt, o) {
+  updateCloudFade();
   cirrus.position.set(camera.position.x, 3400, camera.position.z);
   // texture scrolls with the wind but stays fixed to the world as the camera moves under it
   const m = cirrus.material.map, k = 5 / 36000;
@@ -3773,7 +3789,7 @@ function clearWorld() {
   if (waterMat) waterMat.uniforms.uDepth.value.dispose();
   for (const k of ['uHeights', 'uGround']) if (grassU[k].value) { grassU[k].value.dispose(); grassU[k].value = null; }
   obstacles.clear();
-  for (const a of [thermals, cloudMats, flock, prey, preyFlocks, rings, raptors]) a.length = 0;
+  for (const a of [thermals, cloudMats, cloudSprites, flock, prey, preyFlocks, rings, raptors]) a.length = 0;
   ringIdx = 0; courseDone = false; hunt.target = null; hunt.carry = null;
 }
 function seedBiome() {
