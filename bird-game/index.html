@@ -1071,6 +1071,28 @@ function buildTrees() {
   }
 }
 
+// static buildings: merge every part that shares a material into one mesh (one draw call per material, not per wall)
+function mergeStatic(root) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), byMat = new Map(), keep = [], m4 = new THREE.Matrix4();
+  root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) { if (o.isMesh) keep.push(o); return; } if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(o); });
+  const meshes = [];
+  for (const [mat, list] of byMat) {
+    const geos = list.map(o => {
+      const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      ge.applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld));
+      for (const k of Object.keys(ge.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') ge.deleteAttribute(k);
+      if (!ge.attributes.normal) ge.computeVertexNormals();
+      if (!ge.attributes.uv) ge.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ge.attributes.position.count * 2), 2));
+      ge.clearGroups(); return ge;
+    });
+    const merged = mergeGeometries(geos); if (!merged) { meshes.push(...list.map(o => { const c = o.clone(); c.applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld)); return c; })); continue; }
+    const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = list.some(o => o.castShadow); mesh.receiveShadow = list.some(o => o.receiveShadow);
+    meshes.push(mesh); geos.forEach(ge => ge.dispose());
+  }
+  for (const o of keep) { o.updateMatrixWorld(true); const c = o.clone(); c.matrix.multiplyMatrices(inv, o.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); meshes.push(c); }
+  root.clear(); for (const m of meshes) root.add(m);
+}
 function buildVillage() {
   const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
   const g = new THREE.Group();
@@ -1148,7 +1170,7 @@ function buildVillage() {
   addObstacle({ x: village.x, z: village.z, r: 9, base: ch, top: ch + 15, kind: 'roof' });
   addObstacle({ x: village.x + tp.x, z: village.z + tp.z, r: 3.5, base: ch, top: ch + (B.dome ? 27 : 37), kind: 'roof' });
 
-  if (!B.coast) { world.add(g); return; }
+  if (!B.coast) { mergeStatic(g); world.add(g); return; }
   // lighthouse on the nearest coast
   const dir = new THREE.Vector2(village.x, village.z).normalize();
   let lx = 0, lz = 0;
@@ -1163,7 +1185,7 @@ function buildVillage() {
   lhG.traverse(o => { if (o.isMesh) o.castShadow = true; });
   g.add(lhG);
   addObstacle({ x: lx, z: lz, r: 3, base: lh, top: lh + 29, kind: 'roof' });
-  world.add(g);
+  mergeStatic(g); world.add(g);
 }
 
 // home nest: a rock stack near the village. Perch on it to rest, warm up and heal; you respawn here.
