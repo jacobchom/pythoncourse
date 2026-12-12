@@ -56,6 +56,8 @@ and grows whitecaps in storms. Cloud shadows drift across the land, and cliffs a
 At high speed the screen edges darken (tunnel vision).
 Trees have soft, leafy crowns with branches (pines have drooping branch tiers), houses have windows, doors and tiled roofs with eaves,
 the church is stone with arched windows, and high mountain crests are rounded so they don't break into thin fins.
+Up close, crowns get leaf clusters and pines get needle tufts. Distant forest tiles switch to simpler trees, which cuts the
+island's visible tree triangles from about 25 million to about 5 million.
 
 ## Sound
 Wind rises with airspeed, with a high whistle and wing flutter in a fast dive. Surf rumbles near the coast, birds sing

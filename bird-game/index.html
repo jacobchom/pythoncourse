@@ -890,13 +890,81 @@ function treeGeometries() {
       Cc.setXYZ(i, r * k, gg * k, b * k);
     }
   };
+  // far-away versions: same shapes with far fewer triangles (swapped in by distance)
+  const blob0 = (r, x, y, z) => strip(new THREE.IcosahedronGeometry(r, 0)).translate(x, y, z);
+  const cone0 = (r, h, y, c) => tint(strip(new THREE.ConeGeometry(r, h, 7, 1, true)).translate(0, y, 0), c);
+  const lo = {
+    broad: mergeGeometries([tint(trunk.clone().scale(0.62, 0.52, 0.62), 0x5e4632), ...crown.map(([r, x, y, z, c]) => tint(blob0(r * 1.08, x, y, z), c))]),
+    pine: mergeGeometries([tint(trunk.clone().scale(0.55, 0.34, 0.55), 0x5a3f2a), cone0(0.44, 0.36, 0.33, 0x284f27), cone0(0.36, 0.33, 0.5, 0x2e5a2b), cone0(0.27, 0.3, 0.66, 0x346330), cone0(0.18, 0.27, 0.8, 0x3a6d34), cone0(0.1, 0.22, 0.92, 0x427a3a)]),
+    snowpine: mergeGeometries([tint(trunk.clone().scale(1, 0.3, 1), 0x4a3a2c), cone0(0.36, 0.4, 0.38, 0x2a4a34), cone0(0.27, 0.36, 0.6, 0xdfe8ee), cone0(0.17, 0.3, 0.82, 0xf4f8fb)])
+  };
+  for (const g of Object.values(lo)) g.computeVertexNormals();
+  // leaf cards: small alpha-cut quads scattered over the crowns so silhouettes and close-ups look leafy, not faceted
+  const cards = (list) => {
+    const P = [], N = [], U = [], Cl = [], I = [], t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), pn = new THREE.Vector3(), c = new THREE.Color();
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const { p, n, s, col, droop } of list) {
+      pn.copy(n).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5 + (droop || 0), rnd() - 0.5).multiplyScalar(0.9)).normalize();
+      t1.set(0, 1, 0).cross(pn); if (t1.lengthSq() < 1e-4) t1.set(1, 0, 0); t1.normalize(); t2.crossVectors(pn, t1);
+      const a = rnd() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), u = t1.clone().multiplyScalar(ca).addScaledVector(t2, sa), v = t1.clone().multiplyScalar(-sa).addScaledVector(t2, ca);
+      const o = P.length / 3; c.set(col).multiplyScalar(1.05 + rnd() * 0.35);
+      for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        P.push(p.x + (u.x * du + v.x * dv) * s, p.y + (u.y * du + v.y * dv) * s, p.z + (u.z * du + v.z * dv) * s);
+        N.push(n.x, n.y, n.z); U.push((du + 1) / 2, (dv + 1) / 2); Cl.push(c.r, c.g, c.b);
+      }
+      I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); g.setIndex(I);
+    return g;
+  };
+  let sd = 3; const rr = () => (sd = (sd * 48271) % 2147483647) / 2147483647;
+  const crownCards = (blobs, cy, per) => {
+    const L = [];
+    for (const [r, x, y, z, col] of blobs) {
+      const n = Math.round(r * per);
+      for (let k = 0; k < n; k++) {
+        const th = rr() * Math.PI * 2, ph = Math.acos(1 - rr() * 1.55), d = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
+        const p = new THREE.Vector3(x, y, z).addScaledVector(d, r * (0.95 + rr() * 0.22));
+        L.push({ p, n: p.clone().sub(new THREE.Vector3(0, cy, 0)).normalize(), s: r * 0.55, col });
+      }
+    }
+    return L;
+  };
+  const pineCards = (tiers) => {
+    const L = [];
+    for (const [r, h, y, seg, col] of tiers) for (let k = 0; k < seg * 2; k++) {
+      const a = (k + rr() * 0.5) / (seg * 2) * Math.PI * 2, rad = r * (0.7 + rr() * 0.3), yy = y - h * (0.2 + rr() * 0.22);
+      const p = new THREE.Vector3(Math.cos(a) * rad, yy, Math.sin(a) * rad);
+      L.push({ p, n: new THREE.Vector3(Math.cos(a), 0.45, Math.sin(a)).normalize(), s: h * 0.38, col, droop: -0.3 });
+    }
+    return L;
+  };
+  const fringe = {
+    broad: cards(crownCards(crown, 0.68, 105)),
+    shrub: cards(crownCards([[0.45, 0, 0.3, 0, 0x7b7a45], [0.32, 0.3, 0.22, 0.1, 0x8a7f4e], [0.3, -0.25, 0.2, -0.1, 0x6f6c3e]], 0.22, 40)),
+    pine: cards(pineCards([[0.46, 0.3, 0.34, 16, 0x284f27], [0.4, 0.28, 0.47, 16, 0x2c5629], [0.34, 0.26, 0.59, 14, 0x305d2c], [0.27, 0.24, 0.7, 14, 0x356531], [0.2, 0.22, 0.8, 12, 0x3a6d34], [0.13, 0.2, 0.89, 10, 0x3f7538]])),
+    snowpine: cards(pineCards([[0.38, 0.32, 0.36, 14, 0x2a4a34], [0.31, 0.3, 0.52, 14, 0x2e5038]]))
+  };
   canopy(broad, 0.68, false, [0.72, 0.9, 0.55]); canopy(shrub, 0.22, false, [0.7, 0.6, 0.6]);
   canopy(pine, 0.4, true, [0.62, 1.1, 0.35]); canopy(snowpine, 0.45, true, [0.7, 0.9, 0.3]); canopy(palm, 0.98, true, [0.85, 0.5, 0]);
-  return { pine, broad, snowpine, cactus, shrub, palm };
+  canopy(lo.broad, 0.68, false, [0.72, 0.9, 0.55]); canopy(lo.pine, 0.4, true, [0.62, 1.1, 0.35]); canopy(lo.snowpine, 0.45, true, [0.7, 0.9, 0.3]);
+  return { pine, broad, snowpine, cactus, shrub, palm, fringe, lo };
 }
 
 function nearWater(x, z) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; if (terrainH(x + Math.cos(a) * 25, z + Math.sin(a) * 25) < 0) return true; } return false; }
+// level of detail for tree tiles: full crowns nearby, simple ones far away, leaf cards only close up
+const treeTiles = [];
+function updateTreeLod(cam) {
+  for (const t of treeTiles) {
+    const d = cam.distanceTo(t.c) - t.r;
+    if (t.lo) { t.hi.visible = d < 700; t.lo.visible = !t.hi.visible; }
+    if (t.cards) t.cards.visible = d < 240 && qual.level < 2;
+  }
+}
 function buildTrees() {
+  treeTiles.length = 0;
   const geos = treeGeometries();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.6 });
   mat.onBeforeCompile = sh => {
@@ -924,6 +992,21 @@ function buildTrees() {
   };
   const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depthMat.onBeforeCompile = mat.onBeforeCompile;
+  // leaf-cluster and needle-tuft textures for the leaf cards (white, tinted by vertex colour)
+  const cardTex = (needles) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    for (let i = 0; i < (needles ? 70 : 34); i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 44, cx = 64 + Math.cos(a) * r, cy = 64 + Math.sin(a) * r, v = 205 + Math.random() * 50;
+      x.fillStyle = x.strokeStyle = `rgb(${v},${v},${v})`;
+      if (needles) { x.lineWidth = 2; x.beginPath(); x.moveTo(64 + Math.cos(a) * r * 0.2, 64 + Math.sin(a) * r * 0.2); x.lineTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14); x.stroke(); }
+      else { x.save(); x.translate(cx, cy); x.rotate(Math.random() * 6.28); x.beginPath(); x.ellipse(0, 0, 11, 5.5, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: cardTex(false), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.6 });
+  const needleMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: cardTex(true), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.6 });
+  // cards only matter up close; beyond ~250 m the crowns alone read fine
+  leafMat.onBeforeCompile = needleMat.onBeforeCompile = sh => { mat.onBeforeCompile(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n if (length(vViewPosition) > 260.) discard;'); };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
   const SIZE = { pine: [11, 9], broad: [9, 9], snowpine: [9, 8], cactus: [5, 5], shrub: [1.6, 1.6], palm: [10, 7] };
   for (const spec of B.plants) {
@@ -954,6 +1037,20 @@ function buildTrees() {
     im.castShadow = true; im.receiveShadow = true;
     im.computeBoundingSphere();
     world.add(im);
+    const entry = { hi: im, lo: null, cards: null, c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius };
+    const lg = geos.lo[spec.geo];
+    if (lg) {
+      const lm = new THREE.InstancedMesh(lg, mat, tl.length); lm.customDepthMaterial = depthMat;
+      lm.instanceMatrix = im.instanceMatrix; lm.instanceColor = im.instanceColor;
+      lm.castShadow = true; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; world.add(lm); entry.lo = lm;
+    }
+    const fg = geos.fringe[spec.geo];
+    if (fg) {
+      const fm = new THREE.InstancedMesh(fg, spec.geo === 'pine' || spec.geo === 'snowpine' ? needleMat : leafMat, tl.length);
+      fm.instanceMatrix = im.instanceMatrix; fm.instanceColor = im.instanceColor;
+      fm.receiveShadow = true; fm.computeBoundingSphere(); world.add(fm); entry.cards = fm;
+    }
+    treeTiles.push(entry);
     }
   }
 }
@@ -2750,6 +2847,7 @@ const sfx = (() => {
   }
   return {
     init, refresh() { if (master) master.gain.value = vol(); },
+    debugTap() { if (!ctx) return null; const an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); return { an, ctx }; }, // test hook: measure loudness
     wind(v) {
       if (!ctx) return; const t = ctx.currentTime; windGain.gain.setTargetAtTime(clamp((v / 45) ** 2 * 0.9, 0.03, 1.1), t, 0.12); windFilter.frequency.setTargetAtTime(180 + v * 26, t, 0.15);
       const hi = smooth(38, 100, v); hissGain.gain.setTargetAtTime(hi * hi * 0.28, t, 0.15); hissFilter.frequency.setTargetAtTime(1400 + v * 30, t, 0.2);
@@ -2759,7 +2857,7 @@ const sfx = (() => {
     ambient(dt, coast, life, dusk, clk) {
       if (!ctx || !settings.sound) return; const t = ctx.currentTime;
       const swell = 0.55 + 0.45 * Math.max(Math.sin(clk * 0.7), Math.sin(clk * 0.43 + 2)) ** 3;
-      surfGain.gain.setTargetAtTime(coast * swell * 0.32, t, 0.3); surfFilter.frequency.setTargetAtTime(380 + swell * 700, t, 0.3);
+      surfGain.gain.setTargetAtTime(coast * swell * 0.18, t, 0.3); surfFilter.frequency.setTargetAtTime(380 + swell * 700, t, 0.3);
       chirpT -= dt * life * (1 - dusk * 0.7);
       if (chirpT < 0) { chirpT = 0.6 + Math.random() * 3; this.chirp(life); }
       crickT -= dt; if (crickT < 0 && dusk > 0.3 && life > 0.2) { crickT = 0.9 + Math.random() * 0.6; for (let i = 0; i < 3; i++) tone(4300 + Math.random() * 200, 0.035, 0.012 * life * dusk, i * 0.07); }
@@ -3495,6 +3593,7 @@ function frame(now) {
   if (!started) { orbitYaw += dt * 0.12; lastDrag = clock; }
   updateCamera(dt);
   updateSpeedLines(dt);
+  updateTreeLod(camera.position);
   updateAir(dt);
   updateSpeedFx(dt);
   updateTrails();
@@ -3566,7 +3665,7 @@ function boot() {
   buildWorld(() => {
     $('go').focus();
     window.__updraft = {
-      net, bird, input, sunDir, FOGC, obstacles, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
+      net, bird, input, sunDir, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
       get B() { return B; }, applySpecies, updatePrey, buildWorld, setWeather, updateRaptors, updateSurvival, toNest,
       sim(sec, inp) {
         const useAim = inp.aim; Object.assign(input, { pitch: 0, roll: 0, flap: false, dive: false }, inp);
