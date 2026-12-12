@@ -1207,28 +1207,60 @@ function cumulusSprite(S) {
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const cloudTexs = [0, 1, 2, 3].map(() => cumulusSprite(256));
+// all cloud puffs are one instanced, camera-facing quad batch (one draw call instead of hundreds of sprites);
+// the four cumulus pictures share a 2x2 atlas
+const cloudAtlas = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  for (let k = 0; k < 4; k++) g.drawImage(cumulusSprite(256).image, (k % 2) * 256, (1 - (k >> 1)) * 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const cloudMats = [], cloudSprites = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
+const CLOUD_MAX = 600;
+const cloudGeo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
+cloudGeo.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_MAX).fill(1), 1));
+cloudGeo.setAttribute('aTile', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_MAX), 1));
+const cloudMesh = new THREE.InstancedMesh(cloudGeo, new THREE.MeshBasicMaterial({ map: cloudAtlas, transparent: true, depthWrite: false, fog: true }), CLOUD_MAX);
+cloudMesh.material.onBeforeCompile = sh => {
+  sh.vertexShader = 'attribute float aFade, aTile; varying float vFade;\n' + sh.vertexShader
+    .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (uv + vec2(mod(aTile, 2.), floor(aTile * 0.5))) * 0.5; vFade = aFade;')
+    .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);\n mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);\n gl_Position = projectionMatrix * mvPosition;');
+  sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
+};
+cloudMesh.material.customProgramCacheKey = () => 'cloudbb';
+cloudMesh.frustumCulled = false; cloudMesh.count = 0; cloudMesh.renderOrder = 1;
+cloudMesh.setColorAt(0, new THREE.Color());
+scene.add(cloudMesh);
 function cloudCluster(x, y, z, size) {
-  const grp = new THREE.Group();
-  const n = 3 + Math.floor(rand() * 4), t0 = Math.floor(rand() * 4);
-  for (let i = 0; i < n; i++) {
-    const m = new THREE.SpriteMaterial({ map: cloudTexs[(t0 + i) % 4], color: 0xffffff, transparent: true, depthWrite: false, opacity: 1, fog: true });
-    const sp = new THREE.Sprite(m);
+  const n = 3 + Math.floor(rand() * 4), t0 = Math.floor(rand() * 4), out = [];
+  for (let i = 0; i < n && cloudSprites.length < CLOUD_MAX; i++) {
     const s = size * (1.3 + rand() * 0.8);
-    sp.scale.set(s, s, 1);
-    // sprite centre sits above the texture's flat base (70% down), so all puffs of a cloud share one base height
-    sp.position.set((rand() - 0.5) * size * 1.3, s * 0.2 + (rand() - 0.5) * size * 0.06, (rand() - 0.5) * size * 1.3);
-    // flat base: lower sprites slightly greyer
-    m.userData.off = sp.position.clone().normalize(); m.userData.low = sp.position.y < 0;
-    m.userData.base = (sp.position.y < 0 ? 0.88 : 1) * CLOUD_BRIGHT; m.color.setScalar(m.userData.base); cloudMats.push(m);
-    grp.add(sp); cloudSprites.push(sp);
+    // quad centre sits above the picture's flat base (70% down), so all puffs of a cloud share one base height
+    const lp = new THREE.Vector3((rand() - 0.5) * size * 1.3, s * 0.2 + (rand() - 0.5) * size * 0.06, (rand() - 0.5) * size * 1.3);
+    const m = { color: new THREE.Color().setScalar(CLOUD_BRIGHT), opacity: 1, userData: { off: lp.clone().normalize(), base: CLOUD_BRIGHT } };
+    const sp = { pos: lp.clone().add(new THREE.Vector3(x, y, z)), s, tile: (t0 + i) % 4, material: m, d: 0 };
+    cloudMats.push(m); cloudSprites.push(sp); out.push(sp);
   }
-  grp.position.set(x, y, z);
-  world.add(grp);
-  return grp;
+  return out;
 }
-
+// a quad is flat, so fade each puff out as you close in on it and wrap the view in white mist instead;
+// then write the batch, sorted far to near so overlapping puffs blend correctly
+const _cm = new THREE.Matrix4(), _cs = new THREE.Vector3(), _cq = new THREE.Quaternion();
+function updateCloudFade() {
+  let mist = 0; const cp = camera.position;
+  for (const sp of cloudSprites) {
+    const r = sp.s * 0.5, d = sp.d = sp.pos.distanceTo(cp);
+    if (d > r * 2.2) { sp.material.opacity = 1; continue; }
+    sp.material.opacity = smooth(r * 0.5, r * 2.2, d);
+    mist = Math.max(mist, smooth(r * 1.1, r * 0.35, d));
+  }
+  cloudMist.style.opacity = (mist * 0.85).toFixed(3);
+  const list = cloudSprites.slice().sort((a, b) => b.d - a.d), fade = cloudGeo.attributes.aFade, tile = cloudGeo.attributes.aTile;
+  for (let k = 0; k < list.length; k++) {
+    const sp = list[k];
+    _cm.compose(sp.pos, _cq, _cs.set(sp.s, sp.s, sp.s)); cloudMesh.setMatrixAt(k, _cm); cloudMesh.setColorAt(k, sp.material.color);
+    fade.array[k] = sp.material.opacity; tile.array[k] = sp.tile;
+  }
+  cloudMesh.count = list.length;
+  cloudMesh.instanceMatrix.needsUpdate = true; cloudMesh.instanceColor.needsUpdate = true; fade.needsUpdate = tile.needsUpdate = true;
+}
 // high cirrus: wind-combed streaks far above the cumulus, drifting, fading out toward the horizon
 function cirrusTexture(S) {
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
@@ -1255,18 +1287,6 @@ cirrus.material.onBeforeCompile = sh => {
 };
 cirrus.material.customProgramCacheKey = () => 'cirrus';
 scene.add(cirrus);
-// a sprite is flat, so fade each puff out as you close in on it and wrap the view in white mist instead
-const _cp = new THREE.Vector3();
-function updateCloudFade() {
-  let mist = 0;
-  for (const sp of cloudSprites) {
-    sp.getWorldPosition(_cp); const r = sp.scale.y * 0.5, d = _cp.distanceTo(camera.position);
-    if (d > r * 2.2) { if (sp.material.opacity !== 1) sp.material.opacity = 1; continue; }
-    sp.material.opacity = smooth(r * 0.5, r * 2.2, d);
-    mist = Math.max(mist, smooth(r * 1.1, r * 0.35, d));
-  }
-  cloudMist.style.opacity = (mist * 0.85).toFixed(3);
-}
 const cloudMist = document.createElement('div');
 cloudMist.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(240,244,248,0.75),rgba(235,240,246,0.97))';
 document.getElementById('scene').after(cloudMist);
