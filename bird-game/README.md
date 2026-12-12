@@ -52,7 +52,7 @@ the ground and trees that move in the wind, a less repetitive ground texture wit
 their sun side. Graphics quality lowers itself automatically if frames get slow; Low turns grass, bloom and shadows off. Grass and Glow can also be switched off on their own in the pause menu.
 Bird wings and bodies have painted feathers; trees sway in the wind and so do their shadows; meadows have flowers.
 Water reflects the sky with sun glitter, shows the sandy bottom in the shallows, rolls foam onto sea shores (lakes stay calm)
-and grows whitecaps in storms. Cloud shadows drift across the land, and cliffs are textured from the side with rock layers.
+and grows whitecaps in storms. Cloud shadows drift across the land, and cliffs are textured from the side with rock layers. Clouds are heaped cumulus with lit tops and flat grey bases, under a high layer of wind-combed cirrus.
 At high speed the screen edges darken (tunnel vision).
 Trees have soft, leafy crowns with branches (pines have drooping branch tiers), houses have windows, doors and tiled roofs with eaves,
 the church is stone with arched windows, and high mountain crests are rounded so they don't break into thin fins.
