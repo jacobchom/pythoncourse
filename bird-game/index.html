@@ -436,7 +436,7 @@ const BIOMES = {
     prey: { bird: { name: 'Ptarmigan', col: [0xf2f0ea, 0xe6e2d8, 0xd8d2c4] }, rabbit: { name: 'Arctic hare', col: [0xf4f2ee, 0xffffff], ears: 1.15 }, fish: { name: 'Arctic char', col: [0xd88a6a, 0x3d5566], n: 26 },
       duck: { name: 'Eider', col: [0xeeeae0, 0x222222, 0x8a9a6a] }, mouse: { name: 'Lemming', col: 0x8a6a40 }, herd: { name: 'Reindeer', col: 0x8a7a68, belly: 0xe6e2d8, horns: 'antler', size: 0.95 },
       herd2: { name: 'Musk ox', col: 0x3a2c22, belly: 0x2e241c, face: 0x5a4a3a, horns: 'curl', size: 0.95, stocky: true, wool: true }, snake: null, shore: { name: 'Ringed seal', kind: 'seal', col: 0x8a8e92 } },
-    air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Arctic fox', col: 0xeeeeea }, bear: { name: 'Polar bear', col: 0xf2eee2, dmg: 0.55, pounce: 9, stalk: 2.6, range: 90, big: true },
+    air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Arctic fox', col: 0xe2ded2 }, bear: { name: 'Polar bear', col: 0xd9cfb6, dmg: 0.55, pounce: 9, stalk: 2.6, range: 90, big: true },
     thirst: 0.7, cold: 1, weather: [['clear', 3], ['cloudy', 3], ['snow', 2.5], ['blizzard', 1]], edge: 'Open sea and pack ice. Turn back.'
   },
   tropics: {
@@ -1817,7 +1817,24 @@ const preyName = t => t === 'fox' ? B.ground.name : t === 'bear' ? B.bear.name :
 const GROUNDED = { rabbit: 1, fox: 1, mouse: 1, snake: 1 }; // catching these puts you on the ground
 const canEat = t => (SPEC.diet[t] || 0) > 0;
 const preyGeo = { sph: new THREE.SphereGeometry(1, 14, 10) };
-const pm = (hex, opts = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8, side: THREE.DoubleSide, ...opts });
+// animal coat: darker along the back, paler underneath (countershading), fine fur grain, and a soft lit fringe at the silhouette
+const furPatch = sh => {
+  sh.vertexShader = 'varying vec3 vFurP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFurP = position;');
+  sh.fragmentShader = `varying vec3 vFurP;
+    float fHash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float fNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(fHash(i), fHash(i + vec3(1,0,0)), f.x), mix(fHash(i + vec3(0,1,0)), fHash(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(fHash(i + vec3(0,0,1)), fHash(i + vec3(1,0,1)), f.x), mix(fHash(i + vec3(0,1,1)), fHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    ` + sh.fragmentShader
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); float up = dot(normal, upV);
+        diffuseColor.rgb *= mix(1.16, 0.84, smoothstep(-0.7, 0.9, up));
+        float fn = fNoise(vFurP * 22.) * .6 + fNoise(vFurP * 60.) * .4;
+        diffuseColor.rgb *= 0.86 + 0.28 * fn; }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float rim = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.); totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22; }`);
+};
+const pm = (hex, opts = {}) => { const m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, side: THREE.DoubleSide, ...opts }); m.onBeforeCompile = furPatch; m.customProgramCacheKey = () => 'fur'; return m; };
 let preyMats = null;
 function makePreyMats() {
   const P = B.prey;
@@ -1853,6 +1870,8 @@ function makeRabbit() {
   part(g, preyMats.rabbit, 0.075, 0.075, 0.085, 0, 0.21, 0.15);
   for (const s of [1, -1]) { const e = part(g, preyMats.rabbit, 0.022, 0.085 * ears, 0.014, s * 0.03, 0.24 + 0.08 * ears, 0.12); e.rotation.x = -0.3; part(g, preyMats.dark, 0.012, 0.012, 0.012, s * 0.05, 0.23, 0.2); }
   part(g, preyMats.white, 0.04, 0.04, 0.04, 0, 0.15, -0.18);
+  for (const s of [1, -1]) { part(g, preyMats.rabbit, 0.05, 0.08, 0.1, s * 0.08, 0.09, -0.07); part(g, preyMats.rabbit, 0.03, 0.02, 0.09, s * 0.07, 0.015, -0.03); part(g, preyMats.rabbitBelly, 0.02, 0.05, 0.022, s * 0.045, 0.04, 0.12); }
+  part(g, preyMats.rabbitBelly, 0.04, 0.03, 0.04, 0, 0.19, 0.22); // muzzle
   g.scale.setScalar(2.6);
   return { g };
 }
@@ -1877,7 +1896,8 @@ function makeFox() {
     part(g, M.foxDark, 0.015, 0.015, 0.015, s * 0.055, 0.6, 0.48);
   }
   const legs = [];
-  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.08, 0.38, sz * 0.22); part(l, M.foxDark, 0.03, 0.2, 0.03, 0, -0.18, 0); g.add(l); legs.push(l); }
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.085, 0.38, sz * 0.22); part(l, M.fox, sz < 0 ? 0.07 : 0.055, 0.11, sz < 0 ? 0.1 : 0.07, 0, -0.04, 0); part(l, M.foxDark, 0.026, 0.17, 0.028, 0, -0.22, 0); part(l, M.foxDark, 0.032, 0.02, 0.045, 0, -0.37, 0.02); g.add(l); legs.push(l); }
+  part(g, M.foxBelly, 0.08, 0.08, 0.06, 0, 0.47, 0.32); // white chest
   const tail = new THREE.Group(); tail.position.set(0, 0.48, -0.34); g.add(tail);
   part(tail, M.fox, 0.08, 0.08, 0.26, 0, -0.04, -0.2); part(tail, M.foxBelly, 0.06, 0.06, 0.08, 0, -0.06, -0.44);
   g.scale.setScalar(1.6);
@@ -1908,7 +1928,7 @@ function makeMouse() {
   return { g };
 }
 function herdMats(H) {
-  if (!H._m || H._m.v !== preyMats) H._m = { v: preyMats, herd: pm(H.col), herdBelly: pm(H.belly), horn: pm(H.wool ? 0x6a5a48 : 0xcbb89a), hoof: pm(0x2a241e), face: pm(H.face ?? H.col), wool: pm(H.col, { flatShading: true, roughness: 1 }) };
+  if (!H._m || H._m.v !== preyMats) H._m = { v: preyMats, herd: pm(H.col), herdBelly: pm(H.belly), horn: pm(H.wool ? 0x6a5a48 : 0xcbb89a), hoof: pm(0x2a241e), face: pm(H.face ?? H.col), leg: pm(new THREE.Color(H.col).multiplyScalar(0.62)), wool: pm(H.col, { flatShading: true, roughness: 1 }) };
   return H._m;
 }
 const woolGeo = new THREE.IcosahedronGeometry(1, 1);
@@ -1916,13 +1936,18 @@ function makeHerd(H = B.prey.herd) {
   const g = new THREE.Group(), M = herdMats(H), st = H.stocky;
   part(g, M.herd, st ? 0.26 : 0.27, st ? 0.27 : 0.3, 0.58, 0, st ? 0.62 : 1.02, 0);
   part(g, M.herdBelly, 0.21, 0.14, 0.44, 0, st ? 0.48 : 0.86, 0);
+  part(g, M.herd, 0.23, st ? 0.26 : 0.29, 0.22, 0, st ? 0.64 : 1.06, 0.4); // chest
+  part(g, M.herd, 0.25, st ? 0.27 : 0.3, 0.24, 0, st ? 0.64 : 1.06, -0.4); // haunches
+  if (!st) part(g, M.herdBelly, 0.15, 0.17, 0.1, 0, 1.1, -0.6); // pale rump patch
   const neck = new THREE.Group(); neck.position.set(0, st ? 0.72 : 1.2, 0.42); g.add(neck);
   const nk = part(neck, M.herd, 0.09, st ? 0.12 : 0.28, 0.1, 0, st ? 0.02 : 0.2, 0.05); nk.rotation.x = st ? 0 : 0.5;
   part(neck, M.face, 0.12, 0.13, st ? 0.22 : 0.22, 0, st ? 0.04 : 0.42, st ? 0.22 : 0.22);
   if (H.wool) for (let i = 0; i < 7; i++) { const w = part(g, M.wool, 0.17, 0.16, 0.2, (i % 2 ? 1 : -1) * 0.1 * (i > 4 ? 0 : 1), (st ? 0.72 : 1.1) + (i % 3) * 0.04, -0.4 + i * 0.13, woolGeo); w.rotation.set(i, i * 2, 0); }
   if (H.horns === 'prong') for (const sd of [1, -1]) { const h = part(neck, M.hoof, 0.025, 0.14, 0.025, sd * 0.06, 0.62, 0.14, coneGeo); h.rotation.x = -0.2; }
   for (const sd of [1, -1]) { const e = part(neck, M.herd, 0.03, 0.07, 0.015, sd * 0.1, st ? 0.14 : 0.54, st ? 0.12 : 0.12); e.rotation.z = -sd * 0.9; }
-  part(neck, M.hoof, 0.03, 0.03, 0.03, 0, st ? 0.03 : 0.38, st ? 0.43 : 0.42);
+  part(neck, M.face, 0.075, 0.075, 0.12, 0, st ? 0.02 : 0.38, st ? 0.36 : 0.36); // muzzle
+  part(neck, M.hoof, 0.035, 0.03, 0.03, 0, st ? 0.03 : 0.39, st ? 0.46 : 0.46);
+  for (const sd of [1, -1]) part(neck, M.hoof, 0.022, 0.022, 0.022, sd * 0.085, st ? 0.09 : 0.47, st ? 0.27 : 0.27); // eyes
   if (H.horns === 'antler') for (const sd of [1, -1]) {
     const a = part(neck, M.horn, 0.018, 0.3, 0.018, sd * 0.09, 0.72, 0.12); a.rotation.z = -sd * 0.5;
     const b = part(neck, M.horn, 0.014, 0.15, 0.014, sd * 0.2, 0.86, 0.2); b.rotation.set(0.6, 0, -sd * 0.2);
@@ -1930,7 +1955,15 @@ function makeHerd(H = B.prey.herd) {
     const c = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 10, 4.4), M.horn); c.position.set(sd * 0.11, 0.5, 0.12); c.rotation.y = sd * Math.PI / 2; neck.add(c);
   }
   const legs = [];
-  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.12, st ? 0.5 : 0.9, sz * 0.38); part(l, M.herd, 0.065, st ? 0.22 : 0.45, 0.065, 0, st ? -0.24 : -0.45, 0); part(l, M.hoof, 0.04, 0.05, 0.05, 0, st ? -0.45 : -0.88, 0); g.add(l); legs.push(l); }
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const l = new THREE.Group(); l.position.set(sx * 0.13, st ? 0.5 : 0.9, sz * 0.38);
+    const hind = sz < 0, L = st ? 0.45 : 0.88;
+    part(l, M.herd, hind ? 0.11 : 0.085, L * 0.3, hind ? 0.15 : 0.11, 0, -L * 0.18, hind ? -0.02 : 0.01); // thigh / shoulder
+    part(l, M.herd, 0.05, L * 0.2, 0.055, 0, -L * 0.45, hind ? -0.05 : 0.02); // upper leg
+    part(l, M.leg, 0.032, L * 0.24, 0.036, 0, -L * 0.75, hind ? -0.02 : 0.02); // slim lower leg
+    part(l, M.hoof, 0.038, 0.045, 0.05, 0, -L, hind ? -0.01 : 0.03);
+    g.add(l); legs.push(l);
+  }
   const tail = part(g, M.herd, 0.05, 0.12, 0.05, 0, st ? 0.62 : 1.05, -0.6); tail.rotation.x = 0.5;
   g.scale.setScalar(1.55 * H.size);
   return { g, legs, neck };
@@ -1939,11 +1972,13 @@ function makeBear(D) {
   const g = new THREE.Group(), M = { b: pm(D.col), d: pm(0x1a1816) };
   part(g, M.b, 0.42, 0.42, 0.85, 0, 0.95, 0);
   part(g, M.b, 0.36, 0.38, 0.4, 0, 1.05, -0.5);
-  const head = new THREE.Group(); head.position.set(0, 1.0, 0.85); g.add(head);
+  part(g, M.b, 0.38, 0.4, 0.34, 0, 1.12, 0.42); // shoulder hump
+  const nk = part(g, M.b, 0.2, 0.22, 0.34, 0, 1.06, 0.82); nk.rotation.x = 0.35; // neck
+  const head = new THREE.Group(); head.position.set(0, 0.98, 1.12); g.add(head);
   part(head, M.b, 0.2, 0.2, 0.26, 0, 0, 0.05); part(head, M.b, 0.12, 0.11, 0.16, 0, -0.04, 0.3); part(head, M.d, 0.05, 0.04, 0.04, 0, -0.01, 0.45);
   for (const s of [1, -1]) { part(head, M.b, 0.06, 0.06, 0.04, s * 0.14, 0.17, -0.02); part(head, M.d, 0.02, 0.02, 0.02, s * 0.08, 0.06, 0.24); }
   const legs = [];
-  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.24, 0.8, sz * 0.5); part(l, M.b, 0.14, 0.42, 0.15, 0, -0.38, 0); part(l, M.b, 0.15, 0.06, 0.2, 0, -0.76, 0.05); g.add(l); legs.push(l); }
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.24, 0.8, sz * 0.5); part(l, M.b, 0.2, 0.3, 0.24, 0, -0.12, 0); part(l, M.b, 0.13, 0.32, 0.14, 0, -0.48, 0.02); part(l, M.b, 0.16, 0.07, 0.22, 0, -0.76, 0.06); part(l, M.d, 0.12, 0.02, 0.06, 0, -0.8, 0.26); g.add(l); legs.push(l); }
   const tail = new THREE.Group(); tail.position.set(0, 1.1, -0.85); part(tail, M.b, 0.08, 0.08, 0.08, 0, 0, 0); g.add(tail);
   g.scale.setScalar(1.25);
   return { g, legs, tail };

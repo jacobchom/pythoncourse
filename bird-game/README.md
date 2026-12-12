@@ -58,6 +58,8 @@ Trees have soft, leafy crowns with branches (pines have drooping branch tiers), 
 the church is stone with arched windows, and high mountain crests are rounded so they don't break into thin fins.
 Up close, crowns get leaf clusters and pines get needle tufts. Distant forest tiles switch to simpler trees, which cuts the
 island's visible tree triangles from about 25 million to about 5 million.
+Animals have a fur shader (darker back, paler belly, fine grain, soft lit edges) and proper anatomy: thighs and shoulders,
+slim lower legs, muzzles, rump patches, the fox's black socks and white chest, and a long-necked polar bear.
 
 ## Sound
 Wind rises with airspeed, with a high whistle and wing flutter in a fast dive. Surf rumbles near the coast, birds sing
