@@ -1925,6 +1925,9 @@ function updateFlock(dt) {
     }
     const g = f.b.group, prev = g.position.clone();
     g.position.set(x, y, z);
+    // a 1.5 m gull is under a pixel beyond ~1.2 km: don't draw its 19 parts
+    g.visible = g.position.distanceToSquared(camera.position) < 1400 * 1400;
+    if (!g.visible) continue;
     const d = g.position.clone().sub(prev);
     if (d.lengthSq() > 1e-6) {
       g.lookAt(g.position.clone().add(d));
