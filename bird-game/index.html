@@ -667,7 +667,7 @@ function buildGrass() {
     sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uFade, uTime, uSway, uFlower; uniform sampler2D uHeights, uGround; attribute vec2 aOff;
       float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float tH(vec2 xz){
-        vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = ivec2(floor(f)); vec2 t = f - vec2(i);
+        vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = clamp(ivec2(floor(f)), ivec2(0), ivec2(${SEG - 1})); vec2 t = clamp(f - vec2(i), 0., 1.);
         float h00 = texelFetch(uHeights, i, 0).r, h10 = texelFetch(uHeights, i + ivec2(1, 0), 0).r, h01 = texelFetch(uHeights, i + ivec2(0, 1), 0).r, h11 = texelFetch(uHeights, i + ivec2(1, 1), 0).r;
         return t.x + t.y <= 1. ? h00 + (h10 - h00) * t.x + (h01 - h00) * t.y : h11 + (h01 - h11) * (1. - t.x) + (h10 - h11) * (1. - t.y);
       }
@@ -1320,6 +1320,11 @@ function featherCanvas(K, elbowU) {
       g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, sz * 0.62, sz * 0.9, 0, 0, Math.PI); g.stroke();
     }
   }
+  // barn owl: silvery-grey wash over golden coverts, peppered with tiny black-and-white spots
+  if (K.style === 'owl') {
+    for (let i = 0; i < 140; i++) { const x = Math.random() * W, y = Math.random() * H * 0.5, r = 6 + Math.random() * 16; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(150,150,155,0.35)'); gr.addColorStop(1, 'rgba(150,150,155,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 260; i++) { const x = Math.random() * W, y = Math.random() * H * 0.55; g.fillStyle = 'rgba(30,26,22,0.8)'; g.fillRect(x, y, 2, 2); g.fillStyle = 'rgba(255,255,250,0.85)'; g.fillRect(x + 1, y - 2, 2, 2); }
+  }
   // leading edge: a slightly darker rim
   const lg = g.createLinearGradient(0, 0, 0, 22); lg.addColorStop(0, 'rgba(0,0,0,0.25)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, 22);
   featherCache.set(key, c);
@@ -1373,11 +1378,11 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
   add(sph, soft(std(0, 0.82, scallopTexture(K.back, 7))), 0.112, 0.068, OWL ? 0.24 : 0.3, 0, 0.062, -0.02);
   if (!OWL) add(sph, std(K.head), 0.075, 0.075, 0.09, 0, 0.055, 0.25); // neck, so the head joins the body
   if (OWL) {
-    add(sph, std(K.head), 0.135, 0.125, 0.12, 0, 0.1, 0.27);
-    add(sph, std(0xfbf8f2), 0.115, 0.11, 0.04, 0, 0.09, 0.355);                         // white heart-shaped face
-    add(sph, std(0xd9c3a0), 0.122, 0.117, 0.035, 0, 0.09, 0.348); // tawny rim around the face disc
-    for (const s of [1, -1]) add(sph, std(0x0a0a0c, 0.15), 0.015, 0.017, 0.01, s * 0.04, 0.105, 0.393); // small dark eyes
-    const b = add(new THREE.ConeGeometry(0.018, 0.05, 6).rotateX(Math.PI / 2), std(K.beak, 0.5), 1, 1, 1, 0, 0.07, 0.4); b.rotation.x = 0.7;
+    add(sph, soft(std(K.head)), 0.118, 0.11, 0.11, 0, 0.095, 0.27);
+    add(sph, std(0xfbf8f2), 0.1, 0.098, 0.04, 0, 0.087, 0.345);                         // white heart-shaped face
+    add(sph, std(0xd9c3a0), 0.107, 0.104, 0.035, 0, 0.087, 0.338); // tawny rim around the face disc
+    for (const s of [1, -1]) add(sph, std(0x0a0a0c, 0.15), 0.014, 0.016, 0.01, s * 0.036, 0.1, 0.383); // small dark eyes
+    const b = add(new THREE.ConeGeometry(0.016, 0.045, 6).rotateX(Math.PI / 2), std(K.beak, 0.5), 1, 1, 1, 0, 0.068, 0.39); b.rotation.x = 0.7;
   } else {
     const headM = soft(std(K.head));
     add(sph, headM, RAP ? 0.074 : FAL ? 0.078 : 0.085, RAP ? 0.076 : FAL ? 0.08 : 0.085, RAP ? 0.115 : 0.105, 0, 0.068, 0.34);
@@ -1411,7 +1416,7 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
   else { ts.moveTo(-0.07, 0); ts.lineTo(0.07, 0); ts.lineTo(0.12, -0.22); ts.lineTo(0, -0.25); ts.lineTo(-0.12, -0.22); }
   ts.closePath();
   const tailGeo = new THREE.ShapeGeometry(ts).rotateX(Math.PI / 2);
-  const tailM = FAL ? std(0, 0.8, barTexture('#56606a', '#2b3036', 6, 0)) : OWL ? std(K.tail) : std(0, 0.8, tailTexture(K));
+  const tailM = FAL ? std(0, 0.8, barTexture('#56606a', '#2b3036', 6, 0)) : OWL ? std(0, 0.8, barTexture('#d6ae70', '#8f6c44', 5, 0)) : std(0, 0.8, tailTexture(K));
   if (FAL) { const uv = tailGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4 + 0.5, uv.getY(i) * 4 + 1.2); }
   const tail = new THREE.Mesh(tailGeo, tailM); tail.position.set(0, 0.02, OWL ? -0.24 : -0.29); tail.castShadow = true; body.add(tail);
   const legs = new THREE.Group(); body.add(legs);
