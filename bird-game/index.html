@@ -198,6 +198,8 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
       <span>Help</span><div class="seg" data-key="assist"><button data-v="easy">Easy</button><button data-v="real">Realistic</button></div>
       <span>Survival</span><div class="seg" data-key="survival"><button data-v="off">Off</button><button data-v="relaxed">Relaxed</button><button data-v="hard">Hard</button></div>
       <span>Predators</span><div class="seg" data-key="predators"><button data-v="true">On</button><button data-v="false">Off</button></div>
+      <span>Grass</span><div class="seg" data-key="grass"><button data-v="true">On</button><button data-v="false">Off</button></div>
+      <span>Glow</span><div class="seg" data-key="bloom"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
       <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button></div>
@@ -277,9 +279,9 @@ function fbm(x, z, oct, nz = noise) { let a = 1, f = 1, s = 0, n = 0; for (let i
 function ridged(x, z, oct) { let a = 1, f = 1, s = 0, n = 0, prev = 1; for (let i = 0; i < oct; i++) { let v = 1 - Math.abs(noise2(x * f, z * f)); v = v * v * (0.55 + 0.45 * prev); prev = v; s += a * v; n += a; a *= 0.42; f *= 2.0; } return s / n; }
 
 // ---------------------------------------------------------------- world constants
-// maps are about 3x the area they used to be: 14 km across, terrain vertex every ~14.6 m
-const WORLD = 14000, HALF = WORLD / 2, SEG = 960, STEP = WORLD / SEG, SEA = 0, AREA = 2.4, EDGE_R = HALF - 600;
-let ISLAND_R = 5000;
+// maps are 18 km across (5x the original area), terrain vertex every ~15.7 m
+const WORLD = 18000, HALF = WORLD / 2, SEG = 1150, STEP = WORLD / SEG, SEA = 0, AREA = 3.6, EDGE_R = HALF - 700;
+let ISLAND_R = 6500;
 const PEAK = new THREE.Vector2(700, -650);
 
 function islandHeight(x, z) {
@@ -391,46 +393,50 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
 const BIOMES = {
   island: {
     name: 'Green isle', blurb: 'Farmland, forests and sea cliffs. Mild weather.', swatch: 'linear-gradient(135deg,#6e9a3e,#3d6fae)', seed: 7, seed2: 99, randSeed: 20261121,
-    height: islandHeight, paint: paintIsland, radius: 5000, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
+    flowers: 1, height: islandHeight, paint: paintIsland, radius: 6500, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
     water: { deep: 0x306987, shallow: 0x61bfc4 }, thermals: 16, thermalW: [3.2, 5.5], fields: true, coast: true,
     village: { walls: [0xf1e6d2, 0xe8d8bc, 0xf4f0e8, 0xd9c4a8, 0xe9e2d0], roofs: [0xa4472f, 0x8c3a2a, 0x5b5f66, 0xb3593a] },
     plants: [{ geo: 'pine', n: 2600, h: [5, 430], forest: true }, { geo: 'broad', n: 3900, h: [5, 150], forest: true }], flockKind: 'gull',
     prey: { bird: { name: 'Pigeon', col: [0x8a94a3, 0x6f7987, 0x5d7f78] }, rabbit: { name: 'Rabbit', col: [0x8b6e52, 0xd8c7ad], ears: 1 }, fish: { name: 'Fish', col: [0xb9c6d1, 0x3d5566], n: 28 },
-      duck: { name: 'Mallard', col: [0x8a7560, 0x2f6b3a, 0xe0a83a] }, mouse: { name: 'Vole', col: 0x6b5640 }, herd: { name: 'Red deer', col: 0x8a5a36, belly: 0xd8c0a0, horns: 'antler', size: 1 } },
+      duck: { name: 'Mallard', col: [0x8a7560, 0x2f6b3a, 0xe0a83a] }, mouse: { name: 'Vole', col: 0x6b5640 }, herd: { name: 'Red deer', col: 0x8a5a36, belly: 0xd8c0a0, horns: 'antler', size: 1 },
+      herd2: { name: 'Sheep', col: 0xece6d8, belly: 0xd8d0c0, face: 0x2a2420, horns: null, size: 0.72, stocky: true, wool: true }, snake: { name: 'Adder', col: 0x7a6a48, pat: 0x2a2018 }, shore: { name: 'Grey seal', kind: 'seal', col: 0x7a7d80 } },
     air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Fox', col: 0xc8642a },
     thirst: 1, cold: 0, weather: [['clear', 4], ['cloudy', 3], ['rain', 2], ['storm', 1]], edge: 'Open ocean. Turn back.'
   },
   desert: {
     name: 'Red canyon', blurb: 'Mesas, huge thermals, one river. Water is scarce.', swatch: 'linear-gradient(135deg,#d9874f,#8e3f22)', seed: 31,
-    height: desertHeight, paint: paintDesert, radius: 5600, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
+    height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
     water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
     village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
     plants: [{ geo: 'cactus', n: 900, h: [3, 300], slope: 0.25 }, { geo: 'shrub', n: 1800, h: [1, 400], slope: 0.35 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }], flockKind: 'vulture',
     prey: { bird: { name: 'Dove', col: [0xc9b49a, 0xa8957c, 0x9c8a74] }, rabbit: { name: 'Jackrabbit', col: [0xb09270, 0xe8dcc6], ears: 1.5 }, fish: { name: 'Catfish', col: [0x8a7a5a, 0x4a4030], n: 10 },
-      duck: { name: 'Teal', col: [0x9c8670, 0x7a4a2a, 0x333333] }, mouse: { name: 'Kangaroo rat', col: 0xc9a477 }, herd: { name: 'Bighorn sheep', col: 0xa08060, belly: 0xe8dcc8, horns: 'curl', size: 0.85 } },
+      duck: { name: 'Teal', col: [0x9c8670, 0x7a4a2a, 0x333333] }, mouse: { name: 'Kangaroo rat', col: 0xc9a477 }, herd: { name: 'Bighorn sheep', col: 0xa08060, belly: 0xe8dcc8, horns: 'curl', size: 0.85 },
+      herd2: { name: 'Pronghorn', col: 0xc89a60, belly: 0xf2ece0, horns: 'prong', size: 0.78 }, snake: { name: 'Rattlesnake', col: 0xb8a070, pat: 0x5a4430 }, shore: { name: 'Desert tortoise', kind: 'tortoise', col: 0x8a7a5a } },
     air: { name: 'Ferruginous hawk', kind: 'hawk', speed: 30 }, ground: { name: 'Coyote', col: 0xa08560 },
     thirst: 1.9, cold: 0, weather: [['clear', 5], ['haze', 3], ['sandstorm', 1.5], ['storm', 0.5]], edge: 'Endless desert. Turn back.'
   },
   arctic: {
     name: 'Frozen fjords', blurb: 'Huge snowy peaks and deep fjords. Cold: stay warm.', swatch: 'linear-gradient(135deg,#f3f6fb,#2f5b7a)', seed: 53,
-    height: arcticHeight, paint: paintArctic, radius: 5300, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
+    flowers: 0.35, height: arcticHeight, paint: paintArctic, radius: 6900, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
     water: { deep: 0x1f4a63, shallow: 0x4f8f98 }, thermals: 10, thermalW: [2.4, 4], fields: false, coast: true,
     village: { walls: [0x9c2b23, 0xb8362b, 0xe9e2d0, 0xd9b23a, 0x9c2b23], roofs: [0x3a3d40, 0x4b3f33, 0x2e3236] },
     plants: [{ geo: 'snowpine', n: 3000, h: [3, 160], forest: true }], flockKind: 'gull',
     prey: { bird: { name: 'Ptarmigan', col: [0xf2f0ea, 0xe6e2d8, 0xd8d2c4] }, rabbit: { name: 'Arctic hare', col: [0xf4f2ee, 0xffffff], ears: 1.15 }, fish: { name: 'Arctic char', col: [0xd88a6a, 0x3d5566], n: 26 },
-      duck: { name: 'Eider', col: [0xeeeae0, 0x222222, 0x8a9a6a] }, mouse: { name: 'Lemming', col: 0x8a6a40 }, herd: { name: 'Reindeer', col: 0x8a7a68, belly: 0xe6e2d8, horns: 'antler', size: 0.95 } },
-    air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Arctic fox', col: 0xeeeeea },
+      duck: { name: 'Eider', col: [0xeeeae0, 0x222222, 0x8a9a6a] }, mouse: { name: 'Lemming', col: 0x8a6a40 }, herd: { name: 'Reindeer', col: 0x8a7a68, belly: 0xe6e2d8, horns: 'antler', size: 0.95 },
+      herd2: { name: 'Musk ox', col: 0x3a2c22, belly: 0x2e241c, face: 0x5a4a3a, horns: 'curl', size: 0.95, stocky: true, wool: true }, snake: null, shore: { name: 'Ringed seal', kind: 'seal', col: 0x8a8e92 } },
+    air: { name: 'Golden eagle', kind: 'eagle', speed: 31 }, ground: { name: 'Arctic fox', col: 0xeeeeea }, bear: { name: 'Polar bear', col: 0xf2eee2, dmg: 0.55, pounce: 9, stalk: 2.6, range: 90, big: true },
     thirst: 0.7, cold: 1, weather: [['clear', 3], ['cloudy', 3], ['snow', 2.5], ['blizzard', 1]], edge: 'Open sea and pack ice. Turn back.'
   },
   tropics: {
     name: 'Coral islands', blurb: 'Jungle, a volcano and turquoise reefs full of fish.', swatch: 'linear-gradient(135deg,#3f9336,#22c3c0)', seed: 77,
-    height: tropicsHeight, paint: paintTropics, radius: 5000, outside: -60, wind: [4, -2], fog: 0.0002, fogTint: 0xb5d6e4,
+    flowers: 0.6, height: tropicsHeight, paint: paintTropics, radius: 6500, outside: -60, wind: [4, -2], fog: 0.0002, fogTint: 0xb5d6e4,
     water: { deep: 0x2a6f9a, shallow: 0x5fe3d8 }, thermals: 13, thermalW: [3, 5], fields: false, coast: true,
     village: { walls: [0xf2c4a8, 0x9fd3c7, 0xf5e6a8, 0xffffff, 0xf0a8a0], roofs: [0xb08b4f, 0x9c7a44, 0xc29a5a] },
     plants: [{ geo: 'palm', n: 2600, h: [1, 40] }, { geo: 'broad', n: 4200, h: [8, 380], forest: true, jungle: true }], flockKind: 'gull',
     prey: { bird: { name: 'Parakeet', col: [0x4fb84a, 0x2f8f3a, 0xd83c2a] }, rabbit: { name: 'Agouti', col: [0xa0643a, 0xc89a6a], ears: 0.45 }, fish: { name: 'Reef fish', col: [0xffa62b, 0x2a5fb0], n: 40 },
-      duck: { name: 'Whistling duck', col: [0xa0603a, 0x3a2a20, 0x444444] }, mouse: { name: 'Anole lizard', col: 0x5fbf3a, lizard: true }, herd: { name: 'Capybara', col: 0x8a6440, belly: 0x9c7450, horns: null, size: 0.62, stocky: true } },
-    air: { name: 'Harpy eagle', kind: 'harpy', speed: 29 }, ground: { name: 'Ocelot', col: 0xd0a050 },
+      duck: { name: 'Whistling duck', col: [0xa0603a, 0x3a2a20, 0x444444] }, mouse: { name: 'Anole lizard', col: 0x5fbf3a, lizard: true }, herd: { name: 'Capybara', col: 0x8a6440, belly: 0x9c7450, horns: null, size: 0.62, stocky: true },
+      herd2: { name: 'Tapir', col: 0x2e2a28, belly: 0x9a9690, horns: null, size: 0.8, stocky: true }, snake: { name: 'Boa', col: 0x8a7a4a, pat: 0x3a2a1a }, shore: { name: 'Sea turtle', kind: 'turtle', col: 0x5a6a3a } },
+    air: { name: 'Harpy eagle', kind: 'harpy', speed: 29 }, ground: { name: 'Ocelot', col: 0xd0a050 }, croc: { name: 'Crocodile' },
     thirst: 1.25, cold: 0, weather: [['clear', 4], ['cloudy', 2], ['rain', 3], ['storm', 1.5]], edge: 'Open ocean. Turn back.'
   }
 };
@@ -585,7 +591,7 @@ function buildTerrain() {
 
 // ---------------------------------------------------------------- grass: GPU tufts on a grid that follows the camera, placed on the terrain in the shader
 let terrainCol = null, grass = null;
-const grassU = { uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uFade: { value: 60 } };
+const grassU = { uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uFade: { value: 60 }, uFlower: { value: 0 } };
 function buildGrass() {
   // height texture (exact grid heights) and ground colour + grass density texture
   const ht = new THREE.DataTexture(heights, NV, NV, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
@@ -597,7 +603,7 @@ function buildGrass() {
     gd[i * 4] = Math.round(Math.sqrt(r) * 255); gd[i * 4 + 1] = Math.round(Math.sqrt(g) * 255); gd[i * 4 + 2] = Math.round(Math.sqrt(b) * 255); gd[i * 4 + 3] = Math.round(clamp(d, 0, 1) * 255);
   }
   const gt = new THREE.DataTexture(gd, NV, NV); gt.magFilter = gt.minFilter = THREE.LinearFilter; gt.needsUpdate = true;
-  grassU.uHeights.value = ht; grassU.uGround.value = gt;
+  grassU.uHeights.value = ht; grassU.uGround.value = gt; grassU.uFlower.value = B.flowers ?? 0;
   if (grass) return;
   // one tuft = 3 blades, each a tapered strip (2 segments + tip)
   const P = [], C = [], I = [];
@@ -614,7 +620,7 @@ function buildGrass() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, grassU, swayU);
-    sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uFade, uTime, uSway; uniform sampler2D uHeights, uGround; attribute vec2 aOff;
+    sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uFade, uTime, uSway, uFlower; uniform sampler2D uHeights, uGround; attribute vec2 aOff;
       float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float tH(vec2 xz){
         vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = ivec2(floor(f)); vec2 t = f - vec2(i);
@@ -632,7 +638,9 @@ function buildGrass() {
         float dist = length(wp - cameraPosition.xz);
         float keep = step(r3, gr.a) * (1. - smoothstep(uFade * 0.7, uFade, dist));
         float ht = (0.3 + 0.38 * r1) * keep * (0.6 + 0.4 * gr.a);
-        vColor = gr.rgb * gr.rgb * mix(vec3(0.55), vec3(1.25, 1.22, 1.05), color.r) * (0.85 + 0.3 * r2);`)
+        vColor = gr.rgb * gr.rgb * mix(vec3(0.55), vec3(1.25, 1.22, 1.05), color.r) * (0.85 + 0.3 * r2);
+        float fr = fract(r1 * 53.17 + r3 * 7.1);
+        if (fr > 1. - 0.07 * uFlower && position.y > 0.9) vColor = fr > 1. - 0.025 * uFlower ? vec3(0.9, 0.25, 0.5) : fr > 1. - 0.05 * uFlower ? vec3(0.95, 0.85, 0.15) : vec3(0.92, 0.92, 0.95);`)
       .replace('#include <begin_vertex>', `
         float ang = r2 * 6.2832; mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
         vec3 transformed = vec3(position.x, 0., position.z);
@@ -730,14 +738,18 @@ function treeGeometries() {
   const trunk = strip(new THREE.CylinderGeometry(0.12, 0.2, 1, 6)).translate(0, 0.5, 0);
   const pine = mergeGeometries([
     tint(trunk.clone().scale(1, 0.3, 1), 0x5a3f2a),
-    tint(strip(new THREE.ConeGeometry(0.42, 0.5, 8)).translate(0, 0.45, 0), 0x2f5a2c),
-    tint(strip(new THREE.ConeGeometry(0.34, 0.42, 8)).translate(0, 0.68, 0), 0x356631),
-    tint(strip(new THREE.ConeGeometry(0.22, 0.34, 8)).translate(0, 0.88, 0), 0x3c7236)
+    tint(strip(new THREE.ConeGeometry(0.44, 0.4, 9)).translate(0, 0.38, 0), 0x2b5429),
+    tint(strip(new THREE.ConeGeometry(0.37, 0.36, 9)).translate(0, 0.54, 0), 0x2f5a2c),
+    tint(strip(new THREE.ConeGeometry(0.29, 0.32, 9)).translate(0, 0.69, 0), 0x356631),
+    tint(strip(new THREE.ConeGeometry(0.2, 0.28, 8)).translate(0, 0.83, 0), 0x3a6d34),
+    tint(strip(new THREE.ConeGeometry(0.11, 0.2, 7)).translate(0, 0.94, 0), 0x427a3a)
   ]);
   const blob = (r, x, y, z) => strip(new THREE.IcosahedronGeometry(r, 1)).translate(x, y, z);
   const broad = mergeGeometries([
     tint(trunk.clone().scale(1, 0.5, 1), 0x5e4632),
-    tint(blob(0.36, 0, 0.62, 0), 0x4f7f2e), tint(blob(0.26, 0.2, 0.72, 0.08), 0x5d8f34), tint(blob(0.25, -0.18, 0.7, -0.1), 0x47752a), tint(blob(0.22, 0.02, 0.86, -0.05), 0x66993a)
+    tint(strip(new THREE.CylinderGeometry(0.03, 0.06, 0.32, 5)).rotateZ(-0.6).translate(0.12, 0.55, 0), 0x5e4632), tint(strip(new THREE.CylinderGeometry(0.03, 0.06, 0.3, 5)).rotateZ(0.6).translate(-0.11, 0.56, 0.02), 0x5e4632),
+    tint(blob(0.36, 0, 0.62, 0), 0x4a7a2b), tint(blob(0.27, 0.22, 0.7, 0.08), 0x5d8f34), tint(blob(0.26, -0.2, 0.68, -0.1), 0x45722a), tint(blob(0.23, 0.02, 0.88, -0.05), 0x6a9d3c),
+    tint(blob(0.2, 0.08, 0.66, 0.24), 0x538633), tint(blob(0.19, -0.06, 0.72, -0.25), 0x4c7c2e), tint(blob(0.15, 0.24, 0.86, -0.12), 0x70a440)
   ]);
   const snowpine = mergeGeometries([
     tint(trunk.clone().scale(1, 0.3, 1), 0x4a3a2c),
@@ -760,6 +772,9 @@ function treeGeometries() {
     palmParts.push(tint(frond, k % 2 ? 0x3f8a34 : 0x4f9c3a));
   }
   const palm = mergeGeometries(palmParts);
+  // organic look: push every vertex by a smooth hash of where it is (shared corners move together, so faces stay closed)
+  const lumpy = (g, amt, minY = 0.25) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y < minY) continue; const h = (a, b, c) => Math.sin(x * a + y * b + z * c) ; p.setXYZ(i, x + h(17.1, 9.3, 5.7) * amt, y + h(7.9, 13.3, 11.1) * amt * 0.7, z + h(5.3, 15.7, 19.9) * amt); } return g; };
+  lumpy(broad, 0.045); lumpy(shrub, 0.05, 0.05); lumpy(pine, 0.018, 0.32); lumpy(snowpine, 0.016, 0.32);
   for (const g of [pine, broad, snowpine, cactus, shrub, palm]) g.computeVertexNormals();
   return { pine, broad, snowpine, cactus, shrub, palm };
 }
@@ -778,6 +793,8 @@ function buildTrees() {
       transformed.z += cos(uTime * 1.1 + ph * 1.3) * 0.45 * k;
       #endif`);
   };
+  const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depthMat.onBeforeCompile = mat.onBeforeCompile;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
   const SIZE = { pine: [11, 9], broad: [9, 9], snowpine: [9, 8], cactus: [5, 5], shrub: [1.6, 1.6], palm: [10, 7] };
   for (const spec of B.plants) {
@@ -794,15 +811,21 @@ function buildTrees() {
       list.push({ x, z, h, H, rot: rand() * Math.PI * 2, w: 0.85 + rand() * 0.4 });
     }
     if (!list.length) continue;
-    const im = new THREE.InstancedMesh(geos[spec.geo], mat, list.length);
-    list.forEach((t, i) => {
+    const tiles = new Map();
+    for (const t of list) { const k = Math.floor(t.x / 1200) + ',' + Math.floor(t.z / 1200); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(t); }
+    for (const tl of tiles.values()) {
+    const im = new THREE.InstancedMesh(geos[spec.geo], mat, tl.length);
+    im.customDepthMaterial = depthMat;
+    tl.forEach((t, i) => {
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - 0.5, t.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
       col.setHSL(0.25 + (rand() - 0.5) * 0.06, 0.4 + rand() * 0.2, 0.75 + rand() * 0.25); im.setColorAt(i, col);
       if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree' });
     });
     im.castShadow = true; im.receiveShadow = true;
+    im.computeBoundingSphere();
     world.add(im);
+    }
   }
 }
 
@@ -922,7 +945,7 @@ const thermals = [];
 const WIND = new THREE.Vector3(3.2, 0, 1.2), WIND_BASE = WIND.clone();
 function buildThermals() {
   let tries = 0;
-  while (thermals.length < Math.round(B.thermals * 2) && tries++ < 8000) {
+  while (thermals.length < Math.round(B.thermals * 2.8) && tries++ < 12000) {
     const a = rand() * Math.PI * 2, r = 200 + rand() * ISLAND_R * 0.85, x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainH(x, z);
     if (h < 8 || h > 420) continue;
     if (thermals.some(t => Math.hypot(t.x - x, t.z - z) < 450)) continue;
@@ -1007,6 +1030,67 @@ function barTexture(base, bar, n, wavy = 1) {
   for (let i = 0; i < n; i++) { const y = (i + 0.5) * 128 / n; g.beginPath(); for (let x = 0; x <= 128; x += 8) g.lineTo(x, y + Math.sin(x * 0.15 + i) * 2 * wavy); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// painted feathers for a whole wing: leading edge at the top of the canvas, trailing edge at the bottom, root on the left, tip on the right
+const _hex = h => '#' + new THREE.Color(h).getHexString();
+function shadeHex(h, k) { const c = new THREE.Color(h); c.r = clamp(c.r * k, 0, 1); c.g = clamp(c.g * k, 0, 1); c.b = clamp(c.b * k, 0, 1); return '#' + c.getHexString(); }
+const featherCache = new Map();
+function featherCanvas(K, elbowU) {
+  const key = JSON.stringify([K.wing, K.tip, K.style, elbowU.toFixed(3)]);
+  if (featherCache.has(key)) return featherCache.get(key);
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const base = K.wing, tip = K.tip, eu = elbowU * W, bars = K.style === 'falcon' || K.style === 'owl';
+  g.fillStyle = _hex(base); g.fillRect(0, 0, W, H);
+  // flight feathers: secondaries on the arm, long primaries fanning out on the hand
+  const fH = H * 0.55;
+  for (let x = -10, i = 0; x < W + 20; i++) {
+    const hand = x > eu, w = hand ? 24 : 20, t = clamp((x - eu) / (W - eu), 0, 1);
+    const col = hand ? new THREE.Color(base).lerp(new THREE.Color(tip), smooth(0.15, 0.85, t)) : new THREE.Color(base).multiplyScalar(0.93 + (i % 2) * 0.06);
+    const y0 = H - fH - (hand ? t * 30 : 0), len = H - y0 + 4;
+    g.fillStyle = '#' + col.getHexString();
+    g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w, y0); g.lineTo(x + w, y0 + len - w * 0.6); g.quadraticCurveTo(x + w * 0.5, y0 + len + w * 0.3, x, y0 + len - w * 0.6); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + w * 0.45, y0 + 4); g.lineTo(x + w * 0.45, y0 + len - 8); g.stroke();
+    if (bars) { g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 4; for (let yy = y0 + 14; yy < y0 + len - 6; yy += 16) { g.beginPath(); g.moveTo(x + 2, yy); g.lineTo(x + w - 2, yy + 2); g.stroke(); } }
+    x += w - 4;
+  }
+  // coverts: overlapping scallop rows along the leading edge
+  for (let r = 3; r >= 0; r--) {
+    const y = 16 + r * 24, sz = 13 + r * 3;
+    for (let x = (r % 2) * sz * 0.5 - sz; x < W + sz; x += sz * 1.15) {
+      const t = clamp((x - eu) / (W - eu), 0, 1);
+      const col = new THREE.Color(base).lerp(new THREE.Color(tip), smooth(0.4, 1, t) * 0.7).multiplyScalar(0.96 + 0.08 * ((x * 7 + r) % 3) / 3 + r * 0.02);
+      g.fillStyle = '#' + col.getHexString(); g.beginPath(); g.ellipse(x, y, sz * 0.62, sz * 0.9, 0, 0, Math.PI); g.lineTo(x - sz * 0.62, y - 30); g.lineTo(x + sz * 0.62, y - 30); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, sz * 0.62, sz * 0.9, 0, 0, Math.PI); g.stroke();
+    }
+  }
+  // leading edge: a slightly darker rim
+  const lg = g.createLinearGradient(0, 0, 0, 22); lg.addColorStop(0, 'rgba(0,0,0,0.25)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, 22);
+  featherCache.set(key, c);
+  return c;
+}
+function featherTex(canvas, L, offU) {
+  const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.repeat.set(1 / L, 1 / 0.32); t.offset.set(offU, 0.2 / 0.32);
+  return t;
+}
+function scallopTexture(hex, rep = 6) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = _hex(hex); g.fillRect(0, 0, 128, 128);
+  for (let r = 0; r < 9; r++) for (let i = -1; i < 9; i++) {
+    const x = i * 16 + (r % 2) * 8, y = r * 15;
+    g.fillStyle = shadeHex(hex, 0.94 + ((i * 3 + r) % 4) * 0.035); g.beginPath(); g.ellipse(x, y, 9, 11, 0, 0, Math.PI); g.lineTo(x - 9, y - 16); g.lineTo(x + 9, y - 16); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, 9, 11, 0, 0, Math.PI); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep * 0.6); return t;
+}
+function tailTexture(K) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = _hex(K.tail); g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 9; i++) { const x = i * 15 - 4; g.fillStyle = shadeHex(K.tail, 0.92 + (i % 2) * 0.1); g.fillRect(x, 0, 14, 128); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.strokeRect(x, -2, 14, 140); }
+  g.fillStyle = shadeHex(K.tip, 1); g.globalAlpha = 0.55; g.fillRect(0, 114, 128, 14); g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(4, 3.4); t.offset.set(0.5, 1); return t;
+}
 const BIRD_KINDS = {
   gull: { style: 'gull', body: 0xf3f3ef, back: 0x9aa5b1, head: 0xf3f3ef, wing: 0x9aa5b1, tip: 0x1f2226, tail: 0xf3f3ef, beak: 0xf0b430, legs: 0xe39a52 },
   falcon: { style: 'falcon', body: 0xe9e1cf, back: 0x46515c, head: 0x24282d, wing: 0x56616c, tip: 0x2a3036, tail: 0x4b5560, beak: 0x3a3f45, legs: 0xf2c230 },
@@ -1021,19 +1105,20 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
   const K = BIRD_KINDS[kind], ST = K.style, FAL = ST === 'falcon', RAP = ST === 'raptor', OWL = ST === 'owl', HOOK = FAL || RAP || OWL;
   const std = (hex, rough = 0.75, map = null) => new THREE.MeshStandardMaterial({ color: map ? 0xffffff : hex, map, roughness: rough, side: THREE.DoubleSide });
   const dark = std(0x1c1f23), legM = std(K.legs);
-  const bodyM = FAL ? std(0, 0.8, barTexture('#ece4d2', '#5d5248', 11)) : OWL ? std(0, 0.85, barTexture('#f6efe0', '#e6d6bc', 9, 0.5)) : std(K.body);
+  const bodyM = FAL ? std(0, 0.8, barTexture('#ece4d2', '#5d5248', 11)) : OWL ? std(0, 0.85, barTexture('#f6efe0', '#e6d6bc', 9, 0.5)) : std(0, 0.82, scallopTexture(K.body));
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const sph = new THREE.SphereGeometry(1, 22, 16);
   const add = (geo, mat, sx, sy, sz, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   add(sph, bodyM, FAL ? 0.12 : OWL ? 0.14 : 0.13, OWL ? 0.14 : 0.12, FAL ? 0.36 : OWL ? 0.3 : 0.38, 0, 0, 0);
-  add(sph, std(K.back), 0.112, 0.068, OWL ? 0.24 : 0.3, 0, 0.062, -0.02);
+  add(sph, std(0, 0.82, scallopTexture(K.back, 7)), 0.112, 0.068, OWL ? 0.24 : 0.3, 0, 0.062, -0.02);
+  if (!OWL) add(sph, std(K.head), 0.075, 0.075, 0.09, 0, 0.055, 0.25); // neck, so the head joins the body
   if (OWL) {
     add(sph, std(K.head), 0.135, 0.125, 0.12, 0, 0.1, 0.27);
     add(sph, std(0xfbf8f2), 0.115, 0.11, 0.04, 0, 0.09, 0.355);                         // white heart-shaped face
     for (const s of [1, -1]) add(sph, dark, 0.024, 0.026, 0.015, s * 0.045, 0.105, 0.392); // dark eyes
     const b = add(new THREE.ConeGeometry(0.018, 0.05, 6).rotateX(Math.PI / 2), std(K.beak, 0.5), 1, 1, 1, 0, 0.07, 0.4); b.rotation.x = 0.7;
   } else {
-    add(sph, std(K.head), 0.1, 0.1, 0.115, 0, 0.07, 0.33);
+    add(sph, std(K.head), RAP ? 0.088 : 0.1, RAP ? 0.09 : 0.1, 0.11, 0, 0.07, 0.33);
     if (FAL) for (const s of [1, -1]) {
       add(sph, std(0xf2ede3), 0.045, 0.06, 0.05, s * 0.06, 0.035, 0.37);  // pale cheek patch
       add(sph, std(K.head), 0.018, 0.055, 0.025, s * 0.082, 0.03, 0.385); // dark "moustache" stripe
@@ -1058,7 +1143,7 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
   else { ts.moveTo(-0.07, 0); ts.lineTo(0.07, 0); ts.lineTo(0.12, -0.22); ts.lineTo(0, -0.25); ts.lineTo(-0.12, -0.22); }
   ts.closePath();
   const tailGeo = new THREE.ShapeGeometry(ts).rotateX(Math.PI / 2);
-  const tailM = FAL ? std(0, 0.8, barTexture('#56606a', '#2b3036', 6, 0)) : std(K.tail);
+  const tailM = FAL ? std(0, 0.8, barTexture('#56606a', '#2b3036', 6, 0)) : OWL ? std(K.tail) : std(0, 0.8, tailTexture(K));
   if (FAL) { const uv = tailGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4 + 0.5, uv.getY(i) * 4 + 1.2); }
   const tail = new THREE.Mesh(tailGeo, tailM); tail.position.set(0, 0.02, OWL ? -0.24 : -0.29); tail.castShadow = true; body.add(tail);
   const legs = new THREE.Group(); body.add(legs);
@@ -1071,14 +1156,15 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
   else if (K.fingers) { elbowX = 0.4; innerP = [[0, 0.1], [0.2, 0.1], [0.4, 0.08], [0.4, -0.12], [0.2, -0.15], [0, -0.17]]; outerP = [[0, 0.08], [0.24, 0.06], [0.24, -0.11], [0, -0.12]]; tipP = [[0.24, 0.06], [0.4, 0.04], [0.33, 0.0], [0.43, -0.02], [0.34, -0.04], [0.42, -0.07], [0.32, -0.08], [0.37, -0.11], [0.24, -0.11]]; }
   else { elbowX = 0.44; innerP = [[0, 0.11], [0.2, 0.1], [0.44, 0.07], [0.44, -0.12], [0.2, -0.16], [0, -0.18]]; outerP = [[0, 0.07], [0.3, 0.035], [0.3, -0.1], [0, -0.12]]; tipP = [[0.3, 0.035], [0.47, -0.02], [0.52, -0.07], [0.42, -0.1], [0.3, -0.1]]; }
   const innerG = wingShape(innerP), outerG = wingShape(outerP), tipG = wingShape(tipP);
-  const wingM = OWL ? std(0, 0.85, barTexture('#d3aa6c', '#b88a50', 7, 0.6)) : std(K.wing), tipM = std(K.tip);
+  const tipMax = tipP.reduce((m, p) => Math.max(m, p[0]), 0), L = elbowX + tipMax, fc = featherCanvas(K, elbowX / L);
+  const wingM = std(0, 0.82, featherTex(fc, L, 0)), outerM = std(0, 0.82, featherTex(fc, L, elbowX / L)), tipM = outerM;
   const wings = [];
   for (const s of [1, -1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(s * 0.09, 0.05, 0.06); body.add(shoulder);
     const mk = (geo, mat, parent) => { const m = new THREE.Mesh(geo, mat); if (s < 0) m.scale.x = -1; m.castShadow = true; parent.add(m); return m; };
     mk(innerG, wingM, shoulder);
     const elbow = new THREE.Group(); elbow.position.set(s * elbowX * span, 0, 0); shoulder.add(elbow);
-    mk(outerG, wingM, elbow); mk(tipG, tipM, elbow);
+    mk(outerG, outerM, elbow); mk(tipG, tipM, elbow);
     if (K.carpal) { const c = add(sph, std(0x1f1812), 0.03, 0.008, 0.035, s * 0.02, -0.008, -0.02, elbow); c.castShadow = false; }
     wings.push({ s, shoulder, elbow, tipX: (tipP.reduce((m, p) => Math.max(m, p[0]), 0)) * span });
   }
@@ -1097,10 +1183,10 @@ function poseWings(b, flap, elbowFlap, sweep, fold) {
 // each species: mass, wing area, flap power, g-limit, tucked drag; plus handling and survival traits.
 // stats shown on the picker: speed, agility, power, stealth, toughness (1-5)
 const SPECIES = {
-  falcon: { name: 'Peregrine falcon', blurb: 'Fastest animal alive. Stoops past 300 km/h onto birds in flight.', kind: 'falcon', scale: 0.68, m: 0.9, S: 0.12, flapForce: 17, gMax: 10, bodyCdA: 0.0009, tuck: 0.14, roll: 1, vGlide: 22, vFlap: 40, stealth: 1, threat: 1, tough: 1, diet: { bird: 1.5, rabbit: 1, fish: 0.8, fox: 0, duck: 1.3, mouse: 0.6 }, stats: [5, 4, 3, 2, 2] },
-  eagle: { name: 'Golden eagle', blurb: 'Huge and strong. Takes hares, even foxes. Nothing hunts it.', kind: 'eagle', scale: 1.12, m: 4.2, S: 0.62, flapForce: 68, gMax: 7, bodyCdA: 0.0085, tuck: 0.26, roll: 0.72, vGlide: 20, vFlap: 32, stealth: 1.3, threat: 0, tough: 1.6, diet: { bird: 0.7, rabbit: 1.5, fish: 1, fox: 1.6, duck: 1, mouse: 0.4 }, stats: [3, 2, 5, 1, 5] },
-  osprey: { name: 'Osprey', blurb: 'Fish specialist. Fish are worth double. Can\'t catch birds.', kind: 'osprey', scale: 0.9, m: 1.5, S: 0.3, flapForce: 27, gMax: 8, bodyCdA: 0.0032, tuck: 0.22, roll: 0.9, vGlide: 17, vFlap: 31, stealth: 1, threat: 0.8, tough: 1.2, diet: { bird: 0, rabbit: 0.6, fish: 2.2, fox: 0, duck: 0, mouse: 0.5 }, stats: [3, 3, 4, 3, 3] },
-  owl: { name: 'Barn owl', blurb: 'Silent flight: prey and predators notice you late. Mice and voles are worth double.', kind: 'owl', scale: 0.74, m: 0.5, S: 0.17, flapForce: 11, gMax: 8, bodyCdA: 0.0028, tuck: 0.32, roll: 1.4, vGlide: 12, vFlap: 19, stealth: 0.5, threat: 1, tough: 0.9, diet: { bird: 0.8, rabbit: 1.8, fish: 0, fox: 0, duck: 0.5, mouse: 2.2 }, stats: [1, 5, 2, 5, 2] }
+  falcon: { name: 'Peregrine falcon', blurb: 'Fastest animal alive. Stoops past 300 km/h onto birds in flight.', kind: 'falcon', scale: 0.68, m: 0.9, S: 0.12, flapForce: 17, gMax: 10, bodyCdA: 0.0009, tuck: 0.14, roll: 1, vGlide: 22, vFlap: 40, stealth: 1, threat: 1, tough: 1, diet: { bird: 1.5, rabbit: 1, fish: 0.8, fox: 0, duck: 1.3, mouse: 0.6, snake: 0.5 }, stats: [5, 4, 3, 2, 2] },
+  eagle: { name: 'Golden eagle', blurb: 'Huge and strong. Takes hares, even foxes. Nothing hunts it.', kind: 'eagle', scale: 1.12, m: 4.2, S: 0.62, flapForce: 68, gMax: 7, bodyCdA: 0.0085, tuck: 0.26, roll: 0.72, vGlide: 20, vFlap: 32, stealth: 1.3, threat: 0, tough: 1.6, diet: { bird: 0.7, rabbit: 1.5, fish: 1, fox: 1.6, duck: 1, mouse: 0.4, snake: 1.5 }, stats: [3, 2, 5, 1, 5] },
+  osprey: { name: 'Osprey', blurb: 'Fish specialist. Fish are worth double. Can\'t catch birds.', kind: 'osprey', scale: 0.9, m: 1.5, S: 0.3, flapForce: 27, gMax: 8, bodyCdA: 0.0032, tuck: 0.22, roll: 0.9, vGlide: 17, vFlap: 31, stealth: 1, threat: 0.8, tough: 1.2, diet: { bird: 0, rabbit: 0.6, fish: 2.2, fox: 0, duck: 0, mouse: 0.5, snake: 0.3 }, stats: [3, 3, 4, 3, 3] },
+  owl: { name: 'Barn owl', blurb: 'Silent flight: prey and predators notice you late. Mice and voles are worth double.', kind: 'owl', scale: 0.74, m: 0.5, S: 0.17, flapForce: 11, gMax: 8, bodyCdA: 0.0028, tuck: 0.32, roll: 1.4, vGlide: 12, vFlap: 19, stealth: 0.5, threat: 1, tough: 0.9, diet: { bird: 0.8, rabbit: 1.8, fish: 0, fox: 0, duck: 0.5, mouse: 2.2, snake: 0.7 }, stats: [1, 5, 2, 5, 2] }
 };
 let SPEC = SPECIES.falcon;
 const P = { m: 0.9, g: 9.81, rho: 1.225, S: 0.12, cl0: 0.35, cla: 4.6, cd0: 0.02, k: 0.065, bodyCdA: 0.0009, flapForce: 17, gMax: 10, aoaTrim: -0.015 };
@@ -1378,7 +1464,7 @@ function buildRings() {
   const pts = [];
   for (let i = 0; i < N; i++) {
     const a = a0 + 0.25 + i / N * Math.PI * 2 * 0.92;
-    const r = 1900 + Math.sin(i * 1.7) * 700;
+    const r = 2400 + Math.sin(i * 1.7) * 900;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const g = Math.max(terrainH(x, z), 0);
     pts.push(new THREE.Vector3(x, g + 40 + (i % 3) * 25, z));
@@ -1469,9 +1555,9 @@ function updateFlock(dt) {
 // ---------------------------------------------------------------- prey: birds, ground animals, fish (names and colours depend on the map)
 const prey = [], preyFlocks = [];
 const hunt = { count: 0, score: 0, top: 0, target: null, pickT: 0, carry: null, carryT: 0 };
-const PREY_BASE = { bird: 120, rabbit: 90, fish: 70, fox: 170, duck: 140, mouse: 75 }, PREY_FOOD = { bird: 0.35, rabbit: 0.5, fish: 0.35, fox: 0.8, duck: 0.45, mouse: 0.22 };
-const preyName = t => t === 'fox' ? B.ground.name : B.prey[t].name;
-const GROUNDED = { rabbit: 1, fox: 1, mouse: 1 }; // catching these puts you on the ground
+const PREY_BASE = { bird: 120, rabbit: 90, fish: 70, fox: 170, duck: 140, mouse: 75, snake: 110 }, PREY_FOOD = { bird: 0.35, rabbit: 0.5, fish: 0.35, fox: 0.8, duck: 0.45, mouse: 0.22, snake: 0.4 };
+const preyName = t => t === 'fox' ? B.ground.name : t === 'bear' ? B.bear.name : t === 'croc' ? B.croc.name : B.prey[t].name;
+const GROUNDED = { rabbit: 1, fox: 1, mouse: 1, snake: 1 }; // catching these puts you on the ground
 const canEat = t => (SPEC.diet[t] || 0) > 0;
 const preyGeo = { sph: new THREE.SphereGeometry(1, 14, 10) };
 const pm = (hex, opts = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8, side: THREE.DoubleSide, ...opts });
@@ -1564,13 +1650,20 @@ function makeMouse() {
   g.scale.setScalar(2.4);
   return { g };
 }
-function makeHerd() {
-  const g = new THREE.Group(), M = preyMats, H = B.prey.herd, st = H.stocky;
+function herdMats(H) {
+  if (!H._m || H._m.v !== preyMats) H._m = { v: preyMats, herd: pm(H.col), herdBelly: pm(H.belly), horn: pm(H.wool ? 0x6a5a48 : 0xcbb89a), hoof: pm(0x2a241e), face: pm(H.face ?? H.col), wool: pm(H.col, { flatShading: true, roughness: 1 }) };
+  return H._m;
+}
+const woolGeo = new THREE.IcosahedronGeometry(1, 1);
+function makeHerd(H = B.prey.herd) {
+  const g = new THREE.Group(), M = herdMats(H), st = H.stocky;
   part(g, M.herd, st ? 0.26 : 0.27, st ? 0.27 : 0.3, 0.58, 0, st ? 0.62 : 1.02, 0);
   part(g, M.herdBelly, 0.21, 0.14, 0.44, 0, st ? 0.48 : 0.86, 0);
   const neck = new THREE.Group(); neck.position.set(0, st ? 0.72 : 1.2, 0.42); g.add(neck);
   const nk = part(neck, M.herd, 0.09, st ? 0.12 : 0.28, 0.1, 0, st ? 0.02 : 0.2, 0.05); nk.rotation.x = st ? 0 : 0.5;
-  part(neck, M.herd, 0.12, 0.13, st ? 0.22 : 0.22, 0, st ? 0.04 : 0.42, st ? 0.22 : 0.22);
+  part(neck, M.face, 0.12, 0.13, st ? 0.22 : 0.22, 0, st ? 0.04 : 0.42, st ? 0.22 : 0.22);
+  if (H.wool) for (let i = 0; i < 7; i++) { const w = part(g, M.wool, 0.17, 0.16, 0.2, (i % 2 ? 1 : -1) * 0.1 * (i > 4 ? 0 : 1), (st ? 0.72 : 1.1) + (i % 3) * 0.04, -0.4 + i * 0.13, woolGeo); w.rotation.set(i, i * 2, 0); }
+  if (H.horns === 'prong') for (const sd of [1, -1]) { const h = part(neck, M.hoof, 0.025, 0.14, 0.025, sd * 0.06, 0.62, 0.14, coneGeo); h.rotation.x = -0.2; }
   for (const sd of [1, -1]) { const e = part(neck, M.herd, 0.03, 0.07, 0.015, sd * 0.1, st ? 0.14 : 0.54, st ? 0.12 : 0.12); e.rotation.z = -sd * 0.9; }
   part(neck, M.hoof, 0.03, 0.03, 0.03, 0, st ? 0.03 : 0.38, st ? 0.43 : 0.42);
   if (H.horns === 'antler') for (const sd of [1, -1]) {
@@ -1581,9 +1674,56 @@ function makeHerd() {
   }
   const legs = [];
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.12, st ? 0.5 : 0.9, sz * 0.38); part(l, M.herd, 0.065, st ? 0.22 : 0.45, 0.065, 0, st ? -0.24 : -0.45, 0); part(l, M.hoof, 0.04, 0.05, 0.05, 0, st ? -0.45 : -0.88, 0); g.add(l); legs.push(l); }
-  part(g, M.herdBelly, 0.06, 0.08, 0.05, 0, st ? 0.66 : 1.12, -0.55);
+  const tail = part(g, M.herd, 0.05, 0.12, 0.05, 0, st ? 0.62 : 1.05, -0.6); tail.rotation.x = 0.5;
   g.scale.setScalar(1.55 * H.size);
   return { g, legs, neck };
+}
+function makeBear(D) {
+  const g = new THREE.Group(), M = { b: pm(D.col), d: pm(0x1a1816) };
+  part(g, M.b, 0.42, 0.42, 0.85, 0, 0.95, 0);
+  part(g, M.b, 0.36, 0.38, 0.4, 0, 1.05, -0.5);
+  const head = new THREE.Group(); head.position.set(0, 1.0, 0.85); g.add(head);
+  part(head, M.b, 0.2, 0.2, 0.26, 0, 0, 0.05); part(head, M.b, 0.12, 0.11, 0.16, 0, -0.04, 0.3); part(head, M.d, 0.05, 0.04, 0.04, 0, -0.01, 0.45);
+  for (const s of [1, -1]) { part(head, M.b, 0.06, 0.06, 0.04, s * 0.14, 0.17, -0.02); part(head, M.d, 0.02, 0.02, 0.02, s * 0.08, 0.06, 0.24); }
+  const legs = [];
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Group(); l.position.set(sx * 0.24, 0.8, sz * 0.5); part(l, M.b, 0.14, 0.42, 0.15, 0, -0.38, 0); part(l, M.b, 0.15, 0.06, 0.2, 0, -0.76, 0.05); g.add(l); legs.push(l); }
+  const tail = new THREE.Group(); tail.position.set(0, 1.1, -0.85); part(tail, M.b, 0.08, 0.08, 0.08, 0, 0, 0); g.add(tail);
+  g.scale.setScalar(1.25);
+  return { g, legs, tail };
+}
+const segGeo = new THREE.SphereGeometry(1, 8, 6);
+function makeSnake() {
+  const g = new THREE.Group(), S = B.prey.snake, a = pm(S.col), b = pm(S.pat), segs = [];
+  for (let i = 0; i < 14; i++) { const r = i === 0 ? 0.05 : 0.045 * (1 - Math.max(0, i - 8) / 7); const m = part(g, i % 3 === 1 ? b : a, r, r * 0.8, 0.07, 0, r * 0.8, -i * 0.085, segGeo); segs.push(m); }
+  for (const s of [1, -1]) part(g, preyMats.dark, 0.012, 0.012, 0.012, s * 0.03, 0.06, 0.03);
+  g.scale.setScalar(2.2);
+  return { g, segs };
+}
+function makeCroc() {
+  const g = new THREE.Group(), a = pm(0x4a5a32, { roughness: 0.6 }), b = pm(0x8a8a5a), d = pm(0x111111), segs = [];
+  part(g, a, 0.32, 0.16, 0.9, 0, 0, 0); part(g, b, 0.26, 0.08, 0.8, 0, -0.08, 0);
+  const head = part(g, a, 0.17, 0.1, 0.55, 0, 0, 1.25); part(g, a, 0.1, 0.06, 0.32, 0, -0.02, 1.7);
+  for (const s of [1, -1]) { part(g, a, 0.07, 0.07, 0.07, s * 0.11, 0.1, 1.05); part(g, d, 0.03, 0.03, 0.03, s * 0.12, 0.15, 1.09); part(g, a, 0.08, 0.05, 0.22, s * 0.32, -0.1, 0.5); part(g, a, 0.08, 0.05, 0.22, s * 0.3, -0.1, -0.5); }
+  const tail = new THREE.Group(); tail.position.set(0, 0, -0.85); g.add(tail);
+  for (let i = 0; i < 6; i++) segs.push(part(tail, a, 0.2 * (1 - i / 7), 0.11 * (1 - i / 8), 0.26, 0, 0.02, -i * 0.28));
+  for (let i = 0; i < 9; i++) part(g, a, 0.04, 0.06, 0.04, (i % 2 ? 1 : -1) * 0.1, 0.14, 0.7 - i * 0.18, coneGeo);
+  g.scale.setScalar(1.3);
+  return { g, segs, head };
+}
+function makeShore() {
+  const S = B.prey.shore, g = new THREE.Group(), c = pm(S.col, { roughness: 0.55 }), d = pm(0x111111), light = pm(0xbfb8a8);
+  if (S.kind === 'seal') {
+    part(g, c, 0.3, 0.27, 0.75, 0, 0.27, 0); part(g, c, 0.17, 0.15, 0.3, 0, 0.18, -0.75); part(g, c, 0.2, 0.19, 0.2, 0, 0.42, 0.72);
+    part(g, light, 0.1, 0.08, 0.1, 0, 0.36, 0.88); for (const s of [1, -1]) { part(g, d, 0.03, 0.03, 0.02, s * 0.08, 0.48, 0.86); const f = part(g, c, 0.16, 0.03, 0.08, s * 0.3, 0.1, 0.35); f.rotation.y = s * 0.5; part(g, c, 0.07, 0.03, 0.16, s * 0.1, 0.12, -1.05); }
+  } else {
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), pm(S.kind === 'turtle' ? 0x5a4a2a : 0x6a5a3a, { flatShading: true }));
+    shell.scale.set(0.42, 0.25, 0.52); shell.position.y = 0.12; shell.castShadow = true; g.add(shell);
+    part(g, c, 0.4, 0.06, 0.5, 0, 0.12, 0); part(g, c, 0.1, 0.09, 0.14, 0, 0.16, 0.6); part(g, d, 0.015, 0.015, 0.015, 0.05, 0.2, 0.7); part(g, d, 0.015, 0.015, 0.015, -0.05, 0.2, 0.7);
+    const fl = S.kind === 'turtle';
+    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const f = part(g, c, fl ? (sz > 0 ? 0.3 : 0.14) : 0.07, fl ? 0.025 : 0.08, fl ? 0.1 : 0.07, sx * (fl ? 0.42 : 0.3), 0.08, sz * 0.32); f.rotation.y = sx * sz * 0.4; }
+  }
+  g.scale.setScalar(S.kind === 'seal' ? 1.15 : S.kind === 'turtle' ? 1.5 : 1.1);
+  return { g };
 }
 function randomLand(minH, maxH, maxSlope, near = null, radius = 0) {
   for (let i = 0; i < 400; i++) {
@@ -1609,7 +1749,7 @@ function newWaypoint(f, awayFrom = null) {
 function buildPrey() {
   makePreyMats();
   const homes = [village.clone()];
-  for (let i = 0; i < 11; i++) homes.push(randomLand(5, 200, 0.6) || village.clone());
+  for (let i = 0; i < 16; i++) homes.push(randomLand(5, 200, 0.6) || village.clone());
   homes.forEach(home => {
     const f = { home, center: home.clone().setY(Math.max(home.y, 0) + 80), vel: new THREE.Vector3(), way: new THREE.Vector3(), alarm: 0 };
     newWaypoint(f); preyFlocks.push(f);
@@ -1618,23 +1758,23 @@ function buildPrey() {
       prey.push({ type: 'bird', mesh: m, flock: f, pos: f.center.clone().add(new THREE.Vector3((rand() - 0.5) * 20, (rand() - 0.5) * 6, (rand() - 0.5) * 20)), vel: new THREE.Vector3(0, 0, 12), off: new THREE.Vector3((rand() - 0.5) * 16, (rand() - 0.5) * 6, (rand() - 0.5) * 16), alive: true, fleeT: 0, jinkT: 0, jink: new THREE.Vector3(), phase: rand() * 6 });
     }
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 70; i++) {
     const p = randomLand(4, 180, 0.28, i < 12 ? village : null, 700); if (!p) continue;
     const m = makeRabbit(); world.add(m.g);
     prey.push({ type: 'rabbit', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'graze', modeT: rand() * 3, hop: 0, alive: true });
   }
-  for (let i = 0; i < Math.round(B.prey.fish.n * 1.8); i++) {
+  for (let i = 0; i < Math.round(B.prey.fish.n * 2.4); i++) {
     const p = randomShallows(); const m = makeFish(); world.add(m.g);
     prey.push({ type: 'fish', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'swim', modeT: 2 + rand() * 5, alive: true });
   }
   // ground predators: they hunt you when you sit on open ground, and a golden eagle can hunt them
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 15; i++) {
     const p = randomLand(4, 250, 0.3, i < 3 ? village : null, 900); if (!p) continue;
     const m = makeFox(); world.add(m.g);
     prey.push({ type: 'fox', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'wander', modeT: rand() * 4, cool: 0, gait: 0, alive: true });
   }
   // ducks: small groups paddling on lakes, rivers and shallows. They burst into the air when you come close
-  for (let gI = 0; gI < 10; gI++) {
+  for (let gI = 0; gI < 14; gI++) {
     const c = randomShallows();
     for (let i = 0; i < 4; i++) {
       const m = makeDuck(); world.add(m.g);
@@ -1642,18 +1782,49 @@ function buildPrey() {
       prey.push({ type: 'duck', mesh: m, home, pos: home.clone(), vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'swim', modeT: rand() * 4, phase: rand() * 6, alive: true });
     }
   }
+  // snakes: slow, in the open. A meal for eagles and hawks, but they bite if you land next to one
+  if (B.prey.snake) for (let i = 0; i < 40; i++) {
+    const p = randomLand(3, 240, 0.4, i < 8 ? village : null, 700); if (!p) continue;
+    const m = makeSnake(); world.add(m.g);
+    prey.push({ type: 'snake', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'bask', modeT: rand() * 4, phase: rand() * 6, cool: 0, alive: true });
+  }
+  // polar bears: like the arctic fox but far stronger, and nothing can take them
+  if (B.bear) for (let i = 0; i < 6; i++) {
+    const p = randomLand(2, 200, 0.3, null, 0); if (!p) continue;
+    const m = makeBear(B.bear); world.add(m.g);
+    prey.push({ type: 'bear', def: B.bear, mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'wander', modeT: rand() * 4, cool: 0, gait: 0, alive: true });
+  }
+  // crocodiles lurk in the shallows: drinking and skimming low over warm water is risky
+  if (B.croc) for (let i = 0; i < 14; i++) {
+    let p = null; for (let k = 0; k < 40 && !p; k++) { const q = randomShallows(); if (terrainH(q.x, q.z) > -6 && nearLand(q.x, q.z)) p = q; }
+    if (!p) continue;
+    const m = makeCroc(); world.add(m.g);
+    prey.push({ type: 'croc', mesh: m, home: p.clone(), pos: p.clone().setY(-0.25), vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'lurk', modeT: 0, cool: 0, phase: rand() * 6, alive: true });
+  }
+  // seals haul out on the shore, turtles cruise the shallows, tortoises plod across the desert
+  const SH = B.prey.shore;
+  for (let i = 0; i < (SH.kind === 'tortoise' ? 20 : 24); i++) {
+    let p = null, sea = null;
+    if (SH.kind === 'tortoise') p = randomLand(4, 200, 0.25);
+    else if (SH.kind === 'turtle') p = randomShallows();
+    else for (let k = 0; k < 300 && !p; k++) { const q = randomLand(0.4, 4, 0.3); if (!q) continue; for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283, x = q.x + Math.cos(a) * 30, z = q.z + Math.sin(a) * 30; if (terrainH(x, z) < -1) { p = q; sea = new THREE.Vector3(x, -0.25, z); break; } } }
+    if (!p) continue;
+    const m = makeShore(); world.add(m.g);
+    prey.push({ type: 'shore', kind: SH.kind, mesh: m, home: p.clone(), sea, pos: p.clone(), vel: new THREE.Vector3(), heading: rand() * 6.28, mode: SH.kind === 'seal' ? 'bask' : 'move', modeT: rand() * 5, phase: rand() * 6, alive: true });
+  }
   // mice, voles, lizards: small, quick, and they vanish into cover
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 100; i++) {
     const p = randomLand(3, 260, 0.35, i < 15 ? village : null, 600); if (!p) continue;
     const m = makeMouse(); world.add(m.g);
     prey.push({ type: 'mouse', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'sniff', modeT: rand() * 2, alive: true });
   }
   // big grazers (deer, sheep, reindeer, capybara): too big to take, but they bolt when you buzz them
-  for (let hI = 0; hI < 9; hI++) {
-    const c = randomLand(5, 260, 0.22, hI < 2 ? village : null, 900); if (!c) continue;
+  for (let hI = 0; hI < 18; hI++) {
+    const H = hI % 3 === 2 ? B.prey.herd2 : B.prey.herd;
+    const c = randomLand(5, 260, 0.22, hI < 3 ? village : null, 1000); if (!c) continue;
     const herd = { c, flee: 0, away: new THREE.Vector3() };
     for (let i = 0; i < 4 + Math.floor(rand() * 4); i++) {
-      const m = makeHerd(); world.add(m.g);
+      const m = makeHerd(H); world.add(m.g);
       const p = c.clone().add(new THREE.Vector3((rand() - 0.5) * 30, 0, (rand() - 0.5) * 30)); p.y = terrainH(p.x, p.z);
       prey.push({ type: 'herd', mesh: m, herd, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'graze', modeT: rand() * 5, gait: rand() * 6, alive: true });
     }
@@ -1663,7 +1834,9 @@ function respawnPrey(p) {
   p.alive = true; p.mesh.g.visible = true;
   if (p.type === 'bird') { p.pos.copy(p.flock.center).add(p.off); p.fleeT = 0; }
   else if (p.type === 'rabbit' || p.type === 'fox' || p.type === 'mouse') { const q = randomLand(4, p.type === 'fox' ? 250 : 180, 0.28); if (q) p.pos.copy(q); p.mode = p.type === 'fox' ? 'wander' : p.type === 'mouse' ? 'sniff' : 'graze'; }
+  else if (p.type === 'bear') { p.mode = 'wander'; }
   else if (p.type === 'duck') { p.pos.copy(p.home); p.mode = 'swim'; }
+  else if (p.type === 'snake') { const q = randomLand(3, 240, 0.4); if (q) p.pos.copy(q); p.mode = 'bask'; }
   else { p.pos.copy(randomShallows()); p.mode = 'swim'; }
   if (p.pos.distanceTo(bird.pos) < 150) { p.alive = false; p.mesh.g.visible = false; p.respawnT = 5; }
 }
@@ -1689,7 +1862,7 @@ function updatePrey(dt) {
   for (const p of prey) {
     if (!p.alive) { p.respawnT -= dt; if (p.respawnT <= 0) respawnPrey(p); continue; }
     const g = p.mesh.g, dx = p.pos.x - fp.x, dz = p.pos.z - fp.z, hd = Math.hypot(dx, dz), dist = Math.hypot(hd, p.pos.y - fp.y);
-    g.visible = dist < (p.type === 'mouse' ? 260 : p.type === 'duck' ? 700 : 1100) && !p.hidden;
+    g.visible = dist < (p.type === 'mouse' ? 260 : p.type === 'snake' ? 380 : p.type === 'duck' ? 700 : 1100) && !p.hidden;
     if (p.type === 'bird') {
       const f = p.flock;
       if (dist < 70 * stealth && fs > 10) { if (p.fleeT <= 0 && f.alarm <= 0) newWaypoint(f, fp); p.fleeT = 3; f.alarm = 6; }
@@ -1723,8 +1896,14 @@ function updatePrey(dt) {
       p.hop += dt * p.speed * 2.4;
       g.position.set(p.pos.x, p.pos.y + (p.speed > 0 ? Math.abs(Math.sin(p.hop)) * (p.mode === 'run' ? 0.45 : 0.2) : 0), p.pos.z);
       g.rotation.y = p.heading;
-    } else if (p.type === 'fox') {
+    } else if (p.type === 'fox' || p.type === 'bear') {
       updateFox(p, dt, dx, dz, hd, fs);
+    } else if (p.type === 'snake') {
+      updateSnake(p, dt, dx, dz, hd, fs, stealth);
+    } else if (p.type === 'croc') {
+      updateCroc(p, dt, dx, dz, hd);
+    } else if (p.type === 'shore') {
+      updateShore(p, dt, dx, dz, hd, fs);
     } else if (p.type === 'duck') {
       updateDuck(p, dt, dx, dz, dist, fs, stealth);
     } else if (p.type === 'mouse') {
@@ -1824,21 +2003,90 @@ function updateHerd(p, dt, dx, dz, hd, fs) {
   p.mesh.neck.rotation.x = p.mode === 'graze' ? 0.9 + Math.sin(clock + p.gait) * 0.08 : p.mode === 'run' ? -0.15 : 0.1;
   g.position.set(p.pos.x, p.pos.y + (p.speed > 6 ? Math.abs(Math.sin(p.gait)) * 0.25 : 0), p.pos.z); g.rotation.y = p.heading;
 }
+function nearLand(x, z) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; if (terrainH(x + Math.cos(a) * 40, z + Math.sin(a) * 40) > 0.5) return true; } return false; }
+function updateSnake(p, dt, dx, dz, hd, fs, stealth) {
+  const g = p.mesh.g; p.modeT -= dt; p.cool = Math.max(0, p.cool - dt);
+  // bites a bird that lands right next to it
+  if (predatorsOn() && bird.state === 'landed' && !bird.perched && !bird.onWater && hd < 3.2 && Math.abs(bird.pos.y - p.pos.y) < 2 && p.cool <= 0) {
+    p.cool = 10; p.strike = 0.35; hurtPlayer(0.15, `${B.prey.snake.name} bit you!`); if (bird.state === 'landed') { takeoff(); bird.vel.y += 2; }
+  }
+  if (p.mode !== 'flee' && hd < 22 * stealth && fs > 6 && bird.pos.y - p.pos.y < 30) { p.mode = 'flee'; p.modeT = 2.5; p.heading = Math.atan2(dx, dz); }
+  if (p.mode === 'flee') { p.speed = 2.6; if (p.modeT <= 0) { p.mode = 'bask'; p.modeT = 3 + rand() * 4; } }
+  else if (p.mode === 'slither') { p.speed = 0.9; p.heading += Math.sin(clock * 0.4 + p.phase) * 0.5 * dt; if (p.modeT <= 0) { p.mode = 'bask'; p.modeT = 3 + rand() * 6; } }
+  else { p.speed = 0; if (p.modeT <= 0) { p.mode = 'slither'; p.modeT = 3 + rand() * 5; } }
+  const nx = p.pos.x + Math.sin(p.heading) * p.speed * dt, nz = p.pos.z + Math.cos(p.heading) * p.speed * dt, nh = terrainH(nx, nz);
+  if (nh > 2 && Math.abs(nh - p.pos.y) < 1) { p.vel.set(nx - p.pos.x, nh - p.pos.y, nz - p.pos.z).divideScalar(Math.max(dt, 1e-4)); p.pos.set(nx, nh, nz); } else { p.heading += 2; p.vel.set(0, 0, 0); }
+  if (!g.visible) return;
+  p.phase += dt * (1 + p.speed * 5);
+  const amp = p.speed > 0 ? 0.07 : 0.025;
+  p.mesh.segs.forEach((m, i) => { m.position.x = Math.sin(p.phase - i * 0.65) * amp * Math.min(1, i / 3 + 0.3); });
+  if (p.strike > 0) { p.strike -= dt; p.mesh.segs[0].position.y = 0.04 + Math.sin(p.strike * 9) * 0.06; p.mesh.segs[0].position.z = Math.sin(p.strike * 9) * 0.08; }
+  g.position.copy(p.pos); g.rotation.y = p.heading;
+}
+function updateCroc(p, dt, dx, dz, hd) {
+  const g = p.mesh.g; p.cool = Math.max(0, p.cool - dt); p.modeT -= dt;
+  const low = bird.pos.y < 3.5 && bird.state !== 'crashed' && !(bird.state === 'landed' && !bird.onWater);
+  if (predatorsOn() && low && hd < 26 && p.cool <= 0 && p.mode === 'lurk') reportThreat(B.croc.name, p.pos, hd < 12 ? 3 : 2);
+  if (p.mode === 'lurk' && predatorsOn() && low && hd < 9 && p.cool <= 0) { p.mode = 'lunge'; p.modeT = 0.7; p.heading = Math.atan2(-dx, -dz); if (g.visible) spawnSplash(p.pos, 0.6); }
+  let sp = 0.35, y = -0.06 + Math.sin(clock * 0.7 + p.phase) * 0.03;
+  if (p.mode === 'lunge') {
+    const t = 1 - p.modeT / 0.7; sp = 13; y = -0.2 + Math.sin(Math.PI * clamp(t, 0, 1)) * 1.6;
+    if (Math.hypot(dx, dz) < 2.8 && Math.abs(bird.pos.y - p.pos.y) < 2.2 && p.cool <= 0) { p.cool = 14; hurtPlayer(0.38, `${B.croc.name}!`); bird.vel.y = Math.max(bird.vel.y, 5); if (bird.state === 'landed') takeoff(); }
+    if (p.modeT <= 0) { p.mode = 'lurk'; p.cool = Math.max(p.cool, 6); if (g.visible) spawnSplash(p.pos, 0.6); }
+  } else {
+    // drift slowly around its spot, eyes just above the surface
+    const toHome = Math.atan2(p.home.x - p.pos.x, p.home.z - p.pos.z), far = Math.hypot(p.home.x - p.pos.x, p.home.z - p.pos.z) > 30;
+    p.heading += (far ? clamp(((toHome - p.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -0.5 * dt, 0.5 * dt) : Math.sin(clock * 0.2 + p.phase) * 0.15 * dt);
+  }
+  const nx = p.pos.x + Math.sin(p.heading) * sp * dt, nz = p.pos.z + Math.cos(p.heading) * sp * dt;
+  if (terrainH(nx, nz) < -1 || p.mode === 'lunge') { p.pos.x = nx; p.pos.z = nz; } else p.heading += 2;
+  p.pos.y = damp(p.pos.y, y, p.mode === 'lunge' ? 30 : 3, dt);
+  if (!g.visible) return;
+  p.phase += dt * (p.mode === 'lunge' ? 14 : 1.5);
+  p.mesh.segs.forEach((m, i) => { m.position.x = Math.sin(p.phase - i * 0.7) * 0.04 * i; });
+  g.position.copy(p.pos); g.rotation.set(p.mode === 'lunge' ? -0.5 * Math.cos(Math.PI * clamp(1 - p.modeT / 0.7, 0, 1)) : 0, p.heading, 0, 'YXZ');
+}
+function updateShore(p, dt, dx, dz, hd, fs) {
+  const g = p.mesh.g; p.modeT -= dt;
+  let sp = 0, y = null, target = null;
+  if (p.kind === 'seal') {
+    if (p.mode === 'bask' && hd < 30 && bird.pos.y - p.pos.y < 20 && fs > 6) p.mode = 'tosea';
+    if (p.mode === 'tosea') { target = p.sea; sp = 2.6; if (Math.hypot(p.sea.x - p.pos.x, p.sea.z - p.pos.z) < 1.5) { p.mode = 'swim'; p.modeT = 14 + rand() * 10; if (g.visible) spawnSplash(p.pos, 0.4); } }
+    else if (p.mode === 'swim') { y = -0.28 + Math.sin(clock * 1.3 + p.phase) * 0.08; p.heading += Math.sin(clock * 0.3 + p.phase) * 0.4 * dt; sp = 0.8; if (p.modeT <= 0) p.mode = 'toland'; }
+    else if (p.mode === 'toland') { target = p.home; sp = 1.1; if (Math.hypot(p.home.x - p.pos.x, p.home.z - p.pos.z) < 1) { p.mode = 'bask'; } }
+    if (target) p.heading = Math.atan2(target.x - p.pos.x, target.z - p.pos.z);
+    const nx = p.pos.x + Math.sin(p.heading) * sp * dt, nz = p.pos.z + Math.cos(p.heading) * sp * dt, nh = terrainH(nx, nz);
+    if (p.mode === 'swim' && nh > -1) p.heading += 2; else { p.pos.x = nx; p.pos.z = nz; }
+    p.pos.y = y ?? Math.max(terrainH(p.pos.x, p.pos.z), -0.3);
+  } else if (p.kind === 'turtle') {
+    p.heading += Math.sin(clock * 0.25 + p.phase) * 0.3 * dt;
+    const nx = p.pos.x + Math.sin(p.heading) * 1.2 * dt, nz = p.pos.z + Math.cos(p.heading) * 1.2 * dt, nh = terrainH(nx, nz);
+    if (nh < -1.2 && nh > -14) { p.pos.x = nx; p.pos.z = nz; } else p.heading += 2;
+    p.pos.y = -0.9 + Math.max(0, Math.sin(clock * 0.15 + p.phase)) * 0.85;
+  } else {
+    if (p.mode === 'move') { sp = 0.25; if (p.modeT <= 0) { p.mode = 'rest'; p.modeT = 5 + rand() * 8; } } else if (p.modeT <= 0) { p.mode = 'move'; p.modeT = 6 + rand() * 6; p.heading += (rand() - 0.5) * 2; }
+    const nx = p.pos.x + Math.sin(p.heading) * sp * dt, nz = p.pos.z + Math.cos(p.heading) * sp * dt, nh = terrainH(nx, nz);
+    if (nh > 2 && Math.abs(nh - p.pos.y) < 1) p.pos.set(nx, nh, nz); else p.heading += 2;
+  }
+  if (!g.visible) return;
+  const wob = p.kind === 'seal' && (p.mode === 'tosea' || p.mode === 'toland') ? Math.sin(clock * 9 + p.phase) * 0.12 : 0;
+  g.position.set(p.pos.x, p.pos.y + Math.abs(wob) * 0.5, p.pos.z); g.rotation.set(wob * 0.5, p.heading, p.kind === 'turtle' ? Math.sin(clock * 0.8 + p.phase) * 0.1 : 0, 'YXZ');
+}
 // fox / coyote / ocelot: wanders, and stalks then pounces on a bird sitting on open ground
 function updateFox(p, dt, dx, dz, hd, fs) {
-  const g = p.mesh.g, eagle = canEat('fox');
+  const D = p.def || B.ground, g = p.mesh.g, eagle = !D.big && canEat('fox');
   p.cool = Math.max(0, p.cool - dt); p.modeT -= dt;
   const exposed = predatorsOn() && !eagle && bird.state === 'landed' && !bird.perched && !bird.onWater && p.cool <= 0 && Math.abs(p.pos.y - bird.pos.y) < 6;
   const toBird = Math.atan2(-dx, -dz);
   if (eagle && hd < 60 * SPEC.stealth && fs > 8 && p.mode !== 'run') { p.mode = 'run'; p.modeT = 4; }
   if (p.mode === 'run') { p.speed = 10; p.heading = Math.atan2(dx, dz) + Math.sin(clock * 3 + p.pos.x) * 0.5; if (p.modeT <= 0) { p.mode = 'wander'; p.modeT = 3; } }
-  else if (exposed && hd < 75 * Math.sqrt(SPEC.stealth)) {
+  else if (exposed && hd < (D.range || 75) * Math.sqrt(SPEC.stealth)) {
     p.mode = hd < 16 ? 'pounce' : 'stalk';
-    p.speed = p.mode === 'pounce' ? 11.5 : 3.4; p.heading = toBird;
-    reportThreat(B.ground.name, p.pos, p.mode === 'pounce' ? 3 : 2);
-    if (hd < 1.5) {
+    p.speed = p.mode === 'pounce' ? (D.pounce || 11.5) : (D.stalk || 3.4); p.heading = toBird;
+    reportThreat(D.name, p.pos, p.mode === 'pounce' ? 3 : 2);
+    if (hd < (D.big ? 2.4 : 1.5)) {
       p.cool = 14; p.mode = 'wander'; p.modeT = 5; p.heading = toBird + Math.PI;
-      hurtPlayer(0.3, `${B.ground.name} pounced!`);
+      hurtPlayer(D.dmg || 0.3, `${D.name} ${D.big ? 'swiped at you' : 'pounced'}!`);
       if (bird.state === 'landed') { takeoff(); bird.vel.y += 3; }
     }
   } else {
@@ -1853,6 +2101,7 @@ function updateFox(p, dt, dx, dz, hd, fs) {
   const sw = Math.min(p.speed / 4, 1) * 0.6;
   p.mesh.legs.forEach((l, i) => { l.rotation.x = Math.sin(p.gait + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * sw; });
   p.mesh.tail.rotation.x = p.mode === 'stalk' ? -0.2 : 0.25 + Math.sin(p.gait * 0.5) * 0.1;
+  if (D.big) g.rotation.z = Math.sin(p.gait) * 0.04 * Math.min(p.speed / 3, 1);
   g.position.set(p.pos.x, p.pos.y + (p.mode === 'stalk' ? -0.12 : 0) + (p.speed > 6 ? Math.abs(Math.sin(p.gait)) * 0.15 : 0), p.pos.z);
   g.rotation.y = p.heading;
 }
@@ -1881,7 +2130,7 @@ function onCatch(p) {
   toast(`${name} · ${Math.round(kmh)} km/h strike · +${pts}`, 2.6);
   // carry the catch in the talons
   if (hunt.carry) hunt.carry.parent?.remove(hunt.carry);
-  const c = ({ bird: makePigeon, rabbit: makeRabbit, fox: makeFox, duck: makeDuck, mouse: makeMouse }[p.type] || makeFish)().g;
+  const c = ({ bird: makePigeon, rabbit: makeRabbit, fox: makeFox, duck: makeDuck, mouse: makeMouse, snake: makeSnake }[p.type] || makeFish)().g;
   c.scale.multiplyScalar(1 / birdMesh.group.scale.x * (p.type === 'fox' ? 0.28 : 0.45));
   c.position.set(0, -0.34, 0.05);
   if (p.type === 'bird' || p.type === 'duck') c.rotation.z = Math.PI;
@@ -2060,7 +2309,7 @@ skyShade.renderOrder = -1; scene.add(skyShade);
 const _wc = new THREE.Color(), STORM_GREY = new THREE.Color(0x7e8790), SAND_FOG = new THREE.Color(0xc9a06a), SNOW_FOG = new THREE.Color(0xd6dde6);
 function updateWeather(dt) {
   if (settings.weather === 'clear') { if (wx.kind !== 'clear') setWeather('clear', false); }
-  else if (playing()) { wx.t -= dt; if (wx.t <= 0) setWeather(pickWeather()); }
+  else if (playing() && !net.follow) { wx.t -= dt; if (wx.t <= 0) setWeather(pickWeather()); }
   const W = WEATHER[wx.kind], r = 1 - Math.exp(-dt / 12);
   for (const key of ['over', 'wet', 'storm', 'wind', 'fog', 'hot']) wx.p[key] = lerp(wx.p[key], W[key], r);
   const o = wx.p.over;
@@ -2255,7 +2504,7 @@ function updateSpeedFx(dt) {
 // ---------------------------------------------------------------- minimap
 const mm = document.getElementById('minimap'), mctx = mm.getContext('2d');
 let mmBase;
-const MM_RANGE = 6300, _mmc = new THREE.Color();
+const MM_RANGE = 8200, _mmc = new THREE.Color();
 function buildMinimap() {
   const S = 300, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -2280,6 +2529,7 @@ function drawMinimap() {
   mctx.beginPath(); mctx.moveTo(nx, nz - 9); mctx.lineTo(nx + 8, nz - 1); mctx.lineTo(nx + 6, nz - 1); mctx.lineTo(nx + 6, nz + 7); mctx.lineTo(nx - 6, nz + 7); mctx.lineTo(nx - 6, nz - 1); mctx.lineTo(nx - 8, nz - 1); mctx.closePath(); mctx.stroke(); mctx.fill();
   for (const r of raptors) if (r.state === 'chase') { mctx.fillStyle = '#ff4a3d'; mctx.beginPath(); mctx.arc(X(r.pos.x), X(r.pos.z), 6, 0, 7); mctx.fill(); }
   if (hunt.target) { mctx.fillStyle = '#ff7a66'; mctx.beginPath(); mctx.arc(X(hunt.target.pos.x), X(hunt.target.pos.z), 5, 0, 7); mctx.fill(); }
+  for (const pl of net.players.values()) { mctx.fillStyle = '#5ab8ff'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(X(pl.pos.x), X(pl.pos.z), 5, 0, 7); mctx.fill(); mctx.stroke(); }
   const yaw = yawOf(bird.q), bx = X(bird.pos.x), bz = X(bird.pos.z);
   mctx.save(); mctx.translate(bx, bz); mctx.rotate(-yaw + Math.PI);
   mctx.fillStyle = '#ffffff'; mctx.strokeStyle = '#13202e'; mctx.lineWidth = 2;
@@ -2289,7 +2539,7 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, bloom: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -2919,6 +3169,7 @@ function netPeers(ch) {
     pl.st = pr.st === 'l' ? 'landed' : pr.st === 'c' ? 'crashed' : 'flying';
     pl.flap = typeof pr.fl === 'number' ? clamp(pr.fl, 0, 1) : 0;
     pl.safe = !!pr.safe; pl.kills = typeof pr.k === 'number' ? pr.k | 0 : 0;
+    pl.wx = typeof pr.wx === 'string' && WEATHER[pr.wx] && B.weather.some(([k]) => k === pr.wx) ? pr.wx : null;
     // someone says they hit me
     const h = pr.hit;
     if (h && h.to === net.me && typeof h.n === 'number' && h.n > (net.seenHit.get(peer.peer) || 0)) {
@@ -2952,6 +3203,7 @@ function netUpdate(dt) {
       sp: settings.species, st: b.state === 'landed' ? 'l' : b.state === 'crashed' ? 'c' : 'f', fl: r2(b.flapAmp || 0), hp: r2(clamp(surv.health, 0, 1)), k: net.kills,
       safe: b.state === 'landed' && b.perched === 'nest' };
     if (net.cur === net.room) pres.map = biomeBuilt;
+    if (settings.weather !== 'clear') pres.wx = wx.kind;
     if (net.hit) pres.hit = net.hit;
     if (net.koN) pres.ko = { by: net.koBy, n: net.koN };
     net.cur.presence(pres).catch(() => {});
@@ -2996,6 +3248,10 @@ function netUpdate(dt) {
     toast(`Hit ${netName(pl)} · ${Math.round(closing * 3.6)} km/h`, 1.6);
   }
   net.prev.copy(bird.pos);
+  // shared sky: whoever has the smallest peer label on this map decides the weather, everyone else follows
+  let host = null; for (const pl of net.players.values()) if (pl.wx && (!host || pl.peer < host.peer)) host = pl;
+  net.follow = !!(host && net.me && host.peer < net.me && settings.weather !== 'clear');
+  if (net.follow && wx.kind !== host.wx) setWeather(host.wx);
   const n = net.players.size;
   $('netline').textContent = `Online ${n ? n + ' other' + (n > 1 ? 's' : '') : '· nobody else here'} · KOs ${net.kills}`;
 }
@@ -3036,6 +3292,7 @@ function frame(now) {
   sfx.wind(bird.state === 'flying' && playing() ? bird.airspeed : 0);
   updateHud(dt);
   netUpdate(dt);
+  if (window.__camHook) window.__camHook(camera, bird); // test hook for close-up screenshots
   monitorQuality(raw);
   render();
 }
@@ -3050,7 +3307,7 @@ $('howto').innerHTML = isTouch
 if (isTouch) $('starthint').textContent = settings.tutorialDone ? 'Tap II to pause and change settings.' : 'A short tutorial guides your first flight. Tap II to pause and change settings.';
 else if (settings.tutorialDone) $('starthint').textContent = 'Esc pauses: survival level, predators, weather and more. Replay the tutorial from there.';
 function clearWorld() {
-  world.traverse(o => { if (o.geometry && o.geometry !== preyGeo.sph && o.geometry !== coneGeo && o.geometry !== pigeonWingGeo && o.geometry !== finGeo) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+  world.traverse(o => { if (o.geometry && o.geometry !== preyGeo.sph && o.geometry !== coneGeo && o.geometry !== pigeonWingGeo && o.geometry !== finGeo && o.geometry !== woolGeo && o.geometry !== segGeo) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
   world.clear();
   if (waterMat) waterMat.uniforms.uDepth.value.dispose();
   for (const k of ['uHeights', 'uGround']) if (grassU[k].value) { grassU[k].value.dispose(); grassU[k].value = null; }

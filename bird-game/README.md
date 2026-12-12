@@ -15,30 +15,22 @@ Pick one on the start screen. Each has its own flight physics, model and diet.
 | Barn owl | ~42 km/h | ~80 km/h | ~160 km/h | Silent: prey and predators notice it late. Very agile. |
 
 ## Maps
-Each map is 14 km across (about three times the area it used to be), with more forests, thermals and animals to match.
-- **Green isle:** farmland, forests, sea cliffs. Pigeons, mallards, rabbits, voles, fish, red deer. Golden eagles and foxes.
-- **Red canyon:** terraced mesas, strong thermals, one river and an oasis. Doves, teal, jackrabbits, kangaroo rats, catfish, bighorn sheep. Hawks and coyotes. Water is scarce.
-- **Frozen fjords:** snowy peaks and deep fjords. Ptarmigan, eiders, arctic hares, lemmings, char, reindeer. Eagles and arctic foxes. Cold.
-- **Coral islands:** a volcano, jungle and turquoise reefs. Parakeets, whistling ducks, agoutis, anole lizards, reef fish, capybaras. Harpy eagles and ocelots.
+Each map is 18 km across (five times the original area). Trees are grouped into tiles so only nearby ones are drawn.
+- **Green isle:** farmland, forests, sea cliffs. Pigeons, mallards, rabbits, voles, adders, fish, red deer, sheep, grey seals. Golden eagles and foxes.
+- **Red canyon:** terraced mesas, strong thermals, one river and an oasis. Doves, teal, jackrabbits, kangaroo rats, rattlesnakes, catfish, bighorn sheep, pronghorn, desert tortoises. Hawks and coyotes. Water is scarce.
+- **Frozen fjords:** snowy peaks and deep fjords. Ptarmigan, eiders, arctic hares, lemmings, char, reindeer, musk oxen, ringed seals. Eagles, arctic foxes and polar bears. Cold.
+- **Coral islands:** a volcano, jungle and turquoise reefs. Parakeets, whistling ducks, agoutis, anole lizards, boas, reef fish, capybaras, tapirs, sea turtles. Harpy eagles, ocelots and crocodiles.
 
 Ducks paddle on water and burst into the air when you come close. Mice and lizards dart about and vanish into cover
-(the barn owl's favourite, worth double). Deer, sheep, reindeer and capybaras are too big to take but bolt when you buzz them.
-
-Switching maps on the start screen rebuilds the world in place.
-
-## Survival (Relaxed by default, can be Off or Hard)
-- **Food:** catch prey. Empties in about 9 minutes from full.
-- **Water:** skim low over water (fills in a few seconds), float on it, eat snow in the arctic.
-- **Warmth:** drops in rain, snow, storms, the arctic and at high altitude. Perch in a tree or rest at your nest.
-- **Energy:** flapping tires you, gliding and rising air rest you. Flapping never stops; when you're spent it is just weaker.
-- **Health:** heals slowly when fed, watered and warm, fast at your nest. Drops slowly while a meter is empty, and when predators hit you. At zero you respawn at the nest.
-- **Home nest:** a rock stack near the village (white house on the minimap, `N` to fly home).
+(the barn owl's favourite, worth double). Snakes are a good meal for eagles but bite if you land next to one.
+Grazing herds, seals, turtles and tortoises are too big to take; herds bolt and seals flop into the sea when you buzz them.
+Polar bears charge a bird sitting on open ground. Crocodiles lurk in warm shallows and lunge at birds drinking or skimming low.
 
 ## Online fights
 When the game is opened as a shared Claude artifact, everyone who has it open on the same map shares the sky. You see the
 other birds with their name and health. Strike someone by flying into them faster than they are going: the harder the hit,
 the more damage, and heavier birds hit harder. Knock someone out to score a KO. Your nest is a safe zone. Prey, weather and
-predators are still your own. Turn it off with Online: Solo in the pause menu.
+predators are still your own; the weather is shared (the first player on the map sets it). Other players also show as blue dots on the minimap. Turn it off with Online: Solo in the pause menu.
 
 ## Predators (can be turned off)
 - **Raptors** circle high. If one notices you, it screeches and stoops at you (red screen edges and a red marker).
@@ -57,7 +49,8 @@ spray and dust when skimming the surface, and whooshes when you pass close to tr
 ## Graphics
 Height-based fog with warm haze toward the sun, bloom and a light colour grade (High quality), swaying grass near
 the ground and trees that move in the wind, a less repetitive ground texture with bump detail, and clouds lit on
-their sun side. Graphics quality lowers itself automatically if frames get slow; Low turns grass, bloom and shadows off.
+their sun side. Graphics quality lowers itself automatically if frames get slow; Low turns grass, bloom and shadows off. Grass and Glow can also be switched off on their own in the pause menu.
+Bird wings and bodies have painted feathers; trees sway in the wind and so do their shadows; meadows have flowers.
 
 ## Controls
 - **Mouse aim (default):** move the mouse and the bird flies toward the white circle.
