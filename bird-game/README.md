@@ -69,7 +69,7 @@ flaps, catches and close passes have their own sounds.
 ## Controls
 - **Mouse aim (default):** move the mouse and the bird flies toward the white circle.
   Hold **Space** to flap (let go to glide), **right click / Shift** to tuck and dive.
-- **Keys:** W/S nose up/down, A/D bank and turn (auto-levels), Space flap, Shift tuck, N fly home to the nest. Keys override the mouse.
+- **Keys:** W/S nose up/down, A/D bank and turn (auto-levels), Space flap, Shift tuck, N fly home to the nest, F show frame rate, M sound on/off. Keys override the mouse.
 - **Touch:** stick to steer, FLAP and TUCK buttons. Gamepads work too.
 - Esc (or the II button) pauses and opens settings: steering, help level, survival, predators, weather, time of day, graphics, sound.
 

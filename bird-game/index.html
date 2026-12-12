@@ -151,7 +151,7 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
   <div class="m" id="m-health"><span>Health</span><i><b></b></i></div>
 </div>
 <div id="mapwrap" class="hud panel"><canvas id="minimap" width="300" height="300"></canvas></div>
-<div id="rings" class="hud panel">Catches <b class="hl" id="huntcount">0</b> · <span id="huntscore">0</span> pts<br>top <span id="topspd">0</span> km/h<br>Rings <b id="ringcount">0/12</b> <span id="ringdist"></span><span id="netline"></span></div>
+<div id="rings" class="hud panel">Catches <b class="hl" id="huntcount">0</b> · <span id="huntscore">0</span> pts<br>top <span id="topspd">0</span> km/h<br>Rings <b id="ringcount">0/12</b> <span id="ringdist"></span><span id="netline"></span><span id="fpsline" style="display:none"></span></div>
 <div id="rush" class="hud"></div>
 <div id="danger" class="hud"></div>
 <div id="hurt" class="hud"></div>
@@ -2968,6 +2968,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyI') { setSetting('invert', !settings.invert); toast(settings.invert ? 'Up = dive' : 'Up = climb', 1.5); }
   if (e.code === 'KeyR' && playing()) { resetToStart(); toast('Back to the village', 1.2); }
   if (e.code === 'KeyN' && playing()) { toNest(); toast('Home nest', 1.2); }
+  if (e.code === 'KeyF') { fpsMeter.on = !fpsMeter.on; $('fpsline').style.display = fpsMeter.on ? 'block' : 'none'; toast(fpsMeter.on ? 'Frame rate shown (F to hide)' : 'Frame rate hidden', 1.2); }
   if (e.code === 'KeyM') { setSetting('sound', !settings.sound); toast(settings.sound ? 'Sound on' : 'Sound off', 1); }
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
@@ -3391,7 +3392,17 @@ function setQualityLevel(l) {
   sun.castShadow = l < 2;
 }
 function applyQuality() { setQualityLevel(settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); }
+// press F: frames per second, slowest frame of the last second, and the current graphics level
+const fpsMeter = { on: false, n: 0, t: 0, worst: 0 };
+function updateFps(rawDt) {
+  fpsMeter.n++; fpsMeter.t += rawDt; fpsMeter.worst = Math.max(fpsMeter.worst, rawDt);
+  if (fpsMeter.t >= 1) {
+    if (fpsMeter.on) $('fpsline').textContent = `${Math.round(fpsMeter.n / fpsMeter.t)} fps · worst ${Math.round(fpsMeter.worst * 1000)} ms · ${['High', 'Medium', 'Low'][Math.max(qual.level, 0)] || 'High'}`;
+    fpsMeter.n = 0; fpsMeter.t = 0; fpsMeter.worst = 0;
+  }
+}
 function monitorQuality(rawDt) {
+  updateFps(rawDt);
   if (settings.quality !== 'auto' || !playing() || document.hidden) return;
   qual.ema = lerp(qual.ema, rawDt * 1000, 0.05); qual.since += rawDt;
   if (qual.since > 4 && qual.ema > 27 && qual.level < 2) { setQualityLevel(qual.level + 1); toast('Graphics lowered for smoother flight', 1.6); }
