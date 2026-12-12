@@ -15,10 +15,14 @@ Pick one on the start screen. Each has its own flight physics, model and diet.
 | Barn owl | ~42 km/h | ~80 km/h | ~160 km/h | Silent: prey and predators notice it late. Very agile. |
 
 ## Maps
-- **Green isle:** farmland, forests, sea cliffs. Pigeons, rabbits, fish. Golden eagles and foxes.
-- **Red canyon:** terraced mesas, strong thermals, one river and an oasis. Doves, jackrabbits, catfish. Hawks and coyotes. Water is scarce.
-- **Frozen fjords:** snowy peaks and deep fjords. Ptarmigan, arctic hares, char. Eagles and arctic foxes. Cold.
-- **Coral islands:** a volcano, jungle and turquoise reefs. Parakeets, agoutis, reef fish. Harpy eagles and ocelots.
+Each map is 14 km across (about three times the area it used to be), with more forests, thermals and animals to match.
+- **Green isle:** farmland, forests, sea cliffs. Pigeons, mallards, rabbits, voles, fish, red deer. Golden eagles and foxes.
+- **Red canyon:** terraced mesas, strong thermals, one river and an oasis. Doves, teal, jackrabbits, kangaroo rats, catfish, bighorn sheep. Hawks and coyotes. Water is scarce.
+- **Frozen fjords:** snowy peaks and deep fjords. Ptarmigan, eiders, arctic hares, lemmings, char, reindeer. Eagles and arctic foxes. Cold.
+- **Coral islands:** a volcano, jungle and turquoise reefs. Parakeets, whistling ducks, agoutis, anole lizards, reef fish, capybaras. Harpy eagles and ocelots.
+
+Ducks paddle on water and burst into the air when you come close. Mice and lizards dart about and vanish into cover
+(the barn owl's favourite, worth double). Deer, sheep, reindeer and capybaras are too big to take but bolt when you buzz them.
 
 Switching maps on the start screen rebuilds the world in place.
 
@@ -29,6 +33,12 @@ Switching maps on the start screen rebuilds the world in place.
 - **Energy:** flapping tires you, gliding and rising air rest you. Flapping never stops; when you're spent it is just weaker.
 - **Health:** heals slowly when fed, watered and warm, fast at your nest. Drops slowly while a meter is empty, and when predators hit you. At zero you respawn at the nest.
 - **Home nest:** a rock stack near the village (white house on the minimap, `N` to fly home).
+
+## Online fights
+When the game is opened as a shared Claude artifact, everyone who has it open on the same map shares the sky. You see the
+other birds with their name and health. Strike someone by flying into them faster than they are going: the harder the hit,
+the more damage, and heavier birds hit harder. Knock someone out to score a KO. Your nest is a safe zone. Prey, weather and
+predators are still your own. Turn it off with Online: Solo in the pause menu.
 
 ## Predators (can be turned off)
 - **Raptors** circle high. If one notices you, it screeches and stoops at you (red screen edges and a red marker).
