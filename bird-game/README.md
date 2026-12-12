@@ -60,6 +60,8 @@ Up close, crowns get leaf clusters and pines get needle tufts. Distant forest ti
 island's visible tree triangles from about 25 million to about 5 million.
 Animals have a fur shader (darker back, paler belly, fine grain, soft lit edges) and proper anatomy: thighs and shoulders,
 slim lower legs, muzzles, rump patches, the fox's black socks and white chest, and a long-necked polar bear.
+Birds have smooth, arched wings instead of flat boards, smaller heads with a brow ridge and real-sized eyes, soft plumage
+shading, a dark-faced golden eagle with a golden nape, and a barn owl with a tawny-rimmed face.
 
 ## Sound
 Wind rises with airspeed, with a high whistle and wing flutter in a fast dive. Surf rumbles near the coast, birds sing
