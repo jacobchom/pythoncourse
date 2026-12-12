@@ -355,7 +355,7 @@ const PAL = {
   island: { sand: C(0xd8c9a0), wet: C(0xa89a78), g1: C(0x6e9a3e), g2: C(0x4d7a2f), dry: C(0x9c9a55), rock: C(0x7d746a), rock2: C(0x5f5953), snow: C(0xf4f6fa), bed: C(0x8f8a6e), fields: [C(0xd9c26a), C(0x8fb04a), C(0xa8875a), C(0x6e9a3e)] },
   desert: { sand: C(0xdcb985), sand2: C(0xc99a5f), red: C(0xb5562f), red2: C(0x8e3f22), orange: C(0xd9874f), top: C(0xb46a3c), green: C(0x6f8a3a), bed: C(0x7a6d52) },
   arctic: { tundra: C(0x7d7a54), tundra2: C(0x8f8a68), rock: C(0x4c4f55), rock2: C(0x3a3c40), snow: C(0xf3f6fb), gravel: C(0x6b6a66), bed: C(0x3e4a4f) },
-  tropics: { sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x2d6a2c), j2: C(0x3b7f34), j3: C(0x55883a), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
+  tropics: { clear: C(0x86a24c), earth: C(0x8c5f3a), sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x346f2e), j2: C(0x3b7f34), j3: C(0x55883a), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
 };
 const _c2 = new THREE.Color();
 function paintIsland(x, z, h, slope, n1, n2, c) {
@@ -397,6 +397,9 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
   if (h < -0.5) return c.copy(P.bed);
   if (h < 2.5 + n2 * 1.5) return c.copy(P.sand).lerp(P.wet, clamp(1 - h, 0, 1) * 0.6);
   c.copy(P.j1).lerp(P.j2, clamp(n1 * 0.8 + 0.5, 0, 1)).lerp(P.j3, clamp(n2 * 0.5, 0, 0.4));
+  // sunny clearings and red laterite earth on the steeper ground break up the canopy green
+  c.lerp(P.clear, smooth(0.12, 0.38, noise(x * 0.0017 + 9, z * 0.0017 - 4)) * 0.6);
+  c.lerp(P.earth, clamp(smooth(0.4, 0.7, slope) * 0.35 + smooth(0.3, 0.5, noise(x * 0.006 - 3, z * 0.006 + 7)) * 0.15, 0, 0.4));
   c.lerp(P.ash2, smooth(0.6, 0.95, slope));
   return c.lerp(_c2.copy(P.ash).lerp(P.ash2, n2 + 0.5), smooth(300, 380, h + n1 * 40));
 }
@@ -1083,16 +1086,18 @@ function buildVillage() {
   })();
   const wallMats = new Map(), WM = hex => { if (!wallMats.has(hex)) wallMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, map: facadeTex, roughness: 0.9 })); return wallMats.get(hex); };
   const roofMats = new Map(), RM = hex => { if (!roofMats.has(hex)) roofMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, map: tileTex, roughness: 0.8 })); return roofMats.get(hex); };
-  const placed = [];
+  const placed = [], footMat = new THREE.MeshStandardMaterial({ color: B === BIOMES.desert ? 0x9a6a4a : 0x857b70, map: noiseTexture(64, 0.75, 1), roughness: 0.95 });
   for (let i = 0; i < 260 && placed.length < 38; i++) {
     const a = rand() * Math.PI * 2, r = 25 + Math.sqrt(rand()) * 190, x = village.x + Math.cos(a) * r, z = village.z + Math.sin(a) * r;
     if (placed.some(p => Math.hypot(p.x - x, p.z - z) < 22)) continue;
-    const h = Math.min(terrainH(x - 6, z - 6), terrainH(x + 6, z + 6), terrainH(x + 6, z - 6), terrainH(x - 6, z + 6), terrainH(x, z));
-    if (h < 2 || slopeAt(x, z) > 0.2) continue;
+    const hs = [terrainH(x - 6, z - 6), terrainH(x + 6, z + 6), terrainH(x + 6, z - 6), terrainH(x - 6, z + 6), terrainH(x, z)];
+    const hMin = Math.min(...hs), h = hs.reduce((a, b) => a + b) / 5; // sits at the average ground; a stone footing fills the downhill side
+    if (hMin < 2 || slopeAt(x, z) > 0.2) continue;
     placed.push({ x, z });
     const w = 7 + rand() * 5, d = 9 + rand() * 6, hh = 5 + rand() * 4, yaw = Math.atan2(village.z - z, village.x - x) + (rand() < 0.5 ? 0 : Math.PI / 2);
     const house = new THREE.Group();
-    const walls = new THREE.Mesh(box, WM(wallCols[Math.floor(rand() * wallCols.length)])); walls.scale.set(w, hh + 2, d); walls.position.y = -2;
+    const walls = new THREE.Mesh(box, WM(wallCols[Math.floor(rand() * wallCols.length)])); walls.scale.set(w, hh - 0.5, d); walls.position.y = 0.5;
+    const foot = new THREE.Mesh(box, footMat); foot.scale.set(w + 0.4, 0.5 + (h - hMin) + 1.5, d + 0.4); foot.position.y = -(h - hMin) - 1.5; house.add(foot);
     if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par); }
     else {
       const roof = new THREE.Mesh(roofGeo, RM(roofCols[Math.floor(rand() * roofCols.length)])); roof.scale.set(w * 1.12, w * 0.9, d * 1.1); roof.position.y = hh - 0.15;
@@ -1102,7 +1107,7 @@ function buildVillage() {
     house.position.set(x, h, z); house.rotation.y = yaw;
     house.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(house);
-    addObstacle({ x, z, r: Math.max(w, d) * 0.55, base: h, top: h + hh + (flat ? 0.6 : w * 0.45), kind: 'roof' });
+    addObstacle({ x, z, r: Math.max(w, d) * 0.55, base: hMin, top: h + hh + (flat ? 0.6 : w * 0.45), kind: 'roof' });
   }
   // church (or domed tower) at the centre
   const ch = village.y = Math.min(terrainH(village.x - 8, village.z - 8), terrainH(village.x + 8, village.z + 8), terrainH(village.x, village.z));
