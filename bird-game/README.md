@@ -54,6 +54,8 @@ Bird wings and bodies have painted feathers; trees sway in the wind and so do th
 Water reflects the sky with sun glitter, shows the sandy bottom in the shallows, rolls foam onto sea shores (lakes stay calm)
 and grows whitecaps in storms. Cloud shadows drift across the land, and cliffs are textured from the side with rock layers.
 At high speed the screen edges darken (tunnel vision).
+Trees have soft, leafy crowns with branches (pines have drooping branch tiers), houses have windows, doors and tiled roofs with eaves,
+the church is stone with arched windows, and high mountain crests are rounded so they don't break into thin fins.
 
 ## Sound
 Wind rises with airspeed, with a high whistle and wing flutter in a fast dive. Surf rumbles near the coast, birds sing
