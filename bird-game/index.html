@@ -415,7 +415,7 @@ const BIOMES = {
     flowers: 1, height: islandHeight, paint: paintIsland, radius: 6500, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
     water: { deep: 0x306987, shallow: 0x61bfc4 }, thermals: 16, thermalW: [3.2, 5.5], fields: true, coast: true,
     village: { walls: [0xf1e6d2, 0xe8d8bc, 0xf4f0e8, 0xd9c4a8, 0xe9e2d0], roofs: [0xa4472f, 0x8c3a2a, 0x5b5f66, 0xb3593a] },
-    plants: [{ geo: 'pine', n: 2600, h: [5, 430], forest: true }, { geo: 'broad', n: 3900, h: [5, 150], forest: true }], flockKind: 'gull',
+    plants: [{ geo: 'pine', n: 2600, h: [5, 430], forest: true }, { geo: 'broad', n: 3900, h: [5, 150], forest: true }, { geo: 'rock', n: 5000, clump: true, h: [4, 600], slope: 0.7, col: 0x8a857c }], flockKind: 'gull',
     prey: { bird: { name: 'Pigeon', col: [0x8a94a3, 0x6f7987, 0x5d7f78] }, rabbit: { name: 'Rabbit', col: [0x8b6e52, 0xd8c7ad], ears: 1 }, fish: { name: 'Fish', col: [0xb9c6d1, 0x3d5566], n: 28 },
       duck: { name: 'Mallard', col: [0x8a7560, 0x2f6b3a, 0xe0a83a] }, mouse: { name: 'Vole', col: 0x6b5640 }, herd: { name: 'Red deer', col: 0x8a5a36, belly: 0xd8c0a0, horns: 'antler', size: 1 },
       herd2: { name: 'Sheep', col: 0xece6d8, belly: 0xd8d0c0, face: 0x2a2420, horns: null, size: 0.72, stocky: true, wool: true }, snake: { name: 'Adder', col: 0x7a6a48, pat: 0x2a2018 }, shore: { name: 'Grey seal', kind: 'seal', col: 0x7a7d80 } },
@@ -427,7 +427,7 @@ const BIOMES = {
     height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
     water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
     village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
-    plants: [{ geo: 'cactus', n: 900, h: [3, 300], slope: 0.25 }, { geo: 'shrub', n: 1800, h: [1, 400], slope: 0.35 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }], flockKind: 'vulture',
+    plants: [{ geo: 'cactus', n: 900, h: [3, 300], slope: 0.25 }, { geo: 'shrub', n: 1800, h: [1, 400], slope: 0.35 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0xa8664a }], flockKind: 'vulture',
     prey: { bird: { name: 'Dove', col: [0xc9b49a, 0xa8957c, 0x9c8a74] }, rabbit: { name: 'Jackrabbit', col: [0xb09270, 0xe8dcc6], ears: 1.5 }, fish: { name: 'Catfish', col: [0x8a7a5a, 0x4a4030], n: 10 },
       duck: { name: 'Teal', col: [0x9c8670, 0x7a4a2a, 0x333333] }, mouse: { name: 'Kangaroo rat', col: 0xc9a477 }, herd: { name: 'Bighorn sheep', col: 0xa08060, belly: 0xe8dcc8, horns: 'curl', size: 0.85 },
       herd2: { name: 'Pronghorn', col: 0xc89a60, belly: 0xf2ece0, horns: 'prong', size: 0.78 }, snake: { name: 'Rattlesnake', col: 0xb8a070, pat: 0x5a4430 }, shore: { name: 'Desert tortoise', kind: 'tortoise', col: 0x8a7a5a } },
@@ -439,7 +439,7 @@ const BIOMES = {
     flowers: 0.35, height: arcticHeight, paint: paintArctic, radius: 6900, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
     water: { deep: 0x1f4a63, shallow: 0x4f8f98 }, thermals: 10, thermalW: [2.4, 4], fields: false, coast: true,
     village: { walls: [0x9c2b23, 0xb8362b, 0xe9e2d0, 0xd9b23a, 0x9c2b23], roofs: [0x3a3d40, 0x4b3f33, 0x2e3236] },
-    plants: [{ geo: 'snowpine', n: 3000, h: [3, 160], forest: true }], flockKind: 'gull',
+    plants: [{ geo: 'snowpine', n: 3000, h: [3, 160], forest: true }, { geo: 'rock', n: 14000, clump: true, h: [3, 400], slope: 0.7, col: 0x7a7b7e }], flockKind: 'gull',
     prey: { bird: { name: 'Ptarmigan', col: [0xf2f0ea, 0xe6e2d8, 0xd8d2c4] }, rabbit: { name: 'Arctic hare', col: [0xf4f2ee, 0xffffff], ears: 1.15 }, fish: { name: 'Arctic char', col: [0xd88a6a, 0x3d5566], n: 26 },
       duck: { name: 'Eider', col: [0xeeeae0, 0x222222, 0x8a9a6a] }, mouse: { name: 'Lemming', col: 0x8a6a40 }, herd: { name: 'Reindeer', col: 0x8a7a68, belly: 0xe6e2d8, horns: 'antler', size: 0.95 },
       herd2: { name: 'Musk ox', col: 0x3a2c22, belly: 0x2e241c, face: 0x5a4a3a, horns: 'curl', size: 0.95, stocky: true, wool: true }, snake: null, shore: { name: 'Ringed seal', kind: 'seal', col: 0x8a8e92 } },
@@ -451,7 +451,7 @@ const BIOMES = {
     flowers: 0.6, height: tropicsHeight, paint: paintTropics, radius: 6500, outside: -60, wind: [4, -2], fog: 0.0002, fogTint: 0xb5d6e4,
     water: { deep: 0x2a6f9a, shallow: 0x5fe3d8 }, thermals: 13, thermalW: [3, 5], fields: false, coast: true,
     village: { walls: [0xf2c4a8, 0x9fd3c7, 0xf5e6a8, 0xffffff, 0xf0a8a0], roofs: [0xb08b4f, 0x9c7a44, 0xc29a5a] },
-    plants: [{ geo: 'palm', n: 2600, h: [1, 40] }, { geo: 'broad', n: 4200, h: [8, 380], forest: true, jungle: true }], flockKind: 'gull',
+    plants: [{ geo: 'palm', n: 2600, h: [1, 40] }, { geo: 'broad', n: 4200, h: [8, 380], forest: true, jungle: true }, { geo: 'rock', n: 3000, clump: true, h: [3, 420], slope: 0.7, col: 0x55504c }], flockKind: 'gull',
     prey: { bird: { name: 'Parakeet', col: [0x4fb84a, 0x2f8f3a, 0xd83c2a] }, rabbit: { name: 'Agouti', col: [0xa0643a, 0xc89a6a], ears: 0.45 }, fish: { name: 'Reef fish', col: [0xffa62b, 0x2a5fb0], n: 40 },
       duck: { name: 'Whistling duck', col: [0xa0603a, 0x3a2a20, 0x444444] }, mouse: { name: 'Anole lizard', col: 0x5fbf3a, lizard: true }, herd: { name: 'Capybara', col: 0x8a6440, belly: 0x9c7450, horns: null, size: 0.62, stocky: true },
       herd2: { name: 'Tapir', col: 0x2e2a28, belly: 0x9a9690, horns: null, size: 0.8, stocky: true }, snake: { name: 'Boa', col: 0x8a7a4a, pat: 0x3a2a1a }, shore: { name: 'Sea turtle', kind: 'turtle', col: 0x5a6a3a } },
@@ -957,7 +957,11 @@ function treeGeometries() {
   canopy(broad, 0.68, false, [0.72, 0.9, 0.55]); canopy(shrub, 0.22, false, [0.7, 0.6, 0.6]);
   canopy(pine, 0.4, true, [0.62, 1.1, 0.35]); canopy(snowpine, 0.45, true, [0.7, 0.9, 0.3]); canopy(palm, 0.98, true, [0.85, 0.5, 0]);
   canopy(lo.broad, 0.68, false, [0.72, 0.9, 0.55]); canopy(lo.pine, 0.4, true, [0.62, 1.1, 0.35]); canopy(lo.snowpine, 0.45, true, [0.7, 0.9, 0.3]);
-  return { pine, broad, snowpine, cactus, shrub, palm, fringe, lo };
+  // boulders: a lumpy, squashed, half-sunk polyhedron
+  const rock = new THREE.DodecahedronGeometry(0.5, 1); { const p = rock.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.18 * Math.sin(x * 9.1 + z * 4.3) + 0.12 * Math.sin(y * 11.7 - x * 6.1); p.setXYZ(i, x * k * 1.15, y * k * 0.62 + 0.18, z * k); } }
+  rock.computeVertexNormals(); tint(rock, 0xffffff);
+  return { pine, broad, snowpine, cactus, shrub, palm, rock, fringe, lo };
 }
 
 function nearWater(x, z) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; if (terrainH(x + Math.cos(a) * 25, z + Math.sin(a) * 25) < 0) return true; } return false; }
@@ -967,6 +971,7 @@ function updateTreeLod(cam) {
   for (const t of treeTiles) {
     const d = cam.distanceTo(t.c) - t.r;
     if (t.lo) { t.hi.visible = d < 700; t.lo.visible = !t.hi.visible; }
+    if (t.rock) t.hi.visible = d < 1600; // boulders vanish into the ground texture beyond this
     if (t.cards) t.cards.visible = d < 240 && qual.level < 2;
   }
 }
@@ -1015,7 +1020,8 @@ function buildTrees() {
   // cards only matter up close; beyond ~250 m the crowns alone read fine
   leafMat.onBeforeCompile = needleMat.onBeforeCompile = sh => { mat.onBeforeCompile(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n if (length(vViewPosition) > 260.) discard;'); };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
-  const SIZE = { pine: [11, 9], broad: [9, 9], snowpine: [9, 8], cactus: [5, 5], shrub: [1.6, 1.6], palm: [10, 7] };
+  const SIZE = { pine: [11, 9], broad: [9, 9], snowpine: [9, 8], cactus: [5, 5], shrub: [1.6, 1.6], palm: [10, 7], rock: [2, 5.5] };
+  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, map: noiseTexture(64, 0.7, 1) });
   for (const spec of B.plants) {
     const list = [];
     const N = Math.round(spec.n * AREA);
@@ -1023,6 +1029,7 @@ function buildTrees() {
       const x = (rand() - 0.5) * 2 * ISLAND_R * 1.05, z = (rand() - 0.5) * 2 * ISLAND_R * 1.05, h = terrainH(x, z);
       if (h < spec.h[0] || h > spec.h[1]) continue;
       if (spec.forest && fbm(x * 0.0018 + 40, z * 0.0018, 3) < (spec.jungle ? -0.12 : 0.02) + rand() * 0.12) continue;
+      if (spec.clump && fbm(x * 0.003 + 90, z * 0.003 - 30, 2) < 0.05 + rand() * 0.15) continue;
       if (slopeAt(x, z) > (spec.slope ?? 0.32)) continue;
       if (Math.hypot(x - village.x, z - village.z) < 240) continue;
       if (spec.nearWater && !nearWater(x, z)) continue;
@@ -1033,18 +1040,20 @@ function buildTrees() {
     const tiles = new Map();
     for (const t of list) { const k = Math.floor(t.x / 1200) + ',' + Math.floor(t.z / 1200); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(t); }
     for (const tl of tiles.values()) {
-    const im = new THREE.InstancedMesh(geos[spec.geo], mat, tl.length);
-    im.customDepthMaterial = depthMat;
+    const isRock = spec.geo === 'rock';
+    const im = new THREE.InstancedMesh(geos[spec.geo], isRock ? rockMat : mat, tl.length);
+    if (!isRock) im.customDepthMaterial = depthMat;
     tl.forEach((t, i) => {
-      q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - 0.5, t.z);
+      q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - (isRock ? 0.08 * t.H : 0.5), t.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
+      if (isRock) { col.set(spec.col).multiplyScalar(0.8 + rand() * 0.35); im.setColorAt(i, col); if (t.H > 2.5) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * 0.5, base: t.h, top: t.h + t.H * 0.35, kind: 'rock' }); return; }
       col.setHSL(0.25 + (rand() - 0.5) * 0.06, 0.4 + rand() * 0.2, 0.75 + rand() * 0.25); im.setColorAt(i, col);
       if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree' });
     });
     im.castShadow = true; im.receiveShadow = true;
     im.computeBoundingSphere();
     world.add(im);
-    const entry = { hi: im, lo: null, cards: null, c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius };
+    const entry = { hi: im, lo: null, cards: null, rock: isRock, c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius };
     const lg = geos.lo[spec.geo];
     if (lg) {
       const lm = new THREE.InstancedMesh(lg, mat, tl.length); lm.customDepthMaterial = depthMat;
@@ -1760,7 +1769,7 @@ function collide() {
     const nestK = o.kind === 'nest', slowOk = (nestK ? 15 : 11) + (settings.assist === 'easy' ? 2 : 0);
     if (p.y > o.top - (nestK ? 4 : 2.5) && v.y <= (nestK ? 2 : 0.5) && speed < slowOk) {
       landAt(o.top, false, o.kind);
-      toast(nestK ? 'Home nest · resting and warming up' : o.kind === 'tree' ? 'Perched in a tree · sheltered' : 'Perched on a roof', 1.8); return;
+      toast(nestK ? 'Home nest · resting and warming up' : o.kind === 'tree' ? 'Perched in a tree · sheltered' : o.kind === 'rock' ? 'Perched on a rock' : 'Perched on a roof', 1.8); return;
     }
     if (speed > 9) { crash(o.kind === 'tree' ? 'Into the branches!' : 'Bonk!'); return; }
     const away = tmp.set(p.x - o.x, 0, p.z - o.z).normalize();
