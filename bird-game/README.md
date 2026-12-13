@@ -130,3 +130,9 @@ step in `index.html`, and place it with `instModel(MODELS.<name>, {materialName:
 - **Grass:** tufts are three curved blades each, with darker roots, sun backlight and the terrain shadow.
 - **Cloud deck:** a high layer of domain-warped clouds with self-shadowing and a silver lining, drawn on a sky dome. It is off in Lite and at quality level 2 and above.
 - **Not measured:** real frame rate. The test browser has no GPU.
+
+## Trees and plants
+- **Bark:** woody parts get furrows and scabs from a stretched 3D noise (birch gets grey scabbing on pale bark). It fades out beyond about 180 m.
+- **Leaves:** leaf cards use a pointed leaf shape with a midrib instead of ovals.
+- **New plants:** birch (island), ferns (island and tropics forest floors, shown within 480 m, 220 m in Lite, no shadows) and palms with arched, serrated fronds.
+- **Variety:** every tree leans a few degrees off vertical.
