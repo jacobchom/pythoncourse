@@ -108,4 +108,4 @@ When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) 
 - On phones: ROLL, BRAKE, SKILL and ZOOM buttons sit beside FLAP and TUCK.
 
 ## Flap boost
-Hold flap and you keep getting faster: the longer you flap, the bigger the speed multiplier grows (it doubles every 4 s on Normal, 2 s on Fast, 1 s on Insane, up to ×2000). It shows next to your speed as ×N. Gliding bleeds it off slowly, braking (X) bleeds it fast, and landing or crashing resets it. It stacks with the fixed Speed scale. Set it under Flap boost in the pause menu (Off turns it off). It switches off while other players are online.
+Hold flap and you keep getting faster: the longer you flap, the bigger the speed multiplier grows (it doubles every 4 s on Normal, 2 s on Fast, 1 s on Insane, up to ×2000). It shows next to your speed as ×N. Gliding bleeds it off slowly, braking (X) bleeds it fast, and landing or crashing resets it. It stacks with the fixed Speed scale. It is **off by default**: turn it on under Flap boost in the pause menu. It switches off while other players are online.
