@@ -1129,6 +1129,7 @@ function buildVillage() {
   })();
   const wallMats = new Map(), WM = hex => { if (!wallMats.has(hex)) wallMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, map: facadeTex, roughness: 0.9 })); return wallMats.get(hex); };
   const roofMats = new Map(), RM = hex => { if (!roofMats.has(hex)) roofMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, map: tileTex, roughness: 0.8 })); return roofMats.get(hex); };
+  const vigaGeo = new THREE.CylinderGeometry(0.13, 0.15, 0.9, 6), vigaMat = new THREE.MeshStandardMaterial({ color: 0x5a3e28, roughness: 0.95 });
   const placed = [], footMat = new THREE.MeshStandardMaterial({ color: B === BIOMES.desert ? 0xb07a56 : 0x9a9086, map: (() => {
     // rough-cut stone courses with dark mortar
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
@@ -1147,7 +1148,13 @@ function buildVillage() {
     const house = new THREE.Group();
     const walls = new THREE.Mesh(box, WM(wallCols[Math.floor(rand() * wallCols.length)])); walls.scale.set(w, hh - 0.5, d); walls.position.y = 0.5;
     const foot = new THREE.Mesh(box, footMat); foot.scale.set(w + 0.15, 0.5 + (h - hMin) + 1.5, d + 0.15); foot.position.y = -(h - hMin) - 1.5; house.add(foot);
-    if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par); }
+    if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par);
+      // vigas: roof beams poking out of the two long walls just under the parapet
+      const nb = Math.max(3, Math.round(d / 2.2));
+      for (let k = 0; k < nb; k++) for (const sd of [-1, 1]) {
+        const v = new THREE.Mesh(vigaGeo, vigaMat); v.position.set(sd * (w / 2 + 0.35), hh - 0.35, -d / 2 + (k + 0.5) * d / nb); v.rotation.z = Math.PI / 2; house.add(v);
+      }
+    }
     else {
       const roof = new THREE.Mesh(roofGeo, RM(roofCols[Math.floor(rand() * roofCols.length)])); roof.scale.set(w * 1.12, w * 0.9, d * 1.1); roof.position.y = hh - 0.15;
       const chim = new THREE.Mesh(box, M(0x7b6a5e)); chim.scale.set(1, 2.6, 1); chim.position.set(w * 0.25, hh + w * 0.2, d * 0.2);
