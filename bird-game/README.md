@@ -123,3 +123,10 @@ Today: gabled and adobe houses (recessed windows, frames, doors, chimneys, roof 
 striped lighthouse. The game recolours materials by name (`wall`, `roof`, ...) per map and falls back to the old procedural shapes
 if a model fails to load. Adding a model: write `assets/src/<name>.sculta`, run the script, add the name to the `loading models`
 step in `index.html`, and place it with `instModel(MODELS.<name>, {materialName: colour})`. Publishing the page needs `assets/models/*.glb` as supporting files.
+
+## Terrain, grass and sky (rendering pass)
+- **Terrain shadow mask:** the sun is ray-marched across the height grid into a 576² texture (288² in Lite), so hills shade the valleys and the ground, grass and snow all darken in their shadow. It recomputes when the time of day changes.
+- **Ground materials:** one tileable detail atlas (R grass clumps, G pebbly soil, B cracked rock). The terrain shader picks the material from the vertex colour and slope, uses triplanar rock on steep sides, and adds large-scale colour variation. Lite uses a two-sample version.
+- **Grass:** tufts are three curved blades each, with darker roots, sun backlight and the terrain shadow.
+- **Cloud deck:** a high layer of domain-warped clouds with self-shadowing and a silver lining, drawn on a sky dome. It is off in Lite and at quality level 2 and above.
+- **Not measured:** real frame rate. The test browser has no GPU.

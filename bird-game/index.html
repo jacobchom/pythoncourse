@@ -629,6 +629,61 @@ function findVillage() {
   return best || new THREE.Vector3(0, Math.max(terrainH(0, 0), 0), 0);
 }
 
+
+// ---- ground shadow from the whole landscape: hills and mountains shade the valleys behind them. Ray-marched once per time of day over the height grid.
+const TS_U = { uTShadow: { value: null }, ready: false, data: null, M: 0 };
+function updateTerrainShadow() {
+  if (!TS_U.ready) return;
+  const M = LITE ? 288 : 576, st = WORLD / (M - 1);
+  if (!TS_U.data || TS_U.M !== M) { TS_U.data = new Uint8Array(M * M); TS_U.M = M; if (TS_U.tex) TS_U.tex.dispose(); TS_U.tex = new THREE.DataTexture(TS_U.data, M, M, THREE.RedFormat, THREE.UnsignedByteType); TS_U.tex.magFilter = TS_U.tex.minFilter = THREE.LinearFilter; TS_U.tex.wrapS = TS_U.tex.wrapT = THREE.ClampToEdgeWrapping; TS_U.uTShadow.value = TS_U.tex; }
+  const out = TS_U.data, dx = sunDir.x, dy = sunDir.y, dz = sunDir.z, hl = Math.hypot(dx, dz) || 1;
+  if (dy < 0.03) out.fill(255);
+  else {
+    const ux = dx / hl, uz = dz / hl, slope = dy / hl; let hMax = -1e9; for (let i = 0; i < heights.length; i += 7) if (heights[i] > hMax) hMax = heights[i];
+    const hAt = (x, z) => { const ix = Math.round((x + HALF) / STEP), iz = Math.round((z + HALF) / STEP); return (ix < 0 || iz < 0 || ix >= NV || iz >= NV) ? -1e9 : heights[iz * NV + ix]; };
+    for (let iz = 0; iz < M; iz++) for (let ix = 0; ix < M; ix++) {
+      const x = -HALF + ix * st, z = -HALF + iz * st, h0 = Math.max(hAt(x, z), 0) + 1.5;
+      let occ = 0, t = 5;
+      while (t < 3200) {
+        const rx = x + ux * t, rz = z + uz * t, ry = h0 + slope * t;
+        if (ry > hMax) break; const th = hAt(rx, rz); if (th <= -1e8) break;
+        const d = th - ry; if (d > 0) { occ = Math.max(occ, Math.min(1, d / (2 + t * 0.045))); if (occ >= 1) break; }
+        t += 5 + t * 0.07;
+      }
+      out[iz * M + ix] = Math.round(occ * 255);
+    }
+  }
+  TS_U.tex.needsUpdate = true;
+}
+// ---- ground detail: one tileable texture whose channels are three material patterns (R grass clumps, G pebbly soil, B cracked rock)
+let detailAtlasCache = null;
+function makeDetailAtlas() {
+  if (detailAtlasCache) return detailAtlasCache;
+  const S = LITE ? 256 : 512, nzA = makeNoise(5), nzB = makeNoise(9), nzC = makeNoise(13), data = new Uint8Array(S * S * 4);
+  const fb = (nz, u, v, oct, k) => { let n = 0, a = 1, t = 0; for (let o = 1; o <= oct; o++) { n += a * nz(Math.cos(u) * o * k + Math.sin(v) * 3 * k * 0.5, Math.sin(u) * o * k + Math.cos(v) * o * k); t += a; a *= 0.52; } return n / t; };
+  const NC = 26, pts = []; { const r = mulberry32(77); for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) pts.push([(i + 0.15 + r() * 0.7) / NC, (j + 0.15 + r() * 0.7) / NC, 0.6 + r() * 0.5]); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const fx = x / S, fy = y / S, u = fx * Math.PI * 2, v = fy * Math.PI * 2, i = (y * S + x) * 4;
+    // grass: soft clumps plus fine speckle
+    const g = 0.5 + 0.5 * (fb(nzA, u, v, 5, 2) * 0.8 + 0.2 * fb(nzA, u * 3, v * 3 + 1.3, 2, 3)) + (Math.random() - 0.5) * 0.16;
+    // soil: pebbles from the nearest of a jittered grid of points (wrapped), light on top and dark in the cracks between
+    let d1 = 9, w1 = 1; const cx = Math.floor(fx * NC), cy = Math.floor(fy * NC);
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const gx = (cx + ox + NC) % NC, gy = (cy + oy + NC) % NC, p = pts[gy * NC + gx];
+      let dx = p[0] - fx + (cx + ox < 0 ? -1 : cx + ox >= NC ? 1 : 0) * -1 * 0, dy = p[1] - fy;
+      dx = ((p[0] - fx + 1.5) % 1) - 0.5; dy = ((p[1] - fy + 1.5) % 1) - 0.5;
+      const dd = Math.hypot(dx, dy) * NC * p[2]; if (dd < d1) { d1 = dd; w1 = p[2]; }
+    }
+    const peb = 1 - Math.min(1, d1 * 1.15), soil = 0.48 + 0.45 * Math.pow(peb, 0.7) + 0.12 * fb(nzB, u, v, 4, 2) + (Math.random() - 0.5) * 0.1;
+    // rock: ridged noise gives cracks, plus a faint grain
+    const rn = fb(nzC, u + 0.7, v + 2.1, 5, 2), ridge = 1 - Math.abs(rn) * 2.2, crack = Math.pow(Math.max(ridge, 0), 4);
+    const rock = 0.88 - 0.5 * crack + 0.16 * fb(nzC, u * 4, v * 4, 3, 3) + (Math.random() - 0.5) * 0.08;
+    const pk = a => Math.max(0, Math.min(255, Math.round(a / 1.4 * 255)));
+    data[i] = pk(0.55 + 0.75 * g); data[i + 1] = pk(soil + 0.1); data[i + 2] = pk(rock + 0.08); data[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return (detailAtlasCache = t);
+}
 function buildTerrain() {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3);
@@ -651,38 +706,53 @@ function buildTerrain() {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
-  const detail = noiseTexture(256, 0.72, 1.0);
+  const detail = makeDetailAtlas();
   const mat = LITE ? new THREE.MeshLambertMaterial({ vertexColors: true, map: detail }) : new THREE.MeshStandardMaterial({ vertexColors: true, map: detail, bumpMap: detail, bumpScale: 1.6, roughness: 0.94, metalness: 0, envMapIntensity: 0.5 });
   // texture coordinates come from world position (no uv attribute, saves memory). Flat ground is mapped from above;
   // steep faces are mapped from the side (triplanar) so cliffs aren't stretched, and get rock strata.
   // The detail texture is mixed at three scales to hide tiling.
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
+    sh.uniforms.uTShadow = TS_U.uTShadow;
     sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed;');
-    sh.fragmentShader = 'varying vec3 vTW;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'vec2 uvT = vTW.xz / 14.; diffuseColor.rgb *= texture2D(map, uvT).rgb * texture2D(map, uvT * 0.19 + 0.3).rgb * 1.25;');
+    sh.fragmentShader = 'varying vec3 vTW; uniform sampler2D uTShadow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
+      vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4;
+      float gw = smoothstep(0.02, 0.12, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vColor.r, vColor.g), vColor.b) - min(min(vColor.r, vColor.g), vColor.b));
+      float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
+      diffuseColor.rgb *= pm * 1.15;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`);
   }; else
   mat.onBeforeCompile = sh => {
+    sh.uniforms.uTShadow = TS_U.uTShadow;
     sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
-    sh.fragmentShader = 'varying vec3 vTW; varying vec3 vTN;\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    sh.fragmentShader = 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow;\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
         .replace('#include <map_fragment>', `
       vec3 tN = normalize(vTN), tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
-      vec2 uvT = vTW.xz / 14.;
-      vec3 t1 = texture2D(map, uvT).rgb, t2 = texture2D(map, uvT * 0.173 + vec2(0.31, 0.67)).rgb, t3 = texture2D(map, uvT * 0.029 + vec2(0.13, 0.41)).rgb;
-      vec3 det = t1 * t2 * 1.17;
+      vec2 uvT = vTW.xz / 11.;
+      vec3 t1 = texture2D(map, uvT).rgb * 1.4, t2 = texture2D(map, uvT * 0.173 + vec2(0.31, 0.67)).rgb * 1.4, t3 = texture2D(map, uvT * 0.029 + vec2(0.13, 0.41)).rgb * 1.4;
+      // which material is this? read it from the painted colour: green = grass, grey = rock, near white = snow, anything else = soil/sand
+      float mx = max(max(vColor.r, vColor.g), vColor.b), mn = min(min(vColor.r, vColor.g), vColor.b);
+      float gw = smoothstep(0.02, 0.12, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, mx - mn), sw = smoothstep(0.5, 0.72, mn);
       float steep = 1. - tw.y;
+      vec3 pat = mix(vec3(1.), t1, 0.95) * mix(vec3(1.), t2, 0.6);
+      float pm = mix(mix(pat.g, pat.r, gw), pat.b, max(rw, smoothstep(0.25, 0.6, steep)));
+      pm = mix(pm, 1. + (pm - 1.) * 0.25, sw);
+      vec3 det = vec3(pm);
       if (steep > 0.02) {
-        vec3 sx = texture2D(map, vTW.zy / 14.).rgb * texture2D(map, vTW.zy / 60. + .3).rgb;
-        vec3 sz = texture2D(map, vTW.xy / 14.).rgb * texture2D(map, vTW.xy / 60. + .6).rgb;
-        vec3 side = (sx * tw.x + sz * tw.z) / max(tw.x + tw.z, 1e-3) * 1.32;
+        vec3 sx = texture2D(map, vTW.zy / 11.).rgb * 1.4 * texture2D(map, vTW.zy / 47. + .3).rgb * 1.4, sz = texture2D(map, vTW.xy / 11.).rgb * 1.4 * texture2D(map, vTW.xy / 47. + .6).rgb * 1.4;
+        float side = ((sx.b * tw.x + sz.b * tw.z) / max(tw.x + tw.z, 1e-3)) * 1.1;
         // horizontal rock layers, wobbling a little
-        float sy = vTW.y + (sx.r + sz.r) * 3. + t3.r * 14.;
+        float sy = vTW.y + (sx.b + sz.b) * 3. + t3.b * 14.;
         float strata = 0.9 + 0.07 * sin(sy * 0.21) + 0.05 * sin(sy * 0.67 + 1.7);
-        det = mix(det, side * strata, steep);
+        det = mix(det, vec3(side * strata), smoothstep(0.1, 0.5, steep));
         diffuseColor.rgb *= mix(1., 0.95 + 0.2 * t3.g, smoothstep(.3, .8, steep));
       }
-      diffuseColor.rgb *= det * (0.8 + 0.24 * t3.r);`);
+      diffuseColor.rgb *= det * (0.82 + 0.2 * t3.r);`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`);
   };
   // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see
   const NT = 8, TS = Math.ceil(SEG / NT), posA = geo.attributes.position, nrmA = geo.attributes.normal, colA = geo.attributes.color;
@@ -701,12 +771,12 @@ function buildTerrain() {
     tg.boundingBox = new THREE.Box3(new THREE.Vector3(cx - hx, hmin - 4, cz - hz), new THREE.Vector3(cx + hx, hmax + 4, cz + hz));
     const mesh = new THREE.Mesh(tg, mat); mesh.receiveShadow = true; world.add(mesh);
   }
-  terrainCol = col;
+  terrainCol = col; TS_U.ready = true; updateTerrainShadow();
 }
 
 // ---------------------------------------------------------------- grass: GPU tufts on a grid that follows the camera, placed on the terrain in the shader
 let terrainCol = null, grass = null;
-const grassU = { uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uFade: { value: 60 }, uFlower: { value: 0 } };
+const grassU = { uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uFade: { value: 60 }, uFlower: { value: 0 } };
 function buildGrass() {
   // height texture (exact grid heights) and ground colour + grass density texture
   const ht = new THREE.DataTexture(heights, NV, NV, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
@@ -720,13 +790,13 @@ function buildGrass() {
   const gt = new THREE.DataTexture(gd, NV, NV); gt.magFilter = gt.minFilter = THREE.LinearFilter; gt.needsUpdate = true;
   grassU.uHeights.value = ht; grassU.uGround.value = gt; grassU.uFlower.value = B.flowers ?? 0;
   if (grass) return;
-  // one tuft = 3 blades, each a tapered strip (2 segments + tip)
+  // one tuft = 3 curved blades, each a strip tapering over three segments to a pointed tip
   const P = [], C = [], I = [];
   for (let b = 0; b < 3; b++) {
-    const a = b / 3 * Math.PI + 0.3, cx = Math.cos(a), cz = Math.sin(a), lean = (b - 1) * 0.18, w = 0.055, o = P.length / 3;
-    const ring = [[-w, 0], [w, 0], [-w * 0.65, 0.5], [w * 0.65, 0.5], [0, 1]];
-    for (const [x, y] of ring) { P.push(cx * x + lean * y * cz, y, cz * x - lean * y * cx); C.push(y, y, y); }
-    I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4);
+    const a = b / 3 * Math.PI + 0.3, cx = Math.cos(a), cz = Math.sin(a), lean = (b - 1) * 0.3, w = 0.05, o = P.length / 3;
+    const ring = [[-w, 0], [w, 0], [-w * 0.85, 0.33], [w * 0.85, 0.33], [-w * 0.55, 0.66], [w * 0.55, 0.66], [0, 1]];
+    for (const [x, y] of ring) { P.push(cx * x + lean * y * y * cz, y, cz * x - lean * y * y * cx); C.push(y, y, y); }
+    I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4, o + 3, o + 5, o + 4, o + 4, o + 5, o + 6);
   }
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -735,7 +805,7 @@ function buildGrass() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, grassU, swayU);
-    sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uFade, uTime, uSway, uFlower; uniform sampler2D uHeights, uGround; attribute vec2 aOff;
+    sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uFade, uTime, uSway, uFlower; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol; attribute vec2 aOff;
       float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float tH(vec2 xz){
         vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = clamp(ivec2(floor(f)), ivec2(0), ivec2(${SEG - 1})); vec2 t = clamp(f - vec2(i), 0., 1.);
@@ -753,7 +823,12 @@ function buildGrass() {
         float dist = length(wp - cameraPosition.xz);
         float keep = step(r3, gr.a) * (1. - smoothstep(uFade * 0.7, uFade, dist));
         float ht = (0.3 + 0.38 * r1) * keep * (0.6 + 0.4 * gr.a);
-        vColor = gr.rgb * gr.rgb * mix(vec3(0.55), vec3(1.25, 1.22, 1.05), color.r) * (0.85 + 0.3 * r2);
+        float hv = pow(color.r, 0.8);
+        vColor = gr.rgb * gr.rgb * mix(vec3(0.3, 0.34, 0.2), vec3(1.35, 1.3, 1.0), hv) * (0.78 + 0.4 * r2);
+        float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
+        vec3 toBlade = normalize(vec3(wp.x, tH(wp), wp.y) - cameraPosition);
+        float back = pow(max(dot(toBlade, uSunD), 0.), 3.) * hv * (1. - tsh);
+        vColor = vColor * (1. - 0.5 * tsh) + uSunCol * gr.rgb * back * 0.5;
         float fr = fract(r1 * 53.17 + r3 * 7.1);
         if (fr > 1. - 0.07 * uFlower && position.y > 0.9) vColor = fr > 1. - 0.025 * uFlower ? vec3(0.9, 0.25, 0.5) : fr > 1. - 0.05 * uFlower ? vec3(0.95, 0.85, 0.15) : vec3(0.92, 0.92, 0.95);`)
       .replace('#include <begin_vertex>', `
@@ -3330,6 +3405,52 @@ const envBase = { sunI: 3.4, hemiI: 1.1, fog: new THREE.Color(), turb: 5, ray: 1
 const skyShade = new THREE.Mesh(new THREE.SphereGeometry(15000, 24, 12), new THREE.MeshBasicMaterial({ color: 0x808890, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, fog: false }));
 skyShade.renderOrder = -1; scene.add(skyShade);
 const _wc = new THREE.Color(), STORM_GREY = new THREE.Color(0x7e8790), SAND_FOG = new THREE.Color(0xc9a06a), SNOW_FOG = new THREE.Color(0xd6dde6);
+
+// ---- cloud deck: a high layer of wind-blown, self-shadowed cloud, drawn on a dome around the camera (High and Medium quality only)
+const cloudDeck = (() => {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    uniforms: { uSun: { value: sunDir }, uTime: { value: 0 }, uCover: { value: 0.4 }, uSunCol: { value: new THREE.Color(1, 0.96, 0.9) }, uShade: { value: new THREE.Color(0.5, 0.58, 0.72) }, uHaze: { value: FOG_COLOR }, uWind: { value: new THREE.Vector2(1, 0.3) }, uH: { value: 3300 }, uBright: { value: 2.4 } },
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uSun, uSunCol, uShade, uHaze; uniform vec2 uWind; uniform float uTime, uCover, uH, uBright; varying vec3 vDir;
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p){ float a = 0.5, s = 0.; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
+      void main(){
+        vec3 d = normalize(vDir); if (d.y < 0.012) discard;
+        float t = (uH - cameraPosition.y) / d.y; if (t < 0.) discard;
+        vec2 p = (cameraPosition + d * t).xz * 0.00042 + uWind * uTime * 0.0016;
+        vec2 q = vec2(fbm(p * 0.9 + 3.1), fbm(p * 0.9 + 7.7));
+        float n = fbm(p * 1.7 + q * 1.35);
+        float cov = 1. - uCover;
+        float dens = smoothstep(cov, cov + 0.26, n);
+        if (dens < 0.004) discard;
+        vec2 sp = uSun.xz / max(uSun.y, 0.2) * 0.11;
+        float n2 = fbm(p * 1.7 + q * 1.35 + sp);
+        float lit = clamp(0.62 + (n - n2) * 6.5, 0.12, 1.0);
+        float thin = 1. - smoothstep(0., 0.6, dens);
+        vec3 col = mix(uShade, uSunCol, lit);
+        col += uSunCol * thin * pow(max(dot(d, uSun), 0.), 5.) * 0.8; // silver lining toward the sun
+        float fade = smoothstep(0.012, 0.16, d.y);
+        col = mix(uHaze * 1.6, col, 0.35 + 0.65 * fade);
+        gl_FragColor = vec4(col * uBright, dens * fade * 0.96);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(22000, 36, 18), mat); m.frustumCulled = false; m.renderOrder = -1; scene.add(m);
+  return m;
+})();
+function updateCloudDeck(o) {
+  cloudDeck.visible = !LITE && qual.level < 2;
+  if (!cloudDeck.visible) return;
+  const u = cloudDeck.material.uniforms;
+  cloudDeck.position.copy(camera.position);
+  u.uTime.value = clock; u.uWind.value.set(WIND.x * 0.4, WIND.z * 0.4 + 0.2);
+  u.uCover.value = clamp(0.34 + 0.5 * wx.p.over + 0.12 * wx.p.wet + (B.cloudCover || 0), 0, 0.92);
+  u.uSunCol.value.copy(envBase.cloud).multiplyScalar(0.6 + 0.4 * (1 - o)); u.uShade.value.copy(envBase.cloud).multiplyScalar(0.5 - 0.15 * o).lerp(FOG_COLOR, 0.35);
+  u.uBright.value = 2.5 * (1 - 0.35 * o);
+}
 function updateWeather(dt) {
   if (settings.weather === 'clear') { if (wx.kind !== 'clear') setWeather('clear', false); }
   else if (playing() && !net.follow) { wx.t -= dt; if (wx.t <= 0) setWeather(pickWeather()); }
@@ -3349,6 +3470,7 @@ function updateWeather(dt) {
   FOGC[2] = clamp((B === BIOMES.desert ? 0.22 : 0.4) + o * 0.45, 0, 0.92); FOGC[3] = 0.5 * (1 - o * 0.75);
   if (waterMat) { const u = waterMat.uniforms; u.uFogDensity.value = scene.fog.density; u.uOver.value = o; u.uRough.value = clamp(0.15 + wx.p.wind * 0.12 + wx.p.storm * 0.6, 0, 1); }
   _wc.copy(envBase.cloud).multiplyScalar(1 - 0.5 * o);
+  updateCloudDeck(o);
   for (const m of cloudMats) m.color.copy(_wc).multiplyScalar(m.userData.base * (1 - 0.09 * o + (1 - o) * ((m.userData.shade || 1) - 1)));
   updateCirrus(dt, o);
   FOGB[3] = (envBase.haze ?? 0.5) * (1 - o) * (1 - wx.p.hot * 0.3) + wx.p.hot * 0.25; FOGA[3] = 1 / (650 * (1 + (wx.p.fog - 1) * 0.25));
@@ -4215,6 +4337,7 @@ function applyTimeOfDay(name) {
   _wc.copy(sun.color).lerp(FOG_COLOR, 0.35).multiplyScalar(1.15); FOGB[0] = _wc.r; FOGB[1] = _wc.g; FOGB[2] = _wc.b;
   shadeClouds();
   regenEnv();
+  updateTerrainShadow(); grassU.uSunD.value.copy(sunDir); grassU.uSunCol.value.set(t.sun);
 }
 
 // ---------------------------------------------------------------- graphics quality (auto lowers itself if frames are slow)
