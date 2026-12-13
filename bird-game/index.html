@@ -1212,7 +1212,8 @@ function buildTrees() {
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, map: noiseTexture(64, 0.7, 1) });
   for (const spec of B.plants) {
     const list = [];
-    const N = Math.round(spec.n * AREA);
+    if (LITE && spec.geo === 'fern') continue; // Lite skips the forest-floor plants
+    const N = Math.round(spec.n * AREA * (LITE ? (spec.geo === 'rock' ? 0.5 : 0.65) : 1)); // and thins forests and boulders: fewer triangles for weak GPUs
     for (let i = 0; i < N * 14 && list.length < N; i++) {
       const x = (rand() - 0.5) * 2 * ISLAND_R * 1.05, z = (rand() - 0.5) * 2 * ISLAND_R * 1.05, h = terrainH(x, z);
       if (h < spec.h[0] || h > spec.h[1]) continue;
