@@ -796,7 +796,7 @@ function buildWater() {
         vec3 body=water*diff*(1.-uOver*.5);
         // caustics: rippling light focused on the shallow bottom
         float ca=pow(1.-abs(vnoise(p*.55+vec2(uTime*.21,uTime*.13))*2.-1.),7.)+pow(1.-abs(vnoise(p*1.1-uTime*.17)*2.-1.),9.)*.6;
-        body+=uSunCol*ca*absorb*fade*.22*(1.-uOver)*cs;
+        body+=uSunCol*ca*absorb*fade*.22*(1.-uOver)*cs*mix(.3,1.,sea); // faint in lakes and rivers, so they don't look like a pool
         // sunlight scattering through the backs of tall waves (green-blue glow)
         float sss=pow(max(dot(V,-uSunDir+vec3(0.,.4,0.)),0.),3.)*clamp(g.z*.9+.4,0.,1.);
         body+=uShallow*sss*.55*(1.-uOver)*uSunCol;
