@@ -22,6 +22,13 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--f-body); }
 canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .hud { position: fixed; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.cinebar { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 4; pointer-events: none; transition: height .45s ease; }
+#cineTop { top: 0; } #cineBot { bottom: 0; }
+body.cine .cinebar { height: 11vh; }
+#cineTag { position: fixed; left: 4vw; bottom: 3.2vh; z-index: 5; color: #e9e4d6; font-family: var(--f-display); font-style: italic; font-size: clamp(16px, 2.4vw, 24px); letter-spacing: .04em; opacity: 0; transition: opacity .4s; pointer-events: none; }
+#cineTag small { font-family: var(--f-data); font-style: normal; font-size: 11px; opacity: .6; margin-left: 14px; letter-spacing: .08em; }
+body.cine #cineTag { opacity: 1; }
+body.cine .hud, body.cine #fps { opacity: 0 !important; }
 .panel { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 #instruments { top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); padding: 10px 14px; display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-variant-numeric: tabular-nums; }
 #instruments .k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); align-self: end; }
@@ -155,6 +162,7 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 <div id="mapwrap" class="hud panel"><canvas id="minimap" width="300" height="300"></canvas><span id="fps">-- fps</span></div>
 <div id="rings" class="hud panel">Catches <b class="hl" id="huntcount">0</b> · <span id="huntscore">0</span> pts<br>top <span id="topspd">0</span> km/h<br>Rings <b id="ringcount">0/12</b> <span id="ringdist"></span><span id="netline"></span><span id="fpsline" style="display:none"></span></div>
 <div id="rush" class="hud"></div>
+<div id="cineTop" class="cinebar"></div><div id="cineBot" class="cinebar"></div><div id="cineTag">Replay<small>any key to skip</small></div>
 <div id="danger" class="hud"></div>
 <div id="hurt" class="hud"></div>
 <div id="flash" class="hud"></div>
@@ -202,6 +210,7 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
       <span>Predators</span><div class="seg" data-key="predators"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Grass</span><div class="seg" data-key="grass"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Glow</span><div class="seg" data-key="bloom"><button data-v="true">On</button><button data-v="false">Off</button></div>
+      <span>Kill replay</span><div class="seg" data-key="killcam"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
       <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button></div>
@@ -2625,6 +2634,7 @@ function checkCatch() {
 }
 function onCatch(p) {
   const kmh = bird.vel.length() * 3.6, name = preyName(p.type), mult = SPEC.diet[p.type];
+  maybeKillCam(p, kmh);
   const pts = Math.round(PREY_BASE[p.type] * mult * (0.6 + kmh / 150));
   hunt.count++; hunt.score += pts;
   p.alive = false; p.mesh.g.visible = false; p.respawnT = p.type === 'fox' ? 60 : 25;
@@ -2971,7 +2981,7 @@ function sizePost() {
 }
 function pass(mat, target) { post.quad.material = mat; renderer.setRenderTarget(target); renderer.render(post.scene, post.cam); }
 function render() {
-  const sp = bird.state === 'flying' && playing() ? bird.airspeed : 0;
+  const sp = bird.state === 'flying' && playing() && !kc.active ? bird.airspeed : 0;
   const want = qual.level < 2 && settings.speedfx !== false ? smooth(30, 95, sp) : 0;
   post.k = damp(post.k, want + (input.dive && sp > 20 ? 0.12 : 0), 3, 1 / 60);
   const full = qual.level === 0 && settings.bloom !== false; // bloom + colour grade on the top quality level
@@ -3054,7 +3064,7 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, bloom: true };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, bloom: true, killcam: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -3552,6 +3562,7 @@ function updateHud(dt) {
 
 // ---------------------------------------------------------------- bird visuals
 let birdFold = 0;
+const birdPose = [0, 0, 0];
 function updateBirdVisual(dt) {
   const g = birdMesh.group;
   g.position.copy(bird.pos);
@@ -3567,6 +3578,7 @@ function updateBirdVisual(dt) {
     flap += Math.sin(clock * 9) * 0.015 * (1 - a) + clamp(bird.aoa, -0.2, 0.4) * 0.25 * (1 - a);
   }
   birdFold = damp(birdFold, fold, 6, dt);
+  birdPose[0] = flap; birdPose[1] = elbow; birdPose[2] = sweep;
   poseWings(birdMesh, flap, elbow, sweep, birdFold);
   birdMesh.legs.visible = bird.state === 'landed' && !bird.onWater;
   birdMesh.body.position.y = bird.state === 'landed' ? 0.06 : 0;
@@ -3841,10 +3853,101 @@ function netUpdate(dt) {
 
 // ---------------------------------------------------------------- main loop
 const FIXED = 1 / 120; let acc = 0;
+// ---------------------------------------------------------------- kill-cam: slow-motion replay of a falcon's dive strike
+const kc = { buf: [], active: false, pend: null, cool: 0, rt: 0, ti: 0, hit: false };
+const _kcA = new THREE.Vector3(), _kcB = new THREE.Vector3(), _kcUp = new THREE.Vector3(0, 1, 0);
+function recordKC() {
+  if (SPEC.kind !== 'falcon' || settings.killcam === false || !playing() || net.players.size) { if (kc.buf.length) kc.buf.length = 0; return; }
+  const e = { t: clock, p: bird.pos.clone(), q: birdMesh.group.quaternion.clone(), pose: [birdPose[0], birdPose[1], birdPose[2], birdFold], prey: [] };
+  for (const q of prey) {
+    if (!q.alive || (q.type !== 'bird' && q.type !== 'duck') || !q.mesh.g.visible) continue;
+    if (q.pos.distanceToSquared(bird.pos) > 240 * 240) continue;
+    const g = q.mesh.g, w0 = q.mesh.wings && q.mesh.wings[0];
+    e.prey.push({ p: q, pos: g.position.clone(), q: g.quaternion.clone(), wing: w0 ? w0.w.rotation.z * w0.s : 0 });
+  }
+  kc.buf.push(e);
+  while (kc.buf.length && clock - kc.buf[0].t > 3.4) kc.buf.shift();
+}
+function maybeKillCam(p, kmh) {
+  if (kc.active || kc.pend || SPEC.kind !== 'falcon' || settings.killcam === false || net.players.size) return;
+  if ((p.type !== 'bird' && p.type !== 'duck') || kmh < 120 || clock < kc.cool) return;
+  kc.pend = { p, t: clock, until: clock + 0.9, at: p.pos.clone() };
+}
+function sampleKC(t) {
+  const b = kc.buf; let i = 0; while (i < b.length - 2 && b[i + 1].t < t) i++;
+  const e0 = b[i], e1 = b[Math.min(i + 1, b.length - 1)];
+  return [e0, e1, e1.t > e0.t ? clamp((t - e0.t) / (e1.t - e0.t), 0, 1) : 0];
+}
+function startKillCam() {
+  const pd = kc.pend; kc.pend = null;
+  const b = kc.buf; if (b.length < 20 || b[0].t > pd.t - 0.9 || b[b.length - 1].t < pd.t + 0.4) return;
+  kc.active = true; kc.hit = false; kc.ti = pd.t; kc.target = pd.p; kc.at = pd.at;
+  kc.rt = Math.max(pd.t - 1.7, b[0].t); kc.end = Math.min(pd.t + 0.9, b[b.length - 1].t);
+  const [a0, a1, ak] = sampleKC(pd.t - 0.15), [c0, c1, ck] = sampleKC(pd.t + 0.15);
+  _kcA.lerpVectors(a0.p, a1.p, ak); _kcB.lerpVectors(c0.p, c1.p, ck);
+  kc.dir = new THREE.Vector3().subVectors(_kcB, _kcA); kc.dir.y = 0; if (kc.dir.lengthSq() < 1e-4) kc.dir.set(0, 0, 1); kc.dir.normalize();
+  kc.side = new THREE.Vector3().crossVectors(kc.dir, _kcUp).normalize();
+  if (kc.side.dot(_kcA.set(sunDir.x, 0, sunDir.z)) < 0) kc.side.negate(); // camera on the sunny side so the falcon is lit
+  kc.cam = new THREE.Vector3().copy(kc.at).addScaledVector(kc.dir, -9).addScaledVector(kc.side, 15); kc.cam.y = kc.at.y + 2.2;
+  kc.look = new THREE.Vector3().copy(kc.at).addScaledVector(kc.dir, -30); kc.shotB = false; kc.fov = 34;
+  document.body.classList.add('cine'); speedLines.visible = false; air.visible = false;
+  if (hunt.carry) hunt.carry.visible = false;
+  kc.target.mesh.g.visible = true;
+}
+function endKillCam() {
+  if (!kc.active) return;
+  kc.active = false; kc.cool = clock + 20;
+  document.body.classList.remove('cine'); air.visible = true;
+  if (hunt.carry) hunt.carry.visible = true;
+  if (kc.target) kc.target.mesh.g.visible = false;
+  camSnap = true; frame.last = performance.now();
+}
+function killCamFrame(dt) {
+  // ----- playback time: normal speed, easing into slow motion around the strike
+  const near = Math.abs(kc.rt - kc.ti), rate = lerp(1, 0.2, smooth(0.9, 0.3, near));
+  if (dt > 0) { clock += dt; kc.rt += dt * rate; }
+  if (kc.rt >= kc.end) { endKillCam(); return; }
+  const [e0, e1, k] = sampleKC(kc.rt);
+  const g = birdMesh.group; g.position.lerpVectors(e0.p, e1.p, k); g.quaternion.slerpQuaternions(e0.q, e1.q, k);
+  poseWings(birdMesh, lerp(e0.pose[0], e1.pose[0], k), lerp(e0.pose[1], e1.pose[1], k), lerp(e0.pose[2], e1.pose[2], k), lerp(e0.pose[3], e1.pose[3], k));
+  for (const r0 of e0.prey) {
+    const r1 = e1.prey.find(x => x.p === r0.p) || r0, m = r0.p.mesh;
+    if (r0.p === kc.target && kc.hit) continue;
+    m.g.visible = true; m.g.position.lerpVectors(r0.pos, r1.pos, k); m.g.quaternion.slerpQuaternions(r0.q, r1.q, k);
+    if (m.wings) { const f = lerp(r0.wing, r1.wing, k); for (const w of m.wings) w.w.rotation.z = w.s * f; }
+  }
+  // ----- the strike: the bird is hit, feathers burst, the falcon flies on with its catch
+  if (!kc.hit && kc.rt >= kc.ti) {
+    kc.hit = true; kc.target.mesh.g.visible = false; spawnSplash(kc.at, 2.4, true); sfx.catch();
+    if (hunt.carry) hunt.carry.visible = true;
+  }
+  // ----- two shots: a side-on tracking shot through the strike, then a cut to a low chase shot
+  const bp = g.position;
+  if (kc.rt < kc.ti + 0.18) {
+    kc.look.lerp(bp, 1 - Math.exp(-9 * Math.max(dt, 1 / 60)));
+    camera.position.copy(kc.cam); camera.lookAt(kc.look); kc.fov = damp(kc.fov, 30, 3, Math.max(dt, 1 / 60));
+  } else {
+    if (!kc.shotB) { kc.shotB = true; kc.cam.copy(bp).addScaledVector(kc.dir, -9).addScaledVector(kc.side, 4); kc.cam.y = bp.y + 1.4; kc.fov = 52; }
+    _kcB.copy(bp).addScaledVector(kc.dir, -9).addScaledVector(kc.side, 4); _kcB.y = bp.y + 1.4;
+    kc.cam.lerp(_kcB, 1 - Math.exp(-3 * Math.max(dt, 1 / 60)));
+    camera.position.copy(kc.cam); camera.lookAt(bp);
+  }
+  camera.position.y = Math.max(camera.position.y, terrainH(camera.position.x, camera.position.z) + 1.5);
+  camera.fov = kc.fov; camera.updateProjectionMatrix();
+  // ----- keep the world alive around the shot
+  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position);
+  sun.position.copy(bp).addScaledVector(sunDir, 600); sun.target.position.copy(bp);
+  waterMat.uniforms.uTime.value = clock; swayU.uTime.value = clock; updateGrass(); sfx.wind(22);
+  monitorQuality(dt); render();
+}
+const killCamSkip = e => { if (!kc.active) return; e.stopImmediatePropagation(); e.preventDefault(); endKillCam(); };
+addEventListener('keydown', killCamSkip, true); addEventListener('mousedown', killCamSkip, true); addEventListener('touchstart', killCamSkip, { capture: true, passive: false });
+
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.05, raw); frame.last = now;
   if (building) return;
+  if (kc.active) { killCamFrame(dt); return; }
   clock += dt; gustT += dt;
   threat.who = null; threat.level = 0;
   if (playing()) {
@@ -3860,6 +3963,9 @@ function frame(now) {
   updateMotes(dt);
   updateParts(dt);
   if (!started) { orbitYaw += dt * 0.12; lastDrag = clock; }
+  recordKC();
+  if (kc.pend && clock >= kc.pend.until) startKillCam();
+  if (kc.active) { killCamFrame(0); return; }
   updateCamera(dt);
   updateSpeedLines(dt);
   updateTreeLod(camera.position);
@@ -3946,7 +4052,7 @@ function boot() {
         updateTravel();
         return { state: bird.state, y: +bird.pos.y.toFixed(1), agl: +(bird.pos.y - Math.max(0, terrainH(bird.pos.x, bird.pos.z))).toFixed(1), v: +bird.airspeed.toFixed(1), vy: +bird.vel.y.toFixed(2), aoa: +bird.aoa.toFixed(3), bank: +(bankAngle() * 57.3).toFixed(0), pitch: +(Math.asin(fwd.y) * 57.3).toFixed(0), yaw: +(yawOf(bird.q) * 57.3).toFixed(0), tyaw: +(travel.yaw * 57.3).toFixed(0), stam: +surv.energy.toFixed(2) };
       },
-      reset: resetToStart, freeze(v) { paused = v; }, snap() { camSnap = true; }, setSetting
+      reset: resetToStart, kc, freeze(v) { paused = v; }, snap() { camSnap = true; }, setSetting
     };
   });
   requestAnimationFrame(frame);
