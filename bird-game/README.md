@@ -79,3 +79,6 @@ flaps, catches and close passes have their own sounds.
 Lift and drag from angle of attack (with stall), induced drag, wing area that shrinks when tucked, g-limited pull-outs,
 flapping thrust, wind with gusts and shear, thermals and ridge lift. Easy mode adds strike homing in the last 70 m,
 a bigger catch radius, auto-flare and gentler landings.
+
+## Kill replay
+When the peregrine falcon catches a bird or duck in a dive (120 km/h or faster), a short slow-motion cinematic replay of the strike plays, then the game cuts back and you keep flying. Any key skips it. It repeats at most once every 20 s, is off while other players are online, and can be switched off in the pause menu (Kill replay).
