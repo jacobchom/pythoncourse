@@ -7,5 +7,6 @@ mkdir -p assets/models
 names=("$@"); if [ ${#names[@]} -eq 0 ]; then for f in assets/src/*.sculta; do names+=("$(basename "$f" .sculta)"); done; fi
 for n in "${names[@]}"; do
   echo "== $n"
-  npx -y sculta-3d eval --strict --scene --out "assets/models/$n.glb" "assets/src/$n.sculta" | grep -E "^(OK|ERR)" 
+  npx -y sculta-3d eval --strict --scene --out "assets/models/$n.glb" "assets/src/$n.sculta" | grep -E "^(OK|ERR)"
+  base64 -w0 "assets/models/$n.glb" > "assets/models/$n.glb.txt"
 done

@@ -1168,7 +1168,9 @@ function mergeStatic(root) {
 const MODELS = {};
 async function loadModels(names) {
   const L = new GLTFLoader();
-  await Promise.all(names.map(async n => { try { MODELS[n] = (await L.loadAsync(`assets/models/${n}.glb`)).scene; } catch (e) { MODELS[n] = null; } }));
+  // the artifact host does not serve .glb files, so the same model is also published as base64 text (.glb.txt); try that first
+  const fromText = async n => { const r = await fetch(`assets/models/${n}.glb.txt`); if (!r.ok) throw new Error('missing'); const bin = atob((await r.text()).trim()), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return (await L.parseAsync(u.buffer, '')).scene; };
+  await Promise.all(names.map(async n => { try { MODELS[n] = await fromText(n); } catch (e) { try { MODELS[n] = (await L.loadAsync(`assets/models/${n}.glb`)).scene; } catch (e2) { MODELS[n] = null; } } }));
 }
 const modelMats = new Map();
 // clone a loaded model, replacing its materials: `over` maps a material name (wall, roof, ...) to a colour, everything else keeps its authored look
