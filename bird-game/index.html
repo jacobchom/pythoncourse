@@ -788,10 +788,15 @@ function buildWater() {
         float path=depth*30./max(V.y,.12);
         float absorb=exp(-path*.09);
         vec3 water=mix(uDeep,uShallow,exp(-path*.035));
-        water=mix(water,uSand*1.05,absorb*.75);
+        // the bottom is seen through water, which soaks up red first: sand reads turquoise, palest right at the edge
+        vec3 seen=uSand*1.05*mix(vec3(1.),uShallow*1.35,.45+.35*(1.-absorb));
+        water=mix(water,seen,absorb*.72);
         float cs=cloudShade(vW);
         float diff=(max(dot(n,uSunDir),0.)*.5+.5)*(.55+.45*cs);
         vec3 body=water*diff*(1.-uOver*.5);
+        // caustics: rippling light focused on the shallow bottom
+        float ca=pow(1.-abs(vnoise(p*.55+vec2(uTime*.21,uTime*.13))*2.-1.),7.)+pow(1.-abs(vnoise(p*1.1-uTime*.17)*2.-1.),9.)*.6;
+        body+=uSunCol*ca*absorb*fade*.22*(1.-uOver)*cs;
         // sunlight scattering through the backs of tall waves (green-blue glow)
         float sss=pow(max(dot(V,-uSunDir+vec3(0.,.4,0.)),0.),3.)*clamp(g.z*.9+.4,0.,1.);
         body+=uShallow*sss*.55*(1.-uOver)*uSunCol;
