@@ -52,6 +52,9 @@ pause menu (the page reloads). It uses half the ground detail, no shadows, grass
 materials, a lower render resolution that adapts to your frame rate, and shorter detail distances for trees and rocks.
 The ground is cut into tiles so off-screen ground isn't drawn. I could not measure real Chromebook frame rates.
 
+## Feathers
+Wing, tail and body feathers are drawn individually: asymmetric vanes with a tapering shaft, hundreds of combed barbs, splits, frayed darker tips, bars on falcons and owls, rows of covert feathers on the arm, and overlapping contour feathers on the body. Tail and wingtip feathers are real meshes with a raised shaft and curved vanes. Detail is halved in Lite.
+
 ## Bird animation
 Birds hold their head steady and track prey in flight; on the ground they look around, preen, stretch and flick the tail,
 and walk with a head bob. They crouch before takeoff, drop their legs to land, extend talons on a strike and curl them when
@@ -95,7 +98,9 @@ a bigger catch radius, auto-flare and gentler landings.
 When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) in a dive (100 km/h or faster), a short slow-motion cinematic replay of the strike plays, then the game cuts back and you keep flying. Any key skips it. It repeats at most once every 20 s, is off while other players are online, and can be switched off in the pause menu (Kill replay).
 
 ## Moves, zoom and speed scale
-- **Q / E** barrel roll left or right (about 1 s cooldown). A roll slides you sideways and dodges any bite or strike that lands mid-roll.
+- **Q / E** dodge roll (about 1 s cooldown): a 13 m/s sidestep that makes you untouchable while it lasts. It dodges predator strikes, other players' rams, and gets you out of a tree line.
+- **B** snap turn (4.5 s cooldown): a hairpin 180° reversal that costs about a third of your speed. Use it to chase prey that doubled back or to turn on whoever is behind you.
+- **X** brake: also makes banked turns much harder (wings bite the air), so it is your tight-turn and precision-landing tool.
 - **X** (hold) air brake: wings flare wide and you slow fast.
 - **V** the bird's own move:
   - Peregrine falcon: **power burst**, a short tucked rocket of speed (7 s cooldown).

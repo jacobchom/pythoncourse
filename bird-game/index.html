@@ -63,6 +63,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 #troll { bottom: calc(182px + env(safe-area-inset-bottom, 0px)); right: calc(140px + env(safe-area-inset-right, 0px)); }
 #tskill { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); right: calc(140px + env(safe-area-inset-right, 0px)); }
 #tzoom { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); right: calc(212px + env(safe-area-inset-right, 0px)); }
+#tsnap { bottom: calc(26px + env(safe-area-inset-bottom, 0px)); right: calc(212px + env(safe-area-inset-right, 0px)); }
 #tbrake { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); right: calc(212px + env(safe-area-inset-right, 0px)); }
 #keys { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); padding: 8px 12px; font-size: 12px; line-height: 1.6; color: var(--ink-dim); }
 /* world markers: on-screen they are a ring with a distance; off-screen they become an arrow pinned to the edge */
@@ -202,14 +203,14 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 <div id="coach" class="hud panel" hidden><div class="n" id="coachn">1</div><div class="t" id="coacht"></div><div class="h" id="coachh"></div></div>
 <button id="pausebtn" type="button" aria-label="Pause">II</button>
 <div id="board" class="hud panel" hidden></div>
-<div id="abil" class="hud panel"><span class="sk" id="abSkill"><kbd>V</kbd><span id="abName"></span><i><b id="abFill"></b></i></span><span><kbd>Q</kbd><kbd>E</kbd>roll</span><span><kbd>X</kbd>brake</span><span><kbd>Z</kbd>zoom</span></div>
+<div id="abil" class="hud panel"><span class="sk" id="abSkill"><kbd>V</kbd><span id="abName"></span><i><b id="abFill"></b></i></span><span><kbd>Q</kbd><kbd>E</kbd>roll</span><span><kbd>X</kbd>brake</span><span><kbd>B</kbd>turn</span><span><kbd>Z</kbd>zoom</span></div>
 <div id="keys" class="hud panel"></div>
 
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
   <div id="tflap" class="tbtn">FLAP</div>
   <div id="tdive" class="tbtn">TUCK</div>
-  <div id="troll" class="tbtn sm">ROLL</div><div id="tskill" class="tbtn sm">SKILL</div><div id="tzoom" class="tbtn sm">ZOOM</div><div id="tbrake" class="tbtn sm">BRAKE</div>
+  <div id="troll" class="tbtn sm">ROLL</div><div id="tskill" class="tbtn sm">SKILL</div><div id="tzoom" class="tbtn sm">ZOOM</div><div id="tbrake" class="tbtn sm">BRAKE</div><div id="tsnap" class="tbtn sm">TURN</div>
 </div>
 
 <div id="start" class="overlay">
@@ -1529,39 +1530,73 @@ function barTexture(base, bar, n, wavy = 1) {
 const _hex = h => '#' + new THREE.Color(h).getHexString();
 function shadeHex(h, k) { const c = new THREE.Color(h); c.r = clamp(c.r * k, 0, 1); c.g = clamp(c.g * k, 0, 1); c.b = clamp(c.b * k, 0, 1); return '#' + c.getHexString(); }
 const featherCache = new Map();
+// a seeded random so every bird of one kind gets the same feathers
+function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
+// one flight feather drawn flat: from its base at (x, y0) down to its tip at y0+len. Asymmetric vane (narrow leading side),
+// a tapering shaft, hundreds of fine barbs combed toward the tip, a few splits, and a darker, frayed tip.
+function drawVane(g, x, y0, w, len, col, tipCol, R, o = {}) {
+  const rx = x + w * (o.rach ?? 0.36), bar = o.bars || 0;
+  const c0 = '#' + col.getHexString();
+  g.save();
+  g.beginPath(); // outline: narrow leading vane, wide trailing vane, rounded tip with a slight notch
+  g.moveTo(rx - w * 0.03, y0); g.lineTo(x + w * 0.04, y0 + len * 0.1); g.lineTo(x, y0 + len * 0.72);
+  g.quadraticCurveTo(x - w * 0.02, y0 + len * 0.97, rx - w * 0.06, y0 + len);
+  g.quadraticCurveTo(x + w * 0.62, y0 + len * 1.02, x + w, y0 + len * 0.9);
+  g.lineTo(x + w * 1.02, y0 + len * 0.3); g.lineTo(rx + w * 0.03, y0); g.closePath();
+  g.fillStyle = c0; g.fill(); g.clip();
+  const grad = g.createLinearGradient(0, y0, 0, y0 + len); // darker toward the tip
+  grad.addColorStop(0, 'rgba(255,255,255,0.05)'); grad.addColorStop(0.7, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(' + [tipCol.r, tipCol.g, tipCol.b].map(v => Math.round(v * 255)).join(',') + ',0.55)');
+  g.fillStyle = grad; g.fillRect(x - 2, y0, w + 4, len + 2);
+  if (bar) { g.fillStyle = 'rgba(0,0,0,0.2)'; for (let yy = y0 + len * 0.18; yy < y0 + len * 0.9; yy += len / bar) { g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(rx, yy + w * 0.2, x + w, yy + 2); g.lineTo(x + w, yy + 2 + len / bar * 0.34); g.quadraticCurveTo(rx, yy + w * 0.2 + len / bar * 0.34, x, yy + len / bar * 0.34); g.fill(); } }
+  g.lineWidth = 0.7;
+  for (let t = 0; t < len; t += 1.35) { // barbs: lines from the shaft out to each edge, swept toward the tip
+    const yy = y0 + t, a = 0.035 + R() * 0.085, dark = R() < 0.62;
+    g.strokeStyle = dark ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * 0.8})`;
+    g.beginPath(); g.moveTo(rx, yy); g.lineTo(x - 1, yy + (rx - x) * 0.85 + R() * 2); g.stroke();
+    g.beginPath(); g.moveTo(rx, yy); g.lineTo(x + w + 1, yy + (x + w - rx) * 0.85 + R() * 2); g.stroke();
+  }
+  g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 0.8; // splits where barbs part
+  for (let i = 0, n = 1 + Math.floor(R() * 3); i < n; i++) { const yy = y0 + len * (0.35 + R() * 0.55), sx = R() < 0.5 ? x : x + w, d = (R() * 0.3 + 0.3) * w; g.beginPath(); g.moveTo(sx, yy); g.lineTo(sx + (sx === x ? d : -d), yy + d * 0.8); g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(rx + 0.8, y0); g.lineTo(rx + 0.3, y0 + len); g.stroke(); // shaft
+  g.strokeStyle = 'rgba(255,248,230,0.6)'; g.lineWidth = Math.max(0.9, w * 0.07); g.beginPath(); g.moveTo(rx, y0); g.lineTo(rx - 0.2, y0 + len * 0.96); g.stroke();
+  g.restore();
+  g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1; g.stroke(); // soft outline where it overlaps the next feather
+}
 function featherCanvas(K, elbowU) {
-  const key = JSON.stringify([K.wing, K.tip, K.style, elbowU.toFixed(3)]);
+  const key = JSON.stringify([K.wing, K.tip, K.style, elbowU.toFixed(3), LITE]);
   if (featherCache.has(key)) return featherCache.get(key);
-  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const base = K.wing, tip = K.tip, eu = elbowU * W, bars = K.style === 'falcon' || K.style === 'owl';
+  const Q = LITE ? 1 : 2, W = 512, H = 256, c = document.createElement('canvas'); c.width = W * Q; c.height = H * Q; const g = c.getContext('2d'); g.scale(Q, Q);
+  const R = rng(K.wing * 31 + K.tip), base = K.wing, tip = K.tip, eu = elbowU * W, bars = K.style === 'falcon' || K.style === 'owl';
+  const tipC = new THREE.Color(tip);
   g.fillStyle = _hex(base); g.fillRect(0, 0, W, H);
-  // flight feathers: secondaries on the arm, long primaries fanning out on the hand
+  // flight feathers: secondaries on the arm, long primaries fanning out on the hand, each overlapping the next
   const fH = H * 0.55;
   for (let x = -10, i = 0; x < W + 20; i++) {
-    const hand = x > eu, w = hand ? 24 : 20, t = clamp((x - eu) / (W - eu), 0, 1);
-    const col = hand ? new THREE.Color(base).lerp(new THREE.Color(tip), smooth(0.15, 0.85, t)) : new THREE.Color(base).multiplyScalar(0.93 + (i % 2) * 0.06);
-    const y0 = H - fH - (hand ? t * 30 : 0), len = H - y0 + 4;
-    g.fillStyle = '#' + col.getHexString();
-    g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w, y0); g.lineTo(x + w, y0 + len - w * 0.6); g.quadraticCurveTo(x + w * 0.5, y0 + len + w * 0.3, x, y0 + len - w * 0.6); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 1.5; g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + w * 0.45, y0 + 4); g.lineTo(x + w * 0.45, y0 + len - 8); g.stroke();
-    if (bars) { g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 4; for (let yy = y0 + 14; yy < y0 + len - 6; yy += 16) { g.beginPath(); g.moveTo(x + 2, yy); g.lineTo(x + w - 2, yy + 2); g.stroke(); } }
-    x += w - 4;
+    const hand = x > eu, w = hand ? 26 : 22, t = clamp((x - eu) / (W - eu), 0, 1);
+    const col = hand ? new THREE.Color(base).lerp(tipC, smooth(0.15, 0.85, t)) : new THREE.Color(base).multiplyScalar(0.9 + R() * 0.14);
+    const y0 = H - fH - (hand ? t * 30 : 0) + (R() - 0.5) * 5, len = H - y0 + 2;
+    drawVane(g, x, y0, w, len, col, tipC, R, { bars: bars ? 7 : 0, rach: hand ? 0.3 : 0.4 });
+    x += w - 6;
   }
-  // coverts: overlapping scallop rows along the leading edge
-  for (let r = 3; r >= 0; r--) {
-    const y = 16 + r * 24, sz = 13 + r * 3;
-    for (let x = (r % 2) * sz * 0.5 - sz; x < W + sz; x += sz * 1.15) {
-      const t = clamp((x - eu) / (W - eu), 0, 1);
-      const col = new THREE.Color(base).lerp(new THREE.Color(tip), smooth(0.4, 1, t) * 0.7).multiplyScalar(0.96 + 0.08 * ((x * 7 + r) % 3) / 3 + r * 0.02);
-      g.fillStyle = '#' + col.getHexString(); g.beginPath(); g.ellipse(x, y, sz * 0.62, sz * 0.9, 0, 0, Math.PI); g.lineTo(x - sz * 0.62, y - 30); g.lineTo(x + sz * 0.62, y - 30); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, sz * 0.62, sz * 0.9, 0, 0, Math.PI); g.stroke();
+  // coverts: overlapping rows of small feathers along the arm, each with its own shaft and barbs
+  for (let r = 4; r >= 0; r--) {
+    const y = 12 + r * 22, sz = 11 + r * 3.4;
+    for (let x = (r % 2) * sz * 0.5 - sz; x < W + sz; x += sz * 0.95) {
+      const t = clamp((x - eu) / (W - eu), 0, 1), jx = (R() - 0.5) * 3;
+      const col = new THREE.Color(base).lerp(tipC, smooth(0.4, 1, t) * 0.6).multiplyScalar(0.9 + R() * 0.18 + r * 0.015);
+      g.save(); g.beginPath(); g.moveTo(x - sz * 0.55 + jx, y - 30); g.lineTo(x - sz * 0.58 + jx, y); g.quadraticCurveTo(x + jx, y + sz * 1.15, x + sz * 0.58 + jx, y); g.lineTo(x + sz * 0.55 + jx, y - 30); g.closePath();
+      g.fillStyle = '#' + col.getHexString(); g.fill(); g.clip();
+      g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 0.6;
+      for (let k = 0; k < 9; k++) { const yy = y - 2 + k * sz * 0.13; g.beginPath(); g.moveTo(x + jx, yy); g.lineTo(x + jx - sz * 0.6, yy + sz * 0.3); g.moveTo(x + jx, yy); g.lineTo(x + jx + sz * 0.6, yy + sz * 0.3); g.stroke(); }
+      g.strokeStyle = 'rgba(255,245,225,0.28)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x + jx, y - 12); g.lineTo(x + jx, y + sz * 0.95); g.stroke();
+      g.restore();
+      g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - sz * 0.58 + jx, y); g.quadraticCurveTo(x + jx, y + sz * 1.15, x + sz * 0.58 + jx, y); g.stroke();
     }
   }
   // barn owl: silvery-grey wash over golden coverts, peppered with tiny black-and-white spots
   if (K.style === 'owl') {
-    for (let i = 0; i < 140; i++) { const x = Math.random() * W, y = Math.random() * H * 0.5, r = 6 + Math.random() * 16; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(150,150,155,0.35)'); gr.addColorStop(1, 'rgba(150,150,155,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
-    for (let i = 0; i < 260; i++) { const x = Math.random() * W, y = Math.random() * H * 0.55; g.fillStyle = 'rgba(30,26,22,0.8)'; g.fillRect(x, y, 2, 2); g.fillStyle = 'rgba(255,255,250,0.85)'; g.fillRect(x + 1, y - 2, 2, 2); }
+    for (let i = 0; i < 140; i++) { const x = R() * W, y = R() * H * 0.5, r = 6 + R() * 16; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(150,150,155,0.35)'); gr.addColorStop(1, 'rgba(150,150,155,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 260; i++) { const x = R() * W, y = R() * H * 0.55; g.fillStyle = 'rgba(30,26,22,0.8)'; g.fillRect(x, y, 2, 2); g.fillStyle = 'rgba(255,255,250,0.85)'; g.fillRect(x + 1, y - 2, 2, 2); }
   }
   // leading edge: a slightly darker rim
   const lg = g.createLinearGradient(0, 0, 0, 22); lg.addColorStop(0, 'rgba(0,0,0,0.25)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, 22);
@@ -1575,14 +1610,21 @@ function featherTex(canvas, L, offU) {
   return t;
 }
 function scallopTexture(hex, rep = 6) {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const Q = LITE ? 1 : 2, c = document.createElement('canvas'); c.width = c.height = 128 * Q; const g = c.getContext('2d'); g.scale(Q, Q);
+  const R = rng(new THREE.Color(hex).getHex() + 7);
   g.fillStyle = _hex(hex); g.fillRect(0, 0, 128, 128);
-  for (let r = 0; r < 9; r++) for (let i = -1; i < 9; i++) {
-    const x = i * 16 + (r % 2) * 8, y = r * 15;
-    g.fillStyle = shadeHex(hex, 0.94 + ((i * 3 + r) % 4) * 0.035); g.beginPath(); g.ellipse(x, y, 9, 11, 0, 0, Math.PI); g.lineTo(x - 9, y - 16); g.lineTo(x + 9, y - 16); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, 9, 11, 0, 0, Math.PI); g.stroke();
+  for (let r = 0; r < 10; r++) for (let i = -1; i < 9; i++) { // rows of overlapping contour feathers, each with a shaft and barbs
+    const x = i * 16 + (r % 2) * 8 + (R() - 0.5) * 2, y = r * 14 + (R() - 0.5) * 2, k = 0.9 + R() * 0.2;
+    g.save(); g.beginPath(); g.moveTo(x - 9, y - 18); g.lineTo(x - 9.5, y); g.quadraticCurveTo(x, y + 14, x + 9.5, y); g.lineTo(x + 9, y - 18); g.closePath();
+    g.fillStyle = shadeHex(hex, k * (0.97 + r * 0.004)); g.fill(); g.clip();
+    g.lineWidth = 0.5;
+    for (let b = 0; b < 12; b++) { const yy = y - 3 + b * 1.4; g.strokeStyle = b % 2 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.07)'; g.beginPath(); g.moveTo(x, yy); g.lineTo(x - 9.5, yy + 3.5); g.moveTo(x, yy); g.lineTo(x + 9.5, yy + 3.5); g.stroke(); }
+    g.strokeStyle = 'rgba(255,248,230,0.22)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x, y + 9); g.stroke();
+    const sh = g.createLinearGradient(0, y - 2, 0, y + 12); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.16)'); g.fillStyle = sh; g.fillRect(x - 10, y - 2, 20, 16);
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x - 9.5, y); g.quadraticCurveTo(x, y + 14, x + 9.5, y); g.stroke();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep * 0.6); return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep * 0.6); return t;
 }
 function tailTexture(K) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
@@ -1617,23 +1659,25 @@ function loftBody(w, h, l, prof, segs = 18, rings = 22) {
 }
 // one tail or flight feather: narrow quill, widest past the middle, rounded tip. Runs from the origin along -z, lying flat.
 function featherGeo(L, w, curl = 0) {
-  const g = new THREE.PlaneGeometry(w, L, 2, 9).rotateX(-Math.PI / 2).translate(0, 0, -L / 2);
+  const g = new THREE.PlaneGeometry(w, L, 6, 14).rotateX(-Math.PI / 2).translate(0, 0, -L / 2);
   const P = g.attributes.position;
   for (let i = 0; i < P.count; i++) {
-    const t = clamp(-P.getZ(i) / L, 0, 1), prof = t < 0.78 ? 0.55 + 0.45 * smooth(0, 0.78, t) : Math.sqrt(Math.max(0, 1 - ((t - 0.78) / 0.22) ** 2));
-    P.setX(i, P.getX(i) * prof); P.setY(i, P.getY(i) + curl * t * t * L);
+    const t = clamp(-P.getZ(i) / L, 0, 1), u = P.getX(i) / w; // u in -0.5..0.5 across the vane
+    const prof = t < 0.78 ? 0.55 + 0.45 * smooth(0, 0.78, t) : Math.sqrt(Math.max(0, 1 - ((t - 0.78) / 0.22) ** 2));
+    const x = (u + 0.08) * w * prof * (u < 0 ? 0.72 : 1.05); // shaft sits off-centre: the front vane is narrower
+    P.setX(i, x);
+    const ridge = Math.exp(-(u + 0.08) * (u + 0.08) * 90) * 0.012 * L * (1 - t * 0.6); // raised shaft
+    const cup = (u * u) * 0.05 * L * t; // vanes curve down away from the shaft
+    P.setY(i, P.getY(i) + curl * t * t * L + ridge - cup + Math.sin(t * 3.1) * u * 0.04 * L);
   }
   g.computeVertexNormals(); return g;
 }
-function plumeTexture(K, n = 0) { // a tail or flight feather: pale shaft, soft barbs, darker tip band
-  const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d');
-  const base = new THREE.Color(K.tail), tip = new THREE.Color(K.tip);
-  g.fillStyle = _hex(K.tail); g.fillRect(0, 0, 32, 128);
-  for (let y = 0; y < 128; y += 3) { g.strokeStyle = `rgba(0,0,0,${0.06 + 0.05 * ((y / 3) % 2)})`; g.beginPath(); g.moveTo(16, y); g.lineTo(0, y + 9); g.moveTo(16, y); g.lineTo(32, y + 9); g.stroke(); }
-  if (n) for (let i = 0; i < n; i++) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 10 + i * (100 / n), 32, 100 / n * 0.4); }
-  const tg = g.createLinearGradient(0, 96, 0, 128); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(1, 'rgba(' + [tip.r, tip.g, tip.b].map(v => Math.round(v * 255)).join(',') + ',0.7)'); g.fillStyle = tg; g.fillRect(0, 96, 32, 32);
-  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(16, 0); g.lineTo(16, 128); g.stroke();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+function plumeTexture(K, n = 0) { // a tail or flight feather: tapering shaft, combed barbs, bars and a frayed darker tip
+  const Q = LITE ? 1 : 2, c = document.createElement('canvas'); c.width = 48 * Q; c.height = 192 * Q; const g = c.getContext('2d'); g.scale(Q, Q);
+  const R = rng((K.tail * 17 + K.tip * 5 + n) | 0), tipC = new THREE.Color(K.tip);
+  g.fillStyle = _hex(K.tail); g.fillRect(0, 0, 48, 192);
+  drawVane(g, 4, 0, 40, 190, new THREE.Color(K.tail), tipC, R, { bars: n, rach: 0.42 });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function featherPatch(sh) { furPatch(sh); } // plumage uses the same soft shading as animal coats (applied at first render)
 function buildBirdMesh(scale = 1, kind = 'gull') {
@@ -1909,7 +1953,7 @@ function applySpecies(id) {
   birdMesh.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   birdMesh = buildBirdMesh(SPEC.scale, SPEC.kind); scene.add(birdMesh.group);
   if (hunt.carry) hunt.carry = null;
-  Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.hover = ab.silent = ab.brake = 0; ab.roll.t = 0;
+  Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.snap.t = 0; ab.hover = ab.silent = ab.brake = 0; ab.roll.t = 0;
   trails.forEach(t => { t.fresh = true; });
 }
 
@@ -1923,7 +1967,7 @@ const SKILLS = {
 };
 const skillOf = () => SKILLS[SPEC.kind] || SKILLS.falcon;
 const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: Math.LN2 / 1 };
-const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
+const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, snap: { t: 0, T: 0.55, dir: 1, cd: 0 }, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
 const rollQ = new THREE.Quaternion(), tiltQ = new THREE.Quaternion(), _prevP = new THREE.Vector3(), _ringN = new THREE.Vector3(), _coneV = new THREE.Vector3();
 const mulSpeed = () => { if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return Math.min((m >= 1.01 ? m : 1) * (ab.boost || 1), 2000); };
@@ -1954,9 +1998,24 @@ function doRoll(dir) {
   const Rl = ab.roll;
   if (bird.state !== 'flying' || Rl.t > 0 || clock < Rl.cd) return;
   Rl.T = clamp(0.62 / Math.sqrt(SPEC.roll), 0.5, 0.95); Rl.t = Rl.T; Rl.dir = dir; Rl.cd = clock + Rl.T + 0.6;
-  axes(); bird.vel.addScaledVector(right, dir * 5.5); // a roll also slides you sideways, out of a predator's line
+  axes(); bird.vel.addScaledVector(right, dir * 13); // a real sidestep: 13 m/s out of a bite, a ram or a tree trunk
   fxPuff(bird.pos, 0xdff1ff, 8, 5, 1.1, 0.6);
   sfx.fx('roll'); ab.kick = Math.max(ab.kick, 0.35);
+}
+// snap turn: a hairpin reversal that throws away about half your speed. Chase prey that doubled back, or turn on a predator.
+const _yAxis = new THREE.Vector3(0, 1, 0), _snapQ = new THREE.Quaternion();
+function doSnap() {
+  const S = ab.snap;
+  if (bird.state !== 'flying' || S.t > 0 || clock < S.cd || ab.hover > 0.3 || bird.airspeed < 8) return;
+  S.T = 0.55; S.t = S.T; S.cd = clock + 4.5; S.dir = input.roll < -0.15 ? -1 : input.roll > 0.15 ? 1 : (S.dir || 1) * -1 || 1;
+  fxPuff(bird.pos, 0xe8f4ff, 8, 6, 1.1, 0.6); sfx.fx('brake'); ab.kick = Math.max(ab.kick, 0.5); shake = Math.max(shake, 0.25);
+}
+function stepSnap(dt) {
+  const S = ab.snap; if (S.t <= 0) return;
+  const t0 = 1 - S.t / S.T; S.t = Math.max(0, S.t - dt); const t1 = 1 - S.t / S.T;
+  const ease = x => x * x * (3 - 2 * x), dth = (ease(t1) - ease(t0)) * Math.PI * S.dir;
+  _snapQ.setFromAxisAngle(_yAxis, -dth); bird.q.premultiply(_snapQ).normalize(); bird.vel.applyQuaternion(_snapQ);
+  bird.vel.multiplyScalar(Math.exp(-0.6 * dt));
 }
 function startSkill(sk) {
   const S = ab.skill; S.cd = clock + sk.cd; axes();
@@ -1976,10 +2035,11 @@ function updateAbilities(dt) {
     if (edge('rl', keys.has('KeyQ'))) doRoll(-1);
     if (edge('rr', keys.has('KeyE'))) doRoll(1);
     if (hRoll) doRoll(touchState.x < -0.2 ? -1 : 1);
+    if (edge('sn', keys.has('KeyB') || touchState.snap)) doSnap();
     if (hz) { zoom.on = !zoom.on; sfx.fx('zoom'); }
   }
   Rl.t = Math.max(0, Rl.t - dt);
-  const xHeld = fl && (keys.has('KeyX') || touchState.brake);
+  const xHeld = fl && (keys.has('KeyX') || touchState.brake || ab.snap.t > 0);
   if (edge('x', xHeld)) sfx.fx('brake');
   ab.brake = damp(ab.brake, xHeld ? 1 : 0, 7, dt);
   const vHeld = fl && (keys.has('KeyV') || touchState.skill), vEdge = edge('v', vHeld);
@@ -2065,6 +2125,7 @@ let toastTimer = 0;
 function toast(msg, secs = 2) { const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; toastTimer = secs; }
 
 function physicsStep(dt) {
+  if (bird.state === 'flying') stepSnap(dt);
   axes();
   if (bird.state === 'crashed') {
     bird.crashT -= dt;
@@ -2149,8 +2210,8 @@ function physicsStep(dt) {
     }
     const pitchRate = clamp((cmd - aoa) * 5.5 * auth, -2.2, 2.2);
     rotLocal(AX, -pitchRate * dt);
-    const bankCmd = input.roll * 0.9;
-    const rollRate = clamp(wrapPi(bankCmd - bank) * 3.6 * SPEC.roll, -3.2 * SPEC.roll, 3.2 * SPEC.roll);
+    const bankCmd = input.roll * (0.9 + 0.5 * ab.brake); // braking wings bite the air: a much harder bank
+    const rollRate = clamp(wrapPi(bankCmd - bank) * 3.6 * SPEC.roll * (1 + 0.8 * ab.brake), -3.2 * SPEC.roll * (1 + 0.8 * ab.brake), 3.2 * SPEC.roll * (1 + 0.8 * ab.brake));
     rotLocal(AZ, rollRate * dt);
     rotLocal(AY, -clamp(beta * 4 * auth, -2, 2) * dt);
     // gentle level-out of pitch when no input and very steep (helps beginners)
@@ -3674,7 +3735,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 
 // touch controls
 const touchUI = $('touch'), stick = $('stick'), knob = $('knob');
-const touchState = { x: 0, y: 0, flap: false, dive: false, roll: false, skill: false, zoom: false, brake: false };
+const touchState = { x: 0, y: 0, snap: false, flap: false, dive: false, roll: false, skill: false, zoom: false, brake: false };
 if (isTouch) { touchUI.classList.add('on'); $('pausebtn').classList.add('on'); $('keys').hidden = true; $('abil').hidden = true; }
 let stickId = null;
 stick.addEventListener('pointerdown', e => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
@@ -3686,7 +3747,7 @@ function moveStick(e) {
   let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
   touchState.x = dx; touchState.y = -dy; knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
 }
-for (const [id, keyName] of [['tflap', 'flap'], ['tdive', 'dive'], ['troll', 'roll'], ['tskill', 'skill'], ['tzoom', 'zoom'], ['tbrake', 'brake']]) {
+for (const [id, keyName] of [['tflap', 'flap'], ['tdive', 'dive'], ['troll', 'roll'], ['tskill', 'skill'], ['tzoom', 'zoom'], ['tbrake', 'brake'], ['tsnap', 'snap']]) {
   const el = $(id);
   el.addEventListener('pointerdown', e => { e.preventDefault(); touchState[keyName] = true; el.classList.add('on'); el.setPointerCapture(e.pointerId); sfx.init(); });
   const off = () => { touchState[keyName] = false; el.classList.remove('on'); };
@@ -4126,8 +4187,8 @@ function syncMenu() {
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
   const kp = $('keys');
   kp.innerHTML = mouseMode()
-    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> roll &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
-    : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> roll &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
+    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>B</kbd> snap turn &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
+    : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>B</kbd> snap turn &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
 }
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
@@ -4246,7 +4307,8 @@ function netPeers(ch) {
     const h = pr.hit;
     if (h && h.to === net.me && typeof h.n === 'number' && h.n > (net.seenHit.get(peer.peer) || 0)) {
       net.seenHit.set(peer.peer, h.n);
-      if (started && bird.state !== 'crashed' && !(bird.state === 'landed' && bird.perched === 'nest')) netTakeHit(pl, clamp(+h.d || 0.2, 0.05, 0.7), h.dir);
+      if (started && ab.roll.t > 0.04) { toast('Dodged ' + netName(pl) + '!', 0.9); sfx.fx('dodge'); }
+      else if (started && bird.state !== 'crashed' && !(bird.state === 'landed' && bird.perched === 'nest')) netTakeHit(pl, clamp(+h.d || 0.2, 0.05, 0.7), h.dir);
     }
     // someone says I knocked them out
     const ko = pr.ko;
