@@ -82,3 +82,16 @@ a bigger catch radius, auto-flare and gentler landings.
 
 ## Kill replay
 When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) in a dive (100 km/h or faster), a short slow-motion cinematic replay of the strike plays, then the game cuts back and you keep flying. Any key skips it. It repeats at most once every 20 s, is off while other players are online, and can be switched off in the pause menu (Kill replay).
+
+## Moves, zoom and speed scale
+- **Q / E** barrel roll left or right (about 1 s cooldown). A roll slides you sideways and dodges any bite or strike that lands mid-roll.
+- **X** (hold) air brake: wings flare wide and you slow fast.
+- **V** the bird's own move:
+  - Peregrine falcon: **power burst**, a short tucked rocket of speed (7 s cooldown).
+  - Golden eagle: **heavy wingbeats**, three huge beats that climb hard (5 s cooldown).
+  - Osprey: **hover** (hold), stops dead and holds height. W/S rise or sink, Space creeps forward, A/D turn on the spot.
+  - Barn owl: **silent glide** (hold), prey and predators notice you much later and flapping and wind go quiet.
+- **Z** zoom: an eye-view scope. The mouse wheel sets ×1.6 to ×12 while zoomed.
+- **Speed scale** (pause menu, or **[** and **]** in flight): the world rushes past ×1 to ×2000 times faster than the bird's physics. Off while other players are online. Collisions are checked in short steps, so trees are not skipped, but at the highest settings small things can still be missed.
+- At high speed you get wider view, tinted speed lines, stronger blur, a roar and rising whine, shock rings, a vapour cone near Mach 1 and a sonic boom each time your speed doubles past the speed of sound. The speed readout shows km/h and Mach.
+- On phones: ROLL, BRAKE, SKILL and ZOOM buttons sit beside FLAP and TUCK.
