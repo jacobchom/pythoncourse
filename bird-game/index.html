@@ -2845,7 +2845,7 @@ function updateAir(dt) {
   const flying = bird.state === 'flying' && started, bv = flying ? bird.vel : _av.set(0, 0, 0);
   const sp = flying ? bird.airspeed : 0;
   // dust is faint at rest and shows up as you speed up; weather is always visible
-  airMat.opacity = precip ? M.a : M.a * (0.25 + 0.6 * smooth(8, 40, sp));
+  airMat.opacity = precip ? M.a : M.a * (0.25 + 0.6 * smooth(8, 40, sp) + 0.35 * smooth(50, 80, sp)); // cruising stays clean, dives (200+ km/h) streak hard
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, H = M.box / 2;
   const wxv = WIND.x * wx.p.wind, wzv = WIND.z * wx.p.wind;
   for (let i = 0; i < n; i++) {
@@ -3341,7 +3341,7 @@ const speedLines = new THREE.LineSegments(slGeo, new THREE.LineBasicMaterial({ c
 speedLines.frustumCulled = false; camera.add(speedLines);
 function updateSpeedLines(dt) {
   const sp = bird.state === 'flying' ? bird.airspeed : 0, k = smooth(14, 50, sp);
-  speedLines.material.opacity = k * 0.32; speedLines.visible = k > 0.01;
+  speedLines.material.opacity = k * 0.32 + 0.28 * smooth(55, 85, sp); speedLines.visible = k > 0.01;
   if (!speedLines.visible) return;
   const len = 0.5 + sp * 0.09;
   slSeed.forEach((s, i) => {
