@@ -1101,6 +1101,12 @@ function mergeStatic(root) {
   for (const o of keep) { o.updateMatrixWorld(true); const c = o.clone(); c.matrix.multiplyMatrices(inv, o.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); meshes.push(c); }
   root.clear(); for (const m of meshes) root.add(m);
 }
+let lhBeam = null;
+// a cone lying along +x from the lamp, fading out with distance (vertex alpha via uv.y)
+const beamGeo = (() => { const g = new THREE.ConeGeometry(14, 260, 16, 1, true); g.translate(0, -130, 0); g.rotateZ(Math.PI / 2 + 0.06); return g; })();
+const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uA: { value: 0 } },
+  vertexShader: 'varying float vT; varying vec3 vN, vV; void main(){ vT = 1. - clamp(position.x / 260., 0., 1.); vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float uA; varying float vT; varying vec3 vN, vV; void main(){ float soft = pow(abs(dot(normalize(vN), normalize(vV))), 2.); gl_FragColor = vec4(vec3(1., .93, .7) * uA * pow(vT, 2.5) * soft, 1.); }' });
 function buildVillage() {
   const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
   const g = new THREE.Group();
@@ -1206,6 +1212,12 @@ function buildVillage() {
   lhG.traverse(o => { if (o.isMesh) o.castShadow = true; });
   g.add(lhG);
   addObstacle({ x: lx, z: lz, r: 3, base: lh, top: lh + 29, kind: 'roof' });
+  // sweeping beam: two long soft cones from the lamp, seen at dusk and in bad weather
+  lhBeam = new THREE.Group(); lhBeam.position.set(lx, lh - 1 + 25.3, lz);
+  for (const sd of [0, Math.PI]) {
+    const cone = new THREE.Mesh(beamGeo, beamMat); cone.rotation.set(0, sd, 0); lhBeam.add(cone);
+  }
+  world.add(lhBeam);
   mergeStatic(g); world.add(g);
 }
 
@@ -1352,6 +1364,7 @@ const cloudMist = document.createElement('div');
 cloudMist.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(240,244,248,0.75),rgba(235,240,246,0.97))';
 document.getElementById('scene').after(cloudMist);
 function updateCirrus(dt, o) {
+  if (lhBeam && lhBeam.parent) { lhBeam.rotation.y += dt * 0.7; beamMat.uniforms.uA.value = 0.55 * clamp((settings.tod === 'sunset' ? 0.8 : settings.tod === 'morning' ? 0.25 : 0) + o * 0.9, 0, 1); lhBeam.visible = beamMat.uniforms.uA.value > 0.01; }
   updateCloudFade();
   cirrus.position.set(camera.position.x, 3400, camera.position.z);
   // texture scrolls with the wind but stays fixed to the world as the camera moves under it
