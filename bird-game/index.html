@@ -28,7 +28,7 @@ body.cine .cinebar { height: 11vh; }
 #cineTag { position: fixed; left: 4vw; bottom: 3.2vh; z-index: 5; color: #e9e4d6; font-family: var(--f-display); font-style: italic; font-size: clamp(16px, 2.4vw, 24px); letter-spacing: .04em; opacity: 0; transition: opacity .4s; pointer-events: none; }
 #cineTag small { font-family: var(--f-data); font-style: normal; font-size: 11px; opacity: .6; margin-left: 14px; letter-spacing: .08em; }
 body.cine #cineTag { opacity: 1; }
-body.cine .hud, body.cine #fps { opacity: 0 !important; }
+body.cine .hud, body.cine #fps, body.cine .marker, body.cine .plabel, body.cine #reticle, body.cine #heading { opacity: 0 !important; }
 .panel { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 #instruments { top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); padding: 10px 14px; display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-variant-numeric: tabular-nums; }
 #instruments .k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); align-self: end; }
