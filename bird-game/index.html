@@ -2007,6 +2007,7 @@ const _yAxis = new THREE.Vector3(0, 1, 0), _snapQ = new THREE.Quaternion();
 function doSnap() {
   const S = ab.snap;
   if (bird.state !== 'flying' || S.t > 0 || clock < S.cd || ab.hover > 0.3 || bird.airspeed < 8) return;
+  if (bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA) < 4) { toast('Too low to snap-turn', 0.9); return; }
   S.T = 0.55; S.t = S.T; S.cd = clock + 4.5; S.dir = input.roll < -0.15 ? -1 : input.roll > 0.15 ? 1 : (S.dir || 1) * -1 || 1;
   fxPuff(bird.pos, 0xe8f4ff, 8, 6, 1.1, 0.6); sfx.fx('brake'); ab.kick = Math.max(ab.kick, 0.5); shake = Math.max(shake, 0.25);
 }
@@ -2016,6 +2017,14 @@ function stepSnap(dt) {
   const ease = x => x * x * (3 - 2 * x), dth = (ease(t1) - ease(t0)) * Math.PI * S.dir;
   _snapQ.setFromAxisAngle(_yAxis, -dth); bird.q.premultiply(_snapQ).normalize(); bird.vel.applyQuaternion(_snapQ);
   bird.vel.multiplyScalar(Math.exp(-0.6 * dt));
+  // ground safety: keep a minimum speed so the wings keep flying, and never sink toward the ground while turning
+  const agl = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA), near = 1 - smooth(4, 35, agl);
+  if (near > 0) {
+    const hs = Math.hypot(bird.vel.x, bird.vel.z), floorV = 11 * near + 6 * (1 - near);
+    if (hs > 0.5 && hs < floorV) { const k = floorV / hs; bird.vel.x *= k; bird.vel.z *= k; }
+    const vyMin = lerp(-2, 2.5, near); if (bird.vel.y < vyMin) bird.vel.y = lerp(bird.vel.y, vyMin, Math.min(1, dt * 10 * near));
+    if (agl < 2.5) bird.pos.y += (2.5 - agl) * Math.min(1, dt * 8);
+  }
 }
 function startSkill(sk) {
   const S = ab.skill; S.cd = clock + sk.cd; axes();
