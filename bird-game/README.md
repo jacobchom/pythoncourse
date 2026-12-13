@@ -81,4 +81,4 @@ flapping thrust, wind with gusts and shear, thermals and ridge lift. Easy mode a
 a bigger catch radius, auto-flare and gentler landings.
 
 ## Kill replay
-When the peregrine falcon catches a bird or duck in a dive (120 km/h or faster), a short slow-motion cinematic replay of the strike plays, then the game cuts back and you keep flying. Any key skips it. It repeats at most once every 20 s, is off while other players are online, and can be switched off in the pause menu (Kill replay).
+When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) in a dive (100 km/h or faster), a short slow-motion cinematic replay of the strike plays, then the game cuts back and you keep flying. Any key skips it. It repeats at most once every 20 s, is off while other players are online, and can be switched off in the pause menu (Kill replay).

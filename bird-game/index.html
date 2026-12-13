@@ -3860,8 +3860,8 @@ function recordKC() {
   if (SPEC.kind !== 'falcon' || settings.killcam === false || !playing() || net.players.size) { if (kc.buf.length) kc.buf.length = 0; return; }
   const e = { t: clock, p: bird.pos.clone(), q: birdMesh.group.quaternion.clone(), pose: [birdPose[0], birdPose[1], birdPose[2], birdFold], prey: [] };
   for (const q of prey) {
-    if (!q.alive || (q.type !== 'bird' && q.type !== 'duck') || !q.mesh.g.visible) continue;
-    if (q.pos.distanceToSquared(bird.pos) > 240 * 240) continue;
+    if (!q.alive || !q.mesh.g.visible) continue;
+    if (q.pos.distanceToSquared(bird.pos) > 160 * 160) continue;
     const g = q.mesh.g, w0 = q.mesh.wings && q.mesh.wings[0];
     e.prey.push({ p: q, pos: g.position.clone(), q: g.quaternion.clone(), wing: w0 ? w0.w.rotation.z * w0.s : 0 });
   }
@@ -3870,7 +3870,7 @@ function recordKC() {
 }
 function maybeKillCam(p, kmh) {
   if (kc.active || kc.pend || SPEC.kind !== 'falcon' || settings.killcam === false || net.players.size) return;
-  if ((p.type !== 'bird' && p.type !== 'duck') || kmh < 120 || clock < kc.cool) return;
+  if (kmh < 100 || clock < kc.cool) return;
   kc.pend = { p, t: clock, until: clock + 0.9, at: p.pos.clone() };
 }
 function sampleKC(t) {
@@ -3888,7 +3888,7 @@ function startKillCam() {
   kc.dir = new THREE.Vector3().subVectors(_kcB, _kcA); kc.dir.y = 0; if (kc.dir.lengthSq() < 1e-4) kc.dir.set(0, 0, 1); kc.dir.normalize();
   kc.side = new THREE.Vector3().crossVectors(kc.dir, _kcUp).normalize();
   if (kc.side.dot(_kcA.set(sunDir.x, 0, sunDir.z)) < 0) kc.side.negate(); // camera on the sunny side so the falcon is lit
-  kc.cam = new THREE.Vector3().copy(kc.at).addScaledVector(kc.dir, -5).addScaledVector(kc.side, 8); kc.cam.y = kc.at.y + 1.4;
+  kc.cam = new THREE.Vector3().copy(kc.at).addScaledVector(kc.dir, -5).addScaledVector(kc.side, 8); kc.cam.y = Math.max(kc.at.y + 1.4, terrainH(kc.cam.x, kc.cam.z) + 1.5);
   kc.look = new THREE.Vector3().copy(kc.at).addScaledVector(kc.dir, -30); kc.shotB = false; kc.fov = 40;
   document.body.classList.add('cine'); speedLines.visible = false; air.visible = false;
   if (hunt.carry) hunt.carry.visible = false;
@@ -3918,7 +3918,7 @@ function killCamFrame(dt) {
   }
   // ----- the strike: the bird is hit, feathers burst, the falcon flies on with its catch
   if (!kc.hit && kc.rt >= kc.ti) {
-    kc.hit = true; kc.target.mesh.g.visible = false; spawnSplash(kc.at, 2.4, true); sfx.catch();
+    kc.hit = true; kc.target.mesh.g.visible = false; spawnSplash(kc.at, 2.4, kc.target.type === 'bird' || kc.target.type === 'duck'); sfx.catch();
     if (hunt.carry) hunt.carry.visible = true;
   }
   // ----- two shots: a side-on tracking shot through the strike, then a cut to a low chase shot
