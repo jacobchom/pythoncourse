@@ -1049,7 +1049,8 @@ function buildTrees() {
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - (isRock ? 0.08 * t.H : 0.5), t.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
       if (isRock) { col.set(spec.col).multiplyScalar(0.8 + rand() * 0.35); im.setColorAt(i, col); if (t.H > 2.5) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * 0.5, base: t.h, top: t.h + t.H * 0.35, kind: 'rock' }); return; }
-      col.setHSL(0.25 + (rand() - 0.5) * 0.06, 0.4 + rand() * 0.2, 0.75 + rand() * 0.25); im.setColorAt(i, col);
+      // real canopies are darker than they look and vary tree to tree: olive, blue-green, a few yellowing
+      const hv = rand(); col.setHSL(hv < 0.12 ? 0.17 + rand() * 0.04 : 0.22 + rand() * 0.11, 0.32 + rand() * 0.22, 0.6 + rand() * 0.25); im.setColorAt(i, col);
       if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree' });
     });
     im.castShadow = true; im.receiveShadow = true;
