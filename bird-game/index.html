@@ -3807,6 +3807,7 @@ function aimDir(out) { return out.set(Math.cos(aim.pitch) * Math.sin(aim.yaw), M
 const _aim = new THREE.Vector3();
 // the beak and wings are drawn in a second pass with a very close near plane, so they show even though the camera is inside the head
 const eyeCam = new THREE.PerspectiveCamera(70, 1, 0.01, 4); eyeCam.layers.set(1); hemi.layers.enable(1); sun.layers.enable(1);
+const EYE_WING = { y: -0.05, z: 0.52 };
 function setEyeLayers(on) {
   const g = birdMesh.group; if (!!g.userData.eyeL === on) return; g.userData.eyeL = on;
   const wingRoots = new Set(birdMesh.wings.map(w => w.shoulder)), beakHex = new THREE.Color(BIRD_KINDS[birdMesh.kind].beak).getHex();
@@ -3822,7 +3823,7 @@ function setEyeLayers(on) {
     } else { if (o.userData.eyeHid) { o.visible = true; o.userData.eyeHid = false; } if (o.userData.eyeBeak) { o.scale.x /= 0.55; o.userData.eyeBeak = false; } }
   });
   // your wings sit behind your eyes, so in this view they are pushed forward until the tips show at the edges of what you see
-  for (const w of birdMesh.wings) { if (w.baseZ === undefined) w.baseZ = w.shoulder.position.z; w.shoulder.position.z = w.baseZ + (on ? 0.3 : 0); }
+  for (const w of birdMesh.wings) { if (w.base === undefined) w.base = w.shoulder.position.clone(); w.shoulder.position.set(w.base.x * (on ? 0.8 : 1), w.base.y + (on ? EYE_WING.y : 0), w.base.z + (on ? EYE_WING.z : 0)); }
 }
 function eyeOverlayPass() {
   if (!birdMesh.group.userData.eyeL) return;
