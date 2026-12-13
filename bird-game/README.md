@@ -30,7 +30,7 @@ Polar bears charge a bird sitting on open ground. Crocodiles lurk in warm shallo
 When the game is opened as a shared Claude artifact, everyone who has it open on the same map shares the sky. You see the
 other birds with their name and health. Strike someone by flying into them faster than they are going: the harder the hit,
 the more damage, and heavier birds hit harder. Knock someone out to score a KO. Your nest is a safe zone. Prey, weather and
-predators are still your own; the weather is shared (the first player on the map sets it). Other players also show as blue dots on the minimap. Turn it off with Online: Solo in the pause menu.
+predators are still your own; the weather is shared (the first player on the map sets it). Other players also show as blue dots on the minimap. Turn it off with Online: Solo in the pause menu. Hold **Tab** for a scoreboard (knockouts and deaths). Other players' birds show their roll, brake, hover and full body animation, and players who go quiet for 12 s are dropped. It needs people who can open the artifact (signed in, with access) and I could only test it with two local windows.
 
 ## Predators (can be turned off)
 - **Raptors** circle high. If one notices you, it screeches and stoops at you (red screen edges and a red marker).
@@ -45,6 +45,17 @@ depending on the map. Bad weather adds gusts, weakens thermals, thickens fog and
 Radial motion blur and colour fringing at high speed, world-space dust and rain streaks that stretch with your real speed,
 speed lines, a wider field of view (more when low and fast), camera tuck-in and buffeting, wingtip vapour trails,
 spray and dust when skimming the surface, and whooshes when you pass close to trees or the ground.
+
+## Lite mode (old laptops, Chromebooks)
+Chosen automatically on ChromeOS and on devices with 2 GB of memory or 2 cores or fewer, or pick **Lite** under Graphics in the
+pause menu (the page reloads). It uses half the ground detail, no shadows, grass, bloom, glare or antialiasing, simpler
+materials, a lower render resolution that adapts to your frame rate, and shorter detail distances for trees and rocks.
+The ground is cut into tiles so off-screen ground isn't drawn. I could not measure real Chromebook frame rates.
+
+## Bird animation
+Birds hold their head steady and track prey in flight; on the ground they look around, preen, stretch and flick the tail,
+and walk with a head bob. They crouch before takeoff, drop their legs to land, extend talons on a strike and curl them when
+carrying prey. The tail fans and steers, eagle primaries spread and bend, and eyes blink. A sun glare with lens ghosts shows when you look toward the sun (not in Lite).
 
 ## Graphics
 Height-based fog with warm haze toward the sun, bloom and a light colour grade (High quality), swaying grass near
