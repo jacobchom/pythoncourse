@@ -457,7 +457,7 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
 // every map: terrain, colours, plants, animals, predators, weather, and how thirsty/cold it is
 const BIOMES = {
   island: {
-    name: 'Green isle', blurb: 'Farmland, forests and sea cliffs. Mild weather.', swatch: 'linear-gradient(135deg,#6e9a3e,#3d6fae)', seed: 7, seed2: 99, randSeed: 20261121,
+    name: 'Green isle', blurb: 'Farmland, forests and sea cliffs. Mild weather.', swatch: 'linear-gradient(135deg,#6e9a3e,#3d6fae)', seed: 7, seed2: 99, snowLine: 480, randSeed: 20261121,
     flowers: 1, height: islandHeight, paint: paintIsland, radius: 6500, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
     water: { deep: 0x306987, shallow: 0x61bfc4 }, thermals: 16, thermalW: [3.2, 5.5], fields: true, coast: true,
     village: { walls: [0xf1e6d2, 0xe8d8bc, 0xf4f0e8, 0xd9c4a8, 0xe9e2d0], roofs: [0xa4472f, 0x8c3a2a, 0x5b5f66, 0xb3593a] },
@@ -481,7 +481,7 @@ const BIOMES = {
     thirst: 1.9, cold: 0, weather: [['clear', 5], ['haze', 3], ['sandstorm', 1.5], ['storm', 0.5]], edge: 'Endless desert. Turn back.'
   },
   arctic: {
-    name: 'Frozen fjords', blurb: 'Huge snowy peaks and deep fjords. Cold: stay warm.', swatch: 'linear-gradient(135deg,#f3f6fb,#2f5b7a)', seed: 53,
+    name: 'Frozen fjords', blurb: 'Huge snowy peaks and deep fjords. Cold: stay warm.', swatch: 'linear-gradient(135deg,#f3f6fb,#2f5b7a)', seed: 53, snowLine: 230,
     flowers: 0.35, height: arcticHeight, paint: paintArctic, radius: 6900, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
     water: { deep: 0x1f4a63, shallow: 0x4f8f98 }, thermals: 10, thermalW: [2.4, 4], fields: false, coast: true,
     village: { walls: [0x9c2b23, 0xb8362b, 0xe9e2d0, 0xd9b23a, 0x9c2b23], roofs: [0x3a3d40, 0x4b3f33, 0x2e3236] },
@@ -712,20 +712,20 @@ function buildTerrain() {
   // steep faces are mapped from the side (triplanar) so cliffs aren't stretched, and get rock strata.
   // The detail texture is mixed at three scales to hide tiling.
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
-    sh.uniforms.uTShadow = TS_U.uTShadow;
+    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed;');
-    sh.fragmentShader = 'varying vec3 vTW; uniform sampler2D uTShadow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
+    sh.fragmentShader = 'varying vec3 vTW; uniform sampler2D uTShadow; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4;
       float gw = smoothstep(0.02, 0.12, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vColor.r, vColor.g), vColor.b) - min(min(vColor.r, vColor.g), vColor.b));
       float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
-      diffuseColor.rgb *= pm * 1.15;`)
+      diffuseColor.rgb *= pm * 1.15; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40.));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`);
   }; else
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTShadow = TS_U.uTShadow;
+    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
-    sh.fragmentShader = 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow;\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    sh.fragmentShader = 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow; uniform float uSnow;\nfloat th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
@@ -741,16 +741,24 @@ function buildTerrain() {
       float pm = mix(mix(pat.g, pat.r, gw), pat.b, max(rw, smoothstep(0.25, 0.6, steep)));
       pm = mix(pm, 1. + (pm - 1.) * 0.25, sw);
       vec3 det = vec3(pm);
-      if (steep > 0.02) {
-        vec3 sx = texture2D(map, vTW.zy / 11.).rgb * 1.4 * texture2D(map, vTW.zy / 47. + .3).rgb * 1.4, sz = texture2D(map, vTW.xy / 11.).rgb * 1.4 * texture2D(map, vTW.xy / 47. + .6).rgb * 1.4;
-        float side = ((sx.b * tw.x + sz.b * tw.z) / max(tw.x + tw.z, 1e-3)) * 1.1;
-        // horizontal rock layers, wobbling a little
-        float sy = vTW.y + (sx.b + sz.b) * 3. + t3.b * 14.;
-        float strata = 0.9 + 0.07 * sin(sy * 0.21) + 0.05 * sin(sy * 0.67 + 1.7);
-        det = mix(det, vec3(side * strata), smoothstep(0.1, 0.5, steep));
-        diffuseColor.rgb *= mix(1., 0.95 + 0.2 * t3.g, smoothstep(.3, .8, steep));
+      float rd = length(vViewPosition), n1 = 0.5, n2 = 0.5, n4 = 0.5;
+      if (steep > 0.02 || rw > 0.01 || vTW.y > uSnow - 160.) {
+        n1 = tn3(vTW * 0.035); n2 = tn3(vTW * 0.11 + 3.); float n3 = tn3(vTW * 0.37 + 7.); n4 = tn3(vTW * 1.3 + 11.);
+        // rock: big blocky tone changes, cracks where noise crosses its middle, fine grain only up close, and gently wandering strata that fade with distance
+        float brk = smoothstep(.38, .68, tn3(vTW * 0.21 + 19.)); // cracks come and go instead of running in closed loops
+        float crack = (smoothstep(.95, .997, 1. - abs(n2 * 2. - 1.)) * (1. - smoothstep(120., 450., rd)) + smoothstep(.94, .996, 1. - abs(n3 * 2. - 1.)) * .8 * (1. - smoothstep(50., 200., rd))) * brk;
+        float tone = .8 + .38 * n1 + .22 * (n3 - .5) + .14 * (n4 - .5) * (1. - smoothstep(40., 180., rd));
+        float sy = vTW.y + n1 * 40. + n2 * 9.;
+        float strata = .92 + (.06 * sin(sy * .045) + .05 * sin(sy * .13 + 1.7)) * (1. - smoothstep(300., 1400., rd));
+        vec3 sx = texture2D(map, vTW.zy / 11.).rgb * 1.4, sz = texture2D(map, vTW.xy / 11.).rgb * 1.4;
+        float grain = mix(1., ((sx.b * tw.x + sz.b * tw.z) / max(tw.x + tw.z, 1e-3)), .45 * (1. - smoothstep(60., 300., rd)));
+        float rockF = tone * strata * grain * (1. - .45 * crack);
+        det = mix(det, vec3(rockF), max(smoothstep(0.1, 0.5, steep), rw));
       }
-      diffuseColor.rgb *= det * (0.82 + 0.2 * t3.r);`)
+      diffuseColor.rgb *= det * (0.82 + 0.2 * t3.r);
+      // snow above a ragged snow line: sticks to gentle slopes, slides off the steep faces
+      { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn, smoothstep(40., 160., vTW.y - line) * .55);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`);
   };
