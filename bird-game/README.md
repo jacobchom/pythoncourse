@@ -106,3 +106,6 @@ When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) 
 - **Speed scale** (pause menu, or **[** and **]** in flight): the world rushes past ×1 to ×2000 times faster than the bird's physics. Off while other players are online. Collisions are checked in short steps, so trees are not skipped, but at the highest settings small things can still be missed.
 - At high speed you get wider view, tinted speed lines, stronger blur, a roar and rising whine, shock rings, a vapour cone near Mach 1 and a sonic boom each time your speed doubles past the speed of sound. The speed readout shows km/h and Mach.
 - On phones: ROLL, BRAKE, SKILL and ZOOM buttons sit beside FLAP and TUCK.
+
+## Flap boost
+Hold flap and you keep getting faster: the longer you flap, the bigger the speed multiplier grows (it doubles every 4 s on Normal, 2 s on Fast, 1 s on Insane, up to ×2000). It shows next to your speed as ×N. Gliding bleeds it off slowly, braking (X) bleeds it fast, and landing or crashing resets it. It stacks with the fixed Speed scale. Set it under Flap boost in the pause menu (Off turns it off). It switches off while other players are online.

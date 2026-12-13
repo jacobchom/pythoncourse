@@ -237,6 +237,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
       <span>Grass</span><div class="seg" data-key="grass"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Glow</span><div class="seg" data-key="bloom"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Speed scale</span><div class="seg" data-key="speedMul"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="5">×5</button><button data-v="10">×10</button><button data-v="25">×25</button><button data-v="100">×100</button></div>
+      <span>Flap boost</span><div class="seg" data-key="flapBoost"><button data-v="off">Off</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button><button data-v="insane">Insane</button></div>
       <span>Kill replay</span><div class="seg" data-key="killcam"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
@@ -1921,10 +1922,11 @@ const SKILLS = {
   owl: { id: 'silent', name: 'Silent glide (hold)', hold: true, cd: 0 }
 };
 const skillOf = () => SKILLS[SPEC.kind] || SKILLS.falcon;
-const ab = { roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
+const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: Math.LN2 / 1 };
+const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
 const rollQ = new THREE.Quaternion(), tiltQ = new THREE.Quaternion(), _prevP = new THREE.Vector3(), _ringN = new THREE.Vector3(), _coneV = new THREE.Vector3();
-const mulSpeed = () => { if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return m >= 1.01 ? Math.min(m, 2000) : 1; };
+const mulSpeed = () => { if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return Math.min((m >= 1.01 ? m : 1) * (ab.boost || 1), 2000); };
 function edge(name, now) { const was = ab.prev[name]; ab.prev[name] = !!now; return !!now && !was; }
 // expanding shock rings (burst, supersonic flight) and the vapour cone
 const ringPool = [];
@@ -2097,6 +2099,12 @@ function physicsStep(dt) {
   const wind = windAt(bird.pos, gh);
   va.copy(bird.vel).sub(wind);
   const V = va.length();
+  { // flap boost: keep flapping and you keep getting faster; gliding bleeds it off slowly, braking fast
+    const rate = (net.players && net.players.size) ? 0 : (BOOST_RATE[settings.flapBoost] || 0);
+    if (rate > 0 && bird.state === 'flying' && input.flap && bird.ext > 0.5 && ab.hover < 0.3) ab.boost = Math.min(ab.boost * Math.exp(rate * dt), 2000);
+    else ab.boost = Math.max(1, ab.boost * Math.exp(-(0.07 + ab.brake * 0.9 + (input.dive ? 0 : 0)) * dt));
+    if (rate === 0 || bird.state !== 'flying') ab.boost = Math.max(1, ab.boost * Math.exp(-1.5 * dt));
+  }
   bird.airspeed = V; const MUL = mulSpeed(); bird.fxSpeed = V * MUL;
   const tucking = input.dive && ab.brake < 0.5 && ab.hover < 0.5;
   bird.ext = damp(bird.ext, tucking ? 0.04 : 1, tucking ? 5 : 3.5, dt);
@@ -2278,6 +2286,7 @@ function crash(msg) {
   spawnSplash(bird.pos, 1, true);
 }
 function respawn() {
+  ab.boost = 1;
   if (bird.dead || surv.health <= 0) { bird.dead = false; toNest(); surv.health = 0.7; surv.food = Math.max(surv.food, 0.5); surv.water = Math.max(surv.water, 0.5); surv.warm = Math.max(surv.warm, 0.6); surv.energy = 1; return; }
   bird.state = 'flying';
   bird.pos.copy(bird.safe.pos); bird.q.copy(headingQuat(yawOf(bird.safe.q), 0));
@@ -2293,6 +2302,7 @@ function resetToStart() {
   bird.safe.pos.copy(bird.pos); bird.safe.q.copy(bird.q); camSnap = true;
 }
 function toNest() {
+  ab.boost = 1;
   const yaw = Math.atan2(village.x - nest.x, village.z - nest.z);
   bird.pos.copy(nest); bird.q.copy(headingQuat(yaw, 0)); bird.vel.set(0, 0, 0);
   landAt(nest.y, false, 'nest'); bird.pos.y = nest.y + 0.2;
@@ -3462,7 +3472,7 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(any-pointer: fine)').matches));
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', bloom: true, killcam: true };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'normal', bloom: true, killcam: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -3972,7 +3982,7 @@ function updateHud(dt) {
   if (hudT > 0) return; hudT = 0.1;
   const gh = terrainH(bird.pos.x, bird.pos.z);
   { const kmh = (bird.state === 'flying' ? bird.fxSpeed : 0) * 3.6, mc = kmh / 1234.8;
-    hud.spd.textContent = `${Math.round(kmh).toLocaleString('en-US')} km/h` + (mc >= 0.5 ? ` · M${mc < 10 ? mc.toFixed(2) : Math.round(mc)}` : '');
+    hud.spd.textContent = `${Math.round(kmh).toLocaleString('en-US')} km/h` + (ab.boost > 1.15 ? ` · ×${ab.boost < 10 ? ab.boost.toFixed(1) : Math.round(ab.boost)}` : '') + (mc >= 0.5 ? ` · M${mc < 10 ? mc.toFixed(2) : Math.round(mc)}` : '');
     hud.spd.style.color = mc >= 8 ? '#e2b8ff' : mc >= 1 ? '#9fe8ff' : ''; }
   hud.alt.textContent = `${Math.round(bird.pos.y)} m`;
   hud.agl.textContent = `${Math.max(0, Math.round(bird.pos.y - Math.max(gh, SEA)))} m`;
