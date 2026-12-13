@@ -63,7 +63,6 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 #troll { bottom: calc(182px + env(safe-area-inset-bottom, 0px)); right: calc(140px + env(safe-area-inset-right, 0px)); }
 #tskill { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); right: calc(140px + env(safe-area-inset-right, 0px)); }
 #tzoom { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); right: calc(212px + env(safe-area-inset-right, 0px)); }
-#tsnap { bottom: calc(26px + env(safe-area-inset-bottom, 0px)); right: calc(212px + env(safe-area-inset-right, 0px)); }
 #tbrake { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); right: calc(212px + env(safe-area-inset-right, 0px)); }
 #keys { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); padding: 8px 12px; font-size: 12px; line-height: 1.6; color: var(--ink-dim); }
 /* world markers: on-screen they are a ring with a distance; off-screen they become an arrow pinned to the edge */
@@ -203,14 +202,14 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 <div id="coach" class="hud panel" hidden><div class="n" id="coachn">1</div><div class="t" id="coacht"></div><div class="h" id="coachh"></div></div>
 <button id="pausebtn" type="button" aria-label="Pause">II</button>
 <div id="board" class="hud panel" hidden></div>
-<div id="abil" class="hud panel"><span class="sk" id="abSkill"><kbd>V</kbd><span id="abName"></span><i><b id="abFill"></b></i></span><span><kbd>Q</kbd><kbd>E</kbd>roll</span><span><kbd>X</kbd>brake</span><span><kbd>B</kbd>turn</span><span><kbd>Z</kbd>zoom</span></div>
+<div id="abil" class="hud panel"><span class="sk" id="abSkill"><kbd>V</kbd><span id="abName"></span><i><b id="abFill"></b></i></span><span><kbd>Q</kbd><kbd>E</kbd>roll</span><span><kbd>X</kbd>brake</span><span><kbd>G</kbd>view</span><span><kbd>Z</kbd>zoom</span></div>
 <div id="keys" class="hud panel"></div>
 
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
   <div id="tflap" class="tbtn">FLAP</div>
   <div id="tdive" class="tbtn">TUCK</div>
-  <div id="troll" class="tbtn sm">ROLL</div><div id="tskill" class="tbtn sm">SKILL</div><div id="tzoom" class="tbtn sm">ZOOM</div><div id="tbrake" class="tbtn sm">BRAKE</div><div id="tsnap" class="tbtn sm">TURN</div>
+  <div id="troll" class="tbtn sm">ROLL</div><div id="tskill" class="tbtn sm">SKILL</div><div id="tzoom" class="tbtn sm">ZOOM</div><div id="tbrake" class="tbtn sm">BRAKE</div>
 </div>
 
 <div id="start" class="overlay">
@@ -239,6 +238,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
       <span>Glow</span><div class="seg" data-key="bloom"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Speed scale</span><div class="seg" data-key="speedMul"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="5">×5</button><button data-v="10">×10</button><button data-v="25">×25</button><button data-v="100">×100</button></div>
       <span>Flap boost</span><div class="seg" data-key="flapBoost"><button data-v="off">Off</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button><button data-v="insane">Insane</button></div>
+      <span>View</span><div class="seg" data-key="view"><button data-v="chase">Chase</button><button data-v="eye">Bird's eye</button></div>
       <span>Kill replay</span><div class="seg" data-key="killcam"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
@@ -1953,7 +1953,7 @@ function applySpecies(id) {
   birdMesh.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   birdMesh = buildBirdMesh(SPEC.scale, SPEC.kind); scene.add(birdMesh.group);
   if (hunt.carry) hunt.carry = null;
-  Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.snap.t = 0; ab.hover = ab.silent = ab.brake = 0; ab.roll.t = 0;
+  Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.hover = ab.silent = ab.brake = 0; ab.roll.t = 0;
   trails.forEach(t => { t.fresh = true; });
 }
 
@@ -1967,7 +1967,7 @@ const SKILLS = {
 };
 const skillOf = () => SKILLS[SPEC.kind] || SKILLS.falcon;
 const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: Math.LN2 / 1 };
-const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, snap: { t: 0, T: 0.55, dir: 1, cd: 0 }, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
+const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
 const rollQ = new THREE.Quaternion(), tiltQ = new THREE.Quaternion(), _prevP = new THREE.Vector3(), _ringN = new THREE.Vector3(), _coneV = new THREE.Vector3();
 const mulSpeed = () => { if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return Math.min((m >= 1.01 ? m : 1) * (ab.boost || 1), 2000); };
@@ -2002,30 +2002,6 @@ function doRoll(dir) {
   fxPuff(bird.pos, 0xdff1ff, 8, 5, 1.1, 0.6);
   sfx.fx('roll'); ab.kick = Math.max(ab.kick, 0.35);
 }
-// snap turn: a hairpin reversal that throws away about half your speed. Chase prey that doubled back, or turn on a predator.
-const _yAxis = new THREE.Vector3(0, 1, 0), _snapQ = new THREE.Quaternion();
-function doSnap() {
-  const S = ab.snap;
-  if (bird.state !== 'flying' || S.t > 0 || clock < S.cd || ab.hover > 0.3 || bird.airspeed < 8) return;
-  if (bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA) < 4) { toast('Too low to snap-turn', 0.9); return; }
-  S.T = 0.55; S.t = S.T; S.cd = clock + 4.5; S.dir = input.roll < -0.15 ? -1 : input.roll > 0.15 ? 1 : (S.dir || 1) * -1 || 1;
-  fxPuff(bird.pos, 0xe8f4ff, 8, 6, 1.1, 0.6); sfx.fx('brake'); ab.kick = Math.max(ab.kick, 0.5); shake = Math.max(shake, 0.25);
-}
-function stepSnap(dt) {
-  const S = ab.snap; if (S.t <= 0) return;
-  const t0 = 1 - S.t / S.T; S.t = Math.max(0, S.t - dt); const t1 = 1 - S.t / S.T;
-  const ease = x => x * x * (3 - 2 * x), dth = (ease(t1) - ease(t0)) * Math.PI * S.dir;
-  _snapQ.setFromAxisAngle(_yAxis, -dth); bird.q.premultiply(_snapQ).normalize(); bird.vel.applyQuaternion(_snapQ);
-  bird.vel.multiplyScalar(Math.exp(-0.6 * dt));
-  // ground safety: keep a minimum speed so the wings keep flying, and never sink toward the ground while turning
-  const agl = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA), near = 1 - smooth(4, 35, agl);
-  if (near > 0) {
-    const hs = Math.hypot(bird.vel.x, bird.vel.z), floorV = 11 * near + 6 * (1 - near);
-    if (hs > 0.5 && hs < floorV) { const k = floorV / hs; bird.vel.x *= k; bird.vel.z *= k; }
-    const vyMin = lerp(-2, 2.5, near); if (bird.vel.y < vyMin) bird.vel.y = lerp(bird.vel.y, vyMin, Math.min(1, dt * 10 * near));
-    if (agl < 2.5) bird.pos.y += (2.5 - agl) * Math.min(1, dt * 8);
-  }
-}
 function startSkill(sk) {
   const S = ab.skill; S.cd = clock + sk.cd; axes();
   if (sk.id === 'burst') {
@@ -2044,11 +2020,10 @@ function updateAbilities(dt) {
     if (edge('rl', keys.has('KeyQ'))) doRoll(-1);
     if (edge('rr', keys.has('KeyE'))) doRoll(1);
     if (hRoll) doRoll(touchState.x < -0.2 ? -1 : 1);
-    if (edge('sn', keys.has('KeyB') || touchState.snap)) doSnap();
     if (hz) { zoom.on = !zoom.on; sfx.fx('zoom'); }
   }
   Rl.t = Math.max(0, Rl.t - dt);
-  const xHeld = fl && (keys.has('KeyX') || touchState.brake || ab.snap.t > 0);
+  const xHeld = fl && (keys.has('KeyX') || touchState.brake);
   if (edge('x', xHeld)) sfx.fx('brake');
   ab.brake = damp(ab.brake, xHeld ? 1 : 0, 7, dt);
   const vHeld = fl && (keys.has('KeyV') || touchState.skill), vEdge = edge('v', vHeld);
@@ -2134,7 +2109,6 @@ let toastTimer = 0;
 function toast(msg, secs = 2) { const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; toastTimer = secs; }
 
 function physicsStep(dt) {
-  if (bird.state === 'flying') stepSnap(dt);
   axes();
   if (bird.state === 'crashed') {
     bird.crashT -= dt;
@@ -3542,7 +3516,7 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(any-pointer: fine)').matches));
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'off', bloom: true, killcam: true };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'off', view: 'chase', bloom: true, killcam: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -3699,6 +3673,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') { fpsMeter.on = !fpsMeter.on; $('fps').style.display = fpsMeter.on ? '' : 'none'; toast(fpsMeter.on ? 'Frame rate shown (F to hide)' : 'Frame rate hidden (F to show)', 1.2); }
   if (e.code === 'KeyM') { setSetting('sound', !settings.sound); toast(settings.sound ? 'Sound on' : 'Sound off', 1); }
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
+  if (e.code === 'KeyG' && playing()) { setSetting('view', settings.view === 'eye' ? 'chase' : 'eye'); toast(settings.view === 'eye' ? 'Bird\'s-eye view (G to go back)' : 'Chase view', 1.4); }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
   if (e.code === 'KeyT' && tut.active) skipTutorial();
   if (e.code === 'Tab') e.preventDefault();
@@ -3744,7 +3719,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 
 // touch controls
 const touchUI = $('touch'), stick = $('stick'), knob = $('knob');
-const touchState = { x: 0, y: 0, snap: false, flap: false, dive: false, roll: false, skill: false, zoom: false, brake: false };
+const touchState = { x: 0, y: 0, flap: false, dive: false, roll: false, skill: false, zoom: false, brake: false };
 if (isTouch) { touchUI.classList.add('on'); $('pausebtn').classList.add('on'); $('keys').hidden = true; $('abil').hidden = true; }
 let stickId = null;
 stick.addEventListener('pointerdown', e => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
@@ -3756,7 +3731,7 @@ function moveStick(e) {
   let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
   touchState.x = dx; touchState.y = -dy; knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
 }
-for (const [id, keyName] of [['tflap', 'flap'], ['tdive', 'dive'], ['troll', 'roll'], ['tskill', 'skill'], ['tzoom', 'zoom'], ['tbrake', 'brake'], ['tsnap', 'snap']]) {
+for (const [id, keyName] of [['tflap', 'flap'], ['tdive', 'dive'], ['troll', 'roll'], ['tskill', 'skill'], ['tzoom', 'zoom'], ['tbrake', 'brake']]) {
   const el = $(id);
   el.addEventListener('pointerdown', e => { e.preventDefault(); touchState[keyName] = true; el.classList.add('on'); el.setPointerCapture(e.pointerId); sfx.init(); });
   const off = () => { touchState[keyName] = false; el.classList.remove('on'); };
@@ -3830,6 +3805,15 @@ let camAccel = 0; const rush = $('rush'), camRel = new THREE.Vector3(0, 2, -5);
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camFwd = new THREE.Vector3(0, 0, 1);
 function aimDir(out) { return out.set(Math.cos(aim.pitch) * Math.sin(aim.yaw), Math.sin(aim.pitch), Math.cos(aim.pitch) * Math.cos(aim.yaw)); }
 const _aim = new THREE.Vector3();
+const _eyeP = new THREE.Vector3(), _eyeFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+// looking out of the bird's face: the camera sits between its eyes and turns exactly with its body (bank, pitch, rolls and all)
+function eyeView() {
+  const g = birdMesh.group; g.updateMatrixWorld(true);
+  _eyeP.set(0, 0.1, 0.45); g.localToWorld(_eyeP); camera.position.copy(_eyeP);
+  camera.quaternion.copy(g.quaternion).multiply(_eyeFlip);
+  camera.up.set(0, 1, 0);
+  camPos.copy(_eyeP); camRel.copy(_eyeP).sub(bird.pos); camFwd.copy(fwd); camSnap = true;
+}
 function updateCamera(dt) {
   axes();
   if (clock - lastDrag > 1.8 && !dragging) { orbitYaw = damp(orbitYaw, 0, 2, dt); orbitPitch = damp(orbitPitch, 0, 2, dt); }
@@ -3869,11 +3853,12 @@ function updateCamera(dt) {
   if (shake > 0) { camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(shake * 0.4)); shake = Math.max(0, shake - dt * 1.6); }
   const bank = bird.state === 'flying' ? bankAngle() : 0;
   camera.up.set(0, 1, 0).applyAxisAngle(camFwd, -bank * 0.22 + wob);
-  camera.lookAt(camLook);
+  const eye = settings.view === 'eye';
+  if (eye) { const off = camera.position.clone().sub(camPos); eyeView(); camera.position.add(off); } else camera.lookAt(camLook);
   const sp = bird.state === 'flying' ? bird.fxSpeed : 0;
   // ground rush: low and fast widens the view a little more
   const aglC = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA);
-  const fovT = Math.min(118, 58 + smooth(12, 85, sp) * 32 + smooth(85, 900, sp) * 26 + ab.kick * 9 + (input.dive && bird.state === 'flying' ? 4 : 0) + smooth(18, 3, aglC) * smooth(15, 35, sp) * 7);
+  const fovT = Math.min(125, (eye ? 74 : 58) + smooth(12, 85, sp) * 32 + smooth(85, 900, sp) * 26 + ab.kick * 9 + (input.dive && bird.state === 'flying' ? 4 : 0) + smooth(18, 3, aglC) * smooth(15, 35, sp) * 7);
   camera.fov = damp(camera.fov, 2 * Math.atan(Math.tan(fovT * Math.PI / 360) / zoom.k) * 180 / Math.PI, 5, dt);
   rush.style.opacity = (smooth(25, 80, sp) * 0.9).toFixed(3);
   camera.updateProjectionMatrix();
@@ -4196,8 +4181,8 @@ function syncMenu() {
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
   const kp = $('keys');
   kp.innerHTML = mouseMode()
-    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>B</kbd> snap turn &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
-    : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>B</kbd> snap turn &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
+    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
+    : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
 }
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();

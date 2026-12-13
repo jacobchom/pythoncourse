@@ -99,7 +99,7 @@ When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) 
 
 ## Moves, zoom and speed scale
 - **Q / E** dodge roll (about 1 s cooldown): a 13 m/s sidestep that makes you untouchable while it lasts. It dodges predator strikes, other players' rams, and gets you out of a tree line.
-- **B** snap turn (4.5 s cooldown): a hairpin 180° reversal that costs about a third of your speed. Use it to chase prey that doubled back or to turn on whoever is behind you.
+- **G** bird's-eye view: look out of the bird's face. The camera sits between its eyes and turns exactly with its body, so you see the bank, pitch and rolls it does. Press G again (or use View in the pause menu) to go back to the chase camera.
 - **X** brake: also makes banked turns much harder (wings bite the air), so it is your tight-turn and precision-landing tool.
 - **X** (hold) air brake: wings flare wide and you slow fast.
 - **V** the bird's own move:
