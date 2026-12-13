@@ -1123,7 +1123,13 @@ function buildVillage() {
   })();
   const wallMats = new Map(), WM = hex => { if (!wallMats.has(hex)) wallMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, map: facadeTex, roughness: 0.9 })); return wallMats.get(hex); };
   const roofMats = new Map(), RM = hex => { if (!roofMats.has(hex)) roofMats.set(hex, new THREE.MeshStandardMaterial({ color: hex, map: tileTex, roughness: 0.8 })); return roofMats.get(hex); };
-  const placed = [], footMat = new THREE.MeshStandardMaterial({ color: B === BIOMES.desert ? 0x9a6a4a : 0x857b70, map: noiseTexture(64, 0.75, 1), roughness: 0.95 });
+  const placed = [], footMat = new THREE.MeshStandardMaterial({ color: B === BIOMES.desert ? 0xb07a56 : 0x9a9086, map: (() => {
+    // rough-cut stone courses with dark mortar
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#3a3632'; x.fillRect(0, 0, 256, 128);
+    for (let row = 0; row < 6; row++) { const y0 = row * 21.3; let x0 = (row % 2) * -18;
+      while (x0 < 256) { const w = 26 + Math.random() * 30, v = 120 + Math.random() * 80; x.fillStyle = `rgb(${v},${v - 6},${v - 12})`; x.fillRect(x0 + 1.5, y0 + 1.5, w - 3, 18.3); x0 += w; } }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.5, 1); return t; })(), roughness: 0.95 });
   for (let i = 0; i < 260 && placed.length < 38; i++) {
     const a = rand() * Math.PI * 2, r = 25 + Math.sqrt(rand()) * 190, x = village.x + Math.cos(a) * r, z = village.z + Math.sin(a) * r;
     if (placed.some(p => Math.hypot(p.x - x, p.z - z) < 22)) continue;
@@ -1134,7 +1140,7 @@ function buildVillage() {
     const w = 7 + rand() * 5, d = 9 + rand() * 6, hh = 5 + rand() * 4, yaw = Math.atan2(village.z - z, village.x - x) + (rand() < 0.5 ? 0 : Math.PI / 2);
     const house = new THREE.Group();
     const walls = new THREE.Mesh(box, WM(wallCols[Math.floor(rand() * wallCols.length)])); walls.scale.set(w, hh - 0.5, d); walls.position.y = 0.5;
-    const foot = new THREE.Mesh(box, footMat); foot.scale.set(w + 0.4, 0.5 + (h - hMin) + 1.5, d + 0.4); foot.position.y = -(h - hMin) - 1.5; house.add(foot);
+    const foot = new THREE.Mesh(box, footMat); foot.scale.set(w + 0.15, 0.5 + (h - hMin) + 1.5, d + 0.15); foot.position.y = -(h - hMin) - 1.5; house.add(foot);
     if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par); }
     else {
       const roof = new THREE.Mesh(roofGeo, RM(roofCols[Math.floor(rand() * roofCols.length)])); roof.scale.set(w * 1.12, w * 0.9, d * 1.1); roof.position.y = hh - 0.15;
