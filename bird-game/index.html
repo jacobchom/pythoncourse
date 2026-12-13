@@ -851,8 +851,8 @@ function treeGeometries() {
   const blob = (r, x, y, z) => strip(new THREE.IcosahedronGeometry(r, 1)).translate(x, y, z);
   const br = (len, rz, ry, y) => tint(strip(new THREE.CylinderGeometry(0.018, 0.04, len, 5)).translate(0, len / 2, 0).rotateZ(rz).rotateY(ry).translate(0, y, 0), 0x5b4330);
   // crown: irregular clumps around a dome, with darker inner clumps and lighter sunlit top ones
-  const crown = [[0.27, 0, 0.66, 0, 0x426f27], [0.22, 0.2, 0.62, 0.12, 0x4d7e2d], [0.21, -0.2, 0.64, -0.08, 0x45742a], [0.2, 0.05, 0.6, -0.22, 0x4a7a2b],
-    [0.19, -0.06, 0.66, 0.24, 0x538633], [0.2, 0.1, 0.84, 0.02, 0x62953a], [0.17, -0.16, 0.82, -0.1, 0x5d8f34], [0.15, 0.24, 0.8, -0.14, 0x6a9d3c], [0.13, -0.02, 0.97, 0.06, 0x74a843]];
+  const crown = [[0.27, 0, 0.66, 0, 0x355429], [0.22, 0.2, 0.62, 0.12, 0x3e5f2e], [0.21, -0.2, 0.64, -0.08, 0x38572b], [0.2, 0.05, 0.6, -0.22, 0x3b5c2c],
+    [0.19, -0.06, 0.66, 0.24, 0x436533], [0.2, 0.1, 0.84, 0.02, 0x4e7139], [0.17, -0.16, 0.82, -0.1, 0x4a6c34], [0.15, 0.24, 0.8, -0.14, 0x55773b], [0.13, -0.02, 0.97, 0.06, 0x5c8041]];
   const broad = mergeGeometries([
     tint(trunk.clone().scale(0.62, 0.52, 0.62), 0x5e4632),
     br(0.3, -0.7, 0, 0.42), br(0.28, 0.75, 0.4, 0.45), br(0.26, -0.6, 2.1, 0.47), br(0.24, 0.65, 3.6, 0.44),
