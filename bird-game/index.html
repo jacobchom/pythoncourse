@@ -262,6 +262,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = id => document.getElementById(id);
 
@@ -1162,6 +1163,46 @@ function mergeStatic(root) {
   for (const o of keep) { o.updateMatrixWorld(true); const c = o.clone(); c.matrix.multiplyMatrices(inv, o.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); meshes.push(c); }
   root.clear(); for (const m of meshes) root.add(m);
 }
+// ---- authored models: built offline with Sculta (assets/src/*.sculta -> assets/models/*.glb via scripts/build-models.sh).
+// Anything that fails to load simply falls back to the older procedural shapes.
+const MODELS = {};
+async function loadModels(names) {
+  const L = new GLTFLoader();
+  await Promise.all(names.map(async n => { try { MODELS[n] = (await L.loadAsync(`assets/models/${n}.glb`)).scene; } catch (e) { MODELS[n] = null; } }));
+}
+const modelMats = new Map();
+// clone a loaded model, replacing its materials: `over` maps a material name (wall, roof, ...) to a colour, everything else keeps its authored look
+function instModel(src, over = {}) {
+  const g = src.clone(true);
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    const om = o.material, name = om.name || '', col = over[name], key = name + '|' + (col ?? om.color.getHex());
+    let m = modelMats.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ color: col ?? om.color.getHex(), roughness: om.roughness, metalness: om.metalness });
+      if (name === 'lamp') { m.emissive = new THREE.Color(0xffe6a0); m.emissiveIntensity = 1.4; m.color.set(0xfff4c0); }
+      if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; }
+      if (name === 'wall') m.onBeforeCompile = plasterShader;
+      modelMats.set(key, m);
+    }
+    o.material = m; o.castShadow = true; o.receiveShadow = true;
+  });
+  return g;
+}
+// mottled, slightly stained plaster / stone: world-space noise darkens and lightens the wall colour (no UVs needed)
+function plasterShader(sh) {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWp;
+float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+{ float n = vn(vWp * 0.9) * 0.5 + vn(vWp * 3.7) * 0.3 + vn(vWp * 14.0) * 0.2;
+  float stain = smoothstep(0.35, 0.8, vn(vec3(vWp.x * 0.5, vWp.y * 0.15, vWp.z * 0.5)));
+  diffuseColor.rgb *= 0.82 + 0.3 * n; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.68, 0.62), stain * 0.5 * (1.0 - smoothstep(0.0, 6.0, vWp.y - 0.0))); }`);
+}
 let lhBeam = null;
 // a cone lying along +x from the lamp, fading out with distance (vertex alpha via uv.y)
 const beamGeo = (() => { const g = new THREE.ConeGeometry(14, 260, 16, 1, true); g.translate(0, -130, 0); g.rotateZ(Math.PI / 2 + 0.06); return g; })();
@@ -1215,7 +1256,13 @@ function buildVillage() {
     const house = new THREE.Group();
     const walls = new THREE.Mesh(box, WM(wallCols[Math.floor(rand() * wallCols.length)])); walls.scale.set(w, hh - 0.5, d); walls.position.y = 0.5;
     const foot = new THREE.Mesh(box, footMat); foot.scale.set(w + 0.15, 0.5 + (h - hMin) + 1.5, d + 0.15); foot.position.y = -(h - hMin) - 1.5; house.add(foot);
-    if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par);
+    const mdlH = flat ? MODELS.house_flat : MODELS.house_gable;
+    if (mdlH) {
+      const roofHex = flat ? undefined : roofCols[Math.floor(rand() * roofCols.length)];
+      const m = instModel(mdlH, { wall: wallCols[Math.floor(rand() * wallCols.length)], ...(roofHex !== undefined ? { roof: roofHex } : {}) });
+      m.scale.set(w / 8, (hh - 0.5) / 5, d / (flat ? 10 : 11)); m.position.y = 0.5; house.add(m);
+    }
+    else if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par);
       // vigas: roof beams poking out of the two long walls just under the parapet
       const nb = Math.max(3, Math.round(d / 2.2));
       for (let k = 0; k < nb; k++) for (const sd of [-1, 1]) {
@@ -1251,10 +1298,12 @@ function buildVillage() {
   const tower = new THREE.Mesh(box, towerMat); tower.scale.set(6, 26, 6); tower.position.set(0, -2, 14);
   const spire = B.dome ? new THREE.Mesh(new THREE.SphereGeometry(3.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x3f8f8a)) : new THREE.Mesh(new THREE.ConeGeometry(4.6, 13, 4), M(0x4f5a62));
   spire.position.set(0, B.dome ? 24 : 30.5, 14); spire.rotation.y = Math.PI / 4;
-  church.add(nave, nroof, tower, spire); church.position.set(village.x, ch, village.z); church.rotation.y = 0.4;
+  const chMdl = B.dome ? MODELS.church_dome : MODELS.church_gable;
+  if (chMdl) church.add(instModel(chMdl, { wall: B.dome ? undefined : undefined })); else church.add(nave, nroof, tower, spire);
+  church.position.set(village.x, ch, village.z); church.rotation.y = 0.4;
   church.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.add(church);
-  const tp = new THREE.Vector3(0, 0, 14).applyAxisAngle(THREE.Object3D.DEFAULT_UP, 0.4);
+  const tp = new THREE.Vector3(0, 0, 15).applyAxisAngle(THREE.Object3D.DEFAULT_UP, 0.4);
   addObstacle({ x: village.x, z: village.z, r: 9, base: ch, top: ch + 15, kind: 'roof' });
   addObstacle({ x: village.x + tp.x, z: village.z + tp.z, r: 3.5, base: ch, top: ch + (B.dome ? 27 : 37), kind: 'roof' });
 
@@ -1266,10 +1315,12 @@ function buildVillage() {
   const lh = Math.max(terrainH(lx, lz), 1);
   lighthouse.set(lx, lh, lz);
   const lhG = new THREE.Group();
+  if (MODELS.lighthouse) lhG.add(instModel(MODELS.lighthouse)); else {
   for (let i = 0; i < 6; i++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(2.6 - i * 0.18, 2.8 - i * 0.18, 4, 20), M(i % 2 ? 0xc23b2f : 0xf6f3ee)); seg.position.y = 2 + i * 4; lhG.add(seg); }
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.5, 12), new THREE.MeshStandardMaterial({ color: 0xfff4c0, emissive: 0xffe38a, emissiveIntensity: 1.5 })); lamp.position.y = 25.3;
   const cap = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.4, 12), M(0x2d3338)); cap.position.y = 27.7;
-  lhG.add(lamp, cap); lhG.position.set(lx, lh - 1, lz);
+  lhG.add(lamp, cap); }
+  lhG.position.set(lx, lh - 1, lz);
   lhG.traverse(o => { if (o.isMesh) o.castShadow = true; });
   g.add(lhG);
   addObstacle({ x: lx, z: lz, r: 3, base: lh, top: lh + 29, kind: 'roof' });
@@ -4600,6 +4651,7 @@ const steps = [
   ['painting land', () => { buildTerrain(); if (!LITE) buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
   ['growing plants', buildTrees],
+  ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
   ['building the village', () => { buildVillage(); buildNest(); }],
   ['raising thermals', () => { buildThermals(); buildMotes(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
@@ -4611,7 +4663,7 @@ function buildWorld(done) {
   building = true; syncPickers();
   let si = 0;
   const next = () => {
-    if (si < steps.length) { loading.textContent = steps[si][0] + '…'; setTimeout(() => { steps[si][1](); si++; next(); }, 16); return; }
+    if (si < steps.length) { loading.textContent = steps[si][0] + '…'; setTimeout(() => { Promise.resolve(steps[si][1]()).then(() => { si++; next(); }); }, 16); return; }
     loading.textContent = ''; building = false; biomeBuilt = settings.biome;
     resetToStart(); camSnap = true; syncPickers(); done?.();
     netStart(); netJoin();

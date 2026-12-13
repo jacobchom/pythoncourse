@@ -1,0 +1,13 @@
+# Lighthouse: six tapering red and white bands, a gallery, a lamp room and a cap. Origin = centre of base, base at z=0 (1 m buried by the game).
+b0 = cone(2.8, 2.62, 4, segs=24) | move(0,0,2) | mat("white", color=(0.96,0.95,0.93), metallic=0.0, roughness=0.8)
+b1 = cone(2.62, 2.44, 4, segs=24) | move(0,0,6) | mat("red", color=(0.76,0.23,0.18), metallic=0.0, roughness=0.8)
+b2 = cone(2.44, 2.26, 4, segs=24) | move(0,0,10) | mat("white", color=(0.96,0.95,0.93), metallic=0.0, roughness=0.8)
+b3 = cone(2.26, 2.08, 4, segs=24) | move(0,0,14) | mat("red", color=(0.76,0.23,0.18), metallic=0.0, roughness=0.8)
+b4 = cone(2.08, 1.9, 4, segs=24) | move(0,0,18) | mat("white", color=(0.96,0.95,0.93), metallic=0.0, roughness=0.8)
+b5 = cone(1.9, 1.72, 4, segs=24) | move(0,0,22) | mat("red", color=(0.76,0.23,0.18), metallic=0.0, roughness=0.8)
+gallery = cyl(2.7, 0.35, segs=24) | move(0,0,24.075) | mat("iron", color=(0.18,0.2,0.22), metallic=0.6, roughness=0.5)
+_rail = pipe(2.7, 2.55, 0.9, segs=24) | move(0,0,24.7) | mat("iron", color=(0.18,0.2,0.22), metallic=0.6, roughness=0.5)
+rail = _rail
+lamp = cyl(1.6, 2.5, segs=20) | move(0,0,25.5) | mat("lamp", color=(1.0,0.96,0.75), metallic=0.0, roughness=0.3)
+cap = cone(2.2, 0.0, 2.4, segs=20) | move(0,0,27.95) | mat("iron", color=(0.18,0.2,0.22), metallic=0.6, roughness=0.5)
+door = box(1.0, 0.5, 2.0) | move(0,-2.7,1.0) | mat("door", color=(0.2,0.15,0.1), metallic=0.0, roughness=0.9)

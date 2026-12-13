@@ -114,3 +114,12 @@ When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) 
 
 ## Flap boost
 Hold flap and you keep getting faster: the longer you flap, the bigger the speed multiplier grows (it doubles every 4 s on Normal, 2 s on Fast, 1 s on Insane, up to ×2000). It shows next to your speed as ×N. Gliding bleeds it off slowly, braking (X) bleeds it fast, and landing or crashing resets it. It stacks with the fixed Speed scale. It is **off by default**: turn it on under Flap boost in the pause menu. It switches off while other players are online.
+
+## Models and the build pipeline (Sculta)
+Hard-surface models are authored as text in `assets/src/*.sculta` and built into `assets/models/*.glb` with
+[Sculta](https://github.com/wrong-nebula/sculta) (a pure-Rust modeling engine, run through npm): `scripts/build-models.sh`
+(or `scripts/build-models.sh house_gable` for one). The built `.glb` files are committed, so the game needs no build step.
+Today: gabled and adobe houses (recessed windows, frames, doors, chimneys, roof beams), a stone church and a domed one, and the
+striped lighthouse. The game recolours materials by name (`wall`, `roof`, ...) per map and falls back to the old procedural shapes
+if a model fails to load. Adding a model: write `assets/src/<name>.sculta`, run the script, add the name to the `loading models`
+step in `index.html`, and place it with `instModel(MODELS.<name>, {materialName: colour})`. Publishing the page needs `assets/models/*.glb` as supporting files.

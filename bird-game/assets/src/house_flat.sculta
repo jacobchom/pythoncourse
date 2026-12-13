@@ -1,0 +1,12 @@
+# Flat-roofed adobe house with a parapet and roof beams (vigas). Origin = centre of footprint, ground at z=0. 8 x 10 x 5 m.
+wall = box(8, 10, 5, z0=0)
+  | bevel(vertical, 0.25)
+  | cut(box(0.6, 0.9, 1.1), at=[(-4,-2.6,3.0),(-4,2.0,3.0),(4,-2.6,3.0),(4,2.0,3.0)])
+  | cut(box(1.2, 0.6, 2.0), at=[(0,-5,1.0)])
+  | mat("wall", color=(0.8,0.6,0.42), metallic=0.0, roughness=0.97)
+parapet = box(8.5, 10.5, 0.7) | move(0,0,5.35) | bevel(vertical, 0.2) | mat("wall", color=(0.78,0.58,0.4), metallic=0.0, roughness=0.97)
+_viga = cyl(0.14, 1.0, segs=8, axis=x) | mat("beam", color=(0.36,0.24,0.15), metallic=0.0, roughness=0.95)
+vigas = inst(_viga, at=[(-4.0,-4.0,4.55),(-4.0,-2.0,4.55),(-4.0,0.0,4.55),(-4.0,2.0,4.55),(-4.0,4.0,4.55),(4.0,-4.0,4.55),(4.0,-2.0,4.55),(4.0,0.0,4.55),(4.0,2.0,4.55),(4.0,4.0,4.55)], group="vigas", name="viga")
+door = box(1.1, 0.12, 1.9) | move(0,-4.95,0.95) | mat("door", color=(0.25,0.4,0.55), metallic=0.0, roughness=0.8)
+_pane = box(0.05, 0.9, 1.1) | mat("glass", color=(0.1,0.13,0.17), metallic=0.1, roughness=0.2)
+panes = inst(_pane, at=[(-3.92,-2.6,3.0),(-3.92,2.0,3.0),(3.92,-2.6,3.0),(3.92,2.0,3.0)], group="windows", name="pane")
