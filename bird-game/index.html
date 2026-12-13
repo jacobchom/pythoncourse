@@ -1481,27 +1481,31 @@ function cumulusSprite(S) {
     bl.push({ x, y: base - r * 0.55 - dome * Math.random() * 0.2, r });
   }
   for (let k = 0; k < 6; k++) { const a = bl[Math.floor(Math.random() * bl.length)]; bl.push({ x: a.x + (Math.random() - 0.5) * a.r, y: a.y - a.r * (0.5 + Math.random() * 0.4), r: a.r * (0.45 + Math.random() * 0.3) }); }
+  // density field: blobs pushed around by three octaves of noise, so edges are ragged and lumpy instead of circular
+  const dens = (x, y) => {
+    const fb = nz(x * 9, y * 9) * 0.5 + nz(x * 21 + 7, y * 21) * 0.28 + nz(x * 47, y * 47 + 3) * 0.14 + nz(x * 96 + 5, y * 96) * 0.08;
+    let best = -1; for (const b of bl) { const dx = (x - b.x) / b.r, dy = (y - b.y) / b.r, v = 1 - Math.sqrt(dx * dx + dy * dy); if (v > best) best = v; }
+    return best + (fb - 0.5) * 0.5;
+  };
+  const LX = -0.018, LY = -0.03; // toward the sun: up and a little left
   for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
-    const x = px / S, y = py / S;
-    const fb = nz(x * 9, y * 9) * 0.55 + nz(x * 21 + 7, y * 21) * 0.3 + nz(x * 45, y * 45 + 3) * 0.15;
-    let best = -1, ny = 0, nx = 0;
-    for (const b of bl) { const dx = (x - b.x) / b.r, dy = (y - b.y) / b.r, v = 1 - Math.sqrt(dx * dx + dy * dy); if (v > best) { best = v; nx = dx; ny = dy; } }
-    const dens = best + (fb - 0.5) * 0.28;
-    const a = clamp(dens / 0.22, 0, 1) * clamp((base + 0.03 - y) / 0.05, 0, 1);
+    const x = px / S, y = py / S, d0 = dens(x, y);
+    const a = clamp(d0 / 0.3, 0, 1) * clamp((base + 0.03 - y) / 0.06, 0, 1);
     if (a <= 0) continue;
-    // top-lit billow, darker toward the base, faint crevices between lumps
-    const lit = clamp(0.55 - ny * 0.5 - nx * 0.12, 0, 1), under = clamp((y - (base - 0.16)) / 0.16, 0, 1);
-    let sh = (0.6 + 0.4 * lit) * (1 - 0.3 * under) * (0.9 + 0.2 * fb) * (0.86 + 0.14 * clamp(best * 3, 0, 1));
+    // light: brighter where the density falls away toward the sun (a lit face), darker where it rises (in shadow)
+    const d1 = dens(x + LX, y + LY), lit = clamp(0.5 + (d0 - d1) * 5.5, 0, 1), under = clamp((y - (base - 0.2)) / 0.2, 0, 1);
+    const core = clamp(d0 * 2.2, 0, 1); // thick middles are dimmer, thin edges glow
+    let sh = (0.76 + 0.24 * lit) * (1 - 0.3 * under) * (1 - 0.07 * core) + 0.08 * (1 - core);
     const v = Math.round(clamp(sh, 0, 1) * 255), o = (py * S + px) * 4;
-    d[o] = v; d[o + 1] = v; d[o + 2] = Math.min(255, v + 4); d[o + 3] = Math.round(a * 255);
+    d[o] = Math.round(v * 0.97); d[o + 1] = Math.round(v * 0.985); d[o + 2] = Math.min(255, v + 5); d[o + 3] = Math.round(a * 255);
   }
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // all cloud puffs are one instanced, camera-facing quad batch (one draw call instead of hundreds of sprites);
 // the four cumulus pictures share a 2x2 atlas
-const cloudAtlas = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  for (let k = 0; k < 4; k++) g.drawImage(cumulusSprite(256).image, (k % 2) * 256, (1 - (k >> 1)) * 256);
+const cloudAtlas = (() => { const T = LITE ? 192 : 320, c = document.createElement('canvas'); c.width = c.height = T * 2; const g = c.getContext('2d');
+  for (let k = 0; k < 4; k++) g.drawImage(cumulusSprite(T).image, (k % 2) * T, (1 - (k >> 1)) * T);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const cloudMats = [], cloudSprites = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
 const CLOUD_MAX = 600;
