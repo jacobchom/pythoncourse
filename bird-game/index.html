@@ -234,7 +234,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
       <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button></div>
-      <span>Graphics</span><div class="seg" data-key="quality"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Fast</button></div>
+      <span>Graphics</span><div class="seg" data-key="quality"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Fast</button><button data-v="lite">Lite</button></div>
       <span>Pitch</span><div class="seg" data-key="invert"><button data-v="false">Up = climb</button><button data-v="true">Up = dive</button></div>
       <span>Sound</span><div class="seg" data-key="sound"><button data-v="true">On</button><button data-v="false">Off</button></div>
     </div>
@@ -323,7 +323,12 @@ function ridged(x, z, oct) { let a = 1, f = 1, s = 0, n = 0, prev = 1; for (let 
 
 // ---------------------------------------------------------------- world constants
 // maps are 18 km across (5x the original area), terrain vertex every ~15.7 m
-const WORLD = 18000, HALF = WORLD / 2, SEG = 1150, STEP = WORLD / SEG, SEA = 0, AREA = 3.6, EDGE_R = HALF - 700;
+// Lite mode is for old laptops and Chromebooks: half-resolution terrain, fewer trees and animals, no shadows or antialiasing,
+// a cheap ground shader and a render scale that adapts to the frame rate. It is chosen before the world is built.
+const WEAK_DEVICE = /\bCrOS\b/.test(navigator.userAgent) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+const SAVED_QUALITY = (() => { try { return JSON.parse(localStorage.getItem('updraft.v2') || '{}').quality; } catch (e) { return undefined; } })();
+const LITE = SAVED_QUALITY === 'lite' || (SAVED_QUALITY === undefined && WEAK_DEVICE);
+const WORLD = 18000, HALF = WORLD / 2, SEG = LITE ? 575 : 1150, STEP = WORLD / SEG, SEA = 0, AREA = LITE ? 1.5 : 3.6, EDGE_R = HALF - 700;
 let ISLAND_R = 6500;
 const PEAK = new THREE.Vector2(700, -650);
 
@@ -524,12 +529,12 @@ function terrainNormal(x, z, out = _n) { const e = 2; return out.set(terrainH(x 
 
 // ---------------------------------------------------------------- renderer / scene
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
+renderer.setPixelRatio(LITE ? 0.62 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.55;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LITE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -637,10 +642,14 @@ function buildTerrain() {
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
   const detail = noiseTexture(256, 0.72, 1.0);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: detail, bumpMap: detail, bumpScale: 1.6, roughness: 0.94, metalness: 0, envMapIntensity: 0.5 });
+  const mat = LITE ? new THREE.MeshLambertMaterial({ vertexColors: true, map: detail }) : new THREE.MeshStandardMaterial({ vertexColors: true, map: detail, bumpMap: detail, bumpScale: 1.6, roughness: 0.94, metalness: 0, envMapIntensity: 0.5 });
   // texture coordinates come from world position (no uv attribute, saves memory). Flat ground is mapped from above;
   // steep faces are mapped from the side (triplanar) so cliffs aren't stretched, and get rock strata.
   // The detail texture is mixed at three scales to hide tiling.
+  if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
+    sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed;');
+    sh.fragmentShader = 'varying vec3 vTW;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'vec2 uvT = vTW.xz / 14.; diffuseColor.rgb *= texture2D(map, uvT).rgb * texture2D(map, uvT * 0.19 + 0.3).rgb * 1.25;');
+  }; else
   mat.onBeforeCompile = sh => {
     sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
     sh.fragmentShader = 'varying vec3 vTW; varying vec3 vTN;\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
@@ -665,9 +674,23 @@ function buildTerrain() {
       }
       diffuseColor.rgb *= det * (0.8 + 0.24 * t3.r);`);
   };
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  world.add(mesh);
+  // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see
+  const NT = 8, TS = Math.ceil(SEG / NT), posA = geo.attributes.position, nrmA = geo.attributes.normal, colA = geo.attributes.color;
+  for (let tz = 0; tz < NT; tz++) for (let tx = 0; tx < NT; tx++) {
+    const x0 = tx * TS, x1 = Math.min(SEG, x0 + TS), z0 = tz * TS, z1 = Math.min(SEG, z0 + TS);
+    if (x0 >= x1 || z0 >= z1) continue;
+    const ti = new Uint32Array((x1 - x0) * (z1 - z0) * 6); let kk = 0, hmin = 1e9, hmax = -1e9;
+    for (let iz = z0; iz < z1; iz++) for (let ix = x0; ix < x1; ix++) {
+      const a = iz * NV + ix, b = a + 1, cc = a + NV, d = cc + 1;
+      ti[kk++] = a; ti[kk++] = cc; ti[kk++] = b; ti[kk++] = b; ti[kk++] = cc; ti[kk++] = d;
+      const h = heights[a]; if (h < hmin) hmin = h; if (h > hmax) hmax = h;
+    }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', posA); tg.setAttribute('normal', nrmA); tg.setAttribute('color', colA); tg.setIndex(new THREE.BufferAttribute(ti, 1));
+    const cx = -HALF + (x0 + x1) / 2 * STEP, cz = -HALF + (z0 + z1) / 2 * STEP, hx = (x1 - x0) / 2 * STEP, hz = (z1 - z0) / 2 * STEP, hy = (hmax - hmin) / 2 + 4;
+    tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (hmin + hmax) / 2, cz), Math.sqrt(hx * hx + hz * hz + hy * hy));
+    tg.boundingBox = new THREE.Box3(new THREE.Vector3(cx - hx, hmin - 4, cz - hz), new THREE.Vector3(cx + hx, hmax + 4, cz + hz));
+    const mesh = new THREE.Mesh(tg, mat); mesh.receiveShadow = true; world.add(mesh);
+  }
   terrainCol = col;
 }
 
@@ -1006,8 +1029,8 @@ const treeTiles = [];
 function updateTreeLod(cam) {
   for (const t of treeTiles) {
     const d = cam.distanceTo(t.c) - t.r;
-    if (t.lo) { t.hi.visible = d < 700; t.lo.visible = !t.hi.visible; }
-    if (t.rock) t.hi.visible = d < 1600; // boulders vanish into the ground texture beyond this
+    if (t.lo) { t.hi.visible = d < (LITE ? 320 : 700); t.lo.visible = !t.hi.visible; }
+    if (t.rock) t.hi.visible = d < (LITE ? 800 : 1600); // boulders vanish into the ground texture beyond this
     if (t.cards) t.cards.visible = d < 240 && qual.level < 2;
   }
 }
@@ -3230,8 +3253,8 @@ function drawMinimap() {
 }
 
 // ---------------------------------------------------------------- settings (remembered per browser)
-const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', bloom: true, killcam: true };
+const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(any-pointer: fine)').matches));
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', bloom: true, killcam: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -3831,16 +3854,18 @@ function applyTimeOfDay(name) {
 
 // ---------------------------------------------------------------- graphics quality (auto lowers itself if frames are slow)
 const qual = { level: -1, ema: 16, since: 0 };
+let liteScale = 0.62, liteT = 0;
 function setQualityLevel(l) {
   if (qual.level === l) return; qual.level = l; qual.since = 0;
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  renderer.setPixelRatio([dpr, Math.min(dpr, 1.25), Math.min(dpr, 0.8)][l]);
+  renderer.setPixelRatio([dpr, Math.min(dpr, 1.25), Math.min(dpr, 0.8), 0.62][l]);
   renderer.setSize(innerWidth, innerHeight);
   const size = l === 0 ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   sun.castShadow = l < 2;
+  if (l === 3) liteScale = 0.62;
 }
-function applyQuality() { setQualityLevel(settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); }
+function applyQuality() { setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); }
 // press F: frames per second, slowest frame of the last second, and the current graphics level
 const fpsMeter = { on: true, n: 0, t: 0, worst: 0 };
 function updateFps(rawDt) {
@@ -3853,6 +3878,15 @@ function updateFps(rawDt) {
 }
 function monitorQuality(rawDt) {
   updateFps(rawDt);
+  if (LITE && playing() && !document.hidden) { // adaptive resolution: trade sharpness for smoothness
+    qual.ema = lerp(qual.ema, Math.min(rawDt * 1000, 120), 0.06); liteT += rawDt;
+    if (liteT > 3) {
+      liteT = 0; let ns = liteScale;
+      if (qual.ema > 34 && ns > 0.36) ns = Math.max(0.36, ns - 0.1); else if (qual.ema < 20 && ns < 1) ns = Math.min(1, ns + 0.08);
+      if (Math.abs(ns - liteScale) > 0.01) { liteScale = ns; renderer.setPixelRatio(liteScale); renderer.setSize(innerWidth, innerHeight); if (post.rt) sizePost(); }
+    }
+    return;
+  }
   if (settings.quality !== 'auto' || !playing() || document.hidden) return;
   qual.ema = lerp(qual.ema, rawDt * 1000, 0.05); qual.since += rawDt;
   if (qual.since > 4 && qual.ema > 27 && qual.level < 2) { setQualityLevel(qual.level + 1); toast('Graphics lowered for smoother flight', 1.6); }
@@ -3871,7 +3905,7 @@ function syncMenu() {
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
   if (key === 'tod') applyTimeOfDay(v);
-  if (key === 'quality') { qual.level = -1; applyQuality(); }
+  if (key === 'quality') { if ((v === 'lite') !== LITE) { toast(v === 'lite' ? 'Switching to Lite mode…' : 'Leaving Lite mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
   if (key === 'sound') sfx.refresh();
   if (key === 'control') aim.engaged = false;
   if (key === 'online') netJoin();
@@ -4231,7 +4265,7 @@ function seedBiome() {
 }
 const steps = [
   ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); village = findVillage(); }],
-  ['painting land', () => { buildTerrain(); buildGrass(); }],
+  ['painting land', () => { buildTerrain(); if (!LITE) buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
   ['growing plants', buildTrees],
   ['building the village', () => { buildVillage(); buildNest(); }],
@@ -4270,7 +4304,7 @@ function boot() {
         updateTravel();
         return { state: bird.state, y: +bird.pos.y.toFixed(1), agl: +(bird.pos.y - Math.max(0, terrainH(bird.pos.x, bird.pos.z))).toFixed(1), v: +bird.airspeed.toFixed(1), vy: +bird.vel.y.toFixed(2), aoa: +bird.aoa.toFixed(3), bank: +(bankAngle() * 57.3).toFixed(0), pitch: +(Math.asin(fwd.y) * 57.3).toFixed(0), yaw: +(yawOf(bird.q) * 57.3).toFixed(0), tyaw: +(travel.yaw * 57.3).toFixed(0), stam: +surv.energy.toFixed(2) };
       },
-      reset: resetToStart, kc, ab, zoom, freeze(v) { paused = v; }, snap() { camSnap = true; }, setSetting
+      reset: resetToStart, kc, ab, zoom, renderer, scene, camera, freeze(v) { paused = v; }, snap() { camSnap = true; }, setSetting
     };
   });
   requestAnimationFrame(frame);
