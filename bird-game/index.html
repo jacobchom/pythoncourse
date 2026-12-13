@@ -2845,7 +2845,7 @@ function updateAir(dt) {
   const flying = bird.state === 'flying' && started, bv = flying ? bird.vel : _av.set(0, 0, 0);
   const sp = flying ? bird.airspeed : 0;
   // dust is faint at rest and shows up as you speed up; weather is always visible
-  airMat.opacity = precip ? M.a : M.a * (0.25 + 0.75 * smooth(8, 40, sp));
+  airMat.opacity = precip ? M.a : M.a * (0.25 + 0.6 * smooth(8, 40, sp));
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, H = M.box / 2;
   const wxv = WIND.x * wx.p.wind, wzv = WIND.z * wx.p.wind;
   for (let i = 0; i < n; i++) {
@@ -2861,7 +2861,7 @@ function updateAir(dt) {
     const L = M.len + (precip === 'rain' ? 0.03 : 0);
     const rx = (vx - bv.x) * L, ry = (vy - bv.y) * L, rz = (vz - bv.z) * L;
     const minL = precip === 'snow' || precip === 'sand' || !precip ? 0.06 : 0;
-    const rl = Math.hypot(rx, ry, rz), s = rl < minL ? minL / Math.max(rl, 1e-4) : 1;
+    const rl = Math.hypot(rx, ry, rz), s = rl < minL ? minL / Math.max(rl, 1e-4) : !precip && rl > 0.9 ? 0.9 / rl : 1; // dust streaks capped so they read as motes, not scratches
     const k = i * 6;
     airSeg[k] = x; airSeg[k + 1] = y; airSeg[k + 2] = z;
     airSeg[k + 3] = x - rx * s; airSeg[k + 4] = y - ry * s; airSeg[k + 5] = z - rz * s;
@@ -3341,7 +3341,7 @@ const speedLines = new THREE.LineSegments(slGeo, new THREE.LineBasicMaterial({ c
 speedLines.frustumCulled = false; camera.add(speedLines);
 function updateSpeedLines(dt) {
   const sp = bird.state === 'flying' ? bird.airspeed : 0, k = smooth(14, 50, sp);
-  speedLines.material.opacity = k * 0.5; speedLines.visible = k > 0.01;
+  speedLines.material.opacity = k * 0.32; speedLines.visible = k > 0.01;
   if (!speedLines.visible) return;
   const len = 0.5 + sp * 0.09;
   slSeed.forEach((s, i) => {
