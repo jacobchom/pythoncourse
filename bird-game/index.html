@@ -727,7 +727,9 @@ function buildTerrain() {
       float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
       diffuseColor.rgb *= pm * 1.15; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40.));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`);
+      { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`)
+        .replace('#include <fog_fragment>', `#include <fog_fragment>
+        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   }; else
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
@@ -767,7 +769,9 @@ function buildTerrain() {
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn, smoothstep(40., 160., vTW.y - line) * .55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`);
+        { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`)
+        .replace('#include <fog_fragment>', `#include <fog_fragment>
+        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   };
   // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see
   const NT = 8, TS = Math.ceil(SEG / NT), posA = geo.attributes.position, nrmA = geo.attributes.normal, colA = geo.attributes.color;
@@ -968,6 +972,7 @@ function buildWater() {
         foam=clamp(foam+cap*.8,0.,1.);
         col=mix(col,vec3(.93,.96,1.)*(diff*.4+.6)*(1.-uOver*.35),foam*.9);
         col=applyFog(col, vW-cameraPosition, uFogColor, uFogDensity);
+        col=mix(col,uFogColor,smoothstep(2500.,11000.,dist)*.8); // far water melts into the haze, so the sea has no hard dark horizon
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -4393,7 +4398,7 @@ function applyTimeOfDay(name) {
 }
 
 // ---------------------------------------------------------------- graphics quality (auto lowers itself if frames are slow)
-const qual = { level: -1, ema: 16, since: 0 };
+const qual = { level: -1, ema: 16, since: 0, start: 0, upAt: -1e9, noUp: false };
 let liteScale = 0.62, liteT = 0;
 function setQualityLevel(l) {
   if (qual.level === l) return; qual.level = l; qual.since = 0;
@@ -4405,7 +4410,7 @@ function setQualityLevel(l) {
   sun.castShadow = l < 2;
   if (l === 3) liteScale = 0.62;
 }
-function applyQuality() { setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); }
+function applyQuality() { setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); qual.start = qual.level; qual.noUp = false; }
 // press F: frames per second, slowest frame of the last second, and the current graphics level
 const fpsMeter = { on: true, n: 0, t: 0, worst: 0 };
 function updateFps(rawDt) {
@@ -4429,7 +4434,12 @@ function monitorQuality(rawDt) {
   }
   if (settings.quality !== 'auto' || !playing() || document.hidden) return;
   qual.ema = lerp(qual.ema, rawDt * 1000, 0.05); qual.since += rawDt;
-  if (qual.since > 4 && qual.ema > 27 && qual.level < 2) { setQualityLevel(qual.level + 1); toast('Graphics lowered for smoother flight', 1.6); }
+  if (qual.since > 4 && qual.ema > 27 && qual.level < 2) {
+    if (clock - qual.upAt < 40) qual.noUp = true; // it dropped again soon after we raised it: stop trying
+    setQualityLevel(qual.level + 1); toast('Graphics lowered for smoother flight', 1.6);
+  } else if (qual.since > 25 && qual.ema < 12.5 && qual.level > qual.start && !qual.noUp) { // plenty of headroom for a while: win back the detail we gave up
+    qual.upAt = clock; setQualityLevel(qual.level - 1); toast('Graphics raised again', 1.4);
+  }
 }
 
 // ---------------------------------------------------------------- settings menu
