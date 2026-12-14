@@ -87,3 +87,6 @@ House windows now glow faintly at sunset (45% of the dusk strength) via a per-ti
 
 ## v80 Fuller desert
 The red canyon had very few plants for its size. Cacti doubled (1800) and shrubs went from 1800 to 6500, in clumps, with shrubs about 1.9x larger. Loads in about 9 s on High; Lite loads. Still sparse near the start village, which suits a desert. Triangle cost not re-counted; plants use the same distance bands as trees.
+
+## v81 Cheap far shrubs and cacti (efficiency fix for v80)
+Measured: the v80 desert plants raised the triangles in view from 3.15M to 4.90M. Shrubs and cacti had no far model, so every one was drawn in full at any distance. They now have a cheap model (two blobs / a 4-sided stick) beyond 240 m (90 m in Lite). Desert triangles in view are now 2.70M, below the pre-v80 3.15M, and the screenshots look the same. Lesson: re-count triangles after adding plants, not after.
