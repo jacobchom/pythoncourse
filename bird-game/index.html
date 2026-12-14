@@ -921,7 +921,7 @@ function rebuildGrassRing(L, cfg) {
     // world-space bounding sphere, moved with the ring each frame, so the camera skips the sectors you aren't looking at
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
     const m = new THREE.Mesh(g, L.mat); m.frustumCulled = true; m.receiveShadow = true;
-    m.userData.cx = (q.x0 + q.x1) / 2; m.userData.cz = (q.z0 + q.z1) / 2; m.userData.rad = Math.hypot(q.x1 - q.x0, q.z1 - q.z0) / 2 + 1.5;
+    m.userData.cx = (q.x0 + q.x1) / 2; m.userData.cz = (q.z0 + q.z1) / 2; m.userData.rad = Math.hypot(q.x1 - q.x0, q.z1 - q.z0) / 2 + 1.5; m.userData.box = [q.x0, q.x1, q.z0, q.z1];
     L.chunks.push(m); grass.add(m);
   }
   L.lu.uSpacing.value = sp; L.lu.uIn.value = inn; L.lu.uOut.value = out; L.lu.uWS.value = ws; L.lu.uHS.value = hs;
@@ -939,11 +939,16 @@ function updateGrass() {
     if (L.key !== key) { rebuildGrassRing(L, rings[i]); L.key = key; }
     const sp = L.lu.uSpacing.value, ox = Math.round(camera.position.x / sp) * sp, oz = Math.round(camera.position.z / sp) * sp, vis = above < GRASS_ALT[i];
     L.lu.uOrigin.value.set(ox, oz);
+    const moved = L.ox !== ox || L.oz !== oz || L.key2 !== key; L.ox = ox; L.oz = oz; L.key2 = key;
     for (const c of L.chunks) {
       c.visible = vis;
-      // radius: the sector, plus room for tall grass, sway, and hills rising or falling under it
-      c.geometry.boundingSphere.center.set(ox + c.userData.cx * sp, gy, oz + c.userData.cz * sp);
-      c.geometry.boundingSphere.radius = c.userData.rad * sp + 130;
+      if (!moved) continue;
+      // tight sphere: the sector's ground, measured at its centre and corners, plus room for tall grass and sway
+      const [x0, x1, z0, z1] = c.userData.box; let lo = 1e9, hi = -1e9;
+      for (const [a, b] of [[c.userData.cx, c.userData.cz], [x0, z0], [x1, z1], [x0, z1], [x1, z0]]) { const h = terrainH(ox + a * sp, oz + b * sp); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      lo = Math.max(lo, SEA - 1); hi = Math.max(hi, lo);
+      c.geometry.boundingSphere.center.set(ox + c.userData.cx * sp, (lo + hi) / 2 + 1, oz + c.userData.cz * sp);
+      c.geometry.boundingSphere.radius = Math.hypot(c.userData.rad * sp, (hi - lo) / 2 + 12) + 4;
     }
   });
 }

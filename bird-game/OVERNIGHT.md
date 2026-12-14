@@ -22,3 +22,4 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - Desert and arctic get sparse dry tufts on sand and tundra (colour-based density, `B.grass`).
 - Speed: each ring is split into 8 sectors with their own bounding spheres (camera culls the ones behind you), unused cells exit the vertex shader before any texture or noise work, terrain height is sampled once, rings hide above 130/260/450 m. Bird downwash bends near blades.
 - Lite and quality level 2 still have no grass. Real frame rate is unmeasured; the new rings add ~88k instances on High.
+- v63: grass sector culling spheres are now fitted to the terrain under each sector (centre and corners) instead of +130 m padding. In-frustum grass triangles on the island at 8 m: 730k -> 509k (my own counter, `t111.js`). Total in-frustum there is ~6.9M (terrain 2.6M), so terrain is still the main cost.
