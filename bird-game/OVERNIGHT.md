@@ -31,3 +31,9 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - Found why the earlier tree LOD barely worked: the near/far swap was decided per 1200 m tile using distance minus the tile radius (~850 m), so almost every tile near you drew every tree at full detail plus leaf cards. Now each tree sits in its own distance band: leaf cards under 240 m, full model under 700 m (320 Lite), cheap model beyond. Ferns: full fronds under 140 m, a 6-frond rosette to 480 m. The bands are re-sorted when the camera has moved 45 m; tiles wholly beyond a band are skipped.
 - Island, 8 m up: instanced triangles in view 3.71M -> 2.65M, total 5.36M -> 4.30M, draw calls 343 -> 349 (my counter, no GPU). All maps and Lite load clean; survival passes.
 - Risk: a band edge can pop a tree between models when it re-sorts (up to 45 m late).
+
+## v65 Far trees and ferns
+- Third tree model for trees beyond 1800 m (900 m in Lite): one blob or one cone (36-60 vertices), per tree like the other bands.
+- Ferns were the largest single cost (about 9k in view at 204-612 triangles each, 1.8M triangles): now a lighter 5-frond rosette from 100 m, gone beyond 260 m (60 / 140 m in Lite).
+- Island, 8 m up (my counter, no GPU): instanced triangles in view 3.71M -> 1.52M; total 5.36M -> 3.13M; draw calls ~394. All maps and Lite load clean.
+- Risk: distant ferns vanish at 260 m; the ground texture and grass carry the colour there.
