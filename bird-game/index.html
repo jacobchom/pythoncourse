@@ -2701,6 +2701,12 @@ function physicsStep(dt) {
       _hq.setFromUnitVectors(cur, nd); bird.vel.copy(nd).multiplyScalar(v); bird.q.premultiply(_hq);
     }
   }
+  if (bird.pull) { // a falcon's strike on the ground: snap out of the dive into a climb, keeping all its speed
+    const pl = bird.pull; pl.t += dt; const k = smooth(0, 1, pl.t / pl.dur), pitch = lerp(pl.p0, pl.p1, k), cp = Math.cos(pitch);
+    bird.vel.set(Math.sin(pl.yaw) * cp, Math.sin(pitch), Math.cos(pl.yaw) * cp).multiplyScalar(pl.spd);
+    bird.q.copy(pl.q0).slerp(headingQuat(pl.yaw, pitch), smooth(0, 1, pl.t / 0.2));
+    if (pl.t >= pl.dur) bird.pull = null;
+  }
   bird.vario = damp(bird.vario, bird.vel.y, 2, dt);
   // speed scale: the bird moves MUL times faster over the ground; step in short pieces so nothing is skipped over
   const nSub = clamp(Math.ceil(bird.vel.length() * MUL * dt / 3.5), 1, 48);
@@ -2762,6 +2768,7 @@ function collide() {
 }
 
 function landAt(y, water, perched) {
+  bird.pull = null;
   bird.state = 'landed'; bird.onWater = water; bird.perched = perched; bird.landY = y;
   bird.vel.set(0, 0, 0); bird.flapAmp = 0;
   bird.q.copy(headingQuat(yawOf(bird.q), 0));
@@ -3560,7 +3567,13 @@ function onCatch(p) {
   if (p.type === 'bird' || p.type === 'duck') c.rotation.z = Math.PI;
   if (GROUNDED[p.type]) { c.position.y = p.type === 'fox' ? -0.45 : -0.3; c.rotation.y = Math.PI / 2; }
   birdMesh.body.add(c); hunt.carry = c; hunt.carryT = 5;
-  if (GROUNDED[p.type]) landAt(terrainH(bird.pos.x, bird.pos.z), false, false);
+  if (GROUNDED[p.type] && bird.vel.length() >= 14) { // fast strike: no landing, pull straight out of the dive with the same speed
+    const sp = bird.vel.length(), hv = Math.hypot(bird.vel.x, bird.vel.z), yaw = hv > 1 ? Math.atan2(bird.vel.x, bird.vel.z) : yawOf(bird.q), p0 = 0.2;
+    bird.pull = { t: 0, dur: 0.5, yaw, p0, p1: 0.5, spd: sp, q0: bird.q.clone() };
+    bird.pos.y = Math.max(bird.pos.y, terrainH(bird.pos.x, bird.pos.z) + 1.2);
+    bird.vel.set(Math.sin(yaw) * Math.cos(p0), Math.sin(p0), Math.cos(yaw) * Math.cos(p0)).multiplyScalar(sp);
+  }
+  else if (GROUNDED[p.type]) landAt(terrainH(bird.pos.x, bird.pos.z), false, false);
   else if (p.type === 'fish') { bird.vel.y = Math.max(bird.vel.y, 3); }
   if (p.type === 'bird') p.flock.alarm = 8;
 }
@@ -4955,6 +4968,23 @@ function netUpdate(dt) {
 // ---------------------------------------------------------------- main loop
 const FIXED = 1 / 120; let acc = 0;
 // ---------------------------------------------------------------- kill-cam: slow-motion replay of a falcon's dive strike
+// claw slash for the replay: three curved bright strokes that sweep out along the strike line, then fade
+function makeSlash() {
+  const grp = new THREE.Group(), N = 24;
+  for (const [oy, ox, len] of [[0, 0, 1], [0.28, 0.12, 0.85], [-0.28, -0.1, 0.7]]) {
+    const pos = new Float32Array((N + 1) * 6), col = new Float32Array((N + 1) * 6), idx = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, x = ox + (-2.4 + 4.8 * u) * len, y = oy + 1.15 * Math.pow(u, 1.6) * len - 0.2 + 0.2 * Math.sin(Math.PI * u), w = 0.17 * Math.pow(Math.sin(Math.PI * u), 0.7) * len + 0.01, c = 0.35 + 0.65 * u;
+      pos.set([x, y + w, 0, x, y - w, 0], i * 6); col.set([c, c * 0.95, c * 0.7, c, c * 0.95, c * 0.7], i * 6);
+      if (i < N) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    m.userData.N = N; m.frustumCulled = false; grp.add(m);
+  }
+  grp.visible = false; scene.add(grp); return grp;
+}
+let slashFx = null;
 const kc = { buf: [], active: false, pend: null, cool: 0, rt: 0, ti: 0, hit: false };
 const _kcA = new THREE.Vector3(), _kcB = new THREE.Vector3(), _kcUp = new THREE.Vector3(0, 1, 0);
 function recordKC() {
@@ -4998,7 +5028,7 @@ function startKillCam() {
 }
 function endKillCam() {
   if (!kc.active) return;
-  kc.active = false; kc.cool = clock + 20;
+  kc.active = false; kc.cool = clock + 20; if (slashFx) slashFx.visible = false;
   document.body.classList.remove('cine'); air.visible = true;
   if (hunt.carry) hunt.carry.visible = true;
   if (kc.target) kc.target.mesh.g.visible = false;
@@ -5021,7 +5051,15 @@ function killCamFrame(dt) {
   // ----- the strike: the bird is hit, feathers burst, the falcon flies on with its catch
   if (!kc.hit && kc.rt >= kc.ti) {
     kc.hit = true; kc.target.mesh.g.visible = false; spawnSplash(kc.at, 2.4, kc.target.type === 'bird' || kc.target.type === 'duck'); sfx.catch();
+    if (!slashFx) slashFx = makeSlash();
+    { const z = _kcA.crossVectors(kc.dir, _kcUp).normalize(); slashFx.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(kc.dir, _kcUp, z)); }
+    slashFx.position.copy(kc.at).addScaledVector(kc.dir, 0.4); slashFx.position.y += 0.6; slashFx.scale.setScalar(0.7);
     if (hunt.carry) hunt.carry.visible = true;
+  }
+  if (slashFx) { // sweep out over 0.1 s of replay time, then fade by 0.5 s
+    const ts = kc.hit ? kc.rt - kc.ti : -1, reveal = clamp(ts / 0.1, 0, 1), fade = 1 - smooth(0.15, 0.5, ts);
+    slashFx.visible = ts >= 0 && ts < 0.55;
+    if (slashFx.visible) for (const m of slashFx.children) { m.geometry.setDrawRange(0, Math.max(1, Math.floor(m.userData.N * reveal)) * 6); m.material.opacity = fade; }
   }
   // ----- two shots: a side-on tracking shot through the strike, then a cut to a low chase shot
   const bp = g.position;

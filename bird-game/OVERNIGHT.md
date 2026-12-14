@@ -116,3 +116,9 @@ Pressing F now cycles: frame rate, then details (fps, average and worst ms, draw
 
 ## v87 Fewer shadow draw calls from animals
 Measured the sun shadow pass by toggling it: it cost 86 draw calls on the island and 278 in the tropics (about 0.3-0.4M triangles). Most were tiny animal parts (ears, eyes, toes), each casting its own shadow. Now only the six biggest parts of each animal cast (anything under 12% of the biggest part's volume doesn't). Tropics shadow pass: 278 -> 128 calls; island 86 -> 76. Maps load, survival passes. Animal shadows still draw from their main body parts; I didn't look at a close-up of a herd's shadow. Also exposed `renderer` and `sun` on the debug object.
+
+## v88 Pull-out strike on ground prey, and a claw slash in the replay (user request)
+- Catching ground prey (rabbit, fox, mouse, snake) at 14 m/s or faster no longer puts the falcon on the ground. Its velocity snaps to a shallow climb (+11 degrees) and eases to +29 degrees over 0.5 s, with all its speed kept, and the body turns to match. Slower grabs still land. Tested in the sim with no kill replay: a 60 degree dive at 46 m/s caught a rabbit, kept 46 m/s, never dropped under 3.2 m above ground and was 65 m up six seconds later; a 20 degree dive at 30 m/s did the same (1.6 m min clearance).
+- The kill replay records the pull-out like everything else, and now adds a slash: three curved bright strokes sweep out along the strike line over 0.1 s of replay time and fade by 0.5 s (additive, off after the replay). Seen in replay screenshots as bright streaks; I haven't watched it at real speed.
+- Risks: the velocity change is instant by design, which is a visible snap; the pull-out ignores trees and cliffs in front of it; the slash is about 3.4 m long and sits close to the replay camera, so it can look large against small prey.
+- Also in this publish (v87): only the six biggest animal parts cast shadows (tropics sun-shadow pass 278 -> 128 draw calls).
