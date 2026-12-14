@@ -643,6 +643,8 @@ function findVillage() {
 
 
 // ---- ground shadow from the whole landscape: hills and mountains shade the valleys behind them. Ray-marched once per time of day over the height grid.
+const CS_U = { uCS: { value: new THREE.Vector3(0, 0, 0) } }; // drifting cloud shadows: xy = noise-space scroll, z = strength
+const CSH_GLSL = 'uniform vec3 uCS; float csh_h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }\nfloat csh_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(csh_h(i), csh_h(i + vec2(1., 0.)), f.x), mix(csh_h(i + vec2(0., 1.)), csh_h(i + vec2(1., 1.)), f.x), f.y); }\nfloat csh(vec2 w){ vec2 p = w * 0.0006 + uCS.xy; float n = csh_n(p) * 0.65 + csh_n(p * 2.7 + 5.3) * 0.35; return smoothstep(0.5, 0.66, n) * uCS.z; }\n';
 const TS_U = { uTShadow: { value: null }, ready: false, data: null, M: 0 };
 function updateTerrainShadow() {
   if (!TS_U.ready) return;
@@ -749,7 +751,8 @@ function buildTerrain() {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
-    sh.fragmentShader = 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow; uniform float uSnow;\nfloat th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    sh.uniforms.uCS = CS_U.uCS;
+    sh.fragmentShader = CSH_GLSL + 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow; uniform float uSnow;\nfloat th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
@@ -792,7 +795,7 @@ function buildTerrain() {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.075, .1, .15) * (.55 + .45 * normalize(vTN).y); // blue sky fill, so the side away from the sun is shaded, not black
-        { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`)
+        { float tsm = (1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9) * (1. - 0.55 * csh(vTW.xz)); reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   };
@@ -855,7 +858,7 @@ function buildTerrain() {
 
 // ---------------------------------------------------------------- grass: GPU tufts on a grid that follows the camera, placed on the terrain in the shader
 let terrainCol = null, grass = null;
-const grassU = { uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uBird: { value: new THREE.Vector3() }, uLenMul: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uFlower: { value: 0 } };
+const grassU = { uCS: CS_U.uCS, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uBird: { value: new THREE.Vector3() }, uLenMul: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uFlower: { value: 0 } };
 function buildGrass() {
   // height texture (exact grid heights) and ground colour + grass density texture
   const ht = new THREE.DataTexture(heights, NV, NV, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
@@ -897,7 +900,11 @@ function buildGrass() {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, grassU, swayU, lu);
-      sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol, uBird, uTint; attribute vec2 aOff;
+      sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol, uBird, uTint;
+        uniform vec3 uCS; float csh_h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+        float csh_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(csh_h(i), csh_h(i + vec2(1., 0.)), f.x), mix(csh_h(i + vec2(0., 1.)), csh_h(i + vec2(1., 1.)), f.x), f.y); }
+        float csh(vec2 w){ vec2 p = w * 0.0006 + uCS.xy; float n = csh_n(p) * 0.65 + csh_n(p * 2.7 + 5.3) * 0.35; return smoothstep(0.5, 0.66, n) * uCS.z; }
+        attribute vec2 aOff;
         float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + vec2(1., 1.)), f.x), f.y); }
         float tH(vec2 xz){
@@ -928,7 +935,7 @@ function buildGrass() {
             float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
             vec3 toBlade = normalize(vec3(wp.x, th, wp.y) - cameraPosition);
             float back = pow(max(dot(toBlade, uSunD), 0.), 3.) * hv * (1. - tsh);
-            vColor = vColor * (1. - 0.5 * tsh) + uSunCol * gr.rgb * back * 0.5;
+            float csm = csh(wp); vColor = vColor * (1. - 0.5 * tsh) * (1. - 0.4 * csm) + uSunCol * gr.rgb * back * 0.5 * (1. - csm);
             float fr = fract(r1 * 53.17 + r3 * 7.1);
             if (fr > 1. - 0.07 * uFlower * (1. - cls) && position.y > 0.9) vColor = fr > 1. - 0.025 * uFlower ? vec3(0.9, 0.25, 0.5) : fr > 1. - 0.05 * uFlower ? vec3(0.95, 0.85, 0.15) : vec3(0.92, 0.92, 0.95);
           }`)
@@ -1843,6 +1850,7 @@ function updateCirrus(dt, o) {
   m.rotation = 0;
   cirrus.material.color.copy(_wc).multiplyScalar(1.9);
   cirrus.material.opacity = (B === BIOMES.desert ? 0.45 : 0.75) * (1 - o);
+  CS_U.uCS.value.set(-(updateCirrus.wx || 0) * 0.0006, -(updateCirrus.wz || 0) * 0.0006, (LITE || qual.level > 1 ? 0 : 1) * clamp(1 - o, 0, 1) * smooth(0.03, 0.2, sunDir.y));
   cirrus.visible = o < 0.95;
 }
 

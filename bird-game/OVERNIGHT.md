@@ -96,3 +96,6 @@ Palms had no far model, so ~1,200 full palms (2,580 vertices each) were drawn at
 
 ## Lite check after v82 (triangles in view, 70 m up)
 Island 0.50M, desert 0.63M, arctic 0.38M, tropics 0.66M (v55 had the island at 1.3M and desert at 1.0M). Terrain is now 55-60% of each. Far palms checked in a coastal screenshot: they read as small dark crowns, which looks fine at that distance. Triangle counts only; real fps unmeasured.
+
+## v83 Drifting cloud shadows
+Soft cloud shadows (two-octave noise, 55% darkening on terrain, 40% on grass) now drift across the ground with the wind, on High and Medium only (off in Lite and Low; fade out in overcast and at sunset). Seen as soft blotches from 650 m up on the island; no shader errors on the four maps. Shadow patterns don't match the visible sprite clouds above (they are a separate noise layer), so the two don't line up. Cost: a few texture-free noise lookups per terrain pixel and per grass vertex; not timed.
