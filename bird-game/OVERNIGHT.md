@@ -105,3 +105,5 @@ Phone layout (touch emulation, 800x450) on the island at 4 m up renders the Medi
 
 ## v84 Nearer coarse terrain on phones and lowered quality
 On Medium/Low (phones, or after auto-quality lowers itself) the ground switches to half and quarter detail at 1400/3600 m instead of 2000/5000 m, since fewer pixels are drawn. Measured on a phone-sized view of the island at 8 m up: terrain triangles 248k -> 224k (-10%); bigger gains from higher up. Nothing visual changed in the screenshots I took.
+
+Checked after v84: phone-size view from 700 m up over the island (Medium tier, LOD cut-overs 1400/3600 m) shows smooth mountains and ground, no blockiness or cracks. That closes the v84 risk.
