@@ -37,3 +37,9 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - Ferns were the largest single cost (about 9k in view at 204-612 triangles each, 1.8M triangles): now a lighter 5-frond rosette from 100 m, gone beyond 260 m (60 / 140 m in Lite).
 - Island, 8 m up (my counter, no GPU): instanced triangles in view 3.71M -> 1.52M; total 5.36M -> 3.13M; draw calls ~394. All maps and Lite load clean.
 - Risk: distant ferns vanish at 260 m; the ground texture and grass carry the colour there.
+
+## v66 Terrain level of detail
+- Each of the 64 ground tiles keeps three index lists in one buffer (every vertex, every 2nd, every 4th) and a draw range picks one by distance: full under 2000 m, half 2000-5000 m, quarter beyond (Lite 1300 / 3200 m).
+- Cracks: a 70 m skirt hangs under every tile edge (extra vertices copied from the edge, wound to face outward), at the same stride as the tile, so a coarse tile next to a fine one shows ground in the gap. Checked on island and fjords horizon views: no sky holes.
+- Island, 8 m up (my counter, no GPU): terrain triangles in view 1.03M -> 0.23M; total 3.13M -> 2.33M (from 5.36M at the start of the efficiency work). All maps and Lite load clean; survival passes.
+- Risk: far mountain silhouettes get slightly faceted; the cut-over distances are guesses, not measured on a GPU.

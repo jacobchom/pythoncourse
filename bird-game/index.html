@@ -691,7 +691,17 @@ function makeDetailAtlas() {
   const t = new THREE.DataTexture(data, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return (detailAtlasCache = t);
 }
+const terrainTiles = [];
+function updateTerrainLod(cam) {
+  // far ground is drawn with every 2nd or 4th vertex; the cut-over distances are far enough that the height change is under a pixel
+  const d1 = LITE ? 1300 : 2000, d2 = LITE ? 3200 : 5000;
+  for (const t of terrainTiles) {
+    const d = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.half, lvl = d < d1 ? 0 : d < d2 ? 1 : 2;
+    if (lvl !== t.lvl) { t.lvl = lvl; t.g.setDrawRange(t.ranges[lvl][0], t.ranges[lvl][1]); }
+  }
+}
 function buildTerrain() {
+  terrainTiles.length = 0;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3);
   const c = new THREE.Color();
@@ -774,22 +784,59 @@ function buildTerrain() {
         .replace('#include <fog_fragment>', `#include <fog_fragment>
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   };
-  // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see
-  const NT = 8, TS = Math.ceil(SEG / NT), posA = geo.attributes.position, nrmA = geo.attributes.normal, colA = geo.attributes.color;
+  // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see.
+  // Each tile has three index lists (every vertex, every 2nd, every 4th) in one buffer; far tiles draw a shorter range.
+  // Under every tile edge hangs a skirt, so where a coarse tile meets a fine one the gap shows ground, not sky.
+  const NT = 8, TS = Math.ceil(SEG / NT), SKIRT = 70, spans = []; let extra = 0;
   for (let tz = 0; tz < NT; tz++) for (let tx = 0; tx < NT; tx++) {
     const x0 = tx * TS, x1 = Math.min(SEG, x0 + TS), z0 = tz * TS, z1 = Math.min(SEG, z0 + TS);
     if (x0 >= x1 || z0 >= z1) continue;
-    const ti = new Uint32Array((x1 - x0) * (z1 - z0) * 6); let kk = 0, hmin = 1e9, hmax = -1e9;
-    for (let iz = z0; iz < z1; iz++) for (let ix = x0; ix < x1; ix++) {
-      const a = iz * NV + ix, b = a + 1, cc = a + NV, d = cc + 1;
-      ti[kk++] = a; ti[kk++] = cc; ti[kk++] = b; ti[kk++] = b; ti[kk++] = cc; ti[kk++] = d;
-      const h = heights[a]; if (h < hmin) hmin = h; if (h > hmax) hmax = h;
+    spans.push({ x0, x1, z0, z1, e0: NV * NV + extra }); extra += ((x1 - x0 + 1) + (z1 - z0 + 1)) * 2;
+  }
+  const grow = (att, n) => { const a2 = new Float32Array((NV * NV + extra) * 3); a2.set(att.array); return new THREE.BufferAttribute(a2, 3); };
+  const posA = grow(geo.attributes.position), nrmA = grow(geo.attributes.normal), colA = grow(geo.attributes.color);
+  for (const sp of spans) {
+    const { x0, x1, z0, z1, e0 } = sp, n1 = x1 - x0 + 1, n2 = z1 - z0 + 1;
+    sp.bot = (edge, k) => e0 + (edge === 0 ? k : edge === 1 ? n1 + k : edge === 2 ? 2 * n1 + k : 2 * n1 + n2 + k);
+    sp.top = (edge, k) => edge === 0 ? z0 * NV + x0 + k : edge === 1 ? z1 * NV + x0 + k : edge === 2 ? (z0 + k) * NV + x0 : (z0 + k) * NV + x1;
+    for (let edge = 0; edge < 4; edge++) for (let k = 0; k < (edge < 2 ? n1 : n2); k++) {
+      const t = sp.top(edge, k), b = sp.bot(edge, k);
+      for (const A of [posA, nrmA, colA]) { A.array[b * 3] = A.array[t * 3]; A.array[b * 3 + 1] = A.array[t * 3 + 1]; A.array[b * 3 + 2] = A.array[t * 3 + 2]; }
+      posA.array[b * 3 + 1] -= SKIRT;
     }
-    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', posA); tg.setAttribute('normal', nrmA); tg.setAttribute('color', colA); tg.setIndex(new THREE.BufferAttribute(ti, 1));
+  }
+  const OUT = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (const sp of spans) {
+    const { x0, x1, z0, z1 } = sp, lists = [], ranges = [];
+    for (const st of [1, 2, 4]) {
+      const L = [];
+      for (let iz = z0; iz < z1; iz += st) for (let ix = x0; ix < x1; ix += st) {
+        const ix2 = Math.min(ix + st, x1), iz2 = Math.min(iz + st, z1), a = iz * NV + ix, b = iz * NV + ix2, cc = iz2 * NV + ix, d = iz2 * NV + ix2;
+        L.push(a, cc, b, b, cc, d);
+      }
+      for (let edge = 0; edge < 4; edge++) {
+        const len = edge < 2 ? x1 - x0 : z1 - z0;
+        for (let k = 0; k < len; k += st) {
+          const k2 = Math.min(k + st, len), t0 = sp.top(edge, k), t1 = sp.top(edge, k2), b0 = sp.bot(edge, k), b1 = sp.bot(edge, k2);
+          // wind the skirt so it faces away from the tile
+          const ex = (edge < 2 ? 1 : 0), ez = (edge < 2 ? 0 : 1), nx = -ez * 0 + 0, o = OUT[edge];
+          // normal of (t0, b0, t1) = (b0 - t0) x (t1 - t0) with b0 - t0 = (0,-1,0) and t1 - t0 = (ex, ~0, ez): (-1*ez - 0, 0, 0 - (-1)*ex) = (-ez, 0, ex)
+          const dot = (-ez) * o[0] + ex * o[1];
+          if (dot > 0) L.push(t0, b0, t1, t1, b0, b1); else L.push(t0, t1, b0, t1, b1, b0);
+        }
+      }
+      ranges.push([lists.reduce((q, l) => q + l.length, 0), L.length]); lists.push(L);
+    }
+    const all = new Uint32Array(lists.reduce((q, l) => q + l.length, 0)); let o2 = 0; for (const l of lists) { all.set(l, o2); o2 += l.length; }
+    let hmin = 1e9, hmax = -1e9;
+    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) { const h = heights[iz * NV + ix]; if (h < hmin) hmin = h; if (h > hmax) hmax = h; }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', posA); tg.setAttribute('normal', nrmA); tg.setAttribute('color', colA); tg.setIndex(new THREE.BufferAttribute(all, 1));
     const cx = -HALF + (x0 + x1) / 2 * STEP, cz = -HALF + (z0 + z1) / 2 * STEP, hx = (x1 - x0) / 2 * STEP, hz = (z1 - z0) / 2 * STEP, hy = (hmax - hmin) / 2 + 4;
     tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (hmin + hmax) / 2, cz), Math.sqrt(hx * hx + hz * hz + hy * hy));
     tg.boundingBox = new THREE.Box3(new THREE.Vector3(cx - hx, hmin - 4, cz - hz), new THREE.Vector3(cx + hx, hmax + 4, cz + hz));
+    tg.setDrawRange(ranges[0][0], ranges[0][1]);
     const mesh = new THREE.Mesh(tg, mat); mesh.receiveShadow = true; world.add(mesh);
+    terrainTiles.push({ g: tg, ranges, c: tg.boundingSphere.center, half: Math.max(hx, hz), lvl: 0 });
   }
   terrainCol = col; TS_U.ready = true; updateTerrainShadow();
 }
@@ -4877,7 +4924,7 @@ function killCamFrame(dt) {
   camera.position.y = Math.max(camera.position.y, terrainH(camera.position.x, camera.position.z) + 1.5);
   camera.fov = kc.fov; camera.updateProjectionMatrix();
   // ----- keep the world alive around the shot
-  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position);
+  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position); updateTerrainLod(camera.position);
   sun.target.position.copy(snapShadowCenter(bp)); sun.position.copy(sun.target.position).addScaledVector(sunDir, 600);
   waterMat.uniforms.uTime.value = clock; swayU.uTime.value = clock; updateGrass(); sfx.wind(22);
   monitorQuality(dt); render();
@@ -4911,7 +4958,7 @@ function frame(now) {
   if (kc.active) { killCamFrame(0); return; }
   updateCamera(dt);
   updateSpeedLines(dt);
-  updateTreeLod(camera.position);
+  updateTreeLod(camera.position); updateTerrainLod(camera.position);
   updateAir(dt);
   updateSpeedFx(dt);
   updateTrails();
