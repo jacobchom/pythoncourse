@@ -81,3 +81,6 @@ One `Points` object (one draw call) puts a warm glow beside every village house,
 When frames are slow in Auto, the game now lowers the render resolution in small steps (down to 70%) before it drops a graphics level (shadows, grass, glow), and raises it back after 25 s of easy frames. In the slow test browser it stepped 100% → 70% → level change → 85% of the next level, with no errors. The thresholds (27 ms down, 12.5 ms up) are still my guesses, not measured on a real GPU.
 
 Efficiency findings (checked, no change needed): bloom already runs at quarter resolution (a critic said full), and animals total about 7,400 meshes but only nearby ones are drawn (the others are hidden and skip matrix work), so merging animal parts is a small win for a big refactor.
+
+## v79 Sunset windows
+House windows now glow faintly at sunset (45% of the dusk strength) via a per-time-of-day `win` value. Loads fine on the island and desert; the glow is subtle and I couldn't see it clearly from 40 m up.

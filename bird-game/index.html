@@ -1498,7 +1498,7 @@ function instModel(src, over = {}) {
     if (!m) {
       m = new THREE.MeshStandardMaterial({ color: col ?? om.color.getHex(), roughness: om.roughness, metalness: om.metalness });
       if (name === 'lamp') { m.emissive = new THREE.Color(0xffe6a0); m.emissiveIntensity = 1.4; m.color.set(0xfff4c0); }
-      if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; m.emissive = new THREE.Color(0xffc66e); m.emissiveIntensity = (TOD[settings.tod] || {}).glow ? 1.6 : 0; }
+      if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; m.emissive = new THREE.Color(0xffc66e); { const t = TOD[settings.tod] || {}; m.emissiveIntensity = (t.win ?? t.glow ?? 0) * 1.6; } }
       if (name === 'wall') m.onBeforeCompile = plasterShader;
       modelMats.set(key, m);
     }
@@ -4597,7 +4597,7 @@ const TOD = {
   sunset: { el: 7, az: 250, turb: 9, ray: 2.6, mie: 0.009, sun: 0xffa060, si: 3.3, hs: 0xb4b2d4, hg: 0x6a4c38, hi: 1.05, fog: 0xc9ad9c, exp: 0.7, zen: 0x36598f, hor: 0xe2b494, cloud: 0xffd6b8, haze: 0.9 }
 };
 TOD.dusk = { el: 2.2, az: 258, turb: 10, ray: 3.2, mie: 0.012, sun: 0xff7a4a, si: 0.9, hs: 0x6a7aaa, hg: 0x3a3045, hi: 0.72, fog: 0x6a6f92, exp: 0.72, zen: 0x141f4a, hor: 0xc9805f, cloud: 0x9a7284, haze: 1, glow: 1 };
-TOD.morning.haze = 0.7; TOD.noon.haze = 0.4;
+TOD.sunset.win = 0.45; TOD.morning.haze = 0.7; TOD.noon.haze = 0.4;
 // puffs on the sun side of a cloud are brighter, the far side and underside darker
 function shadeClouds() {
   for (const m of cloudMats) { const o = m.userData.off; if (!o) continue; m.userData.shade = clamp(0.78 + 0.32 * o.dot(sunDir) + 0.12 * o.y, 0.55, 1.2); }
@@ -4610,7 +4610,7 @@ function applyTimeOfDay(name) {
   hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi;
   FOG_COLOR.set(t.fog); if (B.fogTint) FOG_COLOR.lerp(new THREE.Color(B.fogTint), 0.5);
   renderer.toneMappingExposure = t.exp;
-  for (const [k, m] of modelMats) if (k.startsWith('glass|')) { m.emissive.set(0xffc66e); m.emissiveIntensity = (t.glow || 0) * 1.6; } // lit windows at dusk
+  for (const [k, m] of modelMats) if (k.startsWith('glass|')) { m.emissive.set(0xffc66e); m.emissiveIntensity = (t.win ?? t.glow ?? 0) * 1.6; } // lit windows at dusk
   if (B === BIOMES.desert) { su.turbidity.value *= 1.5; }
   if (waterMat) { waterMat.uniforms.uZenith.value.set(t.zen); waterMat.uniforms.uHorizon.value.set(t.hor); waterMat.uniforms.uSunCol.value.set(t.sun).lerp(new THREE.Color(1, 1, 1), 0.3); }
   const cc = new THREE.Color(t.cloud);
