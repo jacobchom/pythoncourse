@@ -60,3 +60,4 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 
 ## v71 Render resolution cap on sharp screens
 - High quality used to render at the screen's full pixel ratio up to 2 (a Retina laptop draws 4 pixels per CSS pixel). Capped at 1.5, which is 56% of the pixels at ratio 2 and the same as before at ratio 1-1.5. The auto quality still steps down from there. Untested on a real high-DPI screen (my test browser is ratio 1).
+- v71 check: on an emulated 2x screen (640x360 CSS px) the canvas is now 960 px wide (pixel ratio 1.5) instead of 1280. Verified in `t118.js`.
