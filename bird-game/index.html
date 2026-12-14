@@ -548,7 +548,12 @@ renderer.shadowMap.enabled = !LITE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const world = new THREE.Group(); scene.add(world); // everything that belongs to one map, so maps can be swapped
+// everything that belongs to one map, so maps can be swapped
+const world = new THREE.Group(); world.matrixAutoUpdate = false; scene.add(world);
+// things that never move are flagged so the renderer doesn't recompute their matrices every frame (there are thousands)
+function fixed(o) { o.traverse(c => { c.matrixAutoUpdate = false; c.updateMatrix(); }); return o; }
+// animals beyond their view distance are hidden: skip recomputing their dozens of part matrices until they are shown again
+function lazy(g) { const u = THREE.Object3D.prototype.updateMatrixWorld; g.updateMatrixWorld = function (f) { if (this.visible) u.call(this, f); }; return g; }
 const FOG_COLOR = new THREE.Color(0xa9c6e2);
 scene.fog = new THREE.FogExp2(FOG_COLOR, 0.00017);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.2, 26000);
@@ -835,7 +840,7 @@ function buildTerrain() {
     tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (hmin + hmax) / 2, cz), Math.sqrt(hx * hx + hz * hz + hy * hy));
     tg.boundingBox = new THREE.Box3(new THREE.Vector3(cx - hx, hmin - 4, cz - hz), new THREE.Vector3(cx + hx, hmax + 4, cz + hz));
     tg.setDrawRange(ranges[0][0], ranges[0][1]);
-    const mesh = new THREE.Mesh(tg, mat); mesh.receiveShadow = true; world.add(mesh);
+    const mesh = new THREE.Mesh(tg, mat); mesh.receiveShadow = true; world.add(fixed(mesh));
     terrainTiles.push({ g: tg, ranges, c: tg.boundingSphere.center, half: Math.max(hx, hz), lvl: 0 });
   }
   terrainCol = col; TS_U.ready = true; updateTerrainShadow();
@@ -969,7 +974,7 @@ function rebuildGrassRing(L, cfg) {
     g.instanceCount = q.o.length / 2;
     // world-space bounding sphere, moved with the ring each frame, so the camera skips the sectors you aren't looking at
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
-    const m = new THREE.Mesh(g, L.mat); m.frustumCulled = true; m.receiveShadow = true;
+    const m = new THREE.Mesh(g, L.mat); m.frustumCulled = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
     m.userData.cx = (q.x0 + q.x1) / 2; m.userData.cz = (q.z0 + q.z1) / 2; m.userData.rad = Math.hypot(q.x1 - q.x0, q.z1 - q.z0) / 2 + 1.5; m.userData.box = [q.x0, q.x1, q.z0, q.z1];
     L.chunks.push(m); grass.add(m);
   }
@@ -1103,10 +1108,10 @@ function buildWater() {
   });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), mat);
   water.rotation.x = -Math.PI / 2; water.position.y = SEA;
-  world.add(water);
+  world.add(fixed(water));
   if (B.outside > 0) { // dry land past the map edge: a flat plane in the haze colour, instead of the sea showing through
     const ring = new THREE.Mesh(new THREE.RingGeometry(HALF * 0.98, 90000, 96, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }));
-    ring.material.color = scene.fog.color; ring.position.y = B.outside - 0.6; ring.frustumCulled = false; world.add(ring);
+    ring.material.color = scene.fog.color; ring.position.y = B.outside - 0.6; ring.frustumCulled = false; world.add(fixed(ring));
   }
   return mat;
 }
@@ -1411,7 +1416,7 @@ function buildTrees() {
     });
     im.castShadow = spec.geo !== 'fern'; im.receiveShadow = true;
     im.computeBoundingSphere();
-    world.add(im);
+    world.add(fixed(im));
     const entry = { hi: im, lo: null, cards: null, rock: isRock, small: spec.geo === 'fern', c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius, n: tl.length, state: '' };
     // every tree keeps its own distance band: master copies of the matrices and colours, re-sorted into near / mid / far
     // buffers when the camera has moved, so full models and leaf cards are only drawn for trees that are actually close
@@ -1423,19 +1428,19 @@ function buildTrees() {
     if (lg2 && geos.lo[spec.geo]) {
       const l2 = new THREE.InstancedMesh(lg2, mat, tl.length);
       if (entry.Cc) l2.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(entry.Cc.length), 3);
-      l2.castShadow = false; l2.receiveShadow = true; l2.boundingSphere = im.boundingSphere; l2.count = 0; world.add(l2); entry.lo2 = l2;
+      l2.castShadow = false; l2.receiveShadow = true; l2.boundingSphere = im.boundingSphere; l2.count = 0; world.add(fixed(l2)); entry.lo2 = l2;
     }
     const lg = geos.lo[spec.geo];
     if (lg) {
       const lm = new THREE.InstancedMesh(lg, mat, tl.length); lm.customDepthMaterial = depthMat;
       if (entry.Cc) lm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(entry.Cc.length), 3);
-      lm.castShadow = spec.geo !== 'fern'; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; lm.count = 0; world.add(lm); entry.lo = lm;
+      lm.castShadow = spec.geo !== 'fern'; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; lm.count = 0; world.add(fixed(lm)); entry.lo = lm;
     }
     const fg = geos.fringe[spec.geo];
     if (fg) {
       const fm = new THREE.InstancedMesh(fg, spec.geo === 'pine' || spec.geo === 'snowpine' ? needleMat : leafMat, tl.length);
       fm.instanceMatrix = im.instanceMatrix; fm.instanceColor = im.instanceColor;
-      fm.receiveShadow = true; fm.computeBoundingSphere(); fm.count = 0; world.add(fm); entry.cards = fm;
+      fm.receiveShadow = true; fm.computeBoundingSphere(); fm.count = 0; world.add(fixed(fm)); entry.cards = fm;
     }
     treeTiles.push(entry);
     }
@@ -1610,7 +1615,7 @@ function buildVillage() {
   addObstacle({ x: village.x, z: village.z, r: 9, base: ch, top: ch + 15, kind: 'roof' });
   addObstacle({ x: village.x + tp.x, z: village.z + tp.z, r: 3.5, base: ch, top: ch + (B.dome ? 27 : 37), kind: 'roof' });
 
-  if (!B.coast) { mergeStatic(g); world.add(g); return; }
+  if (!B.coast) { mergeStatic(g); world.add(fixed(g)); return; }
   // lighthouse on the nearest coast
   const dir = new THREE.Vector2(village.x, village.z).normalize();
   let lx = 0, lz = 0;
@@ -1633,7 +1638,7 @@ function buildVillage() {
     const cone = new THREE.Mesh(beamGeo, beamMat); cone.rotation.set(0, sd, 0); lhBeam.add(cone);
   }
   world.add(lhBeam);
-  mergeStatic(g); world.add(g);
+  mergeStatic(g); world.add(fixed(g));
 }
 
 // home nest: a rock stack near the village. Perch on it to rest, warm up and heal; you respawn here.
@@ -3073,30 +3078,30 @@ function buildPrey() {
     const f = { home, center: home.clone().setY(Math.max(home.y, 0) + 80), vel: new THREE.Vector3(), way: new THREE.Vector3(), alarm: 0 };
     newWaypoint(f); preyFlocks.push(f);
     for (let i = 0; i < 6; i++) {
-      const m = makePigeon(); world.add(m.g);
+      const m = makePigeon(); world.add(lazy(m.g));
       prey.push({ type: 'bird', mesh: m, flock: f, pos: f.center.clone().add(new THREE.Vector3((rand() - 0.5) * 20, (rand() - 0.5) * 6, (rand() - 0.5) * 20)), vel: new THREE.Vector3(0, 0, 12), off: new THREE.Vector3((rand() - 0.5) * 16, (rand() - 0.5) * 6, (rand() - 0.5) * 16), alive: true, fleeT: 0, jinkT: 0, jink: new THREE.Vector3(), phase: rand() * 6 });
     }
   });
   for (let i = 0; i < 70; i++) {
     const p = randomLand(4, 180, 0.28, i < 12 ? village : null, 700); if (!p) continue;
-    const m = makeRabbit(); world.add(m.g);
+    const m = makeRabbit(); world.add(lazy(m.g));
     prey.push({ type: 'rabbit', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'graze', modeT: rand() * 3, hop: 0, alive: true });
   }
   for (let i = 0; i < Math.round(B.prey.fish.n * 2.4); i++) {
-    const p = randomShallows(); const m = makeFish(); world.add(m.g);
+    const p = randomShallows(); const m = makeFish(); world.add(lazy(m.g));
     prey.push({ type: 'fish', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'swim', modeT: 2 + rand() * 5, alive: true });
   }
   // ground predators: they hunt you when you sit on open ground, and a golden eagle can hunt them
   for (let i = 0; i < 15; i++) {
     const p = randomLand(4, 250, 0.3, i < 3 ? village : null, 900); if (!p) continue;
-    const m = makeFox(); world.add(m.g);
+    const m = makeFox(); world.add(lazy(m.g));
     prey.push({ type: 'fox', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'wander', modeT: rand() * 4, cool: 0, gait: 0, alive: true });
   }
   // ducks: small groups paddling on lakes, rivers and shallows. They burst into the air when you come close
   for (let gI = 0; gI < 14; gI++) {
     const c = randomShallows();
     for (let i = 0; i < 4; i++) {
-      const m = makeDuck(); world.add(m.g);
+      const m = makeDuck(); world.add(lazy(m.g));
       const home = c.clone().add(new THREE.Vector3((rand() - 0.5) * 14, 0, (rand() - 0.5) * 14)); home.y = 0;
       prey.push({ type: 'duck', mesh: m, home, pos: home.clone(), vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'swim', modeT: rand() * 4, phase: rand() * 6, alive: true });
     }
@@ -3104,20 +3109,20 @@ function buildPrey() {
   // snakes: slow, in the open. A meal for eagles and hawks, but they bite if you land next to one
   if (B.prey.snake) for (let i = 0; i < 40; i++) {
     const p = randomLand(3, 240, 0.4, i < 8 ? village : null, 700); if (!p) continue;
-    const m = makeSnake(); world.add(m.g);
+    const m = makeSnake(); world.add(lazy(m.g));
     prey.push({ type: 'snake', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'bask', modeT: rand() * 4, phase: rand() * 6, cool: 0, alive: true });
   }
   // polar bears: like the arctic fox but far stronger, and nothing can take them
   if (B.bear) for (let i = 0; i < 6; i++) {
     const p = randomLand(2, 200, 0.3, null, 0); if (!p) continue;
-    const m = makeBear(B.bear); world.add(m.g);
+    const m = makeBear(B.bear); world.add(lazy(m.g));
     prey.push({ type: 'bear', def: B.bear, mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'wander', modeT: rand() * 4, cool: 0, gait: 0, alive: true });
   }
   // crocodiles lurk in the shallows: drinking and skimming low over warm water is risky
   if (B.croc) for (let i = 0; i < 14; i++) {
     let p = null; for (let k = 0; k < 40 && !p; k++) { const q = randomShallows(); if (terrainH(q.x, q.z) > -6 && nearLand(q.x, q.z)) p = q; }
     if (!p) continue;
-    const m = makeCroc(); world.add(m.g);
+    const m = makeCroc(); world.add(lazy(m.g));
     prey.push({ type: 'croc', mesh: m, home: p.clone(), pos: p.clone().setY(-0.25), vel: new THREE.Vector3(), heading: rand() * 6.28, mode: 'lurk', modeT: 0, cool: 0, phase: rand() * 6, alive: true });
   }
   // seals haul out on the shore, turtles cruise the shallows, tortoises plod across the desert
@@ -3128,13 +3133,13 @@ function buildPrey() {
     else if (SH.kind === 'turtle') p = randomShallows();
     else for (let k = 0; k < 300 && !p; k++) { const q = randomLand(0.4, 4, 0.3); if (!q) continue; for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283, x = q.x + Math.cos(a) * 30, z = q.z + Math.sin(a) * 30; if (terrainH(x, z) < -1) { p = q; sea = new THREE.Vector3(x, -0.25, z); break; } } }
     if (!p) continue;
-    const m = makeShore(); world.add(m.g);
+    const m = makeShore(); world.add(lazy(m.g));
     prey.push({ type: 'shore', kind: SH.kind, mesh: m, home: p.clone(), sea, pos: p.clone(), vel: new THREE.Vector3(), heading: rand() * 6.28, mode: SH.kind === 'seal' ? 'bask' : 'move', modeT: rand() * 5, phase: rand() * 6, alive: true });
   }
   // mice, voles, lizards: small, quick, and they vanish into cover
   for (let i = 0; i < 100; i++) {
     const p = randomLand(3, 260, 0.35, i < 15 ? village : null, 600); if (!p) continue;
-    const m = makeMouse(); world.add(m.g);
+    const m = makeMouse(); world.add(lazy(m.g));
     prey.push({ type: 'mouse', mesh: m, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'sniff', modeT: rand() * 2, alive: true });
   }
   // big grazers (deer, sheep, reindeer, capybara): too big to take, but they bolt when you buzz them
@@ -3143,7 +3148,7 @@ function buildPrey() {
     const c = randomLand(5, 260, 0.22, hI < 3 ? village : null, 1000); if (!c) continue;
     const herd = { c, flee: 0, away: new THREE.Vector3() };
     for (let i = 0; i < 4 + Math.floor(rand() * 4); i++) {
-      const m = makeHerd(H); world.add(m.g);
+      const m = makeHerd(H); world.add(lazy(m.g));
       const p = c.clone().add(new THREE.Vector3((rand() - 0.5) * 30, 0, (rand() - 0.5) * 30)); p.y = terrainH(p.x, p.z);
       prey.push({ type: 'herd', mesh: m, herd, pos: p, vel: new THREE.Vector3(), heading: rand() * 6.28, speed: 0, mode: 'graze', modeT: rand() * 5, gait: rand() * 6, alive: true });
     }

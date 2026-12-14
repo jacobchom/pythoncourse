@@ -52,3 +52,8 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 
 ## v69 Desert edge fixed
 - The dark-sea band beyond the desert edge was the sea plane showing past the map edge (desert land continues at +40 m). A flat ring in the scene fog colour now sits just under the land height from the map edge outward, so the edge fades into haze at noon and sunset. The earlier two failed attempts (terrain fade, water haze mix) are left in; they are harmless. Closes the open issue.
+
+## v70 Fewer matrix updates per frame
+- The scene has ~13,000 objects and three.js recomputes every one's matrix every frame, including animals hidden beyond their view distance (~100 animals x 70-110 parts). Now: the world group, terrain tiles, water, tree tiles and buildings are flagged as not moving (`fixed()`), and animals skip the update entirely while hidden (`lazy()`).
+- Measured per `scene.updateMatrixWorld()` call on the island: 2.49 ms -> 1.09 ms on this machine (a faster CPU than a Chromebook, so the real saving there should be larger). Catch, survival and multiplayer tests pass; all maps and Lite load clean.
+- Risk: anything moved later inside the world group without being an animal or flagged static still works (only the group itself and the flagged meshes are static). A new static mesh added to the world should go through `fixed()`.
