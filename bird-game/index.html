@@ -1215,7 +1215,7 @@ function treeGeometries() {
     birch: mergeGeometries([tint(trunk.clone().scale(0.3, 0.82, 0.3), 0xb9b3a4), ...crownB.map(([r, x, y, z, c]) => tint(blob0(r * 1.08, x, y, z), c))]),
     poplar: mergeGeometries([tint(trunk.clone().scale(0.5, 0.4, 0.5), 0x6a5a48), ...crownP.map(([r, x, y, z, c]) => tint(blob0(r * 1.08, x, y, z), c))]),
     pine: mergeGeometries([tint(trunk.clone().scale(0.55, 0.34, 0.55), 0x5a3f2a), cone0(0.44, 0.36, 0.33, 0x284f27), cone0(0.36, 0.33, 0.5, 0x2e5a2b), cone0(0.27, 0.3, 0.66, 0x346330), cone0(0.18, 0.27, 0.8, 0x3a6d34), cone0(0.1, 0.22, 0.92, 0x427a3a)]),
-    fern: mergeGeometries(Array.from({ length: 5 }, (_, k) => tint(frond(0.55 + (k % 3) * 0.1, 0.2, 2, 1.05, 1.15, 0.5).rotateZ(0.35 + (k % 4) * 0.12).rotateY(k / 5 * Math.PI * 2 + k * 0.5), k % 2 ? 0x3f7d2e : 0x4c8c36))),
+    fern: mergeGeometries(Array.from({ length: 4 }, (_, k) => tint(frond(0.55 + (k % 3) * 0.1, 0.24, 1, 1.05, 1.15, 0.5).rotateZ(0.35 + (k % 4) * 0.12).rotateY(k / 4 * Math.PI * 2 + k * 0.7), k % 2 ? 0x3f7d2e : 0x4c8c36))),
     snowpine: mergeGeometries([tint(trunk.clone().scale(1, 0.3, 1), 0x4a3a2c), cone0(0.36, 0.4, 0.38, 0x2a4a34), cone0(0.27, 0.36, 0.6, 0xdfe8ee), cone0(0.17, 0.3, 0.82, 0xf4f8fb)])
   };
   for (const g of Object.values(lo)) g.computeVertexNormals();
@@ -1297,7 +1297,7 @@ function updateTreeLod(cam) {
   for (const t of treeTiles) {
     const cardD = t.cards && qual.level < 2 ? 240 : 0;
     let hiD = t.small ? (LITE ? 60 : 100) : t.rock ? (LITE ? 800 : 1600) : t.lo ? (LITE ? 320 : 700) : Infinity;
-    const farD = t.small ? (LITE ? 140 : 260) : t.rock ? hiD : Infinity, loD = t.lo2 ? (LITE ? 900 : 1800) : Infinity;
+    const farD = t.small ? (LITE ? 110 : 200) : t.rock ? hiD : Infinity, loD = t.lo2 ? (LITE ? 900 : 1800) : Infinity;
     const dc = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.r;
     // whole tile on one side of every band: nothing to re-sort once it has been set
     const st = dc > farD ? 'gone' : dc > loD ? 'vfar' : dc > hiD ? 'far' : '';

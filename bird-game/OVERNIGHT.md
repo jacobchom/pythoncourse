@@ -43,3 +43,6 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - Cracks: a 70 m skirt hangs under every tile edge (extra vertices copied from the edge, wound to face outward), at the same stride as the tile, so a coarse tile next to a fine one shows ground in the gap. Checked on island and fjords horizon views: no sky holes.
 - Island, 8 m up (my counter, no GPU): terrain triangles in view 1.03M -> 0.23M; total 3.13M -> 2.33M (from 5.36M at the start of the efficiency work). All maps and Lite load clean; survival passes.
 - Risk: far mountain silhouettes get slightly faceted; the cut-over distances are guesses, not measured on a GPU.
+
+## v67 Lighter ferns
+- Far fern rosette cut to 4 fronds of one segment (about 24 triangles), visible 100-200 m (Lite 60-110 m). Island, 8 m up (my counter): total triangles in view 2.33M -> 1.94M, down from 5.36M before the efficiency work. All maps and Lite load clean.
