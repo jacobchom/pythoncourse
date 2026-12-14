@@ -1322,9 +1322,10 @@ function updateTreeLod(cam) {
     const st = dc > farD ? 'gone' : dc > loD ? 'vfar' : dc > hiD ? 'far' : '';
     if (st && t.state === st) continue;
     t.state = st;
-    let nn = 0, nm = 0, nf = 0, ng = 0;
+    let nn = 0, nm = 0, nf = 0, ng = 0, ns = 0;
     for (let i = 0; i < t.n; i++) {
       const d = Math.hypot(t.px[i] - cam.x, t.pz[i] - cam.z);
+      if (d < 200) ns++;
       if (d < cardD) t.tn[nn++] = i; else if (d < hiD) t.tm[nm++] = i; else if (d < loD) t.tf[nf++] = i; else if (d < farD) t.tg[ng++] = i;
     }
     const put = (mesh, a, na, b, nb) => {
@@ -1333,6 +1334,7 @@ function updateTreeLod(cam) {
       mesh.count = k; mesh.visible = k > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     };
     put(t.hi, t.tn, nn, t.tm, nm);                      // near first, then mid: the leaf cards use only the near prefix
+    t.hi.castShadow = !t.small && ns > 0;              // the sun's shadow only reaches ~130 m: tiles with nothing near you skip the shadow pass
     if (t.cards) { t.cards.count = nn; t.cards.visible = nn > 0; }
     if (t.lo) put(t.lo, t.tf, nf, t.tf, 0);
     if (t.lo2) put(t.lo2, t.tg, ng, t.tg, 0);
@@ -1441,7 +1443,7 @@ function buildTrees() {
     if (lg) {
       const lm = new THREE.InstancedMesh(lg, mat, tl.length); lm.customDepthMaterial = depthMat;
       if (entry.Cc) lm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(entry.Cc.length), 3);
-      lm.castShadow = spec.geo !== 'fern'; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; lm.count = 0; world.add(fixed(lm)); entry.lo = lm;
+      lm.castShadow = false; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; lm.count = 0; world.add(fixed(lm)); entry.lo = lm;
     }
     const fg = geos.fringe[spec.geo];
     if (fg) {

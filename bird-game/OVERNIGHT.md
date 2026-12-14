@@ -64,3 +64,6 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 
 ## v72 Sand ripples
 - High-quality terrain shader: flat, sand-coloured ground gets soft wind ripples (fading out by ~260 m) and large dune swells (fading by ~1500 m). Only affects desert-like ground (and beaches); grass, rock and snow are untouched. Lite is unchanged. Cost is a few ALU ops behind a branch on sandy pixels only.
+
+## v73 Tree shadow pass trimmed
+- The sun's shadow box only reaches ~130 m, but every tree tile near you was drawn into the shadow map in full (hi trees to 700 m, plus the far models). Far models no longer cast shadows at all; a tile's full-detail trees only cast while that tile has a tree within 200 m of you. Close-range shadows look the same (forest check). Shadow-pass cost not measurable here (no GPU).
