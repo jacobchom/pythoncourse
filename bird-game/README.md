@@ -136,3 +136,19 @@ step in `index.html`, and place it with `instModel(MODELS.<name>, {materialName:
 - **Leaves:** leaf cards use a pointed leaf shape with a midrib instead of ovals.
 - **New plants:** birch (island), ferns (island and tropics forest floors, shown within 480 m, 220 m in Lite, no shadows) and palms with arched, serrated fronds.
 - **Variety:** every tree leans a few degrees off vertical.
+
+## Performance work (versions 62-76)
+Measured with my own counters in a software-rendered test browser (no GPU), so these are triangle and call counts, not frame rates. Press **F** in the game to see the real fps.
+- **Grass:** three rings (near / mid / far, to 400 m on High, 240 m on Medium, a two-ring version on Lite). Tufts grow in over a ring's outer edge. Each ring is cut into 8 sectors with their own culling spheres fitted to the terrain, so the camera skips the ones behind you. Unused cells exit the vertex shader before any texture or noise work. Rings hide above 130 / 260 / 450 m.
+- **Trees and plants:** every tree has its own distance band (leaf cards under 240 m, full model under 700 m, cheap model beyond, a blob or cone beyond 1800 m; ferns full under 100 m and gone past 200 m). Bands are re-sorted when the camera moves 45 m.
+- **Terrain:** the 64 ground tiles each keep full, half and quarter detail index lists in one buffer; far tiles use the shorter ones, with skirts under every edge so no cracks show.
+- **Shadows:** far tree models never cast; a tile's full trees cast only while a tree in it is within 200 m.
+- **CPU:** static meshes and the world group no longer recompute matrices every frame; hidden animals skip theirs.
+- **Screen:** High renders at most 1.5x pixel ratio. Auto quality steps down on slow frames and back up after 25 s of easy ones.
+- On the island at 8 m up the triangle count in view went from about 5.4M to about 1.9M. Triangles in view are not frame rate.
+
+## Time of day
+Morning, Noon, Sunset and **Dusk** (dim blue world, lit windows, stars and a moon; menu: Time of day).
+
+## Desert
+Sand gets wind ripples and dune swells in the terrain shader; past the map edge the land fades into haze.
