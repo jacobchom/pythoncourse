@@ -73,3 +73,6 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - Risk: it is dark. Ground detail and prey are hard to see, and the sky has no stars.
 - v75: stars at dusk. 700 points on a large sphere that follows the camera, faded in over about a second when the time of day has `glow` (dusk) and off otherwise. Checked looking up from the desert. No cost outside dusk (the object is hidden).
 - v76: a moon at dusk: a pale disc with craters and a soft halo, opposite the sun, fading in with the stars (same hidden-otherwise object). Checked from the desert looking up; it sits behind the clouds. The halo is a texture, so no cost beyond one sprite.
+
+## v77 Village lamps at dusk
+One `Points` object (one draw call) puts a warm glow beside every village house, fading in and out with the stars (dusk only). Checked on the island and desert at dusk; map loads and survival pass. Not measured on a real GPU.
