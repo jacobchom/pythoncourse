@@ -3658,7 +3658,7 @@ function sizePost() {
   const v = renderer.getDrawingBufferSize(new THREE.Vector2()), type = rtType();
   const bw = Math.max(1, Math.round(v.x / 4)), bh = Math.max(1, Math.round(v.y / 4));
   if (!post.rt) {
-    post.rt = new THREE.WebGLRenderTarget(v.x, v.y, { type, samples: 4 });
+    post.rt = new THREE.WebGLRenderTarget(v.x, v.y, { type, samples: (isTouch || (devicePixelRatio || 1) >= 2) ? 2 : 4 }); // phones and high-DPI screens are already sharp, and 4x MSAA on a half-float full-screen target is costly there
     post.bA = new THREE.WebGLRenderTarget(bw, bh, { type, depthBuffer: false });
     post.bB = new THREE.WebGLRenderTarget(bw, bh, { type, depthBuffer: false });
   } else { post.rt.setSize(v.x, v.y); post.bA.setSize(bw, bh); post.bB.setSize(bw, bh); }
