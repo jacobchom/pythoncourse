@@ -1892,6 +1892,33 @@ function buildMotes() {
   motes.frustumCulled = false;
   world.add(motes);
 }
+// drifting pollen / seeds / ash near the camera: tiny, but they make low flight feel like moving through air
+let drift = null;
+const driftN = 150, driftP = new Float32Array(driftN * 3);
+function buildDrift() {
+  if (drift) { scene.remove(drift); drift.geometry.dispose(); drift = null; }
+  if (LITE) return;
+  for (let i = 0; i < driftN; i++) { driftP[i * 3] = (rand() - 0.5) * 120; driftP[i * 3 + 1] = (rand() - 0.5) * 50; driftP[i * 3 + 2] = (rand() - 0.5) * 120; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(driftN * 3), 3));
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); const gr = g.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
+  const warm = B === BIOMES.desert ? 0xe9d3a8 : B === BIOMES.arctic ? 0xffffff : 0xf6f1c8;
+  drift = new THREE.Points(geo, new THREE.PointsMaterial({ size: B === BIOMES.arctic ? 0.5 : 0.32, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, color: warm, sizeAttenuation: true }));
+  drift.frustumCulled = false; scene.add(drift);
+}
+function updateDrift(dt) {
+  if (!drift) return;
+  const want = qual.level < 2 && (TOD[settings.tod] || {}).glow !== 1 && wx.kind !== 'storm' && wx.kind !== 'rain' ? 0.55 : 0, m = drift.material;
+  m.opacity += (want - m.opacity) * Math.min(1, dt * 1.5); drift.visible = m.opacity > 0.02; if (!drift.visible) return;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, out = drift.geometry.attributes.position.array, t = performance.now() * 0.001;
+  for (let i = 0; i < driftN; i++) {
+    let x = driftP[i * 3] + WIND.x * dt * 0.5, y = driftP[i * 3 + 1] + Math.sin(t * 0.7 + i) * dt * 0.4, z = driftP[i * 3 + 2] + WIND.z * dt * 0.5;
+    // keep a fixed world position: wrap into the 120 x 50 x 120 box around the camera
+    const rx = x - cx, ry = y - cy, rz = z - cz;
+    x -= Math.round(rx / 120) * 120; y -= Math.round(ry / 50) * 50; z -= Math.round(rz / 120) * 120;
+    driftP[i * 3] = x; driftP[i * 3 + 1] = y; driftP[i * 3 + 2] = z; out[i * 3] = x; out[i * 3 + 1] = y; out[i * 3 + 2] = z;
+  }
+  drift.geometry.attributes.position.needsUpdate = true;
+}
 function updateMotes(dt) {
   const pos = motes.geometry.attributes.position.array;
   moteData.forEach((m, i) => {
@@ -5025,7 +5052,7 @@ function frame(now) {
   updateBirdVisual(dt);
   updateFlock(dt);
   if (started) updatePrey(playing() ? dt : 0);
-  updateMotes(dt);
+  updateMotes(dt); updateDrift(dt);
   updateParts(dt);
   if (!started) { orbitYaw += dt * 0.12; lastDrag = clock; }
   recordKC();
@@ -5084,7 +5111,7 @@ const steps = [
   ['growing plants', buildTrees],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
   ['building the village', () => { buildVillage(); buildNest(); }],
-  ['raising thermals', () => { buildThermals(); buildMotes(); }],
+  ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
   ['releasing animals', () => { buildPrey(); buildPredators(); }],
   ['setting the sky', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); setWeather('clear', false); }],
