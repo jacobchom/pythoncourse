@@ -701,7 +701,8 @@ function makeDetailAtlas() {
 const terrainTiles = [];
 function updateTerrainLod(cam) {
   // far ground is drawn with every 2nd or 4th vertex; the cut-over distances are far enough that the height change is under a pixel
-  const d1 = LITE ? 1300 : 2000, d2 = LITE ? 3200 : 5000;
+  const soft = LITE || qual.level >= 1; // phones and auto-lowered quality render fewer pixels, so the coarser ground starts nearer
+  const d1 = LITE ? 1300 : soft ? 1400 : 2000, d2 = LITE ? 3200 : soft ? 3600 : 5000;
   for (const t of terrainTiles) {
     const d = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.half, lvl = d < d1 ? 0 : d < d2 ? 1 : 2;
     if (lvl !== t.lvl) { t.lvl = lvl; t.g.setDrawRange(t.ranges[lvl][0], t.ranges[lvl][1]); }
