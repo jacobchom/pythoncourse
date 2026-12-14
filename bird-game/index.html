@@ -1104,6 +1104,10 @@ function buildWater() {
   const water = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), mat);
   water.rotation.x = -Math.PI / 2; water.position.y = SEA;
   world.add(water);
+  if (B.outside > 0) { // dry land past the map edge: a flat plane in the haze colour, instead of the sea showing through
+    const ring = new THREE.Mesh(new THREE.RingGeometry(HALF * 0.98, 90000, 96, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }));
+    ring.material.color = scene.fog.color; ring.position.y = B.outside - 0.6; ring.frustumCulled = false; world.add(ring);
+  }
   return mat;
 }
 
