@@ -113,3 +113,6 @@ Checked after v84: phone-size view from 700 m up over the island (Medium tier, L
 
 ## v86 F cycles to a details readout (so real numbers can come back from a device)
 Pressing F now cycles: frame rate, then details (fps, average and worst ms, draw calls, triangles including the shadow and post passes, quality level and render-resolution %), then hidden. `renderer.info` is now reset once per frame so the post pipeline's several renders are all counted. Test browser reads "483 calls, 2.0M tris, High 100%" on the island. This is the way to get a real device's numbers without guessing.
+
+## v87 Fewer shadow draw calls from animals
+Measured the sun shadow pass by toggling it: it cost 86 draw calls on the island and 278 in the tropics (about 0.3-0.4M triangles). Most were tiny animal parts (ears, eyes, toes), each casting its own shadow. Now only the six biggest parts of each animal cast (anything under 12% of the biggest part's volume doesn't). Tropics shadow pass: 278 -> 128 calls; island 86 -> 76. Maps load, survival passes. Animal shadows still draw from their main body parts; I didn't look at a close-up of a herd's shadow. Also exposed `renderer` and `sun` on the debug object.

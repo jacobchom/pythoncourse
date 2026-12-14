@@ -553,7 +553,14 @@ const world = new THREE.Group(); world.matrixAutoUpdate = false; scene.add(world
 // things that never move are flagged so the renderer doesn't recompute their matrices every frame (there are thousands)
 function fixed(o) { o.traverse(c => { c.matrixAutoUpdate = false; c.updateMatrix(); }); return o; }
 // animals beyond their view distance are hidden: skip recomputing their dozens of part matrices until they are shown again
-function lazy(g) { const u = THREE.Object3D.prototype.updateMatrixWorld; g.updateMatrixWorld = function (f) { if (this.visible) u.call(this, f); }; return g; }
+// animals' small parts (ears, eyes, toes) make no visible shadow but each one is a draw call in the sun's shadow pass: only the six biggest cast
+function trimShadows(g) {
+  const ms = []; g.traverse(o => { if (o.isMesh && o.castShadow) ms.push(o); });
+  if (ms.length <= 6) return;
+  const vol = o => Math.abs(o.scale.x * o.scale.y * o.scale.z); ms.sort((a, b) => vol(b) - vol(a)); const mx = vol(ms[0]);
+  ms.forEach((o, i) => { if (i >= 6 || vol(o) < 0.12 * mx) o.castShadow = false; });
+}
+function lazy(g) { trimShadows(g); const u = THREE.Object3D.prototype.updateMatrixWorld; g.updateMatrixWorld = function (f) { if (this.visible) u.call(this, f); }; return g; }
 const FOG_COLOR = new THREE.Color(0xa9c6e2);
 scene.fog = new THREE.FogExp2(FOG_COLOR, 0.00017);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.2, 26000);
@@ -5144,7 +5151,7 @@ function boot() {
   buildWorld(() => {
     $('go').focus();
     window.__updraft = {
-      net, bird, input, sunDir, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
+      net, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
       get B() { return B; }, applySpecies, updatePrey, buildWorld, setWeather, updateRaptors, updateSurvival, toNest,
       sim(sec, inp) {
         const useAim = inp.aim; Object.assign(input, { pitch: 0, roll: 0, flap: false, dive: false }, inp);
