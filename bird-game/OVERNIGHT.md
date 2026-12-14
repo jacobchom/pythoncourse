@@ -99,3 +99,6 @@ Island 0.50M, desert 0.63M, arctic 0.38M, tropics 0.66M (v55 had the island at 1
 
 ## v83 Drifting cloud shadows
 Soft cloud shadows (two-octave noise, 55% darkening on terrain, 40% on grass) now drift across the ground with the wind, on High and Medium only (off in Lite and Low; fade out in overcast and at sunset). Seen as soft blotches from 650 m up on the island; no shader errors on the four maps. Shadow patterns don't match the visible sprite clouds above (they are a separate noise layer), so the two don't line up. Cost: a few texture-free noise lookups per terrain pixel and per grass vertex; not timed.
+
+## Medium tier check
+Phone layout (touch emulation, 800x450) on the island at 4 m up renders the Medium grass rings and cloud-shadowed ground with no errors; sparser tufts than High but full cover. This closes the "Medium grass never rendered" item. Still software-rendered, no real fps.
