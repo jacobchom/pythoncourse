@@ -71,3 +71,4 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 ## v74 Dusk
 - New time of day "Dusk" (menu: Time of day). Sun just above the horizon and dim, deep blue sky with a warm band at the horizon, dimmer pinkish clouds, hemisphere and fog tinted blue-violet. House windows glow warm (the glass material gets an emissive that follows the time of day), the lighthouse beam is at full strength, and the sunset ambience plays. All four maps render and load; survival passes; the menu button saves the setting.
 - Risk: it is dark. Ground detail and prey are hard to see, and the sky has no stars.
+- v75: stars at dusk. 700 points on a large sphere that follows the camera, faded in over about a second when the time of day has `glow` (dusk) and off otherwise. Checked looking up from the desert. No cost outside dusk (the object is hidden).

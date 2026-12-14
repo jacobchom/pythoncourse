@@ -1793,6 +1793,18 @@ cirrus.material.onBeforeCompile = sh => {
 };
 cirrus.material.customProgramCacheKey = () => 'cirrus';
 scene.add(cirrus);
+// stars for dusk: a few hundred points on a huge sphere that follows the camera, faded in only when the time of day asks for it
+const stars = (() => {
+  const N = 700, P = new Float32Array(N * 3), C = new Float32Array(N * 3); let sd = 11;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) {
+    const y = 0.12 + rnd() * 0.88, a = rnd() * 6.2832, r = Math.sqrt(1 - y * y), b = 0.45 + rnd() * 0.55, tint = rnd();
+    P.set([Math.cos(a) * r * 20000, y * 20000, Math.sin(a) * r * 20000], i * 3); C.set([b * (0.85 + 0.15 * tint), b * 0.95, b * (1 - 0.15 * tint)], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  pts.frustumCulled = false; pts.visible = false; pts.renderOrder = -1; scene.add(pts); return pts;
+})();
 const cloudMist = document.createElement('div');
 cloudMist.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(240,244,248,0.75),rgba(235,240,246,0.97))';
 document.getElementById('scene').after(cloudMist);
@@ -1800,6 +1812,7 @@ function updateCirrus(dt, o) {
   if (lhBeam && lhBeam.parent) { lhBeam.rotation.y += dt * 0.7; beamMat.uniforms.uA.value = 0.55 * clamp((settings.tod === 'dusk' ? 1 : settings.tod === 'sunset' ? 0.8 : settings.tod === 'morning' ? 0.25 : 0) + o * 0.9, 0, 1); lhBeam.visible = beamMat.uniforms.uA.value > 0.01; }
   updateCloudFade();
   cirrus.position.set(camera.position.x, 3400, camera.position.z);
+  { const want = (TOD[settings.tod] || {}).glow ? 0.9 : 0; stars.material.opacity += (want - stars.material.opacity) * Math.min(1, dt * 2); stars.visible = stars.material.opacity > 0.02; stars.position.copy(camera.position); }
   // texture scrolls with the wind but stays fixed to the world as the camera moves under it
   const m = cirrus.material.map, k = 5 / 36000;
   m.offset.set((camera.position.x - (updateCirrus.wx = (updateCirrus.wx || 0) + WIND.x * 6 * dt)) * k, -(camera.position.z - (updateCirrus.wz = (updateCirrus.wz || 0) + WIND.z * 6 * dt)) * k);
