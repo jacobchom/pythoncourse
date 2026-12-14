@@ -4624,19 +4624,21 @@ function applyTimeOfDay(name) {
 }
 
 // ---------------------------------------------------------------- graphics quality (auto lowers itself if frames are slow)
-const qual = { level: -1, ema: 16, since: 0, start: 0, upAt: -1e9, noUp: false };
+const qual = { level: -1, ema: 16, since: 0, start: 0, upAt: -1e9, noUp: false, rs: 1 }; // rs: render-resolution factor, the gentle step before a quality level drops
 let liteScale = 0.62, liteT = 0;
+function applyRes(l = qual.level) {
+  const dpr = Math.min(devicePixelRatio || 1, 1.5), base = [dpr, Math.min(dpr, 1.25), Math.min(dpr, 0.8), 0.62][l];
+  renderer.setPixelRatio(l === 3 ? base : base * qual.rs); renderer.setSize(innerWidth, innerHeight); if (post.rt) sizePost();
+}
 function setQualityLevel(l) {
   if (qual.level === l) return; qual.level = l; qual.since = 0;
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  renderer.setPixelRatio([dpr, Math.min(dpr, 1.25), Math.min(dpr, 0.8), 0.62][l]);
-  renderer.setSize(innerWidth, innerHeight);
+  applyRes(l);
   const size = l === 0 ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   sun.castShadow = l < 2;
   if (l === 3) liteScale = 0.62;
 }
-function applyQuality() { setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); qual.start = qual.level; qual.noUp = false; }
+function applyQuality() { qual.rs = 1; setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); qual.start = qual.level; qual.noUp = false; }
 // press F: frames per second, slowest frame of the last second, and the current graphics level
 const fpsMeter = { on: true, n: 0, t: 0, worst: 0 };
 function updateFps(rawDt) {
@@ -4660,9 +4662,13 @@ function monitorQuality(rawDt) {
   }
   if (settings.quality !== 'auto' || !playing() || document.hidden) return;
   qual.ema = lerp(qual.ema, rawDt * 1000, 0.05); qual.since += rawDt;
-  if (qual.since > 4 && qual.ema > 27 && qual.level < 2) {
+  if (qual.since > 4 && qual.ema > 27 && qual.rs > 0.72 && qual.level < 2) { // first try a slightly lower render resolution: far less visible than losing shadows or grass
+    qual.rs = Math.max(0.7, qual.rs - 0.12); applyRes(); qual.since = 1.5; qual.ema = 20;
+  } else if (qual.since > 4 && qual.ema > 27 && qual.level < 2) {
     if (clock - qual.upAt < 40) qual.noUp = true; // it dropped again soon after we raised it: stop trying
-    setQualityLevel(qual.level + 1); toast('Graphics lowered for smoother flight', 1.6);
+    qual.rs = 0.85; setQualityLevel(qual.level + 1); toast('Graphics lowered for smoother flight', 1.6);
+  } else if (qual.since > 25 && qual.ema < 12.5 && qual.rs < 1) {
+    qual.rs = Math.min(1, qual.rs + 0.15); applyRes(); qual.since = 14;
   } else if (qual.since > 25 && qual.ema < 12.5 && qual.level > qual.start && !qual.noUp) { // plenty of headroom for a while: win back the detail we gave up
     qual.upAt = clock; setQualityLevel(qual.level - 1); toast('Graphics raised again', 1.4);
   }
