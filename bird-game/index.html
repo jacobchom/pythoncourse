@@ -769,6 +769,7 @@ function buildTerrain() {
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn, smoothstep(40., 160., vTW.y - line) * .55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.075, .1, .15) * (.55 + .45 * normalize(vTN).y); // blue sky fill, so the side away from the sun is shaded, not black
         { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);

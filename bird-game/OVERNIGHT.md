@@ -2,6 +2,7 @@
 One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tries are listed under "Open issues".
 
 ## Done
+- v58 Terrain: blue sky fill on slopes facing away from the sun (they were near-black at sunset).
 - v57 Herd animals (deer, sheep, capybara...): one longer body ellipsoid with chest and haunch tucked inside, so the boxy seams are gone. (Fox and rabbit looked fine in close-ups; the models critic's 'snowman' note holds for the herd, not the fox.) Also corrected: the rendering critic's 'Lite gets no speed effects' is wrong, Lite already has the wider field of view and speed lines; only the blur is off.
 - v56 Efficiency: auto graphics quality can now step back up after a dip (needs 25 s under 12.5 ms/frame, locks if it drops again within 40 s). Terrain blends into haze near the world edge and far water melts into fog.
 - v55 Lite: forests thinned to 65%, boulders to 50%, no ferns. Island Lite went from about 2.0M to 1.3M triangles per frame, desert Lite about 1.0M (counted by my own script, in the frustum; real fps still unmeasured).
