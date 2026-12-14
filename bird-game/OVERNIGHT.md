@@ -90,3 +90,6 @@ The red canyon had very few plants for its size. Cacti doubled (1800) and shrubs
 
 ## v81 Cheap far shrubs and cacti (efficiency fix for v80)
 Measured: the v80 desert plants raised the triangles in view from 3.15M to 4.90M. Shrubs and cacti had no far model, so every one was drawn in full at any distance. They now have a cheap model (two blobs / a 4-sided stick) beyond 240 m (90 m in Lite). Desert triangles in view are now 2.70M, below the pre-v80 3.15M, and the screenshots look the same. Lesson: re-count triangles after adding plants, not after.
+
+## v82 Cheap far palms (tropics 6.3M -> 3.3M triangles in view)
+Palms had no far model, so ~1,200 full palms (2,580 vertices each) were drawn at any distance: 3.16M triangles. Beyond 700 m (320 m in Lite) they are now a thin trunk and a flat crown blob. Found by counting triangles per instanced mesh on all four maps (island 3.1M, desert 2.7M, arctic 1.9M, tropics now 3.3M, all High, at 70 m up). Not looked at close in a palm-heavy view; only the screenshot overview.

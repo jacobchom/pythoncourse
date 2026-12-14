@@ -1235,6 +1235,7 @@ function treeGeometries() {
     poplar: mergeGeometries([tint(trunk.clone().scale(0.5, 0.4, 0.5), 0x6a5a48), ...crownP.map(([r, x, y, z, c]) => tint(blob0(r * 1.08, x, y, z), c))]),
     pine: mergeGeometries([tint(trunk.clone().scale(0.55, 0.34, 0.55), 0x5a3f2a), cone0(0.44, 0.36, 0.33, 0x284f27), cone0(0.36, 0.33, 0.5, 0x2e5a2b), cone0(0.27, 0.3, 0.66, 0x346330), cone0(0.18, 0.27, 0.8, 0x3a6d34), cone0(0.1, 0.22, 0.92, 0x427a3a)]),
     fern: mergeGeometries(Array.from({ length: 4 }, (_, k) => tint(frond(0.55 + (k % 3) * 0.1, 0.24, 1, 1.05, 1.15, 0.5).rotateZ(0.35 + (k % 4) * 0.12).rotateY(k / 4 * Math.PI * 2 + k * 0.7), k % 2 ? 0x3f7d2e : 0x4c8c36))),
+    palm: mergeGeometries([tint(strip(new THREE.CylinderGeometry(0.03, 0.045, 1, 4, 1)).translate(0.05, 0.5, 0), 0x8a6a48), tint(blob0(0.5, 0.1, 0.98, 0).scale(1, 0.38, 1), 0x4a9438)]),
     shrub: mergeGeometries([tint(blob0(0.5, 0, 0.3, 0), 0x7b7a45), tint(blob0(0.3, 0.28, 0.2, 0.08), 0x8a7f4e)]),
     cactus: tint(strip(new THREE.CylinderGeometry(0.07, 0.07, 1, 4, 1)).translate(0, 0.5, 0), 0x5a7f3c),
     snowpine: mergeGeometries([tint(trunk.clone().scale(1, 0.3, 1), 0x4a3a2c), cone0(0.36, 0.4, 0.38, 0x2a4a34), cone0(0.27, 0.36, 0.6, 0xdfe8ee), cone0(0.17, 0.3, 0.82, 0xf4f8fb)])
