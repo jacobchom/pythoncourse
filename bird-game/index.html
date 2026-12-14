@@ -2785,10 +2785,10 @@ function herdMats(H) {
 const woolGeo = new THREE.IcosahedronGeometry(1, 1);
 function makeHerd(H = B.prey.herd) {
   const g = new THREE.Group(), M = herdMats(H), st = H.stocky;
-  part(g, M.herd, st ? 0.26 : 0.27, st ? 0.27 : 0.3, 0.58, 0, st ? 0.62 : 1.02, 0);
-  part(g, M.herdBelly, 0.21, 0.14, 0.44, 0, st ? 0.48 : 0.86, 0);
-  part(g, M.herd, 0.23, st ? 0.26 : 0.29, 0.22, 0, st ? 0.64 : 1.06, 0.4); // chest
-  part(g, M.herd, 0.25, st ? 0.27 : 0.3, 0.24, 0, st ? 0.64 : 1.06, -0.4); // haunches
+  part(g, M.herd, st ? 0.26 : 0.27, st ? 0.27 : 0.3, 0.74, 0, st ? 0.62 : 1.02, 0);
+  part(g, M.herdBelly, 0.2, 0.13, 0.5, 0, st ? 0.48 : 0.87, 0);
+  part(g, M.herd, 0.225, st ? 0.26 : 0.29, 0.3, 0, st ? 0.64 : 1.05, 0.34); // chest, tucked into the body so there is no seam
+  part(g, M.herd, 0.245, st ? 0.27 : 0.3, 0.32, 0, st ? 0.64 : 1.05, -0.34); // haunches
   if (!st) part(g, M.herdBelly, 0.15, 0.17, 0.1, 0, 1.1, -0.6); // pale rump patch
   const neck = new THREE.Group(); neck.position.set(0, st ? 0.72 : 1.2, 0.42); g.add(neck);
   const nk = part(neck, M.herd, 0.09, st ? 0.12 : 0.28, 0.1, 0, st ? 0.02 : 0.2, 0.05); nk.rotation.x = st ? 0 : 0.5;
