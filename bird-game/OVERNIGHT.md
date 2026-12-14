@@ -2,6 +2,7 @@
 One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tries are listed under "Open issues".
 
 ## Done
+- v61 Trees: tall narrow poplar added on the island; oak crowns now range from narrow to wide, so forests mix more silhouettes.
 - v60 Efficiency: bloom/post render target uses 2x MSAA on touch and high-DPI screens (4x elsewhere).
 - v59 Efficiency: shader warm-up step at the end of loading (renderer.compile with hidden objects shown), so first-use compile hitches move into the loading screen. Load time unchanged here; the real effect needs a real GPU to judge.
 - v58 Terrain: blue sky fill on slopes facing away from the sun (they were near-black at sunset).
