@@ -15,3 +15,10 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 ## Open issues
 - Desert map edge: terrain fades to haze but the sea beyond the edge still reads as a dark band with a hard horizon line (two attempts: terrain edge fade, far-water haze mix; neither removed it). Cosmetic, only visible near the world edge. Look at how water is drawn past the terrain edge (`outside` height in desertHeight) next.
 
+
+## v62 Grass cover on all four maps
+- Three grass rings (near/mid/far, up to 400 m on High, 240 m on Medium) instead of one 64 m patch. Each ring has its own tuft model (4-blade, 3-blade, 3-triangle) and grows in over its outer edge, so nothing pops.
+- Length classes: lawn, meadow and tall grass in patches from low-frequency noise. Tropics grass is 1.35x longer, desert 0.6x, arctic 0.5x.
+- Desert and arctic get sparse dry tufts on sand and tundra (colour-based density, `B.grass`).
+- Speed: each ring is split into 8 sectors with their own bounding spheres (camera culls the ones behind you), unused cells exit the vertex shader before any texture or noise work, terrain height is sampled once, rings hide above 130/260/450 m. Bird downwash bends near blades.
+- Lite and quality level 2 still have no grass. Real frame rate is unmeasured; the new rings add ~88k instances on High.

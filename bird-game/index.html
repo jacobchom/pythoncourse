@@ -470,7 +470,7 @@ const BIOMES = {
   },
   desert: {
     name: 'Red canyon', blurb: 'Mesas, huge thermals, one river. Water is scarce.', swatch: 'linear-gradient(135deg,#d9874f,#8e3f22)', seed: 31,
-    height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
+    grass: { dry: 0.95, dens: 0.5, len: 0.6, tint: [0.92, 0.86, 0.64] }, height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
     water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
     village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
     plants: [{ geo: 'cactus', n: 900, h: [3, 300], slope: 0.25 }, { geo: 'shrub', n: 1800, h: [1, 400], slope: 0.35 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0xa8664a }], flockKind: 'vulture',
@@ -482,7 +482,7 @@ const BIOMES = {
   },
   arctic: {
     name: 'Frozen fjords', blurb: 'Huge snowy peaks and deep fjords. Cold: stay warm.', swatch: 'linear-gradient(135deg,#f3f6fb,#2f5b7a)', seed: 53, snowLine: 230,
-    flowers: 0.35, height: arcticHeight, paint: paintArctic, radius: 6900, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
+    grass: { dry: 0.7, dens: 0.8, len: 0.5, tint: [1.05, 1.02, 0.9] }, flowers: 0.35, height: arcticHeight, paint: paintArctic, radius: 6900, outside: -70, wind: [4.6, 2.0], fog: 0.00014, fogTint: 0xc9d8e8,
     water: { deep: 0x1f4a63, shallow: 0x4f8f98 }, thermals: 10, thermalW: [2.4, 4], fields: false, coast: true,
     village: { walls: [0x9c2b23, 0xb8362b, 0xe9e2d0, 0xd9b23a, 0x9c2b23], roofs: [0x3a3d40, 0x4b3f33, 0x2e3236] },
     plants: [{ geo: 'snowpine', n: 3000, h: [3, 160], forest: true }, { geo: 'rock', n: 14000, clump: true, h: [3, 400], slope: 0.7, col: 0x7a7b7e }], flockKind: 'gull',
@@ -494,7 +494,7 @@ const BIOMES = {
   },
   tropics: {
     name: 'Coral islands', blurb: 'Jungle, a volcano and turquoise reefs full of fish.', swatch: 'linear-gradient(135deg,#3f9336,#22c3c0)', seed: 77,
-    flowers: 0.6, height: tropicsHeight, paint: paintTropics, radius: 6500, outside: -60, wind: [4, -2], fog: 0.0002, fogTint: 0xb5d6e4,
+    grass: { len: 1.35, tint: [0.92, 1.08, 0.85] }, flowers: 0.6, height: tropicsHeight, paint: paintTropics, radius: 6500, outside: -60, wind: [4, -2], fog: 0.0002, fogTint: 0xb5d6e4,
     water: { deep: 0x2a6f9a, shallow: 0x5fe3d8 }, thermals: 13, thermalW: [3, 5], fields: false, coast: true,
     village: { walls: [0xf2c4a8, 0x9fd3c7, 0xf5e6a8, 0xffffff, 0xf0a8a0], roofs: [0xb08b4f, 0x9c7a44, 0xc29a5a] },
     plants: [{ geo: 'palm', n: 2600, h: [1, 40] }, { geo: 'broad', n: 4200, h: [8, 380], forest: true, jungle: true }, { geo: 'fern', n: 6500, h: [3, 320], forest: true, jungle: true, slope: 0.5 }, { geo: 'rock', n: 3000, clump: true, h: [3, 420], slope: 0.7, col: 0x55504c }], flockKind: 'gull',
@@ -796,89 +796,156 @@ function buildTerrain() {
 
 // ---------------------------------------------------------------- grass: GPU tufts on a grid that follows the camera, placed on the terrain in the shader
 let terrainCol = null, grass = null;
-const grassU = { uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uFade: { value: 60 }, uFlower: { value: 0 } };
+const grassU = { uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uBird: { value: new THREE.Vector3() }, uLenMul: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uFlower: { value: 0 } };
 function buildGrass() {
   // height texture (exact grid heights) and ground colour + grass density texture
   const ht = new THREE.DataTexture(heights, NV, NV, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
-  const gd = new Uint8Array(NV * NV * 4);
+  const gd = new Uint8Array(NV * NV * 4), GS = B.grass || {};
   for (let i = 0; i < NV * NV; i++) {
     const r = terrainCol[i * 3], g = terrainCol[i * 3 + 1], b = terrainCol[i * 3 + 2], h = heights[i];
-    let d = clamp((g - Math.max(r * 0.9, b)) / Math.max(g, 1e-3) * 3.2, 0, 1) + (B.dryGrass || 0) * clamp(1 - Math.abs(r - g) * 6, 0, 1);
+    // green ground = full cover; sandy or tundra ground (yellow, not red rock, not grey, not snow) = sparse dry tufts
+    let d = clamp((g - Math.max(r * 0.9, b)) / Math.max(g, 1e-3) * 3.2, 0, 1) * (GS.dens ?? 1);
+    const mn = Math.min(r, g), dry = clamp((mn - b) / Math.max(mn, 0.01) * 3 - 0.3, 0, 1) * clamp(1 - Math.max(r - g, 0) * 4, 0, 1);
+    d = Math.max(d, dry * (GS.dry || 0));
     if (h < 1.2) d = 0;
     gd[i * 4] = Math.round(Math.sqrt(r) * 255); gd[i * 4 + 1] = Math.round(Math.sqrt(g) * 255); gd[i * 4 + 2] = Math.round(Math.sqrt(b) * 255); gd[i * 4 + 3] = Math.round(clamp(d, 0, 1) * 255);
   }
   const gt = new THREE.DataTexture(gd, NV, NV); gt.magFilter = gt.minFilter = THREE.LinearFilter; gt.needsUpdate = true;
-  grassU.uHeights.value = ht; grassU.uGround.value = gt; grassU.uFlower.value = B.flowers ?? 0;
+  grassU.uHeights.value = ht; grassU.uGround.value = gt; grassU.uFlower.value = B.flowers ?? 0; grassU.uLenMul.value = GS.len ?? 1; grassU.uTint.value.set(...(GS.tint || [1, 1, 1]));
   if (grass) return;
-  // one tuft = 3 curved blades, each a strip tapering over three segments to a pointed tip
-  const P = [], C = [], I = [];
-  for (let b = 0; b < 3; b++) {
-    const a = b / 3 * Math.PI + 0.3, cx = Math.cos(a), cz = Math.sin(a), lean = (b - 1) * 0.3, w = 0.05, o = P.length / 3;
-    const ring = [[-w, 0], [w, 0], [-w * 0.85, 0.33], [w * 0.85, 0.33], [-w * 0.55, 0.66], [w * 0.55, 0.66], [0, 1]];
-    for (const [x, y] of ring) { P.push(cx * x + lean * y * y * cz, y, cz * x - lean * y * y * cx); C.push(y, y, y); }
-    I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4, o + 3, o + 5, o + 4, o + 4, o + 5, o + 6);
-  }
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  geo.setIndex(I);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, grassU, swayU);
-    sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uFade, uTime, uSway, uFlower; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol; attribute vec2 aOff;
-      float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float tH(vec2 xz){
-        vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = clamp(ivec2(floor(f)), ivec2(0), ivec2(${SEG - 1})); vec2 t = clamp(f - vec2(i), 0., 1.);
-        float h00 = texelFetch(uHeights, i, 0).r, h10 = texelFetch(uHeights, i + ivec2(1, 0), 0).r, h01 = texelFetch(uHeights, i + ivec2(0, 1), 0).r, h11 = texelFetch(uHeights, i + ivec2(1, 1), 0).r;
-        return t.x + t.y <= 1. ? h00 + (h10 - h00) * t.x + (h01 - h00) * t.y : h11 + (h01 - h11) * (1. - t.x) + (h10 - h11) * (1. - t.y);
-      }
-      ` + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
-      .replace('#include <color_vertex>', `#include <color_vertex>
-        vec2 cell = uOrigin + aOff * uSpacing;
-        float r1 = gh(cell), r2 = gh(cell + 17.3), r3 = gh(cell - 9.1);
-        vec2 wp = cell + (vec2(r1, r2) - 0.5) * uSpacing * 1.4;
-        vec2 guv = ((wp + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)} + 0.5) / ${NV.toFixed(1)};
-        vec4 gr = texture(uGround, guv);
-        float dist = length(wp - cameraPosition.xz);
-        float keep = step(r3, gr.a) * (1. - smoothstep(uFade * 0.7, uFade, dist));
-        float ht = (0.3 + 0.38 * r1) * keep * (0.6 + 0.4 * gr.a);
-        float hv = pow(color.r, 0.8);
-        vColor = gr.rgb * gr.rgb * mix(vec3(0.3, 0.34, 0.2), vec3(1.35, 1.3, 1.0), hv) * (0.78 + 0.4 * r2);
-        float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
-        vec3 toBlade = normalize(vec3(wp.x, tH(wp), wp.y) - cameraPosition);
-        float back = pow(max(dot(toBlade, uSunD), 0.), 3.) * hv * (1. - tsh);
-        vColor = vColor * (1. - 0.5 * tsh) + uSunCol * gr.rgb * back * 0.5;
-        float fr = fract(r1 * 53.17 + r3 * 7.1);
-        if (fr > 1. - 0.07 * uFlower && position.y > 0.9) vColor = fr > 1. - 0.025 * uFlower ? vec3(0.9, 0.25, 0.5) : fr > 1. - 0.05 * uFlower ? vec3(0.95, 0.85, 0.15) : vec3(0.92, 0.92, 0.95);`)
-      .replace('#include <begin_vertex>', `
-        float ang = r2 * 6.2832; mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
-        vec3 transformed = vec3(position.x, 0., position.z);
-        transformed.xz = rot * transformed.xz * (0.8 + r3 * 0.6);
-        transformed.y = position.y * ht;
-        float sway = (sin(uTime * 2.1 + wp.x * 0.35 + wp.y * 0.21) * 0.6 + sin(uTime * 3.7 + wp.x * 0.9) * 0.25) * uSway * 9.;
-        transformed.x += sway * position.y * position.y * ht; transformed.z += sway * 0.5 * position.y * position.y * ht;
-        transformed += vec3(wp.x, tH(wp) - 0.05, wp.y);`);
-    // blades are lit like the ground under them on both sides (no dark back faces)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+  // three tuft models, cheaper the further away they are: 3 blades x (3 segments | 1 segment | one triangle)
+  const RINGS = [
+    [[-1, 0], [1, 0], [-0.85, 0.33], [0.85, 0.33], [-0.55, 0.66], [0.55, 0.66], [0, 1]],
+    [[-1, 0], [1, 0], [-0.6, 0.55], [0.6, 0.55], [0, 1]],
+    [[-1, 0], [1, 0], [0, 1]]
+  ];
+  const TRI = [[0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6], [0, 1, 2, 1, 3, 2, 2, 3, 4], [0, 1, 2]];
+  const W = [0.075, 0.085, 0.1], BL = [4, 3, 3];
+  const tuft = lod => {
+    const P = [], C = [], I = [];
+    for (let k = 0; k < BL[lod]; k++) {
+      const a = k / BL[lod] * Math.PI + 0.3, cx = Math.cos(a), cz = Math.sin(a), lean = (k / (BL[lod] - 1) - 0.5) * 0.6, o = P.length / 3;
+      for (const [x, y] of RINGS[lod]) { P.push(cx * x * W[lod] + lean * y * y * cz, y, cz * x * W[lod] - lean * y * y * cx); C.push(y, y, y); }
+      for (const t of TRI[lod]) I.push(o + t);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+    return g;
   };
-  grass = new THREE.Mesh(geo, mat); grass.frustumCulled = false; grass.receiveShadow = true;
-  scene.add(grass);
+  grass = new THREE.Group(); scene.add(grass);
+  grass.userData.layers = [0, 1, 2].map(lod => {
+    const lu = { uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uIn: { value: 0 }, uOut: { value: 50 }, uWS: { value: 1 }, uHS: { value: 1 }, uPush: { value: lod === 0 ? 1 : 0 } };
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, grassU, swayU, lu);
+      sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol, uBird, uTint; attribute vec2 aOff;
+        float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + vec2(1., 1.)), f.x), f.y); }
+        float tH(vec2 xz){
+          vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = clamp(ivec2(floor(f)), ivec2(0), ivec2(${SEG - 1})); vec2 t = clamp(f - vec2(i), 0., 1.);
+          float h00 = texelFetch(uHeights, i, 0).r, h10 = texelFetch(uHeights, i + ivec2(1, 0), 0).r, h01 = texelFetch(uHeights, i + ivec2(0, 1), 0).r, h11 = texelFetch(uHeights, i + ivec2(1, 1), 0).r;
+          return t.x + t.y <= 1. ? h00 + (h10 - h00) * t.x + (h01 - h00) * t.y : h11 + (h01 - h11) * (1. - t.x) + (h10 - h11) * (1. - t.y);
+        }
+        ` + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
+        .replace('#include <color_vertex>', `#include <color_vertex>
+          vec2 cell = uOrigin + aOff * uSpacing;
+          float r1 = gh(cell), r2 = gh(cell + 17.3), r3 = gh(cell - 9.1);
+          vec2 wp = cell + (vec2(r1, r2) - 0.5) * uSpacing * 1.4;
+          float dist = length(wp - cameraPosition.xz);
+          // grows in over the outer edge of its ring and, for the outer rings, out of the next ring's inner edge: no popping
+          float ring = (1. - smoothstep(uOut * 0.78, uOut, dist)) * (uIn > 0. ? smoothstep(uIn, uIn + (uOut - uIn) * 0.3, dist) : 1.);
+          vec4 gr = vec4(0.); float ht = 0., th = 0., cls = 0.;
+          if (ring > 0.001) { gr = texture(uGround, ((wp + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)} + 0.5) / ${NV.toFixed(1)}); ht = step(r3, gr.a) * ring; }
+          // everything below only runs for tufts that exist: most cells on rock, sand and sea stop here
+          if (ht > 0.001) {
+            th = tH(wp);
+            // patches of lawn, meadow and tall grass: large and small noise decide the length class
+            float ln = vn(wp * 0.017) * 0.6 + vn(wp * 0.085) * 0.4;
+            cls = smoothstep(0.34, 0.78, ln);
+            ht *= mix(0.16, 1.15, cls * sqrt(cls)) * (0.65 + 0.7 * r1) * (0.6 + 0.4 * gr.a) * uLenMul * uHS;
+            float hv = pow(color.r, 0.8);
+            vColor = gr.rgb * gr.rgb * uTint * mix(vec3(0.5, 0.56, 0.34), vec3(1.55, 1.5, 1.15), hv) * (0.78 + 0.4 * r2) * mix(vec3(1.), vec3(1.1, 1.06, 0.82), cls * 0.8);
+            float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
+            vec3 toBlade = normalize(vec3(wp.x, th, wp.y) - cameraPosition);
+            float back = pow(max(dot(toBlade, uSunD), 0.), 3.) * hv * (1. - tsh);
+            vColor = vColor * (1. - 0.5 * tsh) + uSunCol * gr.rgb * back * 0.5;
+            float fr = fract(r1 * 53.17 + r3 * 7.1);
+            if (fr > 1. - 0.07 * uFlower * (1. - cls) && position.y > 0.9) vColor = fr > 1. - 0.025 * uFlower ? vec3(0.9, 0.25, 0.5) : fr > 1. - 0.05 * uFlower ? vec3(0.95, 0.85, 0.15) : vec3(0.92, 0.92, 0.95);
+          }`)
+        .replace('#include <begin_vertex>', `
+          vec3 transformed = vec3(wp.x, -2000., wp.y);   // unused cell: every vertex on one point, so nothing is drawn
+          if (ht > 0.001) {
+            float ang = r2 * 6.2832; mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+            transformed = vec3(position.x, 0., position.z);
+            transformed.xz = rot * transformed.xz * (0.8 + r3 * 0.6) * uWS * mix(0.85, 1.3, cls);
+            float sway = (sin(uTime * 2.1 + wp.x * 0.35 + wp.y * 0.21) * 0.6 + sin(uTime * 3.7 + wp.x * 0.9) * 0.25) * uSway * 9.;
+            float yy = position.y * position.y;
+            transformed.y = position.y * ht;
+            transformed.x += sway * yy * ht; transformed.z += sway * 0.5 * yy * ht;
+            if (uPush > 0.) { // the bird's downwash: blades near it lean away and flatten
+              vec2 pd = wp - uBird.xz; float pl = length(pd);
+              float push = (1. - smoothstep(1., 9., pl)) * (1. - smoothstep(3., 16., uBird.y - th));
+              transformed.xz += pd / (pl + 0.01) * push * yy * ht * 1.1;
+              transformed.y *= 1. - 0.45 * push * position.y;
+            }
+            transformed += vec3(wp.x, th - 0.05, wp.y);
+          }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+    };
+    return { lod, lu, mat, base: tuft(lod), chunks: [], key: '' };
+  });
+}
+// per quality tier: [inner m, outer m, tuft spacing m, tuft width scale, tuft height scale] for the near, mid and far ring
+const GRASS_RINGS = [
+  [[0, 40, 0.6, 1, 1], [30, 150, 1.4, 2.1, 1.2], [105, 400, 3.4, 4.2, 1.6]],
+  [[0, 28, 0.95, 1, 1], [20, 95, 2.2, 2.3, 1.3], [66, 240, 5.5, 4.8, 1.7]]
+];
+const GRASS_ALT = [130, 260, 450]; // above this height over the ground a ring is hidden: from up there it is just colour
+function rebuildGrassRing(L, cfg) {
+  for (const c of L.chunks) { grass.remove(c); c.geometry.dispose(); }
+  L.chunks.length = 0;
+  const [inn, out, sp, ws, hs] = cfg, R = Math.ceil(out / sp) + 1, N = 8, bins = Array.from({ length: N }, () => ({ o: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }));
+  for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) {
+    const d = Math.hypot(x, z) * sp;
+    if (d > out + sp || d < inn - sp) continue;
+    const q = bins[Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 0.5) * N) % N];
+    q.o.push(x, z); q.x0 = Math.min(q.x0, x); q.x1 = Math.max(q.x1, x); q.z0 = Math.min(q.z0, z); q.z1 = Math.max(q.z1, z);
+  }
+  for (const q of bins) {
+    if (!q.o.length) continue;
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = L.base.index; g.setAttribute('position', L.base.getAttribute('position')); g.setAttribute('color', L.base.getAttribute('color'));
+    g.setAttribute('aOff', new THREE.InstancedBufferAttribute(new Float32Array(q.o), 2));
+    g.instanceCount = q.o.length / 2;
+    // world-space bounding sphere, moved with the ring each frame, so the camera skips the sectors you aren't looking at
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+    const m = new THREE.Mesh(g, L.mat); m.frustumCulled = true; m.receiveShadow = true;
+    m.userData.cx = (q.x0 + q.x1) / 2; m.userData.cz = (q.z0 + q.z1) / 2; m.userData.rad = Math.hypot(q.x1 - q.x0, q.z1 - q.z0) / 2 + 1.5;
+    L.chunks.push(m); grass.add(m);
+  }
+  L.lu.uSpacing.value = sp; L.lu.uIn.value = inn; L.lu.uOut.value = out; L.lu.uWS.value = ws; L.lu.uHS.value = hs;
 }
 function updateGrass() {
   if (!grass) return;
-  // High: dense, 64 m around you. Medium (phones): sparser and closer, a quarter of the tufts
-  const sp = qual.level === 0 ? 0.9 : 1.4, fade = qual.level === 0 ? 64 : 44, geo = grass.geometry;
-  if (geo.userData.sp !== sp) {
-    const M = Math.ceil(2 * fade / sp), off = new Float32Array(M * M * 2);
-    for (let z = 0; z < M; z++) for (let x = 0; x < M; x++) { off[(z * M + x) * 2] = x - M / 2; off[(z * M + x) * 2 + 1] = z - M / 2; }
-    geo.deleteAttribute('aOff'); geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2));
-    geo.instanceCount = M * M; geo.userData.sp = sp;
-  }
-  const above = camera.position.y - Math.max(terrainH(camera.position.x, camera.position.z), SEA);
-  grass.visible = qual.level < 2 && settings.grass !== false && above < 150 && !!grassU.uGround.value;
-  grassU.uSpacing.value = sp; grassU.uFade.value = fade;
-  grassU.uOrigin.value.set(Math.round(camera.position.x / sp) * sp, Math.round(camera.position.z / sp) * sp);
+  const tier = qual.level === 0 ? 0 : 1, rings = GRASS_RINGS[tier];
+  const gy = Math.max(terrainH(camera.position.x, camera.position.z), SEA), above = camera.position.y - gy;
+  const on = qual.level < 2 && settings.grass !== false && !!grassU.uGround.value;
+  grass.visible = on && above < GRASS_ALT[2];
+  if (!grass.visible) return;
+  grassU.uBird.value.copy(bird.pos);
+  grass.userData.layers.forEach((L, i) => {
+    const key = tier + ':' + i;
+    if (L.key !== key) { rebuildGrassRing(L, rings[i]); L.key = key; }
+    const sp = L.lu.uSpacing.value, ox = Math.round(camera.position.x / sp) * sp, oz = Math.round(camera.position.z / sp) * sp, vis = above < GRASS_ALT[i];
+    L.lu.uOrigin.value.set(ox, oz);
+    for (const c of L.chunks) {
+      c.visible = vis;
+      // radius: the sector, plus room for tall grass, sway, and hills rising or falling under it
+      c.geometry.boundingSphere.center.set(ox + c.userData.cx * sp, gy, oz + c.userData.cz * sp);
+      c.geometry.boundingSphere.radius = c.userData.rad * sp + 130;
+    }
+  });
 }
 
 function buildWater() {
