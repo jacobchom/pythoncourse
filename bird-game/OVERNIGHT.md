@@ -26,3 +26,8 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - Efficiency findings (no code change): the terrain is already cut into 8x8 tiles that are frustum-culled, and my earlier "terrain 2.6M triangles" figure was a bug in my counter (it recomputed each tile's bounding sphere from the whole vertex buffer). Real in-frustum numbers on the island at 8 m: terrain ~1.07M, grass ~0.51M, instanced trees/plants ~3.7M of ~5.4M total, in 343 draw calls. Trees and plants are the biggest cost, not terrain.
 - Tried 600 m tree tiles instead of 1200 m: instanced triangles -20% but draw calls 343 -> 658, so reverted (draw calls cost more than triangles on weak GPUs). Tried hi-LOD distance 700 -> 480: no change in this view, reverted.
 - Idea not done: per-type view distance for small plants (ferns already 480 m) and an even cheaper mid-distance tree model.
+
+## v64 Per-tree level of detail
+- Found why the earlier tree LOD barely worked: the near/far swap was decided per 1200 m tile using distance minus the tile radius (~850 m), so almost every tile near you drew every tree at full detail plus leaf cards. Now each tree sits in its own distance band: leaf cards under 240 m, full model under 700 m (320 Lite), cheap model beyond. Ferns: full fronds under 140 m, a 6-frond rosette to 480 m. The bands are re-sorted when the camera has moved 45 m; tiles wholly beyond a band are skipped.
+- Island, 8 m up: instanced triangles in view 3.71M -> 2.65M, total 5.36M -> 4.30M, draw calls 343 -> 349 (my counter, no GPU). All maps and Lite load clean; survival passes.
+- Risk: a band edge can pop a tree between models when it re-sorts (up to 45 m late).

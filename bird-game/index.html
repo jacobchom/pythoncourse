@@ -1168,6 +1168,7 @@ function treeGeometries() {
     birch: mergeGeometries([tint(trunk.clone().scale(0.3, 0.82, 0.3), 0xb9b3a4), ...crownB.map(([r, x, y, z, c]) => tint(blob0(r * 1.08, x, y, z), c))]),
     poplar: mergeGeometries([tint(trunk.clone().scale(0.5, 0.4, 0.5), 0x6a5a48), ...crownP.map(([r, x, y, z, c]) => tint(blob0(r * 1.08, x, y, z), c))]),
     pine: mergeGeometries([tint(trunk.clone().scale(0.55, 0.34, 0.55), 0x5a3f2a), cone0(0.44, 0.36, 0.33, 0x284f27), cone0(0.36, 0.33, 0.5, 0x2e5a2b), cone0(0.27, 0.3, 0.66, 0x346330), cone0(0.18, 0.27, 0.8, 0x3a6d34), cone0(0.1, 0.22, 0.92, 0x427a3a)]),
+    fern: mergeGeometries(Array.from({ length: 6 }, (_, k) => tint(frond(0.55 + (k % 3) * 0.1, 0.16, 3, 1.05, 1.15, 0.5).rotateZ(0.35 + (k % 4) * 0.12).rotateY(k / 6 * Math.PI * 2 + k * 0.5), k % 2 ? 0x3f7d2e : 0x4c8c36))),
     snowpine: mergeGeometries([tint(trunk.clone().scale(1, 0.3, 1), 0x4a3a2c), cone0(0.36, 0.4, 0.38, 0x2a4a34), cone0(0.27, 0.36, 0.6, 0xdfe8ee), cone0(0.17, 0.3, 0.82, 0xf4f8fb)])
   };
   for (const g of Object.values(lo)) g.computeVertexNormals();
@@ -1234,17 +1235,38 @@ function treeGeometries() {
 function nearWater(x, z) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; if (terrainH(x + Math.cos(a) * 25, z + Math.sin(a) * 25) < 0) return true; } return false; }
 // level of detail for tree tiles: full crowns nearby, simple ones far away, leaf cards only close up
 const treeTiles = [];
+let _lodX = 1e9, _lodZ = 1e9, _lodKey = '';
 function updateTreeLod(cam) {
+  // re-sort only when the camera has moved a fair way: the bands are hundreds of metres wide
+  const key = LITE + ':' + (qual.level < 2) + ':' + treeTiles.length;
+  if (Math.hypot(cam.x - _lodX, cam.z - _lodZ) < 45 && key === _lodKey) return;
+  _lodX = cam.x; _lodZ = cam.z; _lodKey = key;
   for (const t of treeTiles) {
-    const d = cam.distanceTo(t.c) - t.r;
-    if (t.lo) { t.hi.visible = d < (LITE ? 320 : 700); t.lo.visible = !t.hi.visible; }
-    if (t.small) t.hi.visible = d < (LITE ? 220 : 480);
-    if (t.rock) t.hi.visible = d < (LITE ? 800 : 1600); // boulders vanish into the ground texture beyond this
-    if (t.cards) t.cards.visible = d < 240 && qual.level < 2;
+    const cardD = t.cards && qual.level < 2 ? 240 : 0;
+    let hiD = t.small ? (LITE ? 90 : 140) : t.rock ? (LITE ? 800 : 1600) : t.lo ? (LITE ? 320 : 700) : Infinity;
+    const farD = t.small ? (LITE ? 220 : 480) : t.rock ? hiD : Infinity;
+    const dc = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.r;
+    // whole tile on one side of every band: nothing to re-sort once it has been set
+    const st = dc > farD ? 'gone' : dc > hiD ? 'far' : '';
+    if (st && t.state === st) continue;
+    t.state = st;
+    let nn = 0, nm = 0, nf = 0;
+    for (let i = 0; i < t.n; i++) {
+      const d = Math.hypot(t.px[i] - cam.x, t.pz[i] - cam.z);
+      if (d < cardD) t.tn[nn++] = i; else if (d < hiD) t.tm[nm++] = i; else if (d < farD) t.tf[nf++] = i;
+    }
+    const put = (mesh, a, na, b, nb) => {
+      const am = mesh.instanceMatrix.array, ac = mesh.instanceColor ? mesh.instanceColor.array : null; let k = 0;
+      for (const [list, cnt] of [[a, na], [b, nb]]) for (let j = 0; j < cnt; j++, k++) { const i = list[j]; am.set(t.M.subarray(i * 16, i * 16 + 16), k * 16); if (ac && t.Cc) ac.set(t.Cc.subarray(i * 3, i * 3 + 3), k * 3); }
+      mesh.count = k; mesh.visible = k > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    };
+    put(t.hi, t.tn, nn, t.tm, nm);                      // near first, then mid: the leaf cards use only the near prefix
+    if (t.cards) { t.cards.count = nn; t.cards.visible = nn > 0; }
+    if (t.lo) put(t.lo, t.tf, nf, t.tf, 0);
   }
 }
 function buildTrees() {
-  treeTiles.length = 0;
+  treeTiles.length = 0; _lodKey = '';
   const geos = treeGeometries();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.6 });
   mat.onBeforeCompile = sh => {
@@ -1329,18 +1351,24 @@ function buildTrees() {
     im.castShadow = spec.geo !== 'fern'; im.receiveShadow = true;
     im.computeBoundingSphere();
     world.add(im);
-    const entry = { hi: im, lo: null, cards: null, rock: isRock, small: spec.geo === 'fern', c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius };
+    const entry = { hi: im, lo: null, cards: null, rock: isRock, small: spec.geo === 'fern', c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius, n: tl.length, state: '' };
+    // every tree keeps its own distance band: master copies of the matrices and colours, re-sorted into near / mid / far
+    // buffers when the camera has moved, so full models and leaf cards are only drawn for trees that are actually close
+    entry.M = im.instanceMatrix.array.slice(); entry.Cc = im.instanceColor ? im.instanceColor.array.slice() : null;
+    entry.px = new Float32Array(tl.length); entry.pz = new Float32Array(tl.length);
+    for (let i = 0; i < tl.length; i++) { entry.px[i] = entry.M[i * 16 + 12]; entry.pz[i] = entry.M[i * 16 + 14]; }
+    entry.tn = new Int32Array(tl.length); entry.tm = new Int32Array(tl.length); entry.tf = new Int32Array(tl.length);
     const lg = geos.lo[spec.geo];
     if (lg) {
       const lm = new THREE.InstancedMesh(lg, mat, tl.length); lm.customDepthMaterial = depthMat;
-      lm.instanceMatrix = im.instanceMatrix; lm.instanceColor = im.instanceColor;
-      lm.castShadow = true; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; world.add(lm); entry.lo = lm;
+      if (entry.Cc) lm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(entry.Cc.length), 3);
+      lm.castShadow = spec.geo !== 'fern'; lm.receiveShadow = true; lm.boundingSphere = im.boundingSphere; lm.count = 0; world.add(lm); entry.lo = lm;
     }
     const fg = geos.fringe[spec.geo];
     if (fg) {
       const fm = new THREE.InstancedMesh(fg, spec.geo === 'pine' || spec.geo === 'snowpine' ? needleMat : leafMat, tl.length);
       fm.instanceMatrix = im.instanceMatrix; fm.instanceColor = im.instanceColor;
-      fm.receiveShadow = true; fm.computeBoundingSphere(); world.add(fm); entry.cards = fm;
+      fm.receiveShadow = true; fm.computeBoundingSphere(); fm.count = 0; world.add(fm); entry.cards = fm;
     }
     treeTiles.push(entry);
     }
