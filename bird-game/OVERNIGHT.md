@@ -67,3 +67,7 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 
 ## v73 Tree shadow pass trimmed
 - The sun's shadow box only reaches ~130 m, but every tree tile near you was drawn into the shadow map in full (hi trees to 700 m, plus the far models). Far models no longer cast shadows at all; a tile's full-detail trees only cast while that tile has a tree within 200 m of you. Close-range shadows look the same (forest check). Shadow-pass cost not measurable here (no GPU).
+
+## v74 Dusk
+- New time of day "Dusk" (menu: Time of day). Sun just above the horizon and dim, deep blue sky with a warm band at the horizon, dimmer pinkish clouds, hemisphere and fog tinted blue-violet. House windows glow warm (the glass material gets an emissive that follows the time of day), the lighthouse beam is at full strength, and the sunset ambience plays. All four maps render and load; survival passes; the menu button saves the setting.
+- Risk: it is dark. Ground detail and prey are hard to see, and the sky has no stars.

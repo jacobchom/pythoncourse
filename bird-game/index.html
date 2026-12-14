@@ -242,7 +242,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
       <span>Kill replay</span><div class="seg" data-key="killcam"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
-      <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button></div>
+      <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button><button data-v="dusk">Dusk</button></div>
       <span>Graphics</span><div class="seg" data-key="quality"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Fast</button><button data-v="lite">Lite</button></div>
       <span>Pitch</span><div class="seg" data-key="invert"><button data-v="false">Up = climb</button><button data-v="true">Up = dive</button></div>
       <span>Sound</span><div class="seg" data-key="sound"><button data-v="true">On</button><button data-v="false">Off</button></div>
@@ -1498,7 +1498,7 @@ function instModel(src, over = {}) {
     if (!m) {
       m = new THREE.MeshStandardMaterial({ color: col ?? om.color.getHex(), roughness: om.roughness, metalness: om.metalness });
       if (name === 'lamp') { m.emissive = new THREE.Color(0xffe6a0); m.emissiveIntensity = 1.4; m.color.set(0xfff4c0); }
-      if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; }
+      if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; m.emissive = new THREE.Color(0xffc66e); m.emissiveIntensity = (TOD[settings.tod] || {}).glow ? 1.6 : 0; }
       if (name === 'wall') m.onBeforeCompile = plasterShader;
       modelMats.set(key, m);
     }
@@ -1797,7 +1797,7 @@ const cloudMist = document.createElement('div');
 cloudMist.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(240,244,248,0.75),rgba(235,240,246,0.97))';
 document.getElementById('scene').after(cloudMist);
 function updateCirrus(dt, o) {
-  if (lhBeam && lhBeam.parent) { lhBeam.rotation.y += dt * 0.7; beamMat.uniforms.uA.value = 0.55 * clamp((settings.tod === 'sunset' ? 0.8 : settings.tod === 'morning' ? 0.25 : 0) + o * 0.9, 0, 1); lhBeam.visible = beamMat.uniforms.uA.value > 0.01; }
+  if (lhBeam && lhBeam.parent) { lhBeam.rotation.y += dt * 0.7; beamMat.uniforms.uA.value = 0.55 * clamp((settings.tod === 'dusk' ? 1 : settings.tod === 'sunset' ? 0.8 : settings.tod === 'morning' ? 0.25 : 0) + o * 0.9, 0, 1); lhBeam.visible = beamMat.uniforms.uA.value > 0.01; }
   updateCloudFade();
   cirrus.position.set(camera.position.x, 3400, camera.position.z);
   // texture scrolls with the wind but stays fixed to the world as the camera moves under it
@@ -4072,7 +4072,7 @@ function updateAmbience(dt) {
     amb.lifeW = (land / 12) * lush * clamp(1 - agl / 120, 0, 1) * (1 - wx.p.wet) * (1 - wx.p.storm);
   }
   amb.coast = damp(amb.coast, amb.coastW || 0, 1.5, dt); amb.life = damp(amb.life, amb.lifeW || 0, 1.5, dt);
-  sfx.ambient(dt, amb.coast, amb.life, settings.tod === 'sunset' ? 1 : settings.tod === 'morning' ? 0.15 : 0, clock);
+  sfx.ambient(dt, amb.coast, amb.life, settings.tod === 'sunset' || settings.tod === 'dusk' ? 1 : settings.tod === 'morning' ? 0.15 : 0, clock);
 }
 
 // ---------------------------------------------------------------- state flags
@@ -4562,6 +4562,7 @@ const TOD = {
   noon: { el: 34, az: 215, turb: 5, ray: 1.4, mie: 0.004, sun: 0xfff0dc, si: 3.4, hs: 0xcfe3ff, hg: 0x6b5a44, hi: 1.1, fog: 0xa9c6e2, exp: 0.55, zen: 0x3d6fae, hor: 0xbcd4ea, cloud: 0xffffff },
   sunset: { el: 7, az: 250, turb: 9, ray: 2.6, mie: 0.009, sun: 0xffa060, si: 3.3, hs: 0xb4b2d4, hg: 0x6a4c38, hi: 1.05, fog: 0xc9ad9c, exp: 0.7, zen: 0x36598f, hor: 0xe2b494, cloud: 0xffd6b8, haze: 0.9 }
 };
+TOD.dusk = { el: 2.2, az: 258, turb: 10, ray: 3.2, mie: 0.012, sun: 0xff7a4a, si: 0.9, hs: 0x6a7aaa, hg: 0x3a3045, hi: 0.72, fog: 0x6a6f92, exp: 0.72, zen: 0x141f4a, hor: 0xc9805f, cloud: 0x9a7284, haze: 1, glow: 1 };
 TOD.morning.haze = 0.7; TOD.noon.haze = 0.4;
 // puffs on the sun side of a cloud are brighter, the far side and underside darker
 function shadeClouds() {
@@ -4575,6 +4576,7 @@ function applyTimeOfDay(name) {
   hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi;
   FOG_COLOR.set(t.fog); if (B.fogTint) FOG_COLOR.lerp(new THREE.Color(B.fogTint), 0.5);
   renderer.toneMappingExposure = t.exp;
+  for (const [k, m] of modelMats) if (k.startsWith('glass|')) { m.emissive.set(0xffc66e); m.emissiveIntensity = (t.glow || 0) * 1.6; } // lit windows at dusk
   if (B === BIOMES.desert) { su.turbidity.value *= 1.5; }
   if (waterMat) { waterMat.uniforms.uZenith.value.set(t.zen); waterMat.uniforms.uHorizon.value.set(t.hor); waterMat.uniforms.uSunCol.value.set(t.sun).lerp(new THREE.Color(1, 1, 1), 0.3); }
   const cc = new THREE.Color(t.cloud);
