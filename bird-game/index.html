@@ -1805,6 +1805,15 @@ const stars = (() => {
   const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, fog: false, depthWrite: false }));
   pts.frustumCulled = false; pts.visible = false; pts.renderOrder = -1; scene.add(pts); return pts;
 })();
+// a pale moon with a soft halo, only at dusk, opposite the sun
+const moon = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let gr = g.createRadialGradient(128, 128, 20, 128, 128, 128); gr.addColorStop(0, 'rgba(220,230,255,0.55)'); gr.addColorStop(0.35, 'rgba(180,200,255,0.16)'); gr.addColorStop(1, 'rgba(160,180,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#f2f1e6'; g.beginPath(); g.arc(128, 128, 26, 0, 6.2832); g.fill();
+  g.fillStyle = 'rgba(150,150,140,0.35)'; for (const [x, y, r] of [[118, 120, 7], [138, 132, 5], [124, 140, 4], [136, 114, 3]]) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, fog: false, depthWrite: false, depthTest: false }));
+  sp.scale.set(5200, 5200, 1); sp.renderOrder = -1; sp.visible = false; scene.add(sp); return sp;
+})();
 const cloudMist = document.createElement('div');
 cloudMist.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(240,244,248,0.75),rgba(235,240,246,0.97))';
 document.getElementById('scene').after(cloudMist);
@@ -1812,7 +1821,7 @@ function updateCirrus(dt, o) {
   if (lhBeam && lhBeam.parent) { lhBeam.rotation.y += dt * 0.7; beamMat.uniforms.uA.value = 0.55 * clamp((settings.tod === 'dusk' ? 1 : settings.tod === 'sunset' ? 0.8 : settings.tod === 'morning' ? 0.25 : 0) + o * 0.9, 0, 1); lhBeam.visible = beamMat.uniforms.uA.value > 0.01; }
   updateCloudFade();
   cirrus.position.set(camera.position.x, 3400, camera.position.z);
-  { const want = (TOD[settings.tod] || {}).glow ? 0.9 : 0; stars.material.opacity += (want - stars.material.opacity) * Math.min(1, dt * 2); stars.visible = stars.material.opacity > 0.02; stars.position.copy(camera.position); }
+  { const want = (TOD[settings.tod] || {}).glow ? 0.9 : 0; stars.material.opacity += (want - stars.material.opacity) * Math.min(1, dt * 2); stars.visible = stars.material.opacity > 0.02; stars.position.copy(camera.position); moon.material.opacity = stars.material.opacity / 0.9; moon.visible = stars.visible; moon.position.set(camera.position.x - sunDir.x * 17000, camera.position.y + 11000, camera.position.z - sunDir.z * 17000); }
   // texture scrolls with the wind but stays fixed to the world as the camera moves under it
   const m = cirrus.material.map, k = 5 / 36000;
   m.offset.set((camera.position.x - (updateCirrus.wx = (updateCirrus.wx || 0) + WIND.x * 6 * dt)) * k, -(camera.position.z - (updateCirrus.wz = (updateCirrus.wz || 0) + WIND.z * 6 * dt)) * k);
