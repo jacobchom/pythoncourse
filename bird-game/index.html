@@ -473,7 +473,7 @@ const BIOMES = {
     grass: { dry: 0.95, dens: 0.5, len: 0.6, tint: [0.92, 0.86, 0.64] }, height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
     water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
     village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
-    plants: [{ geo: 'cactus', n: 900, h: [3, 300], slope: 0.25 }, { geo: 'shrub', n: 1800, h: [1, 400], slope: 0.35 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0xa8664a }], flockKind: 'vulture',
+    plants: [{ geo: 'cactus', n: 1800, h: [3, 300], slope: 0.25, clump: true }, { geo: 'shrub', n: 6500, h: [1, 400], slope: 0.35, clump: true, big: 1.9 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0xa8664a }], flockKind: 'vulture',
     prey: { bird: { name: 'Dove', col: [0xc9b49a, 0xa8957c, 0x9c8a74] }, rabbit: { name: 'Jackrabbit', col: [0xb09270, 0xe8dcc6], ears: 1.5 }, fish: { name: 'Catfish', col: [0x8a7a5a, 0x4a4030], n: 10 },
       duck: { name: 'Teal', col: [0x9c8670, 0x7a4a2a, 0x333333] }, mouse: { name: 'Kangaroo rat', col: 0xc9a477 }, herd: { name: 'Bighorn sheep', col: 0xa08060, belly: 0xe8dcc8, horns: 'curl', size: 0.85 },
       herd2: { name: 'Pronghorn', col: 0xc89a60, belly: 0xf2ece0, horns: 'prong', size: 0.78 }, snake: { name: 'Rattlesnake', col: 0xb8a070, pat: 0x5a4430 }, shore: { name: 'Desert tortoise', kind: 'tortoise', col: 0x8a7a5a } },
@@ -1405,7 +1405,7 @@ function buildTrees() {
       if (slopeAt(x, z) > (spec.slope ?? 0.32)) continue;
       if (Math.hypot(x - village.x, z - village.z) < 240) continue;
       if (spec.nearWater && !nearWater(x, z)) continue;
-      const H = SIZE[spec.geo][0] + rand() * SIZE[spec.geo][1];
+      const H = (SIZE[spec.geo][0] + rand() * SIZE[spec.geo][1]) * (spec.big || 1);
       list.push({ x, z, h, H, rot: rand() * Math.PI * 2, w: spec.geo === 'broad' ? 0.78 + rand() * 0.75 : 0.85 + rand() * 0.4 }); // oaks vary from narrow to wide
     }
     if (!list.length) continue;

@@ -84,3 +84,6 @@ Efficiency findings (checked, no change needed): bloom already runs at quarter r
 
 ## v79 Sunset windows
 House windows now glow faintly at sunset (45% of the dusk strength) via a per-time-of-day `win` value. Loads fine on the island and desert; the glow is subtle and I couldn't see it clearly from 40 m up.
+
+## v80 Fuller desert
+The red canyon had very few plants for its size. Cacti doubled (1800) and shrubs went from 1800 to 6500, in clumps, with shrubs about 1.9x larger. Loads in about 9 s on High; Lite loads. Still sparse near the start village, which suits a desert. Triangle cost not re-counted; plants use the same distance bands as trees.
