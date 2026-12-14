@@ -110,3 +110,6 @@ Checked after v84: phone-size view from 700 m up over the island (Medium tier, L
 
 ## v85 Drifting pollen, seeds and dust near the camera
 150 tiny soft points (one draw call) drift in a 120 m box around the camera with the wind, giving a sense of moving through air at low speed. Warm white on the green maps, tan in the desert, bigger and white in the arctic. Off in Lite, Low, storms, rain and at dusk. Very subtle in a screenshot; no errors on four maps, Lite or survival. Cost: one draw call and 150 position updates per frame.
+
+## v86 F cycles to a details readout (so real numbers can come back from a device)
+Pressing F now cycles: frame rate, then details (fps, average and worst ms, draw calls, triangles including the shadow and post passes, quality level and render-resolution %), then hidden. `renderer.info` is now reset once per frame so the post pipeline's several renders are all counted. Test browser reads "483 calls, 2.0M tris, High 100%" on the island. This is the way to get a real device's numbers without guessing.
