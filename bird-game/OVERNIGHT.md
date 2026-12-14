@@ -46,3 +46,6 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 
 ## v67 Lighter ferns
 - Far fern rosette cut to 4 fronds of one segment (about 24 triangles), visible 100-200 m (Lite 60-110 m). Island, 8 m up (my counter): total triangles in view 2.33M -> 1.94M, down from 5.36M before the efficiency work. All maps and Lite load clean.
+
+## v68 Grass in Lite mode
+- Lite (Chromebooks, weak devices) now draws grass: a near ring to 45 m (1.6 m spacing) and a mid ring 30-110 m (3.2 m spacing), no far ring. Island loads in about 4.7 s in Lite (was about 3.7-4.2 s); desert and tropics clean. Level 2 ("Fast") still has no grass. Cost on a real Chromebook is unmeasured; the Grass switch in the pause menu turns it off.

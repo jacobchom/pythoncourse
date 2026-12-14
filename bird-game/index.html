@@ -946,12 +946,14 @@ function buildGrass() {
 // per quality tier: [inner m, outer m, tuft spacing m, tuft width scale, tuft height scale] for the near, mid and far ring
 const GRASS_RINGS = [
   [[0, 40, 0.6, 1, 1], [30, 150, 1.4, 2.1, 1.2], [105, 400, 3.4, 4.2, 1.6]],
-  [[0, 28, 0.95, 1, 1], [20, 95, 2.2, 2.3, 1.3], [66, 240, 5.5, 4.8, 1.7]]
+  [[0, 28, 0.95, 1, 1], [20, 95, 2.2, 2.3, 1.3], [66, 240, 5.5, 4.8, 1.7]],
+  [[0, 45, 1.6, 1.3, 1], [30, 110, 3.2, 2.5, 1.35], null] // Lite: two thin rings, no far ring
 ];
 const GRASS_ALT = [130, 260, 450]; // above this height over the ground a ring is hidden: from up there it is just colour
 function rebuildGrassRing(L, cfg) {
   for (const c of L.chunks) { grass.remove(c); c.geometry.dispose(); }
   L.chunks.length = 0;
+  if (!cfg) return;
   const [inn, out, sp, ws, hs] = cfg, R = Math.ceil(out / sp) + 1, N = 8, bins = Array.from({ length: N }, () => ({ o: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }));
   for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) {
     const d = Math.hypot(x, z) * sp;
@@ -975,15 +977,16 @@ function rebuildGrassRing(L, cfg) {
 }
 function updateGrass() {
   if (!grass) return;
-  const tier = qual.level === 0 ? 0 : 1, rings = GRASS_RINGS[tier];
+  const tier = qual.level === 0 ? 0 : qual.level === 3 ? 2 : 1, rings = GRASS_RINGS[tier];
   const gy = Math.max(terrainH(camera.position.x, camera.position.z), SEA), above = camera.position.y - gy;
-  const on = qual.level < 2 && settings.grass !== false && !!grassU.uGround.value;
+  const on = (qual.level < 2 || qual.level === 3) && settings.grass !== false && !!grassU.uGround.value;
   grass.visible = on && above < GRASS_ALT[2];
   if (!grass.visible) return;
   grassU.uBird.value.copy(bird.pos);
   grass.userData.layers.forEach((L, i) => {
     const key = tier + ':' + i;
     if (L.key !== key) { rebuildGrassRing(L, rings[i]); L.key = key; }
+    if (!rings[i]) return;
     const sp = L.lu.uSpacing.value, ox = Math.round(camera.position.x / sp) * sp, oz = Math.round(camera.position.z / sp) * sp, vis = above < GRASS_ALT[i];
     L.lu.uOrigin.value.set(ox, oz);
     const moved = L.ox !== ox || L.oz !== oz || L.key2 !== key; L.ox = ox; L.oz = oz; L.key2 = key;
@@ -5004,7 +5007,7 @@ function seedBiome() {
 }
 const steps = [
   ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); village = findVillage(); }],
-  ['painting land', () => { buildTerrain(); if (!LITE) buildGrass(); }],
+  ['painting land', () => { buildTerrain(); buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
   ['growing plants', buildTrees],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
