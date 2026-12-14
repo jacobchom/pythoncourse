@@ -4845,6 +4845,12 @@ const steps = [
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
   ['releasing animals', () => { buildPrey(); buildPredators(); }],
   ['setting the sky', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); setWeather('clear', false); }],
+  // compile every shader now, including objects that are hidden until you get near them, so nothing stutters the first time it appears
+  ['warming up the graphics', () => { try {
+    const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    renderer.compile(scene, camera);
+    for (const o of hid) o.visible = false;
+  } catch (e) { /* purely an optimisation */ } }],
 ];
 let building = false;
 function buildWorld(done) {

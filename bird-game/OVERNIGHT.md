@@ -2,6 +2,7 @@
 One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tries are listed under "Open issues".
 
 ## Done
+- v59 Efficiency: shader warm-up step at the end of loading (renderer.compile with hidden objects shown), so first-use compile hitches move into the loading screen. Load time unchanged here; the real effect needs a real GPU to judge.
 - v58 Terrain: blue sky fill on slopes facing away from the sun (they were near-black at sunset).
 - v57 Herd animals (deer, sheep, capybara...): one longer body ellipsoid with chest and haunch tucked inside, so the boxy seams are gone. (Fox and rabbit looked fine in close-ups; the models critic's 'snowman' note holds for the herd, not the fox.) Also corrected: the rendering critic's 'Lite gets no speed effects' is wrong, Lite already has the wider field of view and speed lines; only the blur is off.
 - v56 Efficiency: auto graphics quality can now step back up after a dip (needs 25 s under 12.5 ms/frame, locks if it drops again within 40 s). Terrain blends into haze near the world edge and far water melts into fog.
