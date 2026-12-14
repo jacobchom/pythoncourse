@@ -540,7 +540,7 @@ function terrainNormal(x, z, out = _n) { const e = 2; return out.set(terrainH(x 
 // ---------------------------------------------------------------- renderer / scene
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
-renderer.setPixelRatio(LITE ? 0.62 : Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(LITE ? 0.62 : Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.55;
@@ -4583,7 +4583,7 @@ const qual = { level: -1, ema: 16, since: 0, start: 0, upAt: -1e9, noUp: false }
 let liteScale = 0.62, liteT = 0;
 function setQualityLevel(l) {
   if (qual.level === l) return; qual.level = l; qual.since = 0;
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio([dpr, Math.min(dpr, 1.25), Math.min(dpr, 0.8), 0.62][l]);
   renderer.setSize(innerWidth, innerHeight);
   const size = l === 0 ? 2048 : 1024;

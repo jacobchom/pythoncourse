@@ -57,3 +57,6 @@ One item at a time: change, test, commit, publish. Bugs I couldn't fix in two tr
 - The scene has ~13,000 objects and three.js recomputes every one's matrix every frame, including animals hidden beyond their view distance (~100 animals x 70-110 parts). Now: the world group, terrain tiles, water, tree tiles and buildings are flagged as not moving (`fixed()`), and animals skip the update entirely while hidden (`lazy()`).
 - Measured per `scene.updateMatrixWorld()` call on the island: 2.49 ms -> 1.09 ms on this machine (a faster CPU than a Chromebook, so the real saving there should be larger). Catch, survival and multiplayer tests pass; all maps and Lite load clean.
 - Risk: anything moved later inside the world group without being an animal or flagged static still works (only the group itself and the flagged meshes are static). A new static mesh added to the world should go through `fixed()`.
+
+## v71 Render resolution cap on sharp screens
+- High quality used to render at the screen's full pixel ratio up to 2 (a Retina laptop draws 4 pixels per CSS pixel). Capped at 1.5, which is 56% of the pixels at ratio 2 and the same as before at ratio 1-1.5. The auto quality still steps down from there. Untested on a real high-DPI screen (my test browser is ratio 1).
