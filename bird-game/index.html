@@ -780,6 +780,13 @@ function buildTerrain() {
         det = mix(det, vec3(rockF), max(smoothstep(0.1, 0.5, steep), rw));
       }
       diffuseColor.rgb *= det * (0.82 + 0.2 * t3.r);
+      // sand: soft wind ripples and larger dune swells, only on flat sand-coloured ground and fading out with distance
+      { float sandw = smoothstep(0.03, 0.12, min(vColor.r, vColor.g) - vColor.b) * (1. - gw) * (1. - rw) * (1. - smoothstep(0.2, 0.5, steep)) * (1. - sw);
+        if (sandw > 0.01) {
+          float ps = n1 * 5. + dot(vTW.xz, vec2(0.83, 0.55)) * 0.55;
+          float rip = sin(ps * 3.1 + sin(vTW.z * 0.07) * 2.) * 0.5 + 0.5, swell = sin(dot(vTW.xz, vec2(0.6, -0.8)) * 0.045 + n2 * 3.) * 0.5 + 0.5;
+          diffuseColor.rgb *= 1. + sandw * ((rip - 0.5) * 0.16 * (1. - smoothstep(40., 260., rd)) + (swell - 0.5) * 0.12 * (1. - smoothstep(200., 1500., rd)));
+        } }
       // snow above a ragged snow line: sticks to gentle slopes, slides off the steep faces
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn, smoothstep(40., 160., vTW.y - line) * .55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn); }`)
