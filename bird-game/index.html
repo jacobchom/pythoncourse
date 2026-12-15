@@ -3949,6 +3949,7 @@ function sizePost() {
 function pass(mat, target) { post.quad.material = mat; renderer.setRenderTarget(target); renderer.render(post.scene, post.cam); }
 renderer.info.autoReset = false; // the post pipeline renders several times a frame: count them all, reset once per frame
 function render() {
+  if (stress > 1) { if (!post.rt) sizePost(); renderer.setRenderTarget(post.rt); for (let i = 1; i < stress; i++) renderer.render(scene, camera); renderer.setRenderTarget(null); }
   renderer.info.reset();
   const sp = bird.state === 'flying' && playing() && !kc.active ? bird.fxSpeed : 0;
   const want = qual.level < 2 && settings.speedfx !== false ? smooth(30, 95, sp) + smooth(95, 900, sp) * 0.9 : 0;
@@ -4191,6 +4192,7 @@ addEventListener('keydown', e => {
     if (fpsMeter.on && !fpsMeter.detail) fpsMeter.detail = true; else if (fpsMeter.on) { fpsMeter.on = false; fpsMeter.detail = false; } else fpsMeter.on = true;
     $('fps').style.display = fpsMeter.on ? '' : 'none'; $('fps').style.right = fpsMeter.detail ? '9px' : ''; toast(!fpsMeter.on ? 'Frame rate hidden (F to show)' : fpsMeter.detail ? 'Details shown: fps, ms, draw calls, triangles, quality (F to hide)' : 'Frame rate shown (F for details)', 1.6); }
   if (e.code === 'KeyM') { setSetting('sound', !settings.sound); toast(settings.sound ? 'Sound on' : 'Sound off', 1); }
+  if (e.code === 'KeyL') { stress = stress % 6 + 1; toast(stress > 1 ? `Load test x${stress}: the scene is drawn ${stress} times a frame. Find the highest that keeps 60 fps (L cycles, back to x1 at the end)` : 'Load test off', 2.6); }
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
   if (e.code === 'KeyG' && playing()) { setSetting('view', settings.view === 'eye' ? 'chase' : 'eye'); toast(settings.view === 'eye' ? 'Bird\'s-eye view (G to go back)' : 'Chase view', 1.4); }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
@@ -4703,11 +4705,12 @@ function setQualityLevel(l) {
 }
 function applyQuality() { qual.rs = 1; setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); qual.start = qual.level; qual.noUp = false; }
 // press F: frames per second, slowest frame of the last second, and the current graphics level
+let stress = 1; // L: draw the scene extra times each frame to find how much headroom a 60 Hz screen is hiding
 const fpsMeter = { on: true, detail: false, n: 0, t: 0, worst: 0 };
 function updateFps(rawDt) {
   fpsMeter.n++; fpsMeter.t += rawDt; fpsMeter.worst = Math.max(fpsMeter.worst, rawDt);
   if (fpsMeter.t >= 1) {
-    { const f = Math.round(fpsMeter.n / fpsMeter.t), el = $('fps'); el.textContent = fpsMeter.detail ? `${f} fps · ${(1000 * fpsMeter.t / fpsMeter.n).toFixed(0)} ms (worst ${Math.round(fpsMeter.worst * 1000)}) · ${renderer.info.render.calls} calls · ${(renderer.info.render.triangles / 1e6).toFixed(1)}M tris · ${LITE ? 'Lite' : ['High', 'Medium', 'Low'][Math.max(qual.level, 0)]} ${Math.round(qual.rs * 100)}%` : f + ' fps'; el.className = (f >= 50 ? '' : f >= 30 ? 'mid' : 'low') + (fpsMeter.detail ? ' detail' : ''); }
+    { const f = Math.round(fpsMeter.n / fpsMeter.t), el = $('fps'); el.textContent = fpsMeter.detail ? `${f} fps · ${(1000 * fpsMeter.t / fpsMeter.n).toFixed(0)} ms (worst ${Math.round(fpsMeter.worst * 1000)}) · ${renderer.info.render.calls} calls · ${(renderer.info.render.triangles / 1e6).toFixed(1)}M tris · ${LITE ? 'Lite' : ['High', 'Medium', 'Low'][Math.max(qual.level, 0)]} ${Math.round(qual.rs * 100)}%${stress > 1 ? ' · load x' + stress : ''}` : f + ' fps' + (stress > 1 ? ' · load x' + stress : ''); el.className = (f >= 50 ? '' : f >= 30 ? 'mid' : 'low') + (fpsMeter.detail ? ' detail' : ''); }
     if (false) $('fpsline').textContent = `${Math.round(fpsMeter.n / fpsMeter.t)} fps · worst ${Math.round(fpsMeter.worst * 1000)} ms · ${['High', 'Medium', 'Low'][Math.max(qual.level, 0)] || 'High'}`;
     fpsMeter.n = 0; fpsMeter.t = 0; fpsMeter.worst = 0;
   }

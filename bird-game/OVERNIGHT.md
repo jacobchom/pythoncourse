@@ -122,3 +122,6 @@ Measured the sun shadow pass by toggling it: it cost 86 draw calls on the island
 - The kill replay records the pull-out like everything else, and now adds a slash: three curved bright strokes sweep out along the strike line over 0.1 s of replay time and fade by 0.5 s (additive, off after the replay). Seen in replay screenshots as bright streaks; I haven't watched it at real speed.
 - Risks: the velocity change is instant by design, which is a visible snap; the pull-out ignores trees and cliffs in front of it; the slash is about 3.4 m long and sits close to the replay camera, so it can look large against small prey.
 - Also in this publish (v87): only the six biggest animal parts cast shadows (tropics sun-shadow pass 278 -> 128 draw calls).
+
+## v88 Load test on L (headroom finder)
+User's M1 MacBook Air reported 17 ms, High 100%: that is one 60 Hz frame, so the screen is the cap and headroom is unknown. Pressing L now draws the scene 2 to 6 times per frame (shadows included); the highest multiple that still holds 60 fps is the real headroom. Shown in the fps badge as "load xN". L cycles back to off. Tested only that it runs and the label shows; the numbers mean nothing in the software-rendered test browser.
