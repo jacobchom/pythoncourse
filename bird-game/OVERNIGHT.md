@@ -125,3 +125,6 @@ Measured the sun shadow pass by toggling it: it cost 86 draw calls on the island
 
 ## v88 Load test on L (headroom finder)
 User's M1 MacBook Air reported 17 ms, High 100%: that is one 60 Hz frame, so the screen is the cap and headroom is unknown. Pressing L now draws the scene 2 to 6 times per frame (shadows included); the highest multiple that still holds 60 fps is the real headroom. Shown in the fps badge as "load xN". L cycles back to off. Tested only that it runs and the label shows; the numbers mean nothing in the software-rendered test browser.
+
+## v88 (cont.) Steering report: "turning isn't working"
+Could not reproduce. Simulated turning works in both mouse and key modes (2 s of full roll turns the bird 33-61 degrees), and readInput/updateAbilities/axes are byte-identical to v76. The only steering-related change since is the v87 ground-strike pull-out, which overrides your direction for 0.5 s after a fast ground catch. It now releases as soon as you steer (roll over 0.35 or pitch over 0.5 after the first 0.15 s). Still need from the user: which control mode, which view, and whether it happens always or only after a catch.

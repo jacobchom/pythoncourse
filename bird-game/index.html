@@ -2705,7 +2705,7 @@ function physicsStep(dt) {
     const pl = bird.pull; pl.t += dt; const k = smooth(0, 1, pl.t / pl.dur), pitch = lerp(pl.p0, pl.p1, k), cp = Math.cos(pitch);
     bird.vel.set(Math.sin(pl.yaw) * cp, Math.sin(pitch), Math.cos(pl.yaw) * cp).multiplyScalar(pl.spd);
     bird.q.copy(pl.q0).slerp(headingQuat(pl.yaw, pitch), smooth(0, 1, pl.t / 0.2));
-    if (pl.t >= pl.dur) bird.pull = null;
+    if (pl.t >= pl.dur || (pl.t > 0.15 && (Math.abs(input.roll) > 0.35 || Math.abs(input.pitch) > 0.5))) bird.pull = null; // steering always wins after the first instant
   }
   bird.vario = damp(bird.vario, bird.vel.y, 2, dt);
   // speed scale: the bird moves MUL times faster over the ground; step in short pieces so nothing is skipped over
