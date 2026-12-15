@@ -36,7 +36,13 @@ body.cine .hud, body.cine #fps, body.cine .marker, body.cine .plabel, body.cine 
 #vario.up { color: var(--lift); } #vario.down { color: var(--sink); }
 #mapwrap { top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); padding: 6px; }
 #fps { position: absolute; top: 9px; right: 9px; padding: 1px 6px; border-radius: 6px; background: rgba(8,14,22,.72); font-family: var(--f-data); font-size: 11px; font-weight: 600; color: #8ef0a0; pointer-events: none; font-variant-numeric: tabular-nums; }
-#fps.detail { white-space: normal; text-align: right; width: 132px; font-size: 10px; line-height: 1.35; padding: 3px 6px; } #fps.mid { color: #ffd76a; } #fps.low { color: #ff7a6a; }
+#dbg { pointer-events: auto; position: fixed; right: 12px; top: 262px; width: 292px; max-height: calc(100vh - 274px); overflow: auto; z-index: 30; padding: 8px 10px; font-family: var(--f-data); font-size: 10.5px; color: var(--ink); }
+#dbg .dh { display: flex; justify-content: space-between; margin-bottom: 4px; } #dbg .dh span { color: var(--ink-dim); }
+#dbg pre { margin: 0 0 6px; white-space: pre-wrap; line-height: 1.4; font: inherit; }
+#dbg .dr { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; } #dbg .dr span { width: 62px; color: var(--ink-dim); }
+#dbg button { font: inherit; color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid var(--glass-edge); border-radius: 5px; padding: 2px 7px; cursor: pointer; } #dbg button[aria-pressed="true"] { background: rgba(142,240,160,.28); border-color: #8ef0a0; }
+#dbg .dn { margin-top: 6px; color: var(--ink-dim); line-height: 1.35; }
+#fps.mid { color: #ffd76a; } #fps.low { color: #ff7a6a; }
 #minimap { display: block; width: 150px; height: 150px; border-radius: 6px; }
 #rings { top: calc(176px + env(safe-area-inset-top, 0px)); line-height: 1.5; right: calc(12px + env(safe-area-inset-right, 0px)); padding: 7px 12px; font-family: var(--f-data); font-size: 13px; text-align: right; }
 #rings b { color: var(--gold); font-weight: 500; }
@@ -226,6 +232,13 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
   </div>
 </div>
 
+<div id="dbg" class="panel" hidden>
+  <div class="dh"><b>Debug</b><span>` closes</span></div>
+  <pre id="dbgOut">--</pre>
+  <div class="dr"><span>Hitboxes</span><button data-dbg="hit" aria-pressed="true">Catch</button><button data-dbg="col" aria-pressed="false">Colliders</button><button data-dbg="ring" aria-pressed="false">Ring</button></div>
+  <div class="dr"><span>Load test</span><button data-load="1" aria-pressed="true">x1</button><button data-load="2">x2</button><button data-load="3">x3</button><button data-load="4">x4</button><button data-load="6">x6</button></div>
+  <div class="dn">Load test draws the scene N times a frame. The highest N that keeps 60 fps is your headroom behind the screen's cap.</div>
+</div>
 <div id="pause" class="overlay" hidden>
   <div class="card panel">
     <h2>Paused</h2>
@@ -247,7 +260,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
       <span>Pitch</span><div class="seg" data-key="invert"><button data-v="false">Up = climb</button><button data-v="true">Up = dive</button></div>
       <span>Sound</span><div class="seg" data-key="sound"><button data-v="true">On</button><button data-v="false">Off</button></div>
     </div>
-    <div class="row"><button id="resume" class="btn" type="button">Resume</button><button id="retut" class="btn ghost" type="button">Replay tutorial</button><button id="home" class="btn ghost" type="button">Back to nest</button><button id="tomenu" class="btn ghost" type="button">Change bird or map</button></div>
+    <div class="row"><button id="resume" class="btn" type="button">Resume</button><button id="retut" class="btn ghost" type="button">Replay tutorial</button><button id="opendbg" class="btn ghost" type="button">Debug panel</button><button id="home" class="btn ghost" type="button">Back to nest</button><button id="tomenu" class="btn ghost" type="button">Change bird or map</button></div>
     <div class="hint" id="assisthint"></div>
   </div>
 </div>
@@ -4188,11 +4201,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyI') { setSetting('invert', !settings.invert); toast(settings.invert ? 'Up = dive' : 'Up = climb', 1.5); }
   if (e.code === 'KeyR' && playing()) { resetToStart(); toast('Back to the village', 1.2); }
   if (e.code === 'KeyN' && playing()) { toNest(); toast('Home nest', 1.2); }
-  if (e.code === 'KeyF') { // F cycles: frame rate, then full details (calls, triangles, quality), then hidden
-    if (fpsMeter.on && !fpsMeter.detail) fpsMeter.detail = true; else if (fpsMeter.on) { fpsMeter.on = false; fpsMeter.detail = false; } else fpsMeter.on = true;
-    $('fps').style.display = fpsMeter.on ? '' : 'none'; $('fps').style.right = fpsMeter.detail ? '9px' : ''; toast(!fpsMeter.on ? 'Frame rate hidden (F to show)' : fpsMeter.detail ? 'Details shown: fps, ms, draw calls, triangles, quality (F to hide)' : 'Frame rate shown (F for details)', 1.6); }
+  if (e.code === 'KeyF') { fpsMeter.on = !fpsMeter.on; $('fps').style.display = fpsMeter.on ? '' : 'none'; toast(fpsMeter.on ? 'Frame rate shown (F to hide)' : 'Frame rate hidden (F to show)', 1.2); }
+  if (e.code === 'Backquote') toggleDebug();
   if (e.code === 'KeyM') { setSetting('sound', !settings.sound); toast(settings.sound ? 'Sound on' : 'Sound off', 1); }
-  if (e.code === 'KeyL') { stress = stress % 6 + 1; toast(stress > 1 ? `Load test x${stress}: the scene is drawn ${stress} times a frame. Find the highest that keeps 60 fps (L cycles, back to x1 at the end)` : 'Load test off', 2.6); }
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
   if (e.code === 'KeyG' && playing()) { setSetting('view', settings.view === 'eye' ? 'chase' : 'eye'); toast(settings.view === 'eye' ? 'Bird\'s-eye view (G to go back)' : 'Chase view', 1.4); }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
@@ -4706,11 +4717,11 @@ function setQualityLevel(l) {
 function applyQuality() { qual.rs = 1; setQualityLevel(LITE ? 3 : settings.quality === 'low' ? 2 : settings.quality === 'high' ? 0 : (isTouch ? 1 : 0)); qual.start = qual.level; qual.noUp = false; }
 // press F: frames per second, slowest frame of the last second, and the current graphics level
 let stress = 1; // L: draw the scene extra times each frame to find how much headroom a 60 Hz screen is hiding
-const fpsMeter = { on: true, detail: false, n: 0, t: 0, worst: 0 };
+const fpsMeter = { on: true, n: 0, t: 0, worst: 0 };
 function updateFps(rawDt) {
   fpsMeter.n++; fpsMeter.t += rawDt; fpsMeter.worst = Math.max(fpsMeter.worst, rawDt);
   if (fpsMeter.t >= 1) {
-    { const f = Math.round(fpsMeter.n / fpsMeter.t), el = $('fps'); el.textContent = fpsMeter.detail ? `${f} fps · ${(1000 * fpsMeter.t / fpsMeter.n).toFixed(0)} ms (worst ${Math.round(fpsMeter.worst * 1000)}) · ${renderer.info.render.calls} calls · ${(renderer.info.render.triangles / 1e6).toFixed(1)}M tris · ${LITE ? 'Lite' : ['High', 'Medium', 'Low'][Math.max(qual.level, 0)]} ${Math.round(qual.rs * 100)}%${stress > 1 ? ' · load x' + stress : ''}` : f + ' fps' + (stress > 1 ? ' · load x' + stress : ''); el.className = (f >= 50 ? '' : f >= 30 ? 'mid' : 'low') + (fpsMeter.detail ? ' detail' : ''); }
+    { const f = Math.round(fpsMeter.n / fpsMeter.t), el = $('fps'); fpsMeter.f = f; fpsMeter.ms = 1000 * fpsMeter.t / fpsMeter.n; fpsMeter.w = fpsMeter.worst * 1000; el.textContent = f + ' fps' + (stress > 1 ? ' · load x' + stress : ''); el.className = f >= 50 ? '' : f >= 30 ? 'mid' : 'low'; }
     if (false) $('fpsline').textContent = `${Math.round(fpsMeter.n / fpsMeter.t)} fps · worst ${Math.round(fpsMeter.worst * 1000)} ms · ${['High', 'Medium', 'Low'][Math.max(qual.level, 0)] || 'High'}`;
     fpsMeter.n = 0; fpsMeter.t = 0; fpsMeter.worst = 0;
   }
@@ -5086,6 +5097,72 @@ function killCamFrame(dt) {
 const killCamSkip = e => { if (!kc.active) return; e.stopImmediatePropagation(); e.preventDefault(); endKillCam(); };
 addEventListener('keydown', killCamSkip, true); addEventListener('mousedown', killCamSkip, true); addEventListener('touchstart', killCamSkip, { capture: true, passive: false });
 
+// ---------------------------------------------------------------- debug panel: test numbers and hitbox overlays in one togglable place (` key, or the pause menu)
+const dbg = { open: false, hit: true, col: false, ring: false, acc: 0 };
+const dbgGroup = new THREE.Group(); dbgGroup.visible = false; scene.add(dbgGroup);
+const dbgSph = new THREE.SphereGeometry(1, 12, 8), dbgCyl = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true), dbgMats = {}, dbgPool = { s: [], c: [] };
+const dbgMat = c => dbgMats[c] || (dbgMats[c] = new THREE.MeshBasicMaterial({ color: c, wireframe: true, depthTest: false, transparent: true, opacity: 0.75, fog: false }));
+function dbgGet(kind, i, mat) { const a = dbgPool[kind]; let m = a[i]; if (!m) { m = a[i] = new THREE.Mesh(kind === 's' ? dbgSph : dbgCyl, mat); m.frustumCulled = false; m.renderOrder = 999; dbgGroup.add(m); } m.material = mat; m.visible = true; return m; }
+function toggleDebug(on = !dbg.open) {
+  dbg.open = on; $('dbg').hidden = !on; dbgGroup.visible = on; dbg.acc = 9;
+  if (on && document.pointerLockElement) document.exitPointerLock(); // mouse steering locks the pointer; free it so the panel's buttons can be clicked (click the game to steer again)
+  if (on) $('dbg').querySelectorAll('[data-dbg]').forEach(b => b.setAttribute('aria-pressed', String(dbg[b.dataset.dbg])));
+}
+function updateDebug(dt) {
+  if (!dbg.open) return;
+  let si = 0, ci = 0;
+  if (dbg.hit) { // the real catch spheres, as checkCatch uses them
+    const easy = settings.assist === 'easy', size = Math.sqrt(SPEC.scale / 0.68);
+    for (const p of prey) {
+      if (si >= 90 || !p.alive || !canEat(p.type) || p.hidden || (p.type === 'fish' && p.pos.y < -0.5) || (p.type === 'duck' && p.pos.y < -0.3)) continue;
+      if (Math.abs(p.pos.x - bird.pos.x) > 140 || Math.abs(p.pos.z - bird.pos.z) > 140) continue;
+      const R = (p.type === 'bird' || p.type === 'duck' ? 1.6 : p.type === 'mouse' ? 1.7 : 2.0) * (easy ? 1.6 : 1) * size;
+      const m = dbgGet('s', si++, dbgMat(0xffa040)); m.position.set(p.pos.x, p.pos.y + (p.type === 'fox' ? 0.6 : 0), p.pos.z); m.scale.setScalar(R);
+    }
+  }
+  if (dbg.ring && rings[ringIdx]) { const m = dbgGet('s', si++, dbgMat(0x40e0ff)); m.position.copy(rings[ringIdx].position); m.scale.setScalar(8.2); }
+  if (dbg.col) {
+    const cx = Math.floor(bird.pos.x / OB_CELL), cz = Math.floor(bird.pos.z / OB_CELL), colour = { tree: 0x60ff60, roof: 0xff9a50, rock: 0xb0b0b0, nest: 0x40e0ff };
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (const o of obstacles.get((cx + i) + ',' + (cz + j)) || []) {
+      if (ci >= 140) break;
+      const m = dbgGet('c', ci++, dbgMat(colour[o.kind] || 0xff4040)); m.scale.set(o.r, Math.max(0.1, o.top - o.base), o.r); m.position.set(o.x, (o.base + o.top) / 2, o.z);
+    }
+  }
+  for (let i = si; i < dbgPool.s.length; i++) dbgPool.s[i].visible = false;
+  for (let i = ci; i < dbgPool.c.length; i++) dbgPool.c[i].visible = false;
+  dbg.acc += dt; if (dbg.acc < 0.25) return; dbg.acc = 0;
+  const f = new THREE.Vector3(0, 0, 1).applyQuaternion(bird.q), hd = (Math.atan2(f.x, f.z) * 180 / Math.PI + 360) % 360, gh = terrainH(bird.pos.x, bird.pos.z);
+  const lv = [0, 0, 0]; for (const t of terrainTiles) lv[t.lvl || 0]++;
+  const ts = { '': 0, far: 0, vfar: 0, gone: 0 }; for (const t of treeTiles) ts[t.state || '']++;
+  let alive = 0, vis = 0; for (const p of prey) { if (p.alive) alive++; if (p.alive && p.mesh.g.visible) vis++; }
+  const ri = renderer.info.render;
+  $('dbgOut').textContent = [
+    `fps ${fpsMeter.f ?? '--'}  ${fpsMeter.ms ? fpsMeter.ms.toFixed(1) : '--'} ms  worst ${fpsMeter.w ? fpsMeter.w.toFixed(0) : '--'} ms`,
+    `draw calls ${ri.calls}   triangles ${(ri.triangles / 1e6).toFixed(2)}M`,
+    `quality ${LITE ? 'Lite' : ['High', 'Medium', 'Low'][Math.max(qual.level, 0)]} ${Math.round(qual.rs * 100)}%   load x${stress}`,
+    `memory ${renderer.info.memory.geometries} geos  ${renderer.info.memory.textures} textures`,
+    '',
+    `bird ${bird.state}   ${bird.pos.x.toFixed(0)}, ${bird.pos.z.toFixed(0)}`,
+    `alt ${bird.pos.y.toFixed(0)} m   above ground ${(bird.pos.y - Math.max(gh, SEA)).toFixed(0)} m`,
+    `speed ${(bird.vel.length() * 3.6).toFixed(0)} km/h (${bird.vel.length().toFixed(1)} m/s)   heading ${hd.toFixed(0)}`,
+    `boost x${ab.boost.toFixed(2)}   stamina ${bird.stamina.toFixed(2)}   pull ${bird.pull ? 'on' : '-'}`,
+    '',
+    `prey ${alive} alive, ${vis} drawn   obstacles cells ${obstacles.size}`,
+    `terrain tiles: full ${lv[0]}  half ${lv[1]}  quarter ${lv[2]}`,
+    `tree tiles ${treeTiles.length}: near ${ts['']}  far ${ts.far}  vfar ${ts.vfar}  gone ${ts.gone}`,
+    '',
+    `map ${B.name}   time ${settings.tod}   weather ${wx.kind}`,
+    `online players ${net.players ? net.players.size : 0}   cloud shadow ${CS_U.uCS.value.z.toFixed(2)}`,
+    `kill replay ${kc.active ? 'playing' : kc.pend ? 'pending' : 'idle'}   assist ${settings.assist}`
+  ].join('\n');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#dbg button'); if (!b) return;
+  if (b.dataset.dbg) { dbg[b.dataset.dbg] = !dbg[b.dataset.dbg]; b.setAttribute('aria-pressed', String(dbg[b.dataset.dbg])); }
+  if (b.dataset.load) { stress = Number(b.dataset.load); $('dbg').querySelectorAll('[data-load]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
+});
+$('opendbg').addEventListener('click', () => { toggleDebug(true); if (paused) resume(); });
+
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.05, raw); frame.last = now;
@@ -5104,7 +5181,7 @@ function frame(now) {
   updateBirdVisual(dt);
   updateFlock(dt);
   if (started) updatePrey(playing() ? dt : 0);
-  updateMotes(dt); updateDrift(dt);
+  updateMotes(dt); updateDrift(dt); updateDebug(dt);
   updateParts(dt);
   if (!started) { orbitYaw += dt * 0.12; lastDrag = clock; }
   recordKC();
