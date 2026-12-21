@@ -1719,41 +1719,44 @@ function buildNest() {
 function vnoise2(seed) { const P = new Float32Array(64 * 64); for (let i = 0; i < P.length; i++) P[i] = Math.random();
   return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
     const g = (a, b) => P[((b & 63) * 64) + (a & 63)]; return lerp(lerp(g(xi, yi), g(xi + 1, yi), ux), lerp(g(xi, yi + 1), g(xi + 1, yi + 1), ux), uy); }; }
-function cumulusSprite(S) {
-  const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
-  const base = 0.7, bl = [], n = 10 + Math.floor(Math.random() * 6), nz = vnoise2();
-  for (let i = 0; i < n; i++) {
-    const t = (i + Math.random() * 0.8) / n, x = 0.14 + t * 0.72, dome = Math.sin(t * Math.PI);
-    const r = 0.08 + dome * (0.08 + Math.random() * 0.08) + Math.random() * 0.03;
-    bl.push({ x, y: base - r * 0.55 - dome * Math.random() * 0.2, r });
+// Four cumulus clouds are ray-marched once at load on the graphics card: a heap of billows with a flat base, lumpy down to small scale.
+// The picture stores light, not colour: R = sunlight arriving from the upper left, G = from the upper right, B = skylight, A = cover.
+// The clouds are then lit live by wherever the sun really is.
+const cloudAtlas = (() => {
+  const T = LITE ? 256 : 512, NS = 32, nd = new Uint8Array(NS * NS * NS), R = mulberry32(77); for (let i = 0; i < nd.length; i++) nd[i] = R() * 256;
+  const n3 = new THREE.Data3DTexture(nd, NS, NS, NS); n3.format = THREE.RedFormat; n3.type = THREE.UnsignedByteType; n3.minFilter = n3.magFilter = THREE.LinearFilter; n3.wrapS = n3.wrapT = n3.wrapR = THREE.RepeatWrapping; n3.unpackAlignment = 1; n3.needsUpdate = true;
+  const rt = new THREE.WebGLRenderTarget(T * 2, T * 2, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uN: { value: n3 }, uB: { value: Array.from({ length: 14 }, () => new THREE.Vector4()) }, uSeed: { value: 0 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `precision highp sampler3D; uniform sampler3D uN; uniform vec4 uB[14]; uniform float uSeed; varying vec2 vU;
+      float bl(vec3 p){ return abs(texture(uN, p / 32.).r * 2. - 1.); }
+      float hull(vec3 p){ float h = -1.; for (int i = 0; i < 14; i++) h = max(h, uB[i].w - length(p - uB[i].xyz)); return h; }
+      float dens(vec3 p, bool fine){
+        float h = hull(p); if (h < -.16 || p.y < -.45) return 0.;
+        vec3 q = p + uSeed; float n = bl(q * 5.) * .5 + bl(q * 11. + 5.) * .28; if (fine) n += bl(q * 24. + 9.) * .15 + bl(q * 52. + 3.) * .09;
+        return clamp((h + (n - .42) * .24) * 14., 0., 1.) * smoothstep(-.43, -.37, p.y + (n - .4) * .06);
+      }
+      float od(vec3 p, vec3 l){ float s = 0., t = .035; for (int i = 0; i < 5; i++) { s += dens(p + l * t, false) * (.04 + float(i) * .02); t += .05 + float(i) * .03; } return s; }
+      float beer(float o){ return max(exp(-o * 9.), .42 * exp(-o * 2.4)); }
+      void main(){
+        vec3 p = vec3(vU, .62), L1 = normalize(vec3(-.62, .66, .42)), L2 = normalize(vec3(.62, .66, .42)), c = vec3(0.); float tr = 1., st = .022;
+        p.z -= fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5) * st;
+        for (int i = 0; i < 56; i++) {
+          float d = dens(p, true);
+          if (d > .01) { float a = 1. - exp(-d * st * 26.); vec3 li = vec3(beer(od(p, L1)), beer(od(p, L2)), (.35 + .65 * smoothstep(-.45, .25, p.y)) * (.55 + .45 * exp(-od(p, vec3(0., 1., 0.)) * 3.))); c += tr * a * li; tr *= 1. - a; if (tr < .02) break; }
+          p.z -= st;
+        }
+        float A = 1. - tr; gl_FragColor = vec4(A > .004 ? c / A : vec3(.8, .8, .8), smoothstep(.0, .98, A));
+      }` });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const sc = new THREE.Scene(), cam = new THREE.Camera(); sc.add(q);
+  const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false;
+  for (let k = 0; k < 4; k++) {
+    const wide = [0.74, 0.62, 0.78, 0.5][k], tall = [0.42, 0.62, 0.24, 0.8][k];
+    mat.uniforms.uB.value.forEach((b, i) => { const x = (i / 13 * 2 - 1) * wide + (R() - 0.5) * 0.1, dome = Math.sqrt(Math.max(0, 1 - (x / (wide + 0.12)) ** 2)), r = 0.09 + dome * (0.1 + R() * 0.13); b.set(x, -0.42 + r * 0.5 + dome * R() * tall, (R() - 0.5) * 0.3 * dome, r); });
+    mat.uniforms.uSeed.value = k * 3.7; rt.viewport.set((k % 2) * T, (k >> 1) * T, T, T); rt.scissor.copy(rt.viewport); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(sc, cam);
   }
-  for (let k = 0; k < 6; k++) { const a = bl[Math.floor(Math.random() * bl.length)]; bl.push({ x: a.x + (Math.random() - 0.5) * a.r, y: a.y - a.r * (0.5 + Math.random() * 0.4), r: a.r * (0.45 + Math.random() * 0.3) }); }
-  // density field: blobs pushed around by three octaves of noise, so edges are ragged and lumpy instead of circular
-  const dens = (x, y) => {
-    const fb = nz(x * 9, y * 9) * 0.5 + nz(x * 21 + 7, y * 21) * 0.28 + nz(x * 47, y * 47 + 3) * 0.14 + nz(x * 96 + 5, y * 96) * 0.08;
-    let best = -1; for (const b of bl) { const dx = (x - b.x) / b.r, dy = (y - b.y) / b.r, v = 1 - Math.sqrt(dx * dx + dy * dy); if (v > best) best = v; }
-    return best + (fb - 0.5) * 0.5;
-  };
-  const LX = -0.018, LY = -0.03; // toward the sun: up and a little left
-  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
-    const x = px / S, y = py / S, d0 = dens(x, y);
-    const a = clamp(d0 / 0.3, 0, 1) * clamp((base + 0.03 - y) / 0.06, 0, 1);
-    if (a <= 0) continue;
-    // light: brighter where the density falls away toward the sun (a lit face), darker where it rises (in shadow)
-    const d1 = dens(x + LX, y + LY), lit = clamp(0.5 + (d0 - d1) * 5.5, 0, 1), under = clamp((y - (base - 0.2)) / 0.2, 0, 1);
-    const core = clamp(d0 * 2.2, 0, 1); // thick middles are dimmer, thin edges glow
-    let sh = (0.76 + 0.24 * lit) * (1 - 0.3 * under) * (1 - 0.07 * core) + 0.08 * (1 - core);
-    const v = Math.round(clamp(sh, 0, 1) * 255), o = (py * S + px) * 4;
-    d[o] = Math.round(v * 0.97); d[o + 1] = Math.round(v * 0.985); d[o + 2] = Math.min(255, v + 5); d[o + 3] = Math.round(a * 255);
-  }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-// all cloud puffs are one instanced, camera-facing quad batch (one draw call instead of hundreds of sprites);
-// the four cumulus pictures share a 2x2 atlas
-const cloudAtlas = (() => { const T = LITE ? 192 : 320, c = document.createElement('canvas'); c.width = c.height = T * 2; const g = c.getContext('2d');
-  for (let k = 0; k < 4; k++) g.drawImage(cumulusSprite(T).image, (k % 2) * T, (1 - (k >> 1)) * T);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  renderer.setRenderTarget(old); renderer.autoClear = ac; mat.dispose(); n3.dispose(); return rt.texture;
+})();
 const cloudMats = [], cloudSprites = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
 const CLOUD_MAX = 600;
 const cloudGeo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
@@ -1761,21 +1764,25 @@ cloudGeo.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Arr
 cloudGeo.setAttribute('aTile', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_MAX), 1));
 const cloudMesh = new THREE.InstancedMesh(cloudGeo, new THREE.MeshBasicMaterial({ map: cloudAtlas, transparent: true, depthWrite: false, fog: true }), CLOUD_MAX);
 cloudMesh.material.onBeforeCompile = sh => {
-  sh.vertexShader = 'attribute float aFade, aTile; varying float vFade;\n' + sh.vertexShader
+  sh.uniforms.uSunD = { value: sunDir };
+  sh.vertexShader = 'uniform vec3 uSunD; varying vec3 vSunV; attribute float aFade, aTile; varying float vFade;\n' + sh.vertexShader
     .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (uv + vec2(mod(aTile, 2.), floor(aTile * 0.5))) * 0.5; vFade = aFade;')
-    .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);\n mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);\n gl_Position = projectionMatrix * mvPosition;');
-  sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
+    .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);\n vSunV = (viewMatrix * vec4(uSunD, 0.)).xyz; mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);\n gl_Position = projectionMatrix * mvPosition;');
+  sh.fragmentShader = 'varying float vFade; varying vec3 vSunV;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec4 cl = texture2D(map, vMapUv); vec3 sv = normalize(vSunV);
+      float side = smoothstep(-.6, .6, sv.x), key = mix(cl.r, cl.g, side), back = smoothstep(.2, 1., -sv.z); // sun behind the cloud: the face toward us goes grey and the thin rim lights up
+      key = mix(key, .32 + .9 * pow(1. - cl.a, 1.2) + key * .3, back * .75);
+      diffuseColor.rgb *= vec3(.36, .42, .52) * cl.b + vec3(.78, .74, .68) * key; diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
 };
 cloudMesh.material.customProgramCacheKey = () => 'cloudbb';
 cloudMesh.frustumCulled = false; cloudMesh.count = 0; cloudMesh.renderOrder = 1;
 cloudMesh.setColorAt(0, new THREE.Color());
 scene.add(cloudMesh);
 function cloudCluster(x, y, z, size) {
-  const n = 3 + Math.floor(rand() * 4), t0 = Math.floor(rand() * 4), out = [];
+  const n = 2 + Math.floor(rand() * 2), t0 = Math.floor(rand() * 4), out = [];
   for (let i = 0; i < n && cloudSprites.length < CLOUD_MAX; i++) {
-    const s = size * (1.3 + rand() * 0.8);
+    const s = size * (i ? 0.9 + rand() * 0.7 : 2.1 + rand() * 0.7);
     // quad centre sits above the picture's flat base (70% down), so all puffs of a cloud share one base height
-    const lp = new THREE.Vector3((rand() - 0.5) * size * 1.3, s * 0.2 + (rand() - 0.5) * size * 0.06, (rand() - 0.5) * size * 1.3);
+    const lp = new THREE.Vector3(i ? (rand() - 0.5) * size * 2.2 : 0, s * 0.2 + (rand() - 0.5) * size * 0.05, i ? (rand() - 0.5) * size * 1.6 : 0);
     const m = { color: new THREE.Color().setScalar(CLOUD_BRIGHT), opacity: 1, userData: { off: lp.clone().normalize(), base: CLOUD_BRIGHT } };
     const sp = { pos: lp.clone().add(new THREE.Vector3(x, y, z)), s, tile: (t0 + i) % 4, material: m, d: 0 };
     cloudMats.push(m); cloudSprites.push(sp); out.push(sp);
