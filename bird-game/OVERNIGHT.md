@@ -178,3 +178,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Fixed: thin ridges running diagonally across the grid showed as a row of even teeth.
 - Coral islands cliffs are paler basalt with hanging moss instead of flat dark brown.
 - Nest towers only stand where the whole foot is on level ground.
+
+## v101: plumage
+- Eagle and osprey are lighter and warmer, and all wings now pick up sky and ground light (`SKY_F`), so they no longer go black in shade.
+- Wing coverts: four rows of smaller rounded feathers with pale worn fringes, uneven ages (dark new, bleached old). Replaces the roof-tile look.
+- Eagle has its own underwing: brown lining, grey flight feathers.
