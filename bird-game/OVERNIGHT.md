@@ -161,3 +161,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - High wispy clouds are drawn from noise (High and Medium): crisp combed fibres instead of a stretched picture. Lite keeps the picture.
 - Bug fixed: on the eagle, hawk, harpy and vulture the wing split open at the wrist during a flap. New inner hand feathers fill the fan.
 - Dusk is brighter, to keep hunting playable.
+
+## v98: rock
+- `cragTexture()`: broken rock baked once at load (slope, height, cracks) and used on all cliffs at 236 m, 57 m, 13 m and 3 m sizes, with exact lighting. Replaces the pixel-difference bumps that looked blocky.
+- Red canyon cliffs have proper coloured beds. Ledges hold grass on the green maps and snow in the high mountains.
+- Lite uses one size of the same picture, colour only.
+- Cost in the software test browser, filling the view with cliffs: about 20-30% more per frame than v97 (first version was 150% more).
