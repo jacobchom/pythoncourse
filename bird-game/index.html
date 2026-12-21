@@ -1920,9 +1920,20 @@ function cirrusTexture(S) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const cirrus = new THREE.Mesh(new THREE.PlaneGeometry(36000, 36000), new THREE.MeshBasicMaterial({ map: cirrusTexture(512), transparent: true, depthWrite: false, fog: false, opacity: 0.75, side: THREE.DoubleSide }));
+const CIR_D = { value: new THREE.Vector2() };
 cirrus.rotation.x = -Math.PI / 2; cirrus.renderOrder = -1; cirrus.frustumCulled = false;
 cirrus.material.onBeforeCompile = sh => {
   sh.vertexShader = 'varying vec3 vCiW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vCiW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+  sh.uniforms.uCD = CIR_D;
+  // drawn from noise instead of a stretched picture, so it stays crisp overhead: combed fibres, curling where the wind bends, in patches with clear sky between
+  if (!LITE) sh.fragmentShader = `uniform vec2 uCD; float cH(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float cN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `
+    vec2 cp = (vCiW.xz - uCD) / 1000.; cp = mat2(.94, .34, -.34, .94) * cp; float cd = length(vCiW - cameraPosition);
+    vec2 cw = vec2(cN(cp * .42), cN(cp * .42 + 17.3)) + .4 * vec2(cN(cp * 1.1 + 5.), cN(cp * 1.1 + 31.));
+    float cm = smoothstep(.4, .72, cN(cp * .21 + 3.7) * .62 + cN(cp * .55 + 8.1) * .38);
+    vec2 cs = vec2(cp.x * .55, cp.y * 1.5) + cw * 1.7; float cf = 0., ca = .5; for (int i = 0; i < 4; i++) { cf += ca * cN(cs); cs = cs * vec2(1.9, 2.25) + 11.3; ca *= .52; }
+    float cl = 1. - smoothstep(5000., 12000., cd), fb = cN(vec2(cp.x * 2.6, cp.y * 21.) + cw * vec2(4., 15.)) * .6 + cN(vec2(cp.x * 6.5, cp.y * 52.) + cw * vec2(9., 38.)) * .4;
+    float cA = smoothstep(.4, .82, cf * 1.02) * cm; cA *= mix(1., .45 + 1.05 * fb, cl * .8); diffuseColor.a *= clamp(cA, 0., 1.) * .95;`); 
   sh.fragmentShader = 'varying vec3 vCiW;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= 1. - smoothstep(3500., 15000., length(vCiW.xz - cameraPosition.xz));\n#include <opaque_fragment>');
 };
 cirrus.material.customProgramCacheKey = () => 'cirrus';
@@ -1960,7 +1971,7 @@ function updateCirrus(dt, o) {
   // texture scrolls with the wind but stays fixed to the world as the camera moves under it
   const m = cirrus.material.map, k = 5 / 36000;
   m.offset.set((camera.position.x - (updateCirrus.wx = (updateCirrus.wx || 0) + WIND.x * 6 * dt)) * k, -(camera.position.z - (updateCirrus.wz = (updateCirrus.wz || 0) + WIND.z * 6 * dt)) * k);
-  m.rotation = 0;
+  m.rotation = 0; CIR_D.value.set(updateCirrus.wx, updateCirrus.wz);
   cirrus.material.color.copy(CLOUD_U.sky.value).multiplyScalar(0.6).add(CLOUD_U.sun.value).multiply(_wc).multiplyScalar(1.8);
   cirrus.material.opacity = (B === BIOMES.desert ? 0.45 : 0.75) * (1 - o);
   CS_U.uCS.value.set(-(updateCirrus.wx || 0) * 0.0006, -(updateCirrus.wz || 0) * 0.0006, (LITE || qual.level > 1 ? 0 : 1) * clamp(1 - o, 0, 1) * smooth(0.03, 0.2, sunDir.y));
@@ -2573,8 +2584,8 @@ function birdKit(kind) {
   for (let i = 0; i < SEC; i++) { const u = i / (SEC - 1); put(arm, 0.085 * ch, E / SEC * 2.1, 0.05 + u * 0.1, lerp(-0.02, E, u), -0.012, 0.012 * ch, und, und, { col: 1, curl: 0.03, n: 7, point: 0.35, roll: -0.05 }); }
   { const st = []; for (let i = 0; i <= 16; i++) { const u = i / 16; st.push([lerp(-0.05, E + 0.02, u), front[0] * (1 - 0.18 * Math.sin(u * 3.14)) * (1 - u) + front[1] * u + 0.004, -0.018 * ch, lerp(0.034, 0.019, u)]); } const g = aerofoil(st, 0.004); arm.push(tintVane(g, shadeHex(K.wing, fin ? 1.4 : 1.06), und)); splitUnder(g, und); }
   // --- hand: primaries fanned from the wrist, their coverts, the thumb feather
-  const roots = t => [(0.015 + 0.2 * t) * sp, (0.012 + 0.03 * t) * ch], NP = fin ? 4 : PR;
-  for (let i = 0; i < NP; i++) { const t = fin ? i / 9 : i / (PR - 1), [rx, rz] = roots(t), tp = F.tip(t), dx = tp[0] * sp - rx, dz = tp[1] * ch - rz, L = Math.hypot(dx, dz) * (fin ? 1.12 : 1); put(hand, L, F.w * (fin ? 1.35 : 1) * sp * (1 - 0.22 * t), Math.atan2(dx, -dz), rx, -0.0012 * i, rz, K.wing, undF, { curl: 0.03, tip: K.tip, point: ST === 'falcon' || ST === 'gull' ? 0.3 : 0.22, taper: ST === 'falcon' ? 0.25 * t : 0.1, n: 9, k: 0.95 + R() * 0.1 }); }
+  const roots = t => [(0.015 + 0.2 * t) * sp, (0.012 + 0.03 * t) * ch], NP = fin ? 7 : PR; // broad wings: these fill the fan between the arm and the separate fingers
+  for (let i = 0; i < NP; i++) { const v = i / 6, t = fin ? v * 0.8 : i / (PR - 1), [rx, rz] = roots(t), tp = F.tip(t), fa = 0.06 + 0.94 * v, FL = lerp(0.175 * ch, 0.265 * sp, Math.pow(v, 1.2)) * 1.04, dx = fin ? Math.sin(fa) * FL : tp[0] * sp - rx, dz = fin ? -Math.cos(fa) * FL : tp[1] * ch - rz, L = Math.hypot(dx, dz); put(hand, L, F.w * (fin ? 1.35 : 1) * sp * (1 - 0.22 * t), Math.atan2(dx, -dz), rx, -0.0012 * i, rz, K.wing, undF, { curl: 0.03, tip: K.tip, point: ST === 'falcon' || ST === 'gull' ? 0.3 : 0.22, taper: ST === 'falcon' ? 0.25 * t : 0.1, n: 9, k: 0.95 + R() * 0.1 }); }
   for (let r = 0; r < (LITE ? 1 : 2); r++) for (let i = 0; i < 9; i++) { const t = (i + r * 0.5) / 8.5, [rx, rz] = roots(Math.min(t, 1)), tp = F.tip(Math.min(t, 1)), a = fin ? lerp(0.15, 1.5, t) : Math.atan2(tp[0] * sp - rx, -(tp[1] * ch - rz)); put(hand, (0.085 - r * 0.026) * ch * (1 + 0.25 * t), 0.036 * sp, a, rx, 0.007 + r * 0.004, rz + r * 0.012, shadeHex(K.wing, 0.96 + r * 0.08), und, { col: 1, curl: 0.04, n: 8, point: 0.35 }); }
   for (let i = 0; i < 8; i++) { const t = i / 7, [rx, rz] = roots(t), tp = F.tip(t), a = fin ? lerp(0.15, 1.45, t) : Math.atan2(tp[0] * sp - rx, -(tp[1] * ch - rz)); put(hand, 0.07 * ch, 0.04 * sp, a, rx, -0.011, rz - 0.008, K.carpal ? 0x2a211a : und, K.carpal && i < 5 ? 0x2c231c : und, { col: 1, n: 7, point: 0.35, roll: -0.05 }); }
   for (let i = 0; i < 2; i++) put(hand, 0.085 * sp, 0.022 * sp, 1.18 - i * 0.12, 0.03 * sp, 0.014 - i * 0.003, front[1] - 0.012 - i * 0.004, shadeHex(K.wing, 0.8), und, { n: 5, k: 1 }); // alula
@@ -4932,7 +4943,7 @@ const TOD = {
   noon: { s: [0x2c66b8, 0xa9cbea, 0xfff4e0, 0xffffff, 0.22, 0], c: [[0.36, 0.42, 0.52], [0.78, 0.74, 0.68]], el: 34, az: 215, turb: 5, ray: 1.4, mie: 0.004, sun: 0xfff0dc, si: 3.4, hs: 0xcfe3ff, hg: 0x6b5a44, hi: 1.1, fog: 0xa9c6e2, exp: 0.55, zen: 0x3d6fae, hor: 0xbcd4ea, cloud: 0xffffff },
   sunset: { s: [0x35609f, 0xc8c4c8, 0xffa04e, 0xd8a0ae, 1, 0.5], c: [[0.22, 0.21, 0.31], [0.74, 0.42, 0.25]], el: 7, az: 250, turb: 9, ray: 2.6, mie: 0.009, sun: 0xffa060, si: 3.3, hs: 0xb4b2d4, hg: 0x6a4c38, hi: 1.05, fog: 0xd3b49e, exp: 0.7, zen: 0x36598f, hor: 0xe2b494, cloud: 0xffe9dc, haze: 0.9 }
 };
-TOD.dusk = { s: [0x18294f, 0x56688c, 0xff8a42, 0x7d6a90, 0.9, 0.5, 1.0], c: [[0.04, 0.046, 0.085], [0.2, 0.088, 0.06]], el: 2.2, az: 258, turb: 10, ray: 3.2, mie: 0.012, sun: 0xff7a4a, si: 0.9, hs: 0x7f8dba, hg: 0x453a4c, hi: 1.35, fog: 0x565d80, exp: 0.72, zen: 0x141f4a, hor: 0xc9805f, cloud: 0x9a7284, haze: 1, glow: 1 };
+TOD.dusk = { s: [0x18294f, 0x56688c, 0xff8a42, 0x7d6a90, 0.9, 0.5, 1.0], c: [[0.04, 0.046, 0.085], [0.2, 0.088, 0.06]], el: 2.2, az: 258, turb: 10, ray: 3.2, mie: 0.012, sun: 0xff7a4a, si: 0.9, hs: 0x7f8dba, hg: 0x453a4c, hi: 1.6, fog: 0x565d80, exp: 0.84, zen: 0x141f4a, hor: 0xc9805f, cloud: 0x9a7284, haze: 1, glow: 1 };
 TOD.sunset.win = 0.45; TOD.morning.haze = 0.7; TOD.noon.haze = 0.4;
 // puffs on the sun side of a cloud are brighter, the far side and underside darker
 function shadeClouds() {

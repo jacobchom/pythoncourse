@@ -156,3 +156,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Feather tips are rounded instead of cut to points, and the arm feathers overlap into a nearly even back edge.
 - Softer, uneven barring; the brick-like pattern on the front of the wing is gone. Markings are fainter from below (barn owl nearly white).
 - Eagle: warmer, paler front of the wing. Covert rows no longer cut through the wing surface.
+
+## v97: high clouds, eagle wing, dusk
+- High wispy clouds are drawn from noise (High and Medium): crisp combed fibres instead of a stretched picture. Lite keeps the picture.
+- Bug fixed: on the eagle, hawk, harpy and vulture the wing split open at the wrist during a flap. New inner hand feathers fill the fan.
+- Dusk is brighter, to keep hunting playable.
