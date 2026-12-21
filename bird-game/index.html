@@ -411,10 +411,10 @@ function tropicsHeight(x, z) {
 
 const C = hex => new THREE.Color(hex);
 const PAL = {
-  island: { sand: C(0xd8c9a0), wet: C(0xa89a78), g1: C(0x6e9a3e), g2: C(0x4d7a2f), dry: C(0x9c9a55), rock: C(0x7d746a), rock2: C(0x5f5953), snow: C(0xf4f6fa), bed: C(0x8f8a6e), fields: [C(0xd9c26a), C(0x8fb04a), C(0xa8875a), C(0x6e9a3e)] },
-  desert: { sand: C(0xdcb985), sand2: C(0xc99a5f), red: C(0xb5562f), red2: C(0x8e3f22), orange: C(0xd9874f), top: C(0xb46a3c), green: C(0x6f8a3a), bed: C(0x7a6d52) },
+  island: { sand: C(0xd8c9a0), wet: C(0xa89a78), g1: C(0x758340), g2: C(0x566a33), dry: C(0x978d58), rock: C(0x7d746a), rock2: C(0x5f5953), snow: C(0xf4f6fa), bed: C(0x8f8a6e), fields: [C(0xb39f63), C(0x7f8f48), C(0x85694c), C(0x6d7d3e)] },
+  desert: { sand: C(0xcfb48a), sand2: C(0xbd9668), red: C(0xa65d40), red2: C(0x82462f), orange: C(0xc48659), top: C(0xa8724f), green: C(0x6f8a3a), bed: C(0x7a6d52) },
   arctic: { heather: C(0x8e5a3c), lichen: C(0xb3b294), tundra: C(0x7d7a54), tundra2: C(0x8f8a68), rock: C(0x686b70), rock2: C(0x55585d), snow: C(0xf3f6fb), gravel: C(0x6b6a66), bed: C(0x3e4a4f) },
-  tropics: { clear: C(0x86a24c), earth: C(0x8c5f3a), sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x346f2e), j2: C(0x3b7f34), j3: C(0x55883a), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
+  tropics: { clear: C(0x7f8b49), earth: C(0x80603f), sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x3f5b2b), j2: C(0x4a6830), j3: C(0x61763a), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
 };
 const _c2 = new THREE.Color();
 function paintIsland(x, z, h, slope, n1, n2, c) {
@@ -471,7 +471,7 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
 const BIOMES = {
   island: {
     name: 'Green isle', blurb: 'Farmland, forests and sea cliffs. Mild weather.', swatch: 'linear-gradient(135deg,#6e9a3e,#3d6fae)', seed: 7, seed2: 99, snowLine: 480, randSeed: 20261121,
-    flowers: 1, height: islandHeight, paint: paintIsland, radius: 6500, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
+    flowers: 1, grass: { dry: 0.9 }, height: islandHeight, paint: paintIsland, radius: 6500, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
     water: { deep: 0x306987, shallow: 0x61bfc4 }, thermals: 16, thermalW: [3.2, 5.5], fields: true, coast: true,
     village: { walls: [0xf1e6d2, 0xe8d8bc, 0xf4f0e8, 0xd9c4a8, 0xe9e2d0], roofs: [0xa4472f, 0x8c3a2a, 0x5b5f66, 0xb3593a] },
     plants: [{ geo: 'pine', n: 2600, h: [5, 430], forest: true }, { geo: 'broad', n: 3300, h: [5, 150], forest: true }, { geo: 'birch', n: 1800, h: [5, 200], forest: true }, { geo: 'poplar', n: 1100, h: [4, 120], clump: true, slope: 0.2 }, { geo: 'fern', n: 5500, h: [3, 300], forest: true, slope: 0.45 }, { geo: 'rock', n: 5000, clump: true, h: [4, 600], slope: 0.7, col: 0x8a857c }], flockKind: 'gull',
@@ -711,6 +711,19 @@ function makeDetailAtlas() {
   const t = new THREE.DataTexture(data, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return (detailAtlasCache = t);
 }
+// turf seen from above: tens of thousands of painted blades over dark soil, tileable, stored relative to its own mean so the map's colours tint it
+let turfCache = null;
+function makeTurf() {
+  if (turfCache) return turfCache;
+  const S = LITE ? 256 : 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = mulberry32(99), k = S / 1024; g.fillStyle = '#2e2a1c'; g.fillRect(0, 0, S, S); g.lineCap = 'round';
+  const N = LITE ? 5200 : 30000, tone = makeNoise(31);
+  for (let i = 0; i < N; i++) { const q = i / N, x = R() * 1024, y = R() * 1024, u = x / 1024 * 6.283, v = y / 1024 * 6.283, cl = tone(Math.cos(u) * 1.7 + Math.sin(v) * 1.2, Math.sin(u) * 1.7 + Math.cos(v) * 1.9), a = R() * 6.283, L = 16 + R() * 30, b = (R() - 0.5) * 18, dry = R() < 0.13 + Math.max(0, cl) * 0.3, l = (46 + q * 78 + R() * 34) * (1 + cl * 0.35);
+    g.strokeStyle = dry ? `rgb(${l * 1.28 | 0},${l * 1.12 | 0},${l * 0.68 | 0})` : `rgb(${l * 0.86 | 0},${l * 1.05 | 0},${l * 0.46 | 0})`; g.lineWidth = (1.6 + R() * 2.2) * Math.max(k, 0.5);
+    for (const ox of x < 60 ? [0, 1024] : x > 964 ? [0, -1024] : [0]) for (const oy of y < 60 ? [0, 1024] : y > 964 ? [0, -1024] : [0]) { const px = (x + ox) * k, py = (y + oy) * k, ca = Math.cos(a) * k, sa = Math.sin(a) * k; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + ca * L * 0.5 - sa * b, py + sa * L * 0.5 + ca * b, px + ca * L, py + sa * L); g.stroke(); } }
+  const im = g.getImageData(0, 0, S, S).data, lin = v => Math.pow(v / 255, 2.2), m = [0, 0, 0], D = new Uint8Array(S * S * 4); for (let i = 0; i < im.length; i += 4) for (let j = 0; j < 3; j++) m[j] += lin(im[i + j]); for (let j = 0; j < 3; j++) m[j] /= S * S;
+  for (let i = 0; i < im.length; i += 4) { for (let j = 0; j < 3; j++) D[i + j] = Math.min(255, Math.sqrt(lin(im[i + j]) / m[j] / 4) * 255); D[i + 3] = 255; }
+  const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return turfCache = t;
+}
 const terrainTiles = [];
 function updateTerrainLod(cam) {
   // far ground is drawn with every 2nd or 4th vertex; the cut-over distances are far enough that the height change is under a pixel
@@ -750,23 +763,24 @@ function buildTerrain() {
   // steep faces are mapped from the side (triplanar) so cliffs aren't stretched, and get rock strata.
   // The detail texture is mixed at three scales to hide tiling.
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
-    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
+    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed;');
-    sh.fragmentShader = 'varying vec3 vTW; uniform sampler2D uTShadow; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
+    sh.fragmentShader = 'varying vec3 vTW; uniform sampler2D uTShadow, uTurf; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4;
-      float gw = smoothstep(0.02, 0.12, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vColor.r, vColor.g), vColor.b) - min(min(vColor.r, vColor.g), vColor.b));
+      float gw = smoothstep(0.006, 0.035, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vColor.r, vColor.g), vColor.b) - min(min(vColor.r, vColor.g), vColor.b));
       float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
-      diffuseColor.rgb *= pm * 1.15; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40.));`)
+      vec3 tf = texture2D(uTurf, vTW.xz / 3.1).rgb; tf *= tf * 4.; float tfd = 1. - smoothstep(30., 160., length(vViewPosition));
+      diffuseColor.rgb *= mix(vec3(pm * 1.1), mix(vec3(1.), tf, .8 * tfd) * (.7 + .3 * pm), gw); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40.));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   }; else
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
+    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
     sh.uniforms.uCS = CS_U.uCS;
-    sh.fragmentShader = CSH_GLSL + 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow; uniform float uSnow;\nfloat th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    sh.fragmentShader = CSH_GLSL + 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf; uniform float uSnow, uDryT;\nfloat th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
@@ -776,13 +790,13 @@ function buildTerrain() {
       vec3 t1 = texture2D(map, uvT).rgb * 1.4, t2 = texture2D(map, uvT * 0.173 + vec2(0.31, 0.67)).rgb * 1.4, t3 = texture2D(map, uvT * 0.029 + vec2(0.13, 0.41)).rgb * 1.4;
       // which material is this? read it from the painted colour: green = grass, grey = rock, near white = snow, anything else = soil/sand
       float mx = max(max(vColor.r, vColor.g), vColor.b), mn = min(min(vColor.r, vColor.g), vColor.b);
-      float gw = smoothstep(0.02, 0.12, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, mx - mn), sw = smoothstep(0.5, 0.72, mn);
+      float gw = smoothstep(0.006, 0.035, vColor.g - max(vColor.r * 0.95, vColor.b)), rw = 1. - smoothstep(0.03, 0.1, mx - mn), sw = smoothstep(0.5, 0.72, mn);
       float steep = 1. - tw.y;
       vec3 pat = mix(vec3(1.), t1, 0.95) * mix(vec3(1.), t2, 0.6);
       float pm = mix(mix(pat.g, pat.r, gw), pat.b, max(rw, smoothstep(0.25, 0.6, steep)));
       pm = mix(pm, 1. + (pm - 1.) * 0.25, sw);
       vec3 det = vec3(pm);
-      float rd = length(vViewPosition), n1 = 0.5, n2 = 0.5, n4 = 0.5;
+      float rockH = 0.; float rd = length(vViewPosition), n1 = 0.5, n2 = 0.5, n4 = 0.5;
       vec3 sx = texture2D(map, vTW.zy / 11.).rgb * 1.4, sz = texture2D(map, vTW.xy / 11.).rgb * 1.4; // outside the branch: texture lookups need uniform control flow
       if (steep > 0.02 || rw > 0.01 || vTW.y > uSnow - 160.) {
         n1 = tn3(vTW * 0.035); n2 = tn3(vTW * 0.11 + 3.); float n3 = tn3(vTW * 0.37 + 7.); n4 = tn3(vTW * 1.3 + 11.);
@@ -793,10 +807,17 @@ function buildTerrain() {
         float sy = vTW.y + n1 * 40. + n2 * 9.;
         float strata = .92 + (.06 * sin(sy * .045) + .05 * sin(sy * .13 + 1.7)) * (1. - smoothstep(300., 1400., rd));
         float grain = mix(1., ((sx.b * tw.x + sz.b * tw.z) / max(tw.x + tw.z, 1e-3)), .45 * (1. - smoothstep(60., 300., rd)));
+        float wk = max(smoothstep(0.12, 0.45, steep), rw * .8); rockH = (abs(n2 * 2. - 1.) * 3.4 + abs(n3 * 2. - 1.) * 1.3 * (1. - smoothstep(300., 900., rd)) + n4 * .28 * (1. - smoothstep(40., 200., rd)) + (.5 + .5 * sin(sy * .13 + 1.7)) * .9 - crack * .5) * wk;
         float rockF = tone * strata * grain * (1. - .45 * crack);
         det = mix(det, vec3(rockF), max(smoothstep(0.1, 0.5, steep), rw));
       }
-      diffuseColor.rgb *= det * (0.82 + 0.2 * t3.r);
+      { // turf: painted blades at two scales and two angles; far away it settles to large soft patches
+        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = texture2D(uTurf, vTW.xz / 2.3).rgb, f2 = texture2D(uTurf, ru / 7.9 + .37).rgb, f3 = texture2D(uTurf, ru / 61. + .11).rgb; f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
+        float nr = 1. - smoothstep(12., 70., rd), md = 1. - smoothstep(80., 420., rd); vec3 tf = mix(vec3(1.), f1, .62 * nr) * mix(vec3(1.), f2, .2 + .16 * md) * mix(vec3(1.), f3, .45);
+        float turfW = max(gw, uDryT * smoothstep(3.5, 6., vTW.y) * smoothstep(.02, .08, min(vColor.r, vColor.g) - vColor.b));
+        tf *= mix(1., .72, (1. - smoothstep(10., 45., rd))); // shade under the standing grass
+        det = mix(det * (0.82 + 0.2 * t3.r), tf * (.76 + .28 * t3.r), turfW * (1. - smoothstep(.18, .45, steep))); }
+      diffuseColor.rgb *= det;
       // sand: soft wind ripples and larger dune swells, only on flat sand-coloured ground and fading out with distance
       { float sandw = smoothstep(0.03, 0.12, min(vColor.r, vColor.g) - vColor.b) * (1. - gw) * (1. - rw) * (1. - smoothstep(0.2, 0.5, steep)) * (1. - sw);
         if (sandw > 0.01) {
@@ -807,6 +828,8 @@ function buildTerrain() {
       // snow above a ragged snow line: sticks to gentle slopes, slides off the steep faces
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn, smoothstep(40., 160., vTW.y - line) * .55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float dt = dot(dpx, r1); vec3 gr = sign(dt) * (dFdx(rockH) * r1 + dFdy(rockH) * r2); normal = normalize(abs(dt) * normal - gr * .8 * (1. - smoothstep(250., 1100., rd)) * step(1e-9, abs(dt))); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.075, .1, .15) * (.55 + .45 * normalize(vTN).y); // blue sky fill, so the side away from the sun is shaded, not black
         { float tsm = (1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9) * (1. - 0.55 * csh(vTW.xz)); reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`)
@@ -890,7 +913,7 @@ function buildGrass() {
   grassU.uHeights.value = ht; grassU.uGround.value = gt; grassU.uFlower.value = B.flowers ?? 0; grassU.uLenMul.value = GS.len ?? 1; grassU.uTint.value.set(...(GS.tint || [1, 1, 1]));
   if (grass) return;
   // tuft models: real blade widths (1-3 cm) up close, fewer and wider blades further away. Every blade has its own root, lean, bend and shade
-  const TUFT = [{ n: 9, w: 0.013, s: 4, r: 0.3 }, { n: 7, w: 0.024, s: 2, r: 0.5 }, { n: 5, w: 0.055, s: 1, r: 0.9 }, { n: 4, w: 0.13, s: 1, r: 1.7 }];
+  const TUFT = [{ n: 14, w: 0.0115, s: 4, r: 0.3 }, { n: 7, w: 0.024, s: 2, r: 0.5 }, { n: 5, w: 0.055, s: 1, r: 0.9 }, { n: 4, w: 0.13, s: 1, r: 1.7 }];
   const tuft = lod => {
     const P = [], C = [], N = [], I = [], T = TUFT[lod], R = mulberry32(77 + lod);
     for (let k = 0; k < T.n; k++) {
@@ -904,11 +927,11 @@ function buildGrass() {
   };
   grass = new THREE.Group(); scene.add(grass);
   grass.userData.layers = [0, 1, 2, 3].map(lod => {
-    const lu = { uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uIn: { value: 0 }, uOut: { value: 50 }, uWS: { value: 1 }, uHS: { value: 1 }, uPush: { value: lod === 0 ? 1 : 0 } };
+    const lu = { uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uIn: { value: 0 }, uOut: { value: 50 }, uWS: { value: 1 }, uHS: { value: 1 }, uPush: { value: lod === 0 ? 1 : 0 }, uCon: { value: [1, 0.75, 0.5, 0.3][lod] } };
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, grassU, swayU, lu);
-      sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol, uBird, uTint;
+      sh.vertexShader = `uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uCon, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol, uBird, uTint;
         uniform vec3 uCS; float csh_h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
         float csh_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(csh_h(i), csh_h(i + vec2(1., 0.)), f.x), mix(csh_h(i + vec2(0., 1.)), csh_h(i + vec2(1., 1.)), f.x), f.y); }
         float csh(vec2 w){ vec2 p = w * 0.0006 + uCS.xy; float n = csh_n(p) * 0.65 + csh_n(p * 2.7 + 5.3) * 0.35; return smoothstep(0.5, 0.66, n) * uCS.z; }
@@ -937,9 +960,9 @@ function buildGrass() {
             // patches of lawn, meadow and tall grass: large and small noise decide the length class
             float ln = vn(wp * 0.017) * 0.6 + vn(wp * 0.085) * 0.4;
             cls = smoothstep(0.34, 0.78, ln);
-            ht *= mix(0.16, 1.15, cls * sqrt(cls)) * (0.65 + 0.7 * r1) * (0.6 + 0.4 * gr.a) * uLenMul * uHS;
+            ht *= mix(0.2, 1.05, cls * sqrt(cls)) * (0.65 + 0.7 * r1) * (0.6 + 0.4 * gr.a) * uLenMul * uHS;
             float hv = pow(color.r, 0.8);
-            vColor = gr.rgb * gr.rgb * uTint * mix(vec3(0.5, 0.56, 0.34), vec3(1.55, 1.5, 1.15), hv) * (0.72 + 0.3 * r2 + 0.32 * color.g) * mix(vec3(1.), vec3(1.1, 1.06, 0.82), cls * 0.8);
+            vColor = gr.rgb * gr.rgb * uTint * mix(vec3(1.05), mix(vec3(0.62, 0.66, 0.45), vec3(1.9, 1.85, 1.4), hv), uCon) * (0.72 + 0.3 * r2 + 0.32 * color.g) * mix(vec3(1.), vec3(1.1, 1.06, 0.82), cls * 0.8);
             if (fract(color.g * 7.3 + r1) > 0.9) vColor = mix(vColor, vec3(dot(vColor, vec3(.5))) * vec3(1.25, 1.05, 0.6), 0.7); // a few dry blades
             float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
             vec3 toBlade = normalize(vec3(wp.x, th, wp.y) - cameraPosition);
@@ -973,7 +996,7 @@ function buildGrass() {
 }
 // per quality tier: [inner m, outer m, tuft spacing m, tuft width scale, tuft height scale] for the near, mid and far ring
 const GRASS_RINGS = [
-  [[0, 20, 0.4, 1, 1], [15, 62, 0.8, 1, 1.05], [48, 170, 1.9, 1, 1.2], [130, 400, 4, 1, 1.5]],
+  [[0, 17, 0.36, 1, 1], [12, 62, 0.8, 1, 1.05], [48, 170, 1.9, 1, 1.2], [130, 400, 4, 1, 1.5]],
   [[0, 13, 0.5, 1, 1], [9, 45, 1.1, 1.3, 1.1], [34, 120, 2.6, 1.3, 1.3], [90, 260, 6, 1.5, 1.6]],
   [null, [0, 30, 1.3, 1.6, 1], [22, 90, 3, 1.5, 1.3], null] // Lite: two thin rings, no far ring
 ];
@@ -4061,9 +4084,9 @@ post.mat = new THREE.ShaderMaterial({
       #include <colorspace_fragment>
       // grade (display space): a touch more saturation and contrast, soft vignette
       vec3 g = gl_FragColor.rgb; float l = dot(g, vec3(0.2126, 0.7152, 0.0722));
-      g = mix(vec3(l), g, 1. + 0.1 * uGrade);
+      g = mix(vec3(l), g, 1. + 0.03 * uGrade);
       g = mix(g, g * g * (3. - 2. * g), 0.22 * uGrade);
-      vec2 vq = vUv - 0.5; g *= 1. - uGrade * 0.28 * smoothstep(0.25, 0.95, dot(vq, vq) * 2.2);
+      vec2 vq = vUv - 0.5; g *= 1. - uGrade * 0.16 * smoothstep(0.25, 0.95, dot(vq, vq) * 2.2);
       // tunnel vision at speed: edges darken and wash out around where you are heading
       float tk = clamp(uAberr * 70., 0., 1.), tr = smoothstep(0.22, 0.85, r * 1.5);
       float tl = dot(g, vec3(0.2126, 0.7152, 0.0722));
