@@ -139,3 +139,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Checked:** Lite on all maps, map switching, crash then respawn, and online join, hit and leave with simulated players. Real frame rate and real two-person online play are still unmeasured.
 - **v92 water and shores:** the sea is a moving surface with eight real wave lengths, wind ripples and gust patches. Hills and mountains reflect in lakes and fjords (High and Medium; the ray is walked across the height map, trees and buildings are not reflected). Surf rolls in and breaks up at the beach. Beaches, wet sand and snow patches are drawn per pixel, in Lite too. Your bird and ducks ride the waves.
 - **v93 land:** trees now stand in real woods (conifer stands, broadleaf stands, jungle) with open land between, over a darker woodland floor. Far trees no longer have dark outlines or a flat slab in the crown. Pines and firs have full branches. Desert houses have upper rooms, ladders, shades, yards, clay ovens and pots. Storm seas checked: big swell and whitecaps.
+
+## v94: sky, haze and light
+- New sky shader with its own colours for each time of day: warm glow low around the sun, a rosy band opposite it at sunset, a horizon that meets the haze.
+- Clouds and high cirrus take their colour from the time of day. Dusk clouds are no longer bright pink.
+- Bug fixed: the haze on land was stuck on the noon blue at every hour and in every weather, because the fog kept a copy of the colour.
+- Lite: brighter ground (it was missing sky light). Far trees everywhere no longer look grey or pale.
+- Far fewer white streaks in the air at cruising speed; they still build up in a dive.
