@@ -486,7 +486,7 @@ const BIOMES = {
     grass: { dry: 0.95, dens: 0.5, len: 0.6, tint: [0.92, 0.86, 0.64] }, height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
     water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
     village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
-    plants: [{ geo: 'cactus', n: 1800, h: [3, 300], slope: 0.25, clump: true }, { geo: 'shrub', n: 6500, h: [1, 400], slope: 0.35, clump: true, big: 1.9 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0xa8664a }], flockKind: 'vulture',
+    plants: [{ geo: 'cactus', n: 1800, h: [3, 300], slope: 0.25, clump: true }, { geo: 'shrub', n: 6500, h: [1, 400], slope: 0.35, clump: true, big: 1.9 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0x86503a }], flockKind: 'vulture',
     prey: { bird: { name: 'Dove', col: [0xc9b49a, 0xa8957c, 0x9c8a74] }, rabbit: { name: 'Jackrabbit', col: [0xb09270, 0xe8dcc6], ears: 1.5 }, fish: { name: 'Catfish', col: [0x8a7a5a, 0x4a4030], n: 10 },
       duck: { name: 'Teal', col: [0x9c8670, 0x7a4a2a, 0x333333] }, mouse: { name: 'Kangaroo rat', col: 0xc9a477 }, herd: { name: 'Bighorn sheep', col: 0xa08060, belly: 0xe8dcc8, horns: 'curl', size: 0.85 },
       herd2: { name: 'Pronghorn', col: 0xc89a60, belly: 0xf2ece0, horns: 'prong', size: 0.78 }, snake: { name: 'Rattlesnake', col: 0xb8a070, pat: 0x5a4430 }, shore: { name: 'Desert tortoise', kind: 'tortoise', col: 0x8a7a5a } },
@@ -861,7 +861,7 @@ function buildTerrain() {
         det = mix(det, vec3(rockF), max(smoothstep(0.1, 0.5, steep), rw));
       }
       { // turf: painted blades at two scales and two angles; far away it settles to large soft patches
-        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = texture2D(uTurf, vTW.xz / 2.3).rgb, f2 = texture2D(uTurf, ru / 7.9 + .37).rgb, f3 = texture2D(uTurf, ru / 61. + .11).rgb; f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
+        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = texture2D(uTurf, vTW.xz / 2.3).rgb, f2 = texture2D(uTurf, ru / 5.3 + .37, 1.6).rgb, f3 = texture2D(uTurf, ru / 47. + .11, 4.).rgb; f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
         float nr = 1. - smoothstep(12., 70., rd), md = 1. - smoothstep(80., 420., rd); vec3 tf = mix(vec3(1.), f1, .62 * nr) * mix(vec3(1.), f2, .2 + .16 * md) * mix(vec3(1.), f3, .45);
         float turfW = max(gw, uDryT * smoothstep(3.5, 6., vTW.y) * smoothstep(.02, .08, min(vColor.r, vColor.g) - vColor.b));
         tf *= mix(1., .72, (1. - smoothstep(10., 45., rd))); // shade under the standing grass
@@ -1313,8 +1313,8 @@ function growCactus(seed, lod) {
   arm([V3(0, -0.05, 0), V3(0, 0.5, 0), V3(0, 0.93, 0)], 0.068, lod ? 1 : 8); arm([V3(0.03, 0.42, 0), V3(0.15, 0.42, 0.01), V3(0.2, 0.52, 0.015), V3(0.2, 0.74, 0.015)], 0.045, lod ? 3 : 8); arm([V3(-0.03, 0.55, 0), V3(-0.13, 0.55, -0.02), V3(-0.175, 0.63, -0.025), V3(-0.175, 0.8, -0.025)], 0.04, lod ? 3 : 8); return T.geo();
 }
 function growRock(lod) { const g0 = mergeVertices(new THREE.IcosahedronGeometry(0.5, lod ? 1 : 5).deleteAttribute('uv').deleteAttribute('normal')), p = g0.attributes.position, n = p.count, C = new Float32Array(n * 3);
-  const planes = [], R = mulberry32(12); for (let i = 0; i < 13; i++) planes.push([V3(R() - 0.5, R() - 0.42, R() - 0.5).normalize(), 0.36 + R() * 0.1]); const v = V3(); // a boulder is a ball with flat faces broken off, then weathered
-  for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); for (const [d, k] of planes) { const e = v.dot(d) - k; if (e > 0) v.addScaledVector(d, -e * 0.93); } if (!lod) { const w = (vn3(v.x * 9, v.y * 9, v.z * 9) - 0.5) * 0.045 + (vn3(v.x * 23, v.y * 23, v.z * 23) - 0.5) * 0.02 - smooth(0.42, 0.5, 1 - Math.abs(vn3(v.x * 5 + 3, v.y * 5, v.z * 5) * 2 - 1)) * 0; v.addScaledVector(V3().copy(v).normalize(), w); } p.setXYZ(i, v.x * 1.2, v.y * 0.72 + 0.16, v.z * 1.02); const q = lod ? 1 : 0.72 + 0.42 * vn3(v.x * 14, v.y * 14, v.z * 14); C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = q; }
+  const planes = [], R = mulberry32(12); for (let i = 0; i < 19; i++) planes.push([V3(R() - 0.5, (R() - 0.4) * 0.8, R() - 0.5).normalize(), 0.25 + R() * 0.17]); const v = V3(); // a boulder is a ball with flat faces broken off, then weathered
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); for (const [d, k] of planes) { const e = v.dot(d) - k; if (e > 0) v.addScaledVector(d, -e * 0.93); } if (!lod) { const w = (vn3(v.x * 9, v.y * 9, v.z * 9) - 0.5) * 0.07 + (vn3(v.x * 23, v.y * 23, v.z * 23) - 0.5) * 0.02 - smooth(0.42, 0.5, 1 - Math.abs(vn3(v.x * 5 + 3, v.y * 5, v.z * 5) * 2 - 1)) * 0; v.addScaledVector(V3().copy(v).normalize(), w); } p.setXYZ(i, v.x * 1.35, v.y * 0.86 + 0.03, v.z * 1.08); const q = lod ? 1 : 0.72 + 0.42 * vn3(v.x * 14, v.y * 14, v.z * 14); C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = q; }
   g0.setAttribute('color', new THREE.BufferAttribute(C, 3)); g0.computeVertexNormals(); return g0; }
 const OAK = { r: 0.034, top: 0.72, from: 0.3, limbs: 13, subs: 5, el0: 0.5, el1: 1.1, cy: 0.63, rx: 0.42, ry: 0.36, bark: 0, leaf: 0, cards0: 230, cards1: 72, size: 0.165, bendy: 0.08 };
 const PLANTS = {
@@ -1522,9 +1522,24 @@ function dressWindows(g, over) {
     add(_barMat, sd * 0.04, 0, 0, 0.05, hy * 2, 0.07); for (const k of [-0.33, 0.33]) add(_barMat, sd * 0.04, hy * k, 0, 0.05, 0.05, hz * 2); add(_barMat, sd * 0.24, -hy - 0.16, 0, 0.22, 0.09, hz * 2 + 0.4);
     if (shut) for (const s of [-1, 1]) { const q = add(_shutMat, sd * 0.24, 0, s * (hz * 1.5 + 0.17), 0.06, hy * 2 + 0.1, hz); q.userData.col = col; } }
 }
+// the church: leaded glass and stone hoods in the windows, stepped buttresses between them, a plinth, string courses, corner pinnacles and an arched door
+const _chMat = Object.fromEntries([['wall', 0.93], ['glass', 0.2], ['trim', 0.9], ['door', 0.85], ['slate', 0.75]].map(([n, r]) => [n, new THREE.MeshStandardMaterial({ name: n, roughness: r, color: { wall: 0xb8ad9c, glass: 0x1d2733, trim: 0xcfc7b6, door: 0x3a2618, slate: 0x62615e }[n] })]));
+function dressChurch(g, dome) {
+  const add = (m, x, y, z, a, b, c, geo = _barGeo) => { const q = new THREE.Mesh(geo, _chMat[dome && m === 'trim' ? 'wall' : m]); q.position.set(x, y, z); q.scale.set(a, b, c); g.add(q); return q; };
+  const arch = (w, h, t) => { const o = new THREE.Shape(), H = h - w * 1.1; o.moveTo(-w, 0); o.lineTo(-w, H); o.quadraticCurveTo(-w, h - w * 0.35, 0, h); o.quadraticCurveTo(w, h - w * 0.35, w, H); o.lineTo(w, 0); if (t) { const q = new THREE.Path(), v = w - t, k = h - t * 1.3; q.moveTo(-v, t); q.lineTo(-v, H); q.quadraticCurveTo(-v, k - v * 0.35, 0, k); q.quadraticCurveTo(v, k - v * 0.35, v, H); q.lineTo(v, t); q.closePath(); o.holes.push(q); } o.closePath(); return new THREE.ExtrudeGeometry(o, { depth: 1, bevelEnabled: false, curveSegments: 7 }); };
+  const frame = arch(1.05, 5.3, 0.24), pane = arch(0.85, 4.95, 0), zs = [6.5, 2, -2.5, -7];
+  for (const s of [-1, 1]) {
+    for (const z of zs) { const f = add(dome ? 'wall' : 'trim', s * 5.44, 3.5, z, 1, 1, 0.26, frame), q = add('glass', s * 5.44, 3.65, z, 1, 1, 0.1, pane); f.rotation.y = q.rotation.y = s * Math.PI / 2; add(dome ? 'door' : 'trim', s * 5.56, 5.6, z, 0.06, 3.6, 0.09); for (const y of [4.7, 5.7, 6.7]) add(dome ? 'door' : 'trim', s * 5.56, y, z, 0.05, 0.06, 1.6); }
+    if (!dome) for (const z of [8.9, 4.25, -0.25, -4.75, -9.4, -11.5]) { add('wall', s * 5.95, 1.6, z, 1.5, 7.2, 0.85); add('wall', s * 5.75, 6.2, z, 0.9, 3.2, 0.7); const c = add('trim', s * 6.05, 5.3, z, 1.45, 0.14, 1); c.rotation.z = -s * 0.5; const d = add('trim', s * 5.85, 7.9, z, 0.95, 0.13, 0.85); d.rotation.z = -s * 0.6; }
+    else for (let z = -10.5; z < 11; z += 1.75) add('door', s * 5.75, 8.45, z, 0.75, 0.24, 0.24);
+  }
+  add('wall', 0, -0.4, 0, 11.7, 3, 24.7); add('wall', 0, -0.4, 15, 6.7, 3, 6.7); for (const y of dome ? [16.6] : [10.4, 17.6]) add('trim', 0, y, 15, 6.35, 0.28, 6.35);
+  const dr = add('trim', 0, 0, 17.95, 1, 1, 0.4, arch(1.75, 4.9, 0.34)); dr.castShadow = true; add('trim', 0, -0.1, 19, 4, 0.5, 1.6);
+  if (!dome) { const cone = new THREE.ConeGeometry(0.6, 2.8, 4).rotateY(Math.PI / 4); for (const x of [-1, 1]) for (const z of [-1, 1]) { add('wall', x * 3, 26.9, 15 + z * 3, 0.8, 1.6, 0.8); add('slate', x * 3, 29.1, 15 + z * 3, 1, 1, 1, cone); } for (const x of [-1, 1]) for (let i = -2; i < 3; i++) { add('wall', x * 3.1, 26.5, 15 + i * 1.05, 0.4, 0.9, 0.55); add('wall', i * 1.05, 26.5, 15 + x * 3.1, 0.55, 0.9, 0.4); } }
+}
 // clone a loaded model, replacing its materials: `over` maps a material name (wall, roof, ...) to a colour, everything else keeps its authored look
 function instModel(src, over = {}) {
-  const g = src.clone(true); if (!LITE && !over.church) dressWindows(g, over);
+  const g = src.clone(true); if (!LITE) over.church ? dressChurch(g, B.dome) : dressWindows(g, over);
   g.traverse(o => {
     if (!o.isMesh) return;
     const om = o.material, name = om.name || '', col = o.userData.col ?? over[name], key = name + '|' + (col ?? om.color.getHex()) + (over.church ? 'c' : '') + BIOME_KEYS.indexOf(settings.biome);
@@ -1556,7 +1571,7 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       vec3 al = normalize(abs(wn.y) > .98 ? vec3(1., 0., 0.) : vec3(wn.z, 0., -wn.x)), dn = normalize(cross(al, wn)); float bu = dot(vWp, al), bv = dot(vWp, dn), big = vn(vWp * .7) * .6 + vn(vWp * 2.9) * .4;
       ` + { tile: `if (abs(wn.y) > .12) { bool up = dn.y > 0.; float v = (up ? -bv : bv) / .36, u = bu / .27, row = floor(v), fv = fract(v), k = h31(vec3(floor(u), row, 1.)), cu = abs(sin(u * 3.14159));
           diffuseColor.rgb *= mix(1., (.62 + .62 * k) * (.62 + .45 * cu) * mix(1., .55, smoothstep(.86, 1., fv) + smoothstep(.12, .0, fv) * .5), near) * mix(.92, 1., near); bh = (cu * .05 + fv * .045) * near;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .17, .07), smoothstep(.55, .8, big) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .47, .42), smoothstep(.62, .75, vn(vWp * 5.)) * .22); }`,
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .17, .07), smoothstep(.55, .8, big) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .47, .42), smoothstep(.62, .75, vn(vWp * 5.)) * .16 * near); }`,
         slate: `if (abs(wn.y) > .12) { bool up = dn.y > 0.; float v = (up ? -bv : bv) / .3, row = floor(v), u = bu / .34 + mod(row, 2.) * .5, fv = fract(v), fu = fract(u), k = h31(vec3(floor(u), row, 4.)); float gap = smoothstep(.06, .0, min(fu, 1. - fu));
           diffuseColor.rgb *= mix(1., (.68 + .56 * k) * (1. - .45 * gap) * mix(1., .6, smoothstep(.85, 1., fv)), near); bh = (fv * .03 - gap * .015 + k * .008) * near; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .22, .1), smoothstep(.55, .82, big) * .45); }`,
         thatch: `{ float st = vn(vec3(bu * 26., bv * 2.2, 0.)) * .6 + vn(vec3(bu * 60., bv * 4., 3.)) * .4, v = bv / .8 + vn(vec3(bu * 2., 0., 0.)) * .3; diffuseColor.rgb *= mix(1., .45 + 1.05 * st, near) * (.75 + .5 * big) * mix(1., .7, smoothstep(.85, 1., fract(v)) * near); bh = st * .05 * near; }`,
@@ -1567,6 +1582,8 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         planks: `{ float v = vWp.y / .24, k = h31(vec3(floor(v), 3., 1.)), fv = fract(v), gap = smoothstep(.12, .0, fv), gr = vn(vec3(bu * 1.8, vWp.y * 44., k * 40.)); diffuseColor.rgb *= mix(.76, (.68 + .2 * k) * (.82 + .26 * gr) * (1. - .6 * gap), near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .3, .23) * (.6 + .6 * gr), smoothstep(.52, .75, vn(vWp * 1.6)) * .55); bh = (fv * .02 - gap * .02) * near; }`,
         adobe: `{ float n = big * .5 + vn(vWp * 11.) * .5; diffuseColor.rgb *= .66 + .4 * n; float cr = smoothstep(.96, .995, 1. - abs(vn(vWp * 2.3 + 4.) * 2. - 1.)); diffuseColor.rgb *= 1. - .35 * cr * near; diffuseColor.rgb *= 1. - .3 * smoothstep(.45, .85, vn(vec3(bu * 2.2, vWp.y * .2, 1.))); bh = vn(vWp * 6.) * .03 * near; }`,
         ashlar: `if (abs(wn.y) < .5) { float row = floor(vWp.y / .42), u = bu / .8 + mod(row, 2.) * .5 + h31(vec3(row, 1., 1.)) * .2, k = h31(vec3(floor(u), row, 3.)); vec2 f = vec2(fract(u), fract(vWp.y / .42)), e = min(f, 1. - f); float mort = smoothstep(.055, .015, min(e.x * 1.9, e.y)); diffuseColor.rgb *= mix(.8, (.66 + .3 * k) * (.85 + .25 * vn(vWp * 9.)) * (1. - .42 * mort), near); diffuseColor.rgb *= 1. - .35 * smoothstep(.45, .85, vn(vec3(bu * 1.4, vWp.y * .12, 1.))); bh = -mort * .025 * near; }`,
+        stone: `{ float g1 = vn(vWp * 6.), g2 = vn(vWp * 27.), g3 = vn(vWp * 90.), bed = vn(vec3(vWp.x * .6, vWp.y * 7., vWp.z * .6));
+          diffuseColor.rgb *= (.5 + .42 * g1 + .3 * g2 + .16 * g3) * (.74 + .5 * bed); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .4, .2) * (.6 + .6 * g2), smoothstep(.62, .74, vn(vWp * 2.1 + 9.) * .75 + g2 * .25) * ${B === BIOMES.desert ? '.0' : '.45'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.1, .14, .05), smoothstep(.55, .9, wn.y) * smoothstep(.45, .7, big) * ${B === BIOMES.desert ? '.0' : '.55'}); bh = (g1 * .07 + g2 * .022 + bed * .05) * near + g3 * .006 * near; }`,
         wood: `{ float gr = vn(vec3(bu * 30., vWp.y * 2., 0.)); diffuseColor.rgb *= .6 + .6 * gr; }` }[kind])
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 gr = sign(det) * (dFdx(bh) * r1 + dFdy(bh) * r2); normal = normalize(abs(det) * normal - gr * step(1e-9, abs(det))); }`);
@@ -1724,16 +1741,29 @@ function buildNest() {
     if (s > bestS) { bestS = s; best = new THREE.Vector3(x, h, z); }
   }
   if (!best) best = new THREE.Vector3(village.x + 120, Math.max(terrainH(village.x + 120, village.z), 1), village.z);
-  const H = 24, grp = new THREE.Group();
-  const rockM = new THREE.MeshStandardMaterial({ color: B === BIOMES.desert ? 0xa8603a : B === BIOMES.arctic ? 0x5a5d63 : 0x7a7068, roughness: 0.95, flatShading: true });
-  for (let k = 0; k < 5; k++) {
-    const r = 4.6 - k * 0.55, m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM);
-    m.scale.set(1, (H / 5) / r * 0.75, 1); m.position.set((rand() - 0.5) * 0.8, k * H / 5 + 1.5, (rand() - 0.5) * 0.8); m.rotation.y = rand() * 6;
-    m.castShadow = m.receiveShadow = true; grp.add(m);
+  const H = 24, grp = new THREE.Group(), R = mulberry32(411), base = new THREE.Color(B === BIOMES.desert ? 0xa8674a : B === BIOMES.arctic ? 0x8a8379 : 0x9a876e);
+  const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }); if (!LITE) { rock.onBeforeCompile = buildShader('rock', 'stone'); rock.customProgramCacheKey = () => 'bldstone' + settings.biome; }
+  { // sea-stack: one weathered column, broken into beds with ledges, wider at the foot
+    const g = new THREE.CylinderGeometry(1, 1, 1, LITE ? 24 : 64, LITE ? 30 : 90, false), P = g.attributes.position, C = new Float32Array(P.count * 3), v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const t = v.y + 0.5, y = t * H, a = Math.atan2(v.z, v.x), rr = Math.hypot(v.x, v.z), bed = y / 2.3 + vn3(Math.cos(a) * 1.5 + 9, 1, Math.sin(a) * 1.5) * 0.9, f = bed - Math.floor(bed), id = Math.floor(bed);
+      const side = 3.0 + 3.2 * Math.pow(1 - t, 1.5) + (vn3(Math.cos(a) * 1.7 + id * 3.1, id * 1.7, Math.sin(a) * 1.7) - 0.5) * 2.2 - 0.35 * smooth(0.82, 1, f) - 0.2 * smooth(0.12, 0, f) + (vn3(Math.cos(a) * 7, y * 1.3, Math.sin(a) * 7) - 0.5) * 0.5 + (vn3(Math.cos(a) * 19, y * 4, Math.sin(a) * 19) - 0.5) * 0.16;
+      P.setXYZ(i, Math.cos(a) * rr * side, t > 0.999 ? H - 0.15 + (vn3(v.x * 3, 2, v.z * 3) - 0.5) * 0.25 : y, Math.sin(a) * rr * side); const k = (0.62 + 0.5 * vn3(Math.cos(a) * 5, y * 1.2, Math.sin(a) * 5)) * (0.86 + 0.24 * (id % 2)) * (1 - 0.35 * smooth(0.85, 1, f)), wash = t > 0.8 ? smooth(0.55, 0.75, vn3(Math.cos(a) * 9, y * 0.35, Math.sin(a) * 9)) * smooth(0.8, 0.95, t) : 0;
+      C[i * 3] = lerp(base.r * k, 0.75, wash * 0.7); C[i * 3 + 1] = lerp(base.g * k, 0.74, wash * 0.7); C[i * 3 + 2] = lerp(base.b * k, 0.7, wash * 0.7); } // white streaks: a nest that has been used for years
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, rock); m.castShadow = m.receiveShadow = true; grp.add(m);
+    const cap = new THREE.RingGeometry(0.01, 3.9, LITE ? 20 : 56, LITE ? 5 : 16).rotateX(-Math.PI / 2), Q = cap.attributes.position, D = new Float32Array(Q.count * 3); // the broken top the nest sits on
+    for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), z = Q.getZ(i), r = Math.hypot(x, z), w = smooth(1.2, 2.4, r); Q.setY(i, H - 0.02 + w * ((vn3(x * 0.9 + 5, 3, z * 0.9) - 0.45) * 0.55 + (vn3(x * 3, 7, z * 3) - 0.5) * 0.2) - 1.1 * smooth(2.7, 3.9, r)); const k = 0.75 + 0.35 * vn3(x * 2, 1, z * 2), ws = smooth(0.5, 0.75, vn3(x * 1.6, 8, z * 1.6)) * 0.55; D[i * 3] = lerp(base.r * k, 0.72, ws); D[i * 3 + 1] = lerp(base.g * k, 0.71, ws); D[i * 3 + 2] = lerp(base.b * k, 0.67, ws); }
+    cap.setAttribute('color', new THREE.BufferAttribute(D, 3)); cap.computeVertexNormals(); const cm = new THREE.Mesh(cap, rock); cm.receiveShadow = true; grp.add(cm);
   }
-  const twig = new THREE.MeshStandardMaterial({ color: 0x6b4f33, roughness: 1 });
-  const ringM = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.45, 6, 14), twig); ringM.rotation.x = Math.PI / 2; ringM.position.y = H + 0.6; ringM.castShadow = true; grp.add(ringM);
-  for (let k = 0; k < 2; k++) { const egg = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc98f6a, roughness: 0.6 })); egg.scale.y = 1.3; egg.position.set(k * 0.35 - 0.17, H + 0.55, 0.1); grp.add(egg); }
+  { // sticks laid round and round into a bowl, then a lining of dry grass
+    const list = [], put = (r0, y0, len, th, hex, lean, bow) => { const a = R() * 6.283, off = 1.15 + R() * 0.5, g = new THREE.CylinderGeometry(th * 0.55, th, len, 4, 3), P = g.attributes.position, c = new THREE.Color(hex).multiplyScalar(0.6 + R() * 0.7), C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const t = P.getY(i) / len; P.setX(i, P.getX(i) - t * t * bow * len); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); g.rotateX(Math.PI / 2 + (R() - 0.5) * lean).rotateZ((R() - 0.5) * lean).rotateY((R() - 0.5) * 0.55).translate(r0, y0, 0).rotateY(a); list.push(g); };
+    const N = LITE ? 90 : 330; for (let i = 0; i < N; i++) { const t = R(), r = 1.0 + t * 0.55 + R() * 0.45; put(r, H - 0.05 + t * 0.72 + R() * 0.1, 0.9 + R() * 1.3, 0.018 + R() * 0.03, [0x6b5842, 0x7d6b55, 0x8d8172, 0x54432f][i % 4], 0.5, 0.35); }
+    for (let i = 0; i < N * 0.8; i++) { const r = Math.sqrt(R()) * 1.05; put(r, H + 0.04 + r * r * 0.32 + R() * 0.05, 0.35 + R() * 0.5, 0.008 + R() * 0.006, [0xb59f6a, 0xa08a58, 0xc4b283][i % 3], 0.3, 0.5); }
+    const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); m.castShadow = m.receiveShadow = true; grp.add(m);
+    const bed = new THREE.Mesh(new THREE.CircleGeometry(1.25, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a6a48, roughness: 1 })); bed.position.y = H + 0.06; bed.receiveShadow = true; grp.add(bed);
+    const eg = new THREE.SphereGeometry(1, 18, 14), EP = eg.attributes.position, EC = new Float32Array(EP.count * 3); for (let i = 0; i < EP.count; i++) { const y = EP.getY(i), q = 1 - 0.12 * y; EP.setXYZ(i, EP.getX(i) * q, y * 1.28, EP.getZ(i) * q); const k = smooth(0.5, 0.62, vn3(EP.getX(i) * 7, y * 7, EP.getZ(i) * 7)); EC[i * 3] = lerp(0.6, 0.2, k); EC[i * 3 + 1] = lerp(0.36, 0.08, k); EC[i * 3 + 2] = lerp(0.22, 0.035, k); } eg.setAttribute('color', new THREE.BufferAttribute(EC, 3)); eg.computeVertexNormals();
+    const em = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }); for (let k = 0; k < 3; k++) { const e = new THREE.Mesh(eg, em); e.scale.setScalar(0.065); e.position.set(0.55 + Math.cos(k * 2.1) * 0.075, H + 0.2, 0.3 + Math.sin(k * 2.1) * 0.075); e.rotation.set(1.2 + k * 0.3, k * 2, 0.3); e.castShadow = true; grp.add(e); }
+  }
   grp.position.copy(best); grp.position.y -= 1;
   world.add(grp);
   nest.set(best.x, best.y - 1 + H + 0.7, best.z);
@@ -5012,7 +5042,7 @@ function netName(pl) {
   const nm = (id && net.names[id]) || '';
   return (nm ? nm.split(' ')[0] : 'Player') + ' (' + (SPECIES[pl.sp] || SPECIES.falcon).name.split(' ').pop().toLowerCase() + ')';
 }
-function netDrop(pl) { if (pl.mesh) { scene.remove(pl.mesh.group); pl.mesh.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } pl.label?.remove(); }
+function netDrop(pl) { if (pl.mesh) { scene.remove(pl.mesh.group); } pl.label?.remove(); }
 const _nq = new THREE.Quaternion();
 function netPeers(ch) {
   for (const peer of ch.peers) if (peer.sameTab) net.me = peer.peer;

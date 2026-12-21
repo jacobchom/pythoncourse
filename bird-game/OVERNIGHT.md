@@ -131,3 +131,9 @@ Could not reproduce. Simulated turning works in both mouse and key modes (2 s of
 
 ## v89 One debug panel (user request)
 All test numbers and overlays are in one panel, toggled with the backtick key (`) or the "Debug panel" button in the pause menu. It shows fps, ms, worst ms, draw calls, triangles, quality tier and render scale, geometry/texture counts; bird position, altitude, speed, heading, boost; prey alive and drawn, terrain tiles by detail level, tree tiles by band; map, time, weather, players, cloud shadow, kill-replay state. Buttons: Hitboxes (catch spheres as checkCatch uses them, collider cylinders for trees/roofs/rocks/nest, the next ring's hit radius) and the load test (x1 to x6). F is back to a plain fps badge on/off; the L key and the F details mode are gone. Opening the panel releases the mouse pointer (mouse steering locks it); click the game to steer again. Tested with real clicks: toggles and load test work, overlays draw, maps and survival pass. Not shown on phones in any special layout.
+
+## v90–v91: realism overhaul, all made in code
+- **v90:** sculpted single-skin animals and birds, feather-by-feather wings, grown trees and plants, eroded mountains, ray-marched relit clouds, weathered building surfaces.
+- **v91:** the home nest is woven sticks with a grass lining and three small eggs on a layered rock stack. Boulders have broken faces and sit in the ground. The church has leaded windows, buttresses, pinnacles and an arched door. The ground no longer shows giant "blades" (the turf texture was being stretched over 61 m). Roofs no longer speckle at a distance.
+- **Fixed:** when an online player left, the bird shapes shared with your own bird were thrown away and re-uploaded.
+- **Checked:** Lite on all maps, map switching, crash then respawn, and online join, hit and leave with simulated players. Real frame rate and real two-person online play are still unmeasured.
