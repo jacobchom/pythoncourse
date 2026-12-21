@@ -151,3 +151,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Barn owl: a real heart-shaped face dish with fine feathers fanning from each eye, a ridge to the beak and a golden ruff.
 - Storm water: land reflections no longer break into green lines on the wave tops.
 - Lite: houses and churches get the same wall and roof surfaces as High (stone, plaster, boards, tiles, thatch).
+
+## v96: wings
+- Feather tips are rounded instead of cut to points, and the arm feathers overlap into a nearly even back edge.
+- Softer, uneven barring; the brick-like pattern on the front of the wing is gone. Markings are fainter from below (barn owl nearly white).
+- Eagle: warmer, paler front of the wing. Covert rows no longer cut through the wing surface.
