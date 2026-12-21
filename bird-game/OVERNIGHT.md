@@ -167,3 +167,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Red canyon cliffs have proper coloured beds. Ledges hold grass on the green maps and snow in the high mountains.
 - Lite uses one size of the same picture, colour only.
 - Cost in the software test browser, filling the view with cliffs: about 20-30% more per frame than v97 (first version was 150% more).
+
+## v99: clouds
+- Nine cloud shapes plus mirrored copies (was four), bent so they no longer read as balls, with softer edges and more varied sizes.
+- Background clouds are spread evenly instead of dropped at random, so they no longer bunch up.
+- The old high cloud deck now appears only when weather builds. In clear skies it drew untinted white scraps at sunset and cost drawing time.
