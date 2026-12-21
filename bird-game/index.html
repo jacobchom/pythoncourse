@@ -524,9 +524,46 @@ function rawHeight(x, z) { return B.height(x, z); }
 // ---------------------------------------------------------------- heights grid
 const NV = SEG + 1;
 const heights = new Float32Array(NV * NV);
+// Rivers carve the mountains: every cell drains to its lowest neighbour, the water gathers downhill, and each cell is cut
+// toward the cell it drains into in proportion to the water crossing it. That leaves sharp ridges with branching gullies
+// between them. Coasts and lowland (under 14 m) keep their shape so lakes, beaches and villages stay where they were.
+function erodeHeights() {
+  // broken ground first: on a perfectly smooth cone water runs off in sheets and never gathers into a gully
+  for (let iz = 1; iz < SEG; iz++) for (let ix = 1; ix < SEG; ix++) {
+    const i = iz * NV + ix, h = heights[i]; if (h < 25) continue;
+    const x = -HALF + ix * STEP, z = -HALF + iz * STEP, a = smooth(25, 170, h);
+    heights[i] += a * (fbm(x * 0.0042 + 40, z * 0.0042 - 12, 3) * 42 + noise(x * 0.019, z * 0.019) * 9);
+  }
+  const N = NV * NV, first = Float32Array.from(heights), recv = new Int32Array(N), area = new Float32Array(N), order = new Int32Array(N);
+  const BK = 4096, count = new Int32Array(BK + 1), diag = Math.SQRT1_2, cut = LITE ? 0.13 : 0.1;
+  let top = 1; for (let i = 0; i < N; i++) if (first[i] > top) top = first[i];
+  const nb = [-1, 1, -NV, NV, -NV - 1, -NV + 1, NV - 1, NV + 1], bucket = h => Math.min(BK - 1, h / top * BK | 0);
+  for (let it = 0; it < 7; it++) {
+    count.fill(0); let land = 0;
+    for (let iz = 1; iz < SEG; iz++) for (let ix = 1; ix < SEG; ix++) {
+      const i = iz * NV + ix, h = heights[i]; if (h <= 0) continue;
+      let best = 0, r = i;
+      for (let k = 0; k < 8; k++) { const d = (h - heights[i + nb[k]]) * (k < 4 ? 1 : diag); if (d > best) { best = d; r = i + nb[k]; } }
+      recv[i] = r; area[i] = 1; count[bucket(h) + 1]++; land++;
+    }
+    for (let k = 0; k < BK; k++) count[k + 1] += count[k];
+    for (let iz = 1; iz < SEG; iz++) for (let ix = 1; ix < SEG; ix++) { const i = iz * NV + ix; if (heights[i] > 0) order[count[bucket(heights[i])]++] = i; }
+    for (let k = land - 1; k >= 0; k--) { const i = order[k], r = recv[i]; if (r !== i) area[r] += area[i]; } // high to low
+    for (let k = 0; k < land; k++) { // low to high: each cell is solved against the already lowered cell below it
+      const i = order[k], r = recv[i], h0 = first[i]; if (r === i || h0 < 14) continue;
+      const f = cut * Math.sqrt(Math.min(area[i], 900)) * smooth(14, 90, h0), h = (heights[i] + f * heights[r]) / (1 + f);
+      heights[i] = Math.max(h, h0 * 0.42);
+    }
+    for (let iz = 1; iz < SEG; iz++) for (let ix = 1; ix < SEG; ix++) { // a little creep softens the one-cell channels
+      const i = iz * NV + ix; if (first[i] < 14) continue;
+      heights[i] += ((heights[i - 1] + heights[i + 1] + heights[i - NV] + heights[i + NV]) * 0.25 - heights[i]) * 0.05;
+    }
+  }
+}
 function buildHeights() {
   for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) heights[iz * NV + ix] = rawHeight(-HALF + ix * STEP, -HALF + iz * STEP);
   if (B === BIOMES.desert) return; // mesas keep their sharp edges
+  erodeHeights();
   // round off razor-thin crests high up (they alias into fins on the 15 m grid); valleys and coasts are untouched
   const tmp = new Float32Array(heights.length);
   for (let pass = 0; pass < 2; pass++) {
@@ -734,11 +771,18 @@ function updateTerrainLod(cam) {
     if (lvl !== t.lvl) { t.lvl = lvl; t.g.setDrawRange(t.ranges[lvl][0], t.ranges[lvl][1]); }
   }
 }
+const SNOW_C = new THREE.Color(0.78, 0.82, 0.88);
+function blurHeights(r) { // box blur in two passes, running sums, so the cost doesn't depend on the radius
+  const a = new Float32Array(heights.length), b = new Float32Array(heights.length), w = 1 / (2 * r + 1), at = k => clamp(k, 0, SEG);
+  for (let z = 0; z < NV; z++) { let s = 0; const o = z * NV; for (let k = -r; k <= r; k++) s += heights[o + at(k)]; for (let x = 0; x < NV; x++) { a[o + x] = s * w; s += heights[o + at(x + r + 1)] - heights[o + at(x - r)]; } }
+  for (let x = 0; x < NV; x++) { let s = 0; for (let k = -r; k <= r; k++) s += a[at(k) * NV + x]; for (let z = 0; z < NV; z++) { b[z * NV + x] = s * w; s += a[at(z + r + 1) * NV + x] - a[at(z - r) * NV + x]; } }
+  return b;
+}
 function buildTerrain() {
   terrainTiles.length = 0;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3);
-  const c = new THREE.Color();
+  const c = new THREE.Color(), avg = blurHeights(LITE ? 3 : 6);
   for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) {
     const i = iz * NV + ix, x = -HALF + ix * STEP, z = -HALF + iz * STEP, h = heights[i];
     pos[i * 3] = x; pos[i * 3 + 1] = h; pos[i * 3 + 2] = z;
@@ -746,6 +790,11 @@ function buildTerrain() {
     const slope = Math.hypot(hr - hl, hu - hd) / (2 * STEP);
     const n1 = noise(x * 0.004, z * 0.004), n2 = noise(x * 0.02 + 50, z * 0.02);
     B.paint(x, z, h, slope, n1, n2, c);
+    if (h > 12) { // gullies see less sky and hold drifted snow; crests are scoured pale
+      const hollow = (avg[i] - h) / 30;
+      if (B.snowLine && hollow > 0.1 && slope < 1.25) c.lerp(SNOW_C, smooth(0.1, 0.5, hollow) * smooth(B.snowLine - 190, B.snowLine - 40, h) * smooth(1.25, 0.8, slope) * 0.85);
+      c.multiplyScalar(hollow > 0 ? 1 - 0.5 * smooth(0, 1.1, hollow) : 1 + 0.3 * smooth(0, 1, -hollow));
+    }
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   const idx = new Uint32Array(SEG * SEG * 6); let k = 0;
@@ -807,8 +856,8 @@ function buildTerrain() {
         float sy = vTW.y + n1 * 40. + n2 * 9.;
         float strata = .92 + (.06 * sin(sy * .045) + .05 * sin(sy * .13 + 1.7)) * (1. - smoothstep(300., 1400., rd));
         float grain = mix(1., ((sx.b * tw.x + sz.b * tw.z) / max(tw.x + tw.z, 1e-3)), .45 * (1. - smoothstep(60., 300., rd)));
-        float wk = max(smoothstep(0.12, 0.45, steep), rw * .8); rockH = (abs(n2 * 2. - 1.) * 3.4 + abs(n3 * 2. - 1.) * 1.3 * (1. - smoothstep(300., 900., rd)) + n4 * .28 * (1. - smoothstep(40., 200., rd)) + (.5 + .5 * sin(sy * .13 + 1.7)) * .9 - crack * .5) * wk;
-        float rockF = tone * strata * grain * (1. - .45 * crack);
+        float wk = max(smoothstep(0.12, 0.45, steep), rw * .8); rockH = (n2 * 5. + n3 * 1.8 * (1. - smoothstep(300., 900., rd)) + n4 * .35 * (1. - smoothstep(40., 200., rd)) + (.5 + .5 * sin(sy * .13 + 1.7)) * .9 - crack * .2) * wk;
+        float rockF = tone * strata * grain * (1. - .12 * crack);
         det = mix(det, vec3(rockF), max(smoothstep(0.1, 0.5, steep), rw));
       }
       { // turf: painted blades at two scales and two angles; far away it settles to large soft patches
@@ -967,7 +1016,7 @@ function buildGrass() {
             float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
             vec3 toBlade = normalize(vec3(wp.x, th, wp.y) - cameraPosition);
             float back = pow(max(dot(toBlade, uSunD), 0.), 3.) * hv * (1. - tsh);
-            float csm = csh(wp); vColor = vColor * (1. - 0.5 * tsh) * (1. - 0.4 * csm) + uSunCol * gr.rgb * back * 0.5 * (1. - csm);
+            float csm = csh(wp); vColor = vColor * (1. - 0.35 * tsh) * (1. - 0.4 * csm) + uSunCol * gr.rgb * back * 0.5 * (1. - csm);
             float fr = fract(r1 * 53.17 + r3 * 7.1);
             if (fr > 1. - 0.07 * uFlower * (1. - cls) && color.r > 0.85) vColor = fr > 1. - 0.025 * uFlower ? vec3(0.9, 0.25, 0.5) : fr > 1. - 0.05 * uFlower ? vec3(0.95, 0.85, 0.15) : vec3(0.92, 0.92, 0.95);
           }`)
@@ -1758,14 +1807,14 @@ function updateCloudFade() {
 function cirrusTexture(S) {
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
   const P = new Float32Array(256 * 256); for (let i = 0; i < P.length; i++) P[i] = Math.random();
-  const pn = (x, y, per) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-    const q = (a, b) => P[(((b % per) + per) % per) * 256 + (((a % per) + per) % per)]; return lerp(lerp(q(xi, yi), q(xi + 1, yi), ux), lerp(q(xi, yi + 1), q(xi + 1, yi + 1), ux), uy); };
+  const pn = (x, y, per, pery = per) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const q = (a, b) => P[(((b % pery) + pery) % pery) * 256 + (((a % per) + per) % per)]; return lerp(lerp(q(xi, yi), q(xi + 1, yi), ux), lerp(q(xi, yi + 1), q(xi + 1, yi + 1), ux), uy); };
   for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
     const x = px / S, y = py / S;
     const warp = pn(x * 4, y * 4, 4) * 0.6;
     // stretched along x: long strands; a coarse mask makes patches with clear sky between
-    const st = pn(x * 5 + warp * 2, y * 24, 24) * 0.65 + pn(x * 10, y * 64 + warp * 6, 64) * 0.35;
-    const mask = pn(x * 3, y * 5, 5) * 0.7 + pn(x * 8, y * 8, 8) * 0.3;
+    const st = pn(x * 5 + warp * 2, y * 24, 5, 24) * 0.65 + pn(x * 10, y * 64 + warp * 6, 10, 64) * 0.35;
+    const mask = pn(x * 3, y * 5, 3, 5) * 0.7 + pn(x * 8, y * 8, 8) * 0.3;
     const a = clamp((st - 0.45) * 3, 0, 1) * clamp((mask - 0.42) * 3.2, 0, 1);
     const o = (py * S + px) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(a * 200);
   }
@@ -4864,7 +4913,7 @@ function applyTimeOfDay(name) {
   if (waterMat) { waterMat.uniforms.uZenith.value.set(t.zen); waterMat.uniforms.uHorizon.value.set(t.hor); waterMat.uniforms.uSunCol.value.set(t.sun).lerp(new THREE.Color(1, 1, 1), 0.3); }
   const cc = new THREE.Color(t.cloud);
   for (const m of cloudMats) m.color.copy(cc).multiplyScalar(m.userData.base * (m.userData.shade || 1));
-  Object.assign(envBase, { sunI: t.si, hemiI: t.hi, turb: su.turbidity.value, ray: t.ray, exp: t.exp, haze: t.haze }); envBase.fog.copy(FOG_COLOR); envBase.cloud.copy(cc);
+  Object.assign(envBase, { sunI: t.si, hemiI: t.hi * 1.5, turb: su.turbidity.value, ray: t.ray, exp: t.exp, haze: t.haze }); envBase.fog.copy(FOG_COLOR); envBase.cloud.copy(cc);
   FOGA[0] = sunDir.x; FOGA[1] = sunDir.y; FOGA[2] = sunDir.z;
   _wc.copy(sun.color).lerp(FOG_COLOR, 0.35).multiplyScalar(1.15); FOGB[0] = _wc.r; FOGB[1] = _wc.g; FOGB[2] = _wc.b;
   shadeClouds();
