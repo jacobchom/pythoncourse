@@ -4035,7 +4035,7 @@ function updateCloudDeck(o) {
   cloudDeck.position.copy(camera.position);
   u.uTime.value = clock; u.uWind.value.set(WIND.x * 0.4, WIND.z * 0.4 + 0.2);
   u.uCover.value = clamp(0.34 + 0.5 * wx.p.over + 0.12 * wx.p.wet + (B.cloudCover || 0), 0, 0.92);
-  u.uSunCol.value.copy(envBase.cloud).multiplyScalar(0.6 + 0.4 * (1 - o)); u.uShade.value.copy(envBase.cloud).multiplyScalar(0.5 - 0.15 * o).lerp(FOG_COLOR, 0.35);
+  u.uSunCol.value.copy(envBase.cloud).multiplyScalar(0.3 + 0.7 * (1 - o)); u.uShade.value.copy(envBase.cloud).multiplyScalar(0.5 - 0.36 * o).lerp(FOG_COLOR, 0.35 - 0.1 * o);
   u.uBright.value = 2.5 * (1 - 0.35 * o);
 }
 function updateWeather(dt) {
