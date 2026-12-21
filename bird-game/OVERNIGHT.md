@@ -172,3 +172,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Nine cloud shapes plus mirrored copies (was four), bent so they no longer read as balls, with softer edges and more varied sizes.
 - Background clouds are spread evenly instead of dropped at random, so they no longer bunch up.
 - The old high cloud deck now appears only when weather builds. In clear skies it drew untinted white scraps at sunset and cost drawing time.
+
+## v100: mountain shape
+- Steep high ground is broken into slabs, notches and stepped beds in the height grid itself (`crags()`), so outlines, shadows, collisions and ridge lift all agree. Red canyon is unchanged.
+- Fixed: thin ridges running diagonally across the grid showed as a row of even teeth.
+- Coral islands cliffs are paler basalt with hanging moss instead of flat dark brown.
+- Nest towers only stand where the whole foot is on level ground.

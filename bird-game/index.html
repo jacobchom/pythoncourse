@@ -464,7 +464,9 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
   // sunny clearings and red laterite earth on the steeper ground break up the canopy green
   c.lerp(P.clear, smooth(0.12, 0.38, noise(x * 0.0017 + 9, z * 0.0017 - 4)) * 0.6);
   c.lerp(P.earth, clamp(smooth(0.6, 0.95, slope) * 0.35 + smooth(0.3, 0.5, noise(x * 0.006 - 3, z * 0.006 + 7)) * 0.15, 0, 0.4));
-  c.lerp(P.ash2, smooth(0.85, 1.25, slope));
+  // cliffs: pale weathered basalt, with moss and creepers hanging down in patches
+  _c2.set(0x82796b).lerp(P.j1, 0.62 * smooth(0.0, 0.45, noise(x * 0.011 + 5, z * 0.011 - 8) + n2 * 0.4));
+  c.lerp(_c2, smooth(0.8, 1.2, slope));
   return c.lerp(_c2.copy(P.ash).lerp(P.ash2, n2 + 0.5), smooth(300, 380, h + n1 * 40));
 }
 
@@ -575,6 +577,31 @@ function buildHeights() {
       heights[i] = lerp(h, avg, smooth(140, 520, h) * 0.6);
     }
   }
+  // then break the rock: buttresses, notches and stepped ledges wherever it is steep, so peaks have a jagged outline against the sky
+  tmp.set(heights);
+  for (let iz = 1; iz < SEG; iz++) for (let ix = 1; ix < SEG; ix++) {
+    const i = iz * NV + ix, h = tmp[i]; if (h < 40) continue;
+    const s = Math.hypot(tmp[i + 1] - tmp[i - 1], tmp[i + NV] - tmp[i - NV]) / (2 * STEP), w = smooth(0.4, 0.95, s) * smooth(40, 130, h); if (w < 0.01) continue;
+    const x = -HALF + ix * STEP, z = -HALF + iz * STEP, bx = x + noise(x * 0.006, z * 0.006) * 40, bz = z + noise(x * 0.006 + 9, z * 0.006) * 40;
+    const b = h + noise(x * 0.004 + 3, z * 0.004) * 30, T = 46, f = b / T - Math.floor(b / T), step = (smooth(0.25, 0.8, f) - f) * T * 0.3; // hard beds stand out as steps
+    heights[i] = h + w * (crags(bx, bz, 118, 3) * 42 + (LITE ? 0 : crags(bx, bz, 58, 11) * 18) + step);
+  }
+  // a thin crest running across the grid's diagonal turns into a row of even teeth: fill the saddle between each pair of points
+  for (let pass = 0; pass < 2; pass++) for (let iz = 1; iz < SEG - 1; iz++) for (let ix = 1; ix < SEG - 1; ix++) {
+    const a = iz * NV + ix, lo = Math.min(heights[a], heights[a + NV + 1]); if (lo < 60) continue;
+    const p = heights[a + 1] > heights[a + NV] ? a + 1 : a + NV, q = p === a + 1 ? a + NV : a + 1, d = lo - (heights[p] + heights[q]) / 2;
+    if (d > 4) heights[p] = Math.min(lo, heights[p] + 2 * (d - 4));
+  }
+}
+// height of overlapping tilted slabs, about -0.5..0.5: flat faces that meet in sharp edges
+function crags(x, z, L, seed) {
+  const u = x / L, v = z / L, cx = Math.floor(u), cz = Math.floor(v); let m = -9;
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+    const X = cx + a, Z = cz + b; let q = Math.imul(X, 374761393) + Math.imul(Z, 668265263) + Math.imul(seed, 1442695041); q = Math.imul(q ^ (q >>> 13), 1274126177); q ^= q >>> 16;
+    const dx = u - X - (q & 255) / 255, dz = v - Z - (q >>> 8 & 255) / 255, h = (q >>> 24 & 255) / 255 * 0.8 + dx * ((q >>> 16 & 15) / 7.5 - 1) * 0.7 + dz * ((q >>> 20 & 15) / 7.5 - 1) * 0.7 - (dx * dx + dz * dz) * 1.1;
+    if (h > m) m = h;
+  }
+  return m - 0.42;
 }
 function terrainH(x, z) {
   const fx = (x + HALF) / STEP, fz = (z + HALF) / STEP;
@@ -1806,6 +1833,7 @@ function buildNest() {
   for (let i = 0; i < 1500; i++) {
     const a = rand() * 6.283, r = 160 + rand() * 260, x = village.x + Math.cos(a) * r, z = village.z + Math.sin(a) * r, h = terrainH(x, z);
     if (h < 3 || slopeAt(x, z) > 0.3) continue;
+    let dip = 0; for (let k = 0; k < 8; k++) dip = Math.max(dip, h - terrainH(x + 7 * Math.cos(k * 0.785), z + 7 * Math.sin(k * 0.785))); if (dip > 1) continue; // the whole foot must stand on ground
     let ok = true; nearObstacles(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < o.r + 10) ok = false; }); if (!ok) continue;
     const s = h * 0.15 - Math.abs(r - 260) * 0.05 - slopeAt(x, z) * 60;
     if (s > bestS) { bestS = s; best = new THREE.Vector3(x, h, z); }
