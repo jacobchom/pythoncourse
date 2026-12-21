@@ -146,3 +146,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Bug fixed: the haze on land was stuck on the noon blue at every hour and in every weather, because the fog kept a copy of the colour.
 - Lite: brighter ground (it was missing sky light). Far trees everywhere no longer look grey or pale.
 - Far fewer white streaks in the air at cruising speed; they still build up in a dive.
+
+## v95: owl face, storm water, Lite houses
+- Barn owl: a real heart-shaped face dish with fine feathers fanning from each eye, a ridge to the beak and a golden ruff.
+- Storm water: land reflections no longer break into green lines on the wave tops.
+- Lite: houses and churches get the same wall and roof surfaces as High (stone, plaster, boards, tiles, thatch).

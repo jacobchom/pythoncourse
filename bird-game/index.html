@@ -1186,7 +1186,7 @@ function buildWater() {
         vec3 R=reflect(-V,n); R.y=abs(R.y)+lost*1.2; R=normalize(R);
         vec3 skyc=mix(uHorizon,uZenith,pow(clamp(R.y,0.,1.),.45)); float sr=max(dot(R,uSunDir),0.);
         skyc*=.82; skyc+=uFogB.rgb*pow(sr,14.)*uFogB.w*.35; skyc=mix(skyc,uFogColor*.95,uOver*.65);
-        ${LITE ? '' : `if(fres>.035){ vec3 nr=normalize(vec3(-g.x*.45,1.,-g.y*.45)), Rl=reflect(-V,nr); Rl.y=abs(Rl.y)+.004; vec4 L=land(vec3(p.x,0.,p.y),normalize(Rl)); skyc=mix(skyc,L.rgb,L.a*.92); sr*=1.-L.a; }`}
+        ${LITE ? '' : `if(fres>.035){ vec3 nr=normalize(vec3(-g.x*.45,1.,-g.y*.45)), Rl=reflect(-V,nr); float dip=Rl.y; Rl.y=max(Rl.y,.0)+.004; float up=smoothstep(-.02,.03,dip); vec4 L=land(vec3(p.x,0.,p.y),normalize(Rl)); L.a*=mix(.25,1.,up)*(1.-smoothstep(.25,1.,uRough)*(1.-exp(-dist/220.))*.8); skyc=mix(skyc,L.rgb,L.a*.92); sr*=1.-L.a; }`}
         // light travels further through the water at a glancing angle: shallow water shows the sandy bottom
         float path=dm/max(V.y,.16), absorb=exp(-path*.11);
         vec3 water=mix(uDeep,uShallow,exp(-path*.035)), seen=uSand*1.05*mix(vec3(1.),uShallow*1.35,.45+.35*(1.-absorb)); water=mix(water,seen,absorb*.8);
@@ -1583,7 +1583,7 @@ function instModel(src, over = {}) {
       if (name === 'lamp') { m.emissive = new THREE.Color(0xffe6a0); m.emissiveIntensity = 1.4; m.color.set(0xfff4c0); }
       if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; m.emissive = new THREE.Color(0xffc66e); { const t = TOD[settings.tod] || {}; m.emissiveIntensity = (t.win ?? t.glow ?? 0) * 1.6; } }
       const nm = B === BIOMES.desert ? 0 : B === BIOMES.arctic ? 1 : B === BIOMES.tropics ? 2 : 3, church = over.church, look = name === 'wall' ? (church && nm ? 'ashlar' : ['adobe', 'boards', 'planks', 'plaster'][nm]) : name === 'roof' ? ['adobe', 'slate', 'thatch', 'tile'][nm] : name === 'slate' ? 'slate' : name === 'door' || name === 'beam' || name === 'shutter' ? 'wood' : null;
-      if (look && !LITE) { m.onBeforeCompile = buildShader(name, look); m.customProgramCacheKey = () => 'bld' + look; }
+      if (look) { m.onBeforeCompile = buildShader(name, look); m.customProgramCacheKey = () => 'bld' + look; }
       modelMats.set(key, m);
     }
     o.material = m; o.castShadow = true; o.receiveShadow = true;
@@ -2621,7 +2621,7 @@ function birdSpec(kind, K, ST) {
     if (/^hip/.test(o.bone)) { c.copy(body); o.fur = 0.003; o.den = 300; }
     if (OWL) {
       c.copy(body).lerp(back, smooth(-0.01, 0.045, p.y - 0.01)); if (hd) { c.copy(back); o.den = 380; o.fur = 0.004; if (p.y < 0.03) c.copy(body); }
-      if (p.z > 0.335 || o.tag === 3) { const lobe = Math.hypot((side - 0.036) / 0.052, (p.y - 0.088 + side * 0.12) / 0.084); c.set(0xfaf6ee); c.multiplyScalar(0.9 + 0.1 * vn3(p.x * 160, p.y * 160, 3)); mixc(c, 0x9a6b3a, smooth(0.93, 1.06, lobe) * smooth(0.0, 0.06, p.y) * 0.8); if (lobe > 1.12) { if (p.y > 0.03) c.copy(back); else c.copy(body); }; mixc(c, 0xb08a68, smooth(0.03, 0.012, Math.hypot(side - 0.024, p.y - 0.09)) * 0.55); t = 1; }
+      if (p.z > 0.335 || o.tag === 3) { if (p.y > 0.02 && !(p.z > 0.362 && p.y < 0.118 && side < 0.05)) c.copy(back); else c.copy(body); t = 0.95; } // the face itself is a separate dish
     } else if (hd) {
       o.den = 420; o.fur = 0.0035;
       if (FAL) { // slate hood, broad moustache, white cheek and throat
@@ -2638,6 +2638,31 @@ function birdSpec(kind, K, ST) {
     c.multiplyScalar(t);
   };
   return S;
+}
+// the barn owl's face: a heart-shaped dish, hollow around each eye, with a feathered ridge down to the beak and a stiff ruff round the edge
+let _owlFace = null;
+function owlFace() {
+  if (_owlFace) return _owlFace;
+  const CY = 0.085, wrapA = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), R = a => { a = wrapA(a); return 0.088 * (1 - 0.27 * Math.exp(-((a / 0.34) ** 2)) + 0.05 * Math.exp(-(((a - 0.85) / 0.5) ** 2)) - 0.08 * Math.exp(-(((a - 2.45) / 0.45) ** 2))); }; // a = angle from straight up
+  const zf = (x, y) => { const s = Math.abs(x), r = Math.hypot(x, y - CY) / R(Math.atan2(x, y - CY)), lobe = Math.min(1, Math.hypot((s - 0.038) / 0.05, (y - 0.09 + s * 0.12) / 0.08)); return 0.4 - 0.03 * r * r - 0.013 * (1 - lobe * lobe) + 0.01 * Math.exp(-((x / 0.011) ** 2)) * smooth(0.15, 0.11, y) * smooth(0.02, 0.06, y) + 0.004 * smooth(0.86, 1, r); };
+  const NA = LITE ? 36 : 72, NR = LITE ? 9 : 16, P = [], U = [], I = [];
+  for (let i = 0; i <= NR; i++) for (let j = 0; j <= NA; j++) { const a = j / NA * 6.28319, q = i / NR * 1.13, r = R(a) * q, x = Math.sin(a) * r, y = CY + Math.cos(a) * r; const e = q > 1 ? (1 - (q - 1) * 1.5) / q : 1; P.push(x * e, CY + (y - CY) * e, q <= 1 ? zf(x, y) : zf(x / q, CY + (y - CY) / q) - (q - 1) * 0.2); U.push((x + 0.11) / 0.22, (y - CY + 0.11) / 0.22); }
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals(); if (geo.attributes.normal.getZ(3 * (NA + 1)) < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; geo.setIndex(I); geo.computeVertexNormals(); }
+  const S = LITE ? 256 : 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), rn = mulberry32(5), X = x => (x + 0.11) / 0.22 * S, Y = y => S - (y - CY + 0.11) / 0.22 * S, k = S / 512;
+  g.fillStyle = '#b98a50'; g.fillRect(0, 0, S, S);
+  const hair = (x, y, a, l, c, w) => { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + Math.sin(a) * l), Y(y + Math.cos(a) * l)); g.stroke(); };
+  g.beginPath(); for (let j = 0; j <= 120; j++) { const a = j / 120 * 6.28319, r = R(a) * 0.98; g.lineTo(X(Math.sin(a) * r), Y(CY + Math.cos(a) * r)); } g.closePath(); g.save(); g.clip(); g.fillStyle = '#efe8da'; g.fillRect(0, 0, S, S);
+  for (const s of [1, -1]) { // feathers fan out from each eye
+    g.save(); g.beginPath(); g.rect(s > 0 ? S / 2 : 0, 0, S / 2, S); g.clip();
+    for (let i = 0; i < 2600; i++) { const a = rn() * 6.28319, d = 0.012 + Math.sqrt(rn()) * 0.085, v = rn(); hair(s * 0.036 + Math.sin(a) * d, 0.1 + Math.cos(a) * d, a + (rn() - 0.5) * 0.25, 0.008 + rn() * 0.012, v < 0.5 ? 'rgba(255,253,247,.5)' : v < 0.88 ? 'rgba(186,170,146,.3)' : 'rgba(140,112,80,.3)', 1.3); }
+    const q = g.createRadialGradient(X(s * 0.027), Y(0.092), 2 * k, X(s * 0.025), Y(0.09), 46 * k); q.addColorStop(0, 'rgba(120,72,40,.75)'); q.addColorStop(0.5, 'rgba(160,104,62,.32)'); q.addColorStop(1, 'rgba(170,120,80,0)'); g.fillStyle = q; g.fillRect(0, 0, S, S);
+    g.restore(); }
+  for (let i = 0; i < 260; i++) { const y = 0.075 + rn() * 0.07; hair((rn() - 0.5) * 0.013, y, Math.PI + (rn() - 0.5) * 0.7, 0.012, rn() < 0.6 ? 'rgba(255,250,240,.6)' : 'rgba(196,160,118,.5)', 1.6); }
+  g.restore();
+  for (let i = 0; i < 1500; i++) { const a = rn() * 6.28319, r = R(a) * (0.95 + rn() * 0.2), v = rn(); hair(Math.sin(a) * r, CY + Math.cos(a) * r, a + (rn() - 0.5) * 0.3, 0.007, v < 0.3 ? 'rgba(112,70,34,.6)' : v < 0.65 ? 'rgba(206,158,94,.8)' : 'rgba(236,214,176,.7)', 2.2); } // the ruff
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return _owlFace = { geo, zf, mat: new THREE.MeshStandardMaterial({ map, roughness: 0.9, envMapIntensity: 0.6 }) };
 }
 function mkBeak(ST, z, y) { // hooked upper mandible, cere at its base, lower mandible tucked under
   const E = ST === 'raptor' ? 1.3 : ST === 'owl' ? 0.62 : ST === 'osprey' ? 1.05 : ST === 'falcon' ? 0.86 : 1, gull = ST === 'gull', len = (gull ? 0.1 : 0.062) * E, W = (gull ? 0.014 : 0.0195) * E, H = (gull ? 0.017 : 0.024) * E;
@@ -2670,12 +2695,13 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
   // --- face: rigid parts, seated on the sculpted surface
   const seat = kit.seat || (kit.seat = (x, y, z) => { const p = new THREE.Vector3(x, y, z), n = new THREE.Vector3(), q = 0.002, D = (a, b, c) => S.field(S.prims, a, b, c, 0); for (let i = 0; i < 8; i++) { n.set(D(p.x + q, p.y, p.z) - D(p.x - q, p.y, p.z), D(p.x, p.y + q, p.z) - D(p.x, p.y - q, p.z), D(p.x, p.y, p.z + q) - D(p.x, p.y, p.z - q)).normalize(); p.addScaledVector(n, -D(p.x, p.y, p.z)); } return { p, n }; });
   const eyes = [], er = OWL ? 0.0125 : ST === 'raptor' ? 0.0125 : 0.0135, iris = { eagle: 0x7a3e10, hawk: 0x6a3210, harpy: 0x8a8478, osprey: 0xd8a010, vulture: 0x3a2412, gull: 0xc8b050, falcon: 0x140c08, owl: 0x0a0706 }[kind], eyeM = plain(0xffffff, 0.06, true), skinHex = { falcon: 0xe8b828, eagle: 0xc09a30, hawk: 0xd8ac30, harpy: 0x3a3a3c, osprey: 0x8a979c, vulture: 0x8a3428, gull: 0xd8602a, owl: 0xc8a890 }[kind], cereM = plain(skinHex, 0.5);
+  const face = OWL && owlFace(); if (face) mk(face.geo, face.mat, head, false);
   for (const s of [1, -1]) {
-    const { p, n } = seat(s * (OWL ? 0.036 : 0.05), OWL ? 0.1 : 0.08, OWL ? 0.4 : 0.358), h = new THREE.Group(); h.position.copy(p).addScaledVector(n, -er * 0.42); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n.clone().add(new THREE.Vector3(0, 0, 0.35)).normalize()); head.add(h);
+    const { p, n } = face ? { p: new THREE.Vector3(s * 0.036, 0.1, face.zf(0.036, 0.1)), n: new THREE.Vector3(s * 0.28, 0, 0.96) } : seat(s * 0.05, 0.08, 0.358), h = new THREE.Group(); h.position.copy(p).addScaledVector(n, -er * 0.42); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n.clone().add(new THREE.Vector3(0, 0, 0.35)).normalize()); head.add(h);
     const e = mk(eyeBall(iris), eyeM, h, false); e.scale.setScalar(er); eyes.push(e);
     if (!OWL) { const r = mk(new THREE.TorusGeometry(er * 0.93, er * 0.17, 6, 20), kind === 'falcon' || kind === 'gull' ? cereM : plain(shadeHex(K.head, 0.5), 0.8), h, false); r.position.z = er * 0.36; }
   }
-  const fr = seat(0, OWL ? 0.07 : 0.056, 0.5).p, bk = mkBeak(ST, fr.z - (OWL ? 0.012 : 0.014), fr.y + (OWL ? 0.004 : 0.002)), beakM = plain(K.beak, 0.32); mk(bk.up, beakM, head); mk(bk.low, beakM, head); if (bk.cere) mk(bk.cere, cereM, head);
+  const fr = face ? new THREE.Vector3(0, 0.072, face.zf(0, 0.072)) : seat(0, 0.056, 0.5).p, bk = mkBeak(ST, fr.z - (OWL ? 0.012 : 0.014), fr.y + (OWL ? 0.004 : 0.002)), beakM = plain(K.beak, 0.32); mk(bk.up, beakM, head); mk(bk.low, beakM, head); if (bk.cere) mk(bk.cere, cereM, head);
   if (HOOK && !OWL) for (const s of [1, -1]) { const nz = mk(new THREE.SphereGeometry(1, 8, 6), plain(0x1a1410, 0.9), head, false); nz.scale.set(0.0012, 0.0022, 0.0032); nz.position.set(s * (ST === 'raptor' ? 0.021 : 0.0165), fr.y + 0.009, fr.z + 0.001); }
   // --- tail: separate feathers, centre pair on top
   const NF = LITE ? 7 : 12, tail = new THREE.Group(), tailFeathers = []; tail.position.set(0, 0.022, OWL ? -0.22 : -0.27); body.add(tail);
