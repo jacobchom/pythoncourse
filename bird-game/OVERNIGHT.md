@@ -348,3 +348,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## v128: better trees
 - Lite: trees within 80 m (40 m in the moving woods) use a middle model (`lod` 0.5): all tiers of boughs on pines, twice the leaf sprays on broadleaves.
 - Everywhere: leaves are far less glossy (sunlit crowns were beige), and snow on spruces lies along the bough with needles showing at the edges and green undersides. Narrower shadows under firs in Lite.
+
+## v129: Lite is faster; rounder jungle
+- Measured by hiding one thing at a time (`ab.js` in the scratchpad): the ground was about half of a Lite frame. It now fetches the rock, path and turf pictures only where they show, picking mip levels by hand (`fp`). 12-20% faster frames in the test browser, same picture.
+- Boulders in shade are grey like the cliffs instead of navy (all quality levels).
+- Lite boulders take their noise from a 64x64 picture (`speckTexture`) instead of computing it.
+- Lite canopy: side views now come in eight directions and are scaled for the slope, so crowns on hillsides are round instead of feather-shaped.
