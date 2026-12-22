@@ -495,7 +495,7 @@ function paintDesert(x, z, h, slope, n1, n2, c) {
   const rockC = _c2.copy(P.red).lerp(P.red2, band).lerp(P.orange, clamp(n2, 0, 0.6));
   c.lerp(rockC, smooth(0.35, 0.7, slope + n2 * 0.1));
   c.lerp(P.top, smooth(90, 140, h) * (1 - smooth(0.3, 0.5, slope)) * 0.6);
-  return c.lerp(P.green, smooth(9, 2, h) * (0.6 + 0.4 * n2)); // green strip along the river
+  return c.lerp(P.green, smooth(9, 2, h) * (0.6 + 0.4 * n2) * smooth(0.75, 0.4, slope)); // green strip along the river, not up the cliffs
 }
 function paintArctic(x, z, h, slope, n1, n2, c) {
   const P = PAL.arctic;
@@ -893,7 +893,7 @@ function cragTexture() {
   oct.forEach(([n, amp, asp], o) => {
     const ny = Math.max(2, Math.round(n / asp)), C = []; for (let i = 0; i < n * ny; i++) { const a = R() * 6.28319, g = 0.35 + R() * 0.9; C.push(R(), R(), Math.cos(a) * g, Math.sin(a) * g * 0.8 - 0.35, R() * 0.75); }
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, u = (x / S + WX[i] * (o ? 0.6 : 1) + 1) * n, v = (y / S + WY[i] * (o ? 0.6 : 1) + 1) * ny, cx = Math.floor(u), cy = Math.floor(v); let m1 = -9, m2 = -9;
-      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((((cy + b) % ny) + ny) % ny * n + (((cx + a) % n) + n) % n) * 5, dx = u - (cx + a + C[q]), dy = v - (cy + b + C[q + 1]), h = C[q + 4] + dx * C[q + 2] + dy * C[q + 3] - (dx * dx + dy * dy) * 0.8; if (h > m1) { m2 = m1; m1 = h; } else if (h > m2) m2 = h; }
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((((cy + b) % ny) + ny) % ny * n + (((cx + a) % n) + n) % n) * 5, dx = u - (cx + a + C[q]), dy = v - (cy + b + C[q + 1]), h = C[q + 4] + dx * C[q + 2] + dy * C[q + 3] - Math.max(Math.abs(dx + dy * 0.45), Math.abs(dy * 1.1 - dx * 0.5)) * 0.95 - (dx * dx + dy * dy) * 0.22; if (h > m1) { m2 = m1; m1 = h; } else if (h > m2) m2 = h; }
       H[i] += m1 * amp / n; if (o < 2) K[i] = Math.max(K[i], (1 - smooth(0, o ? 0.09 : 0.06, m1 - m2)) * (o ? 0.6 : 1) * smooth(-0.15, 0.35, per(x / S + 0.6, y / S, 1.1 + o))); }
   });
   for (let i = 0; i < S * S; i++) H[i] = H[i] - K[i] * 0.006;
@@ -946,17 +946,19 @@ function buildTerrain() {
       if (uMesa > .5) { float st = length(cross(normalize(cross(dFdx(vTW), dFdy(vTW))), vec3(0., 1., 0.))), y = vTW.y + er * 9., b = sin(y * .27) * .5 + sin(y * .113 + 1.3) * .6 + sin(y * .71 + .7) * .25; // beds in the cliffs, wind ripples on the sand
         vCC *= mix(vec3(1.), mix(vec3(.62, .5, .48), vec3(1.3, 1.38, 1.4), smoothstep(-.7, .8, b)), smoothstep(.5, .72, st));
         float rp = fract(dot(vTW.xz, vec2(.83, .55)) * 1.5 + a2.g * 2.6); vCC *= 1. + .22 * (smoothstep(0., .7, rp) * (1. - smoothstep(.7, 1., rp)) - .42) * (1. - smoothstep(12., 60., length(vViewPosition))) * (1. - smoothstep(.2, .5, st)); }
-      { vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; vCC = mix(vCC, uPathC, .9 * smoothstep(.36, .66, vm.r + er * .4 * min(1., vm.r * 4.))); vCC = mix(vCC, vec3(.15, .1, .064) * (.92 + .16 * sin(dot(vTW.xz, vec2(.6, .8)) * 8.) + er * .5), smoothstep(.35, .6, vm.g)); }
+      vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; { vCC = mix(vCC, uPathC, .9 * smoothstep(.36, .66, vm.r + er * .4 * min(1., vm.r * 4.))); vCC = mix(vCC, vec3(.15, .1, .064) * (.92 + .16 * sin(dot(vTW.xz, vec2(.6, .8)) * 8.) + er * .5), smoothstep(.35, .6, vm.g)); }
       float gw = smoothstep(0.006, 0.035, vCC.g - max(vCC.r * 0.95, vCC.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vCC.r, vCC.g), vCC.b) - min(min(vCC.r, vCC.g), vCC.b));
       float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
       vec3 tf = texture2D(uTurf, vTW.xz / 3.1).rgb; tf *= tf * 4.; float tfd = 1. - smoothstep(30., 160., length(vViewPosition));
-      diffuseColor.rgb *= mix(vec3(pm * 1.1), mix(vec3(1.), tf, .8 * tfd) * (.7 + .3 * pm), gw); { vec3 fn = abs(normalize(cross(dFdx(vTW), dFdy(vTW)))); float stp = 1. - fn.y, rk = max(rw, smoothstep(.12, .4, stp)); vec2 w = fn.xz / max(fn.x + fn.z, 1e-3); // rock: one look at the crag picture per side
-        vec4 k = texture2D(uCrag, vTW.zy / 61.) * w.x + texture2D(uCrag, vTW.xy / 61. + .4) * w.y; float bed = .8 * sin(vTW.y * .075 + k.b * 2. + a2.g * 2.) + .5 * sin(vTW.y * .19 + 1.3) + .35 * sin(vTW.y * .47);
-        vec3 rc = vec3((.45 + 1.05 * k.b) * (1. - .45 * k.a)) * mix(vec3(1.), mix(vec3(.8, .7, .68), vec3(1.2, 1.22, 1.24), smoothstep(-1.1, 1.2, bed)), uMesa); diffuseColor.rgb *= mix(vec3(1.), rc, rk); }
-      { vec4 fm = farm(vTW.xz); if (fm.x > .5) { vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; float open = 1. - smoothstep(.25, .5, max(vm.r, vm.g)), px = fwidth(fm.y), sp = fm.x < 1.5 ? .5 : fm.x < 2.5 ? .8 : fm.x < 3.5 ? .9 : fm.x < 4.5 ? .7 : fm.x < 5.5 ? 7. : .8, row = sin(fm.y / sp * 6.2832) * (1. - smoothstep(sp * .18, sp * .5, px)), tram = (1. - smoothstep(.25, .5, abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9))) * (1. - smoothstep(1., 4., px)) * step(fm.x, 4.5);
+      vec3 gX = dFdx(vTW), gY = dFdy(vTW), fn = abs(normalize(cross(gX, gY))); float slp = 1. - fn.y, hard = smoothstep(.12, .4, slp) * (1. - gw * .5);
+      diffuseColor.rgb *= mix(vec3(mix(pm * 1.1, .92, .8 * hard)), mix(vec3(1.), tf, .8 * tfd) * (.7 + .3 * pm), gw); { float rk = max(rw, smoothstep(.12, .4, slp)); vec2 w = fn.xz / max(fn.x + fn.z, 1e-3); // rock: plain lookups on purpose, textureGrad inside branches took twice as long
+        vec4 k = texture2D(uCrag, vTW.zy / 61.) * w.x + texture2D(uCrag, vTW.xy / 61. + .4) * w.y, K2 = texture2D(uCrag, (w.x > w.y ? vTW.zy : vTW.xy) / 247. + .7); K2 = mix(vec4(.5, .5, .5, .2), K2, smoothstep(.0, .3, abs(w.x - w.y))); float bed = .8 * sin(vTW.y * .075 + k.b * 2. + a2.g * 2.) + .5 * sin(vTW.y * .19 + 1.3) + .35 * sin(vTW.y * .47);
+        float lit = 1. - .8 * (K2.g - .5) * 2. - .7 * (k.g - .5) * 2.; // faces that lean up catch the sky, overhangs go dark
+        vec3 rc = vec3((.62 + .4 * k.b + .35 * K2.b) * clamp(lit, .45, 1.6) * (1. - .4 * k.a) * (1. - .3 * K2.a)) * mix(vec3(1.), mix(vec3(.8, .7, .68), vec3(1.2, 1.22, 1.24), smoothstep(-1.1, 1.2, bed)), uMesa); diffuseColor.rgb *= mix(vec3(1.), rc, rk); }
+      { vec4 fm = farm(vTW.xz); if (fm.x > .5) { float open = 1. - smoothstep(.25, .5, max(vm.r, vm.g)), px = fwidth(fm.y), sp = fm.x < 1.5 ? .5 : fm.x < 2.5 ? .8 : fm.x < 3.5 ? .9 : fm.x < 4.5 ? .7 : fm.x < 5.5 ? 7. : .8, row = sin(fm.y / sp * 6.2832) * (1. - smoothstep(sp * .18, sp * .5, px)), tram = (1. - smoothstep(.25, .5, abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9))) * (1. - smoothstep(1., 4., px)) * step(fm.x, 4.5);
         vec3 cc = cropCol(fm.x) * (.72 + .5 * fm.w) * (1. + .4 * (pm - .7)) * (1. + (fm.x > 2.5 && fm.x < 3.5 ? .4 : .22) * row) * (1. - .3 * tram);
         diffuseColor.rgb *= vCC; vCC = vec3(1.); diffuseColor.rgb = mix(diffuseColor.rgb, cc, open * smoothstep(1.6, 2.7, fm.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.04, .065, .018) * (.7 + .6 * a1.r), open * .8 * (1. - smoothstep(1.1, 1.9, fm.z))); } } // crops in rows, tractor lines, a dark strip of hedge between
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40. + er * 60.) * (1. - smoothstep(.4, .62, slp))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } } // lamplight on the ground
       reflectedLight.indirectDiffuse *= 2.1; // stands in for the sky light the fuller material gets
@@ -1017,7 +1019,7 @@ function buildTerrain() {
         // crags at three sizes, seen from whichever sides the slope faces. Each size sits at its own offset so they never line up
         vec4 rk = vec4(0.); vec2 wa = tw.xz / max(tw.x + tw.z, 1e-3); wa = smoothstep(.2, .8, wa); wa /= wa.x + wa.y; float ft = smoothstep(.55, .9, tw.y);
         float mk = .62 * (1. - smoothstep(500., 900., rd)); if (mk > .01) crag(rk, rkG, wa, ft, 13., 0., mk, dX, dY); else rk.xy += vec2(.31, .05); crag(rk, rkG, wa, ft, 57., .37, .85, dX, dY); crag(rk, rkG, wa, ft, 236., .71, .8, dX, dY);
-        float nk = .7 * (1. - smoothstep(50., 170., rd)); if (nk > .01) crag(rk, rkG, wa, ft, 3.1, .13, nk, dX, dY); rk.xy /= (mk > .01 ? 1.65 + mk : 2.27) + nk; rkG *= wk; rkG -= tN * dot(rkG, tN);
+        float nk = .7 * (1. - smoothstep(50., 170., rd)); if (nk > .01) crag(rk, rkG, wa, ft, 3.1, .13, nk, dX, dY); rk.xy /= (mk > .01 ? 1.65 + mk : 2.27) + nk; rkG *= wk; vCC *= clamp(1. - .34 * rkG.y, .55, 1.45); rkG -= tN * dot(rkG, tN);
         vec3 rn = normalize(tN - rkG); ledge = smoothstep(.62, .86, rn.y) * wk * smoothstep(.2, .5, steep);
         float sy = vTW.y + (n1 * 22. + rk.x * 9.) * mix(1., .4, uMesa), stain = tn3(vec3(vTW.x * .09, vTW.y * .012, vTW.z * .09)) * .6 + tn3(vec3(vTW.x * .33, vTW.y * .03, vTW.z * .33)) * .4;
         float tone = (.42 + 1.05 * rk.x) * (1. - .55 * rk.y) * (.86 + .28 * n1) * (.95 + .1 * n4) * mix(1., .72 + .5 * stain, smoothstep(.45, .8, steep));

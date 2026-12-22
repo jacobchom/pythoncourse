@@ -298,3 +298,11 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Dusk:** building materials now read `EVE_U` and lose colour like the ground does; walls facing the sunset were salmon pink.
 - Speed: first four Lite runs looked 20% slower; six interleaved runs gave 122 vs 125 ms fastest and 141 vs 153 median, so noise. High 1360 vs 1450 ms.
 - Always interleave and swap the order when timing: this machine drifts by 20% or more.
+
+## v120: angular mountain rock
+- **Crag picture:** `cragTexture` planes now fall away with a straight-edged distance instead of a round one, so rock breaks into slabs, not cobbles. All maps, all modes.
+- **Lite:** a second, 247 m crag scale plus light/dark by which way each face leans; no more woolly turf pattern on rock; snow no longer smears over sheer faces.
+- **High:** rock faces that lean up are lighter and overhangs darker (`vCC` by `rkG.y`), which reads at a distance and in shade.
+- **Canyon:** river green no longer climbs cliffs (`paintDesert` checks slope).
+- **Speed:** High unchanged (950 vs 913 ms fastest, 959 vs 1000 median). Lite is about 5-10% slower with a mountain filling the view (78 vs 74, 85 vs 79 ms fastest).
+- `textureGrad` inside branches made Lite twice as slow in the test browser. Use plain lookups there.
