@@ -476,6 +476,7 @@ const PAL = {
 };
 const _c2 = new THREE.Color();
 const BEDH = LITE ? -6 : -9; // sand stored on ground points (16 or 31 m apart) bleeds inland in triangles, so the shader draws every beach
+let _rockF = 0; // how much of the last painted point was bare rock
 let paintFine = false; // the detailed ground draws its beaches per pixel, so its vertices only carry what lies behind them
 const FARM_RGB = [0, [0.46, 0.31, 0.095], [0.115, 0.19, 0.05], [0.105, 0.064, 0.038], [0.36, 0.275, 0.13], [0.17, 0.23, 0.06], [0.43, 0.34, 0.035]];
 function paintIsland(x, z, h, slope, n1, n2, c) {
@@ -485,7 +486,7 @@ function paintIsland(x, z, h, slope, n1, n2, c) {
   c.copy(P.g1).lerp(P.g2, clamp(n1 * 0.7 + 0.5, 0, 1));
   c.lerp(P.dry, clamp(n2 * 0.4 + 0.15, 0, 0.5));
   // fields are drawn by the ground shader, sharp to the row
-  c.lerp(_c2.copy(P.rock).lerp(P.rock2, n1 * 0.5 + 0.5), clamp(smooth(0.55, 0.95, slope + n2 * 0.12) + smooth(260, 420, h) * 0.6, 0, 1));
+  c.lerp(_c2.copy(P.rock).lerp(P.rock2, n1 * 0.5 + 0.5), _rockF = clamp(smooth(0.55, 0.95, slope + n2 * 0.12) + smooth(260, 420, h) * 0.6, 0, 1));
   return c.lerp(P.snow, smooth(470, 560, h + n1 * 60) * (1 - smooth(0.9, 1.3, slope)));
 }
 function paintDesert(x, z, h, slope, n1, n2, c) {
@@ -494,7 +495,7 @@ function paintDesert(x, z, h, slope, n1, n2, c) {
   c.copy(P.sand).lerp(P.sand2, clamp(n1 * 0.8 + 0.5, 0, 1));
   const band = 0.5 + 0.5 * Math.sin(h * 0.22 + n1 * 2.5);
   const rockC = _c2.copy(P.red).lerp(P.red2, band).lerp(P.orange, clamp(n2, 0, 0.6));
-  c.lerp(rockC, smooth(0.35, 0.7, slope + n2 * 0.1));
+  c.lerp(rockC, _rockF = smooth(0.35, 0.7, slope + n2 * 0.1));
   c.lerp(P.top, smooth(90, 140, h) * (1 - smooth(0.3, 0.5, slope)) * 0.6);
   return c.lerp(P.green, smooth(9, 2, h) * (0.6 + 0.4 * n2) * smooth(0.75, 0.4, slope)); // green strip along the river, not up the cliffs
 }
@@ -507,7 +508,7 @@ function paintArctic(x, z, h, slope, n1, n2, c) {
   c.lerp(P.heather, smooth(0.08, 0.32, noise(x * 0.0026 - 5, z * 0.0026 + 2)) * 0.5);
   c.lerp(P.lichen, clamp(n2 * 0.6 + 0.1, 0, 0.35));
   c.lerp(P.snow, smooth(0.18, 0.34, noise(x * 0.0042 + 11, z * 0.0042 - 6) + n2 * 0.15) * 0.9 * (1 - smooth(0.5, 0.8, slope)));
-  c.lerp(_c2.copy(P.rock).lerp(P.rock2, n2 * 0.5 + 0.5), smooth(0.45, 0.85, slope + n2 * 0.1));
+  c.lerp(_c2.copy(P.rock).lerp(P.rock2, n2 * 0.5 + 0.5), _rockF = smooth(0.45, 0.85, slope + n2 * 0.1));
   return c.lerp(P.snow, smooth(70, 150, h + n1 * 50) * (1 - smooth(0.75, 1.15, slope)));
 }
 function paintTropics(x, z, h, slope, n1, n2, c) {
@@ -520,7 +521,7 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
   c.lerp(P.earth, clamp(smooth(0.6, 0.95, slope) * 0.35 + smooth(0.3, 0.5, noise(x * 0.006 - 3, z * 0.006 + 7)) * 0.15, 0, 0.4));
   // cliffs: pale weathered basalt, with moss and creepers hanging down in patches
   _c2.set(0x82796b).lerp(P.j1, 0.62 * smooth(0.0, 0.45, noise(x * 0.011 + 5, z * 0.011 - 8) + n2 * 0.4));
-  c.lerp(_c2, smooth(0.8, 1.2, slope));
+  c.lerp(_c2, _rockF = smooth(0.8, 1.2, slope)); _rockF *= 1 - smooth(300, 380, h + n1 * 40);
   return c.lerp(_c2.copy(P.ash).lerp(P.ash2, n2 + 0.5), smooth(300, 380, h + n1 * 40));
 }
 
@@ -919,7 +920,7 @@ function cragTexture() {
 function buildTerrain() {
   terrainTiles.length = 0;
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3);
+  const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3), rkA = LITE ? null : new Uint8Array(NV * NV * 4);
   const c = new THREE.Color(), avg = blurHeights(LITE ? 3 : 6); paintFine = true;
   for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) {
     const i = iz * NV + ix, x = -HALF + ix * STEP, z = -HALF + iz * STEP, h = heights[i];
@@ -927,7 +928,7 @@ function buildTerrain() {
     const hl = heights[iz * NV + Math.max(ix - 1, 0)], hr = heights[iz * NV + Math.min(ix + 1, SEG)], hd = heights[Math.max(iz - 1, 0) * NV + ix], hu = heights[Math.min(iz + 1, SEG) * NV + ix];
     const slope = Math.hypot(hr - hl, hu - hd) / (2 * STEP);
     const n1 = noise(x * 0.004, z * 0.004), n2 = noise(x * 0.02 + 50, z * 0.02);
-    B.paint(x, z, h, slope, n1, n2, c);
+    _rockF = 0; B.paint(x, z, h, slope, n1, n2, c); let shd = 1;
     if (LITE && c.g > c.r * 1.02 && c.g > c.b * 1.2) { // Lite has no far grass or bushes: heath, bracken and grazed turf are laid into the ground instead
       const q = noise(x * 0.0085 + 21, z * 0.0085 - 13) + noise(x * 0.021 - 5, z * 0.021 + 8) * 0.55, dk = smooth(0.08, 0.42, q), pl = smooth(-0.1, -0.45, q);
       c.r *= 1 - 0.32 * dk + 0.14 * pl; c.g *= 1 - 0.28 * dk + 0.09 * pl; c.b *= 1 - 0.2 * dk + 0.08 * pl;
@@ -935,9 +936,10 @@ function buildTerrain() {
     if (B.wood && h > 4 && h < B.wood.top && slope < 0.5) { const w = woodAt(x, z); if (w > -0.02) c.lerp(_woodC.setHex(B.wood.floor), smooth(-0.02, 0.05, w) * smooth(0.5, 0.36, slope) * 0.8); } // leaf litter and shade: from far off it knits the crowns into one canopy
     if (h > 12) { // gullies see less sky and hold drifted snow; crests are scoured pale
       const hollow = (avg[i] - h) / 30;
-      if (B.snowLine && hollow > 0.1 && slope < 1.25) c.lerp(SNOW_C, smooth(0.1, 0.5, hollow) * smooth(B.snowLine - 190, B.snowLine - 40, h) * smooth(1.25, 0.8, slope) * 0.85);
-      c.multiplyScalar(hollow > 0 ? 1 - 0.5 * smooth(0, 1.1, hollow) : 1 + 0.3 * smooth(0, 1, -hollow));
+      if (B.snowLine && hollow > 0.1 && slope < 1.25) { const d = smooth(0.1, 0.5, hollow) * smooth(B.snowLine - 190, B.snowLine - 40, h) * smooth(1.25, 0.8, slope) * 0.85; if (rkA) rkA[i * 4 + 2] = d * 255; else c.lerp(SNOW_C, d); }
+      c.multiplyScalar(shd = hollow > 0 ? 1 - 0.5 * smooth(0, 1.1, hollow) : 1 + 0.3 * smooth(0, 1, -hollow));
     }
+    if (rkA) { rkA[i * 4] = _rockF * 255; rkA[i * 4 + 1] = shd * 127; }
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   const idx = new Uint32Array(SEG * SEG * 6); let k = 0;
@@ -988,10 +990,10 @@ function buildTerrain() {
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   }; else
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
-    sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
+    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; { const P = PAL[settings.biome], k = settings.biome, a = (P.g1 || P.sand2 || P.tundra || P.j2).clone(), b = (k === 'desert' ? P.red : k === 'tropics' ? C(0x82796b) : P.rock).clone(), r2 = P.red2 || P.rock2 || P.j1; b.lerp(r2, k === 'tropics' ? 0.25 : 0.5); if (P.g2) a.lerp(P.g2, 0.4); sh.uniforms.uTurfC = { value: a }; sh.uniforms.uRockC = { value: b }; } sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
+    sh.vertexShader = 'attribute vec4 aRock; varying vec3 vRk; varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRk = aRock.xyz; vTW = transformed; vTN = objectNormal;');
     sh.uniforms.uCS = CS_U.uCS; Object.assign(sh.uniforms, VP);
-    Object.assign(sh.uniforms, FARM, { uGust: grassU.uGust, uBlow: BLOW_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U }); sh.fragmentShader = 'uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    Object.assign(sh.uniforms, FARM, { uGust: grassU.uGust, uBlow: BLOW_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U }); sh.fragmentShader = 'uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'uniform vec3 uTurfC, uRockC; varying vec3 vRk; varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
@@ -1000,6 +1002,8 @@ function buildTerrain() {
       vec2 uvT = vTW.xz / 11.;
       vec3 vCC = vColor; float pth = 0., soil = 0., wood = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
         float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17;
+        { float f = vRk.x; if (f > .002 && f < .998) { float k = smoothstep(.43, .57, f + (e1 * .3 + e2 * .34 + e3 * .36 - .5) * 1.15); vec3 to = (k > f ? uRockC : uTurfC) * vRk.y * 2.; vCC = mix(vCC, to, (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * (1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)))); } } // turf ends in a ragged edge where the rock begins, not a 30 m smear
+        if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42, .55, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1)); // old snow lying in the hollows, melted back to a clean edge
         if (uSnow < 300.) { float m0 = min(min(vCC.r, vCC.g), vCC.b), f = smoothstep(.3, .74, m0), k = smoothstep(.42, .6, f + (er - .5) * 1.1); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), k * step(.001, f)); }
         float by = vTW.y - (er - .5) * 3.4, bch = uBeach * (1. - smoothstep(2.1, 2.9, by)) * (1. - smoothstep(.12, .4, 1. - tw.y)) * smoothstep(-5., -1., vTW.y);
         float run = .55 + .28 * sin(uTime * .8 + e1 * 9.), wetk = 1. - smoothstep(run, run + .5, vTW.y + (e2 - .5) * .4), wrack = smoothstep(.16, .0, abs(vTW.y - 1.25 - (e1 - .5) * 1.2)) * smoothstep(.5, .75, e3 * .6 + e2 * .4);
@@ -1105,7 +1109,7 @@ function buildTerrain() {
     spans.push({ x0, x1, z0, z1, e0: NV * NV + extra }); extra += ((x1 - x0 + 1) + (z1 - z0 + 1)) * 2;
   }
   const grow = (att, n) => { const a2 = new Float32Array((NV * NV + extra) * 3); a2.set(att.array); return new THREE.BufferAttribute(a2, 3); };
-  const posA = grow(geo.attributes.position), nrmA = grow(geo.attributes.normal), colA = grow(geo.attributes.color);
+  const posA = grow(geo.attributes.position), nrmA = grow(geo.attributes.normal), colA = grow(geo.attributes.color); let rkB = null; if (rkA) { const a2 = new Uint8Array((NV * NV + extra) * 4); a2.set(rkA); rkB = new THREE.BufferAttribute(a2, 4, true); }
   for (const sp of spans) {
     const { x0, x1, z0, z1, e0 } = sp, n1 = x1 - x0 + 1, n2 = z1 - z0 + 1;
     sp.bot = (edge, k) => e0 + (edge === 0 ? k : edge === 1 ? n1 + k : edge === 2 ? 2 * n1 + k : 2 * n1 + n2 + k);
@@ -1113,6 +1117,7 @@ function buildTerrain() {
     for (let edge = 0; edge < 4; edge++) for (let k = 0; k < (edge < 2 ? n1 : n2); k++) {
       const t = sp.top(edge, k), b = sp.bot(edge, k);
       for (const A of [posA, nrmA, colA]) { A.array[b * 3] = A.array[t * 3]; A.array[b * 3 + 1] = A.array[t * 3 + 1]; A.array[b * 3 + 2] = A.array[t * 3 + 2]; }
+      if (rkB) { rkB.array[b * 4] = rkB.array[t * 4]; rkB.array[b * 4 + 1] = rkB.array[t * 4 + 1]; rkB.array[b * 4 + 2] = rkB.array[t * 4 + 2]; }
       posA.array[b * 3 + 1] -= SKIRT;
     }
   }
@@ -1141,7 +1146,7 @@ function buildTerrain() {
     const all = new Uint32Array(lists.reduce((q, l) => q + l.length, 0)); let o2 = 0; for (const l of lists) { all.set(l, o2); o2 += l.length; }
     let hmin = 1e9, hmax = -1e9;
     for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) { const h = heights[iz * NV + ix]; if (h < hmin) hmin = h; if (h > hmax) hmax = h; }
-    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', posA); tg.setAttribute('normal', nrmA); tg.setAttribute('color', colA); tg.setIndex(new THREE.BufferAttribute(all, 1));
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', posA); tg.setAttribute('normal', nrmA); tg.setAttribute('color', colA); if (rkB) tg.setAttribute('aRock', rkB); tg.setIndex(new THREE.BufferAttribute(all, 1));
     const cx = -HALF + (x0 + x1) / 2 * STEP, cz = -HALF + (z0 + z1) / 2 * STEP, hx = (x1 - x0) / 2 * STEP, hz = (z1 - z0) / 2 * STEP, hy = (hmax - hmin) / 2 + 4;
     tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (hmin + hmax) / 2, cz), Math.sqrt(hx * hx + hz * hz + hy * hy));
     tg.boundingBox = new THREE.Box3(new THREE.Vector3(cx - hx, hmin - 4, cz - hz), new THREE.Vector3(cx + hx, hmax + 4, cz + hz));
@@ -2251,13 +2256,13 @@ function villageShade() {
   x.globalCompositeOperation = 'lighter'; x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-over';
 }
 // Everywhere else in Lite, trees and boulders near you get a soft shadow laid on the ground: one mesh, rebuilt when you have moved a little.
-// Each shadow is a 3x3 patch draped over the terrain. The last patch is your own bird's, moved every frame
-const TSH_N = 420, TSH_R = 330; let treeSh = null, _tsX = 1e9, _tsZ = 1e9;
+// Each shadow is a 3x3 patch draped over the terrain. The last patches are the nearest animals' and your own bird's, moved every frame
+const TSH_N = 420, TSH_M = 24, TSH_R = 330, TSH_SIZE = { rabbit: [0.32, 0.2], fox: [0.6, 0.26], mouse: [0.14, 0.09], snake: [0.6, 0.1], duck: [0.32, 0.22], herd: [1.1, 0.5], bear: [1.3, 0.7], croc: [1.7, 0.45], shore: [0.5, 0.3] }; let treeSh = null, _tsX = 1e9, _tsZ = 1e9;
 function buildTreeShadows() {
   treeSh = null; if (!LITE) return; const S = 128, c = document.createElement('canvas'); c.width = S * 2; c.height = S; const x = c.getContext('2d'), R = mulberry32(83), im = x.createImageData(S * 2, S), nz = makeNoise(29);
   for (let j = 0; j < S; j++) for (let i = 0; i < S * 2; i++) { const u = (i % S + 0.5) / S * 2 - 1, v = (j + 0.5) / S * 2 - 1, d = Math.hypot(u, v), leaf = i < S, n = leaf ? nz(u * 2.6 + 9, v * 2.6) * 0.24 + nz(u * 8, v * 8 + 4) * 0.2 : 0; im.data[(j * S * 2 + i) * 4 + 3] = 255 * (leaf ? smooth(0.95, 0.68, d + n) * (0.82 + 0.18 * smooth(-0.35, 0.05, nz(u * 11 + 30, v * 11))) : Math.max(smooth(0.95, 0.2, Math.hypot(u * 1.15, v * 3.4)), smooth(0.8, 0.15, Math.hypot(u * 3.6, v * 1.2)))); }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false;
-  const n = TSH_N + 1, g = new THREE.BufferGeometry(), I = new Uint16Array(n * 24); let k = 0; for (let i = 0; i < n; i++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const o = i * 9 + a * 3 + b; I[k++] = o; I[k++] = o + 1; I[k++] = o + 3; I[k++] = o + 1; I[k++] = o + 4; I[k++] = o + 3; }
+  const n = TSH_N + TSH_M + 1, g = new THREE.BufferGeometry(), I = new Uint16Array(n * 24); let k = 0; for (let i = 0; i < n; i++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const o = i * 9 + a * 3 + b; I[k++] = o; I[k++] = o + 1; I[k++] = o + 3; I[k++] = o + 1; I[k++] = o + 4; I[k++] = o + 3; }
   g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 27), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 18), 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 36), 4));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); m.frustumCulled = false; m.renderOrder = -1; world.add(fixed(m)); treeSh = m; _tsX = 1e9;
 }
@@ -2273,9 +2278,13 @@ function updateTreeShadows(cam) {
       const h = t.top - t.base, rock = t.kind === 'rock', y = h * (rock ? 0.3 : t.leafy ? 0.62 : 0.5), v = h * (rock ? 0.4 : t.leafy ? 0.36 : 0.5), r = rock ? t.r * 1.05 : t.leafy ? Math.min(t.r, h * 0.5) * 1.1 : Math.max(t.r, 0.4); let s = 0; while (s < y * 4 && t.base + y - s > terrainH(t.x + ux * cot * s, t.z + uz * cot * s)) s += 0.5; // where the middle of the crown lands
       const x = t.x + ux * cot * s, z = t.z + uz * cot * s, a = Math.hypot(r, v * Math.min(cot, 3)) , L = lit(x, z); if (L < 0.1 || terrainH(x, z) < 0.3) return; layShadow(n++, x, z, ux, uz, a, r, L * smooth(TSH_R, TSH_R - 90, d), false); };
     for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) { const L = obstacles.get((cx + i) + ',' + (cz + j)); if (L) for (const t of L) put(t); } for (const t of standAll) put(t);
-    treeSh.geometry.setDrawRange(0, (n + 1) * 24); treeSh.userData.n = n; }
-  { const i = treeSh.userData.n || 0, p = bird.pos; let s = 0; while (s < 90 && p.y - s > Math.max(terrainH(p.x + ux * cot * s, p.z + uz * cot * s), 0)) s += 0.6; const x = p.x + ux * cot * s, z = p.z + uz * cot * s, hx = 2 * (bird.q.x * bird.q.z + bird.q.w * bird.q.y), hz = 1 - 2 * (bird.q.x * bird.q.x + bird.q.y * bird.q.y), hl = Math.hypot(hx, hz) || 1, w = 0.75 + s * 0.02; layShadow(i, x, z, hx / hl, hz / hl, w, w, s >= 90 ? 0 : lit(x, z) * smooth(80, 8, s) * 1.2, true); }
-  for (const [a, k] of [[at.position, 27], [at.uv, 18], [at.color, 36]]) { a.clearUpdateRanges(); if (!all && treeSh.userData.up) a.addUpdateRange((treeSh.userData.n || 0) * k, k); a.needsUpdate = true; } treeSh.userData.up = true; // usually only your bird's patch goes to the graphics card
+    treeSh.userData.n = n; }
+  const n0 = treeSh.userData.n || 0; let k = 0;
+  for (const q of prey) { if (k >= TSH_M) break; const p = q.pos; if (!q.alive || Math.abs(p.x - cam.x) > 110 || Math.abs(p.z - cam.z) > 110) continue; const fly = q.type === 'bird', S = fly ? [0.45, 0.45] : TSH_SIZE[q.type]; if (!S) continue;
+    let t = 0; while (t < 40 && p.y - t > terrainH(p.x + ux * cot * t, p.z + uz * cot * t) + 0.3) t += 0.5; const x = p.x + ux * (cot * t + S[1] * 0.4), z = p.z + uz * (cot * t + S[1] * 0.4); if (t >= 40 || terrainH(x, z) < 0.05) continue; const d = Math.hypot(p.x - cam.x, p.z - cam.z), hd = q.heading ?? Math.atan2(q.vel?.x || 0, q.vel?.z || 1); layShadow(n0 + k++, x, z, Math.sin(hd), Math.cos(hd), S[0] * 1.25, S[1] * 1.5, lit(x, z) * smooth(110, 70, d) * smooth(40, 6, t), fly); }
+  treeSh.geometry.setDrawRange(0, (n0 + k + 1) * 24);
+  { const i = n0 + k, p = bird.pos; let s = 0; while (s < 90 && p.y - s > Math.max(terrainH(p.x + ux * cot * s, p.z + uz * cot * s), 0)) s += 0.6; const x = p.x + ux * cot * s, z = p.z + uz * cot * s, hx = 2 * (bird.q.x * bird.q.z + bird.q.w * bird.q.y), hz = 1 - 2 * (bird.q.x * bird.q.x + bird.q.y * bird.q.y), hl = Math.hypot(hx, hz) || 1, w = 0.75 + s * 0.02; layShadow(i, x, z, hx / hl, hz / hl, w, w, s >= 90 ? 0 : lit(x, z) * smooth(80, 8, s) * 1.2, true); }
+  for (const [a, w] of [[at.position, 27], [at.uv, 18], [at.color, 36]]) { a.clearUpdateRanges(); if (!all && treeSh.userData.up) a.addUpdateRange(n0 * w, (k + 1) * w); a.needsUpdate = true; } treeSh.userData.up = true; // usually only your bird's patch goes to the graphics card
 }
 // Paths, vegetable beds and garden trees. Every household walks to the church by the easiest way: round buildings, along the slope,
 // and onto a path someone already made. Lanes widen where more people share them.

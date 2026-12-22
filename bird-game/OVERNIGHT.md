@@ -336,3 +336,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - `buildTreeShadows()` / `updateTreeShadows()`: trees, cactuses and boulders within 330 m get a soft shadow draped over the ground (one mesh, 3x3 patches, rebuilt every 12 m of movement, about 0.3 ms). Skipped where a mountain already shades the ground, inside the painted village map, and at dusk.
 - Your own bird casts one too, moved every frame.
 - Cactuses: ribs in Lite, pale spine lines and a corky foot everywhere.
+
+## v126: crisp hillsides
+- High/Medium: each ground point now carries how much bare rock (`aRock.x`), its shading (`.y`) and drifted snow (`.z`). The shader turns those into ragged per-pixel edges instead of 30 m smears, on all four maps.
+- Lite: the 24 nearest animals cast soft shadows (same mesh as the trees').
