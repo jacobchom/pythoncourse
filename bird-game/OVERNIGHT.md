@@ -206,3 +206,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Leaves** (`buildLeaves`, `updateLeaves`): up to 420 (60 in Lite) shaken off trees within 60 m of the camera; they flutter, land, hop in gusts and settle. Colours per map. They use `Math.random`, not the shared `rand`.
 - **Smoke** (`buildSmoke`): about half the chimneys, animated in the vertex shader, leans with `WIND`. Not on the desert map (no chimneys) or in Lite.
 - Test hook: `__updraft.leafRun(seconds)`.
+
+## v105: farmland, gusts, softer shade
+- **Farmland** (Green isle only): `layFarm` picks a crop for each cell of a warped 130 x 85 m grid between 235 and 980 m of the village, on flat unwooded ground. The choice sits in a 24 x 24 texture read by the ground and grass shaders through `farm()` in `FARM_GLSL`; `farmCell` is the same maths on the CPU and must stay in step with it. Wheat, young crop, plough, stubble, hay, rape, with rows and tractor lines.
+- **Field edges** (`buildFarmEdges`): hedgerows (new plant `hedge`), dry stone walls (`drystone` look) or a grass strip, each with a gateway, broken where a road passes. Not in Lite. Trees and boulders that land in a field are shrunk to nothing, not removed, so the random sequence is unchanged.
+- **Gusts:** `grassU.uGust` carries the wind offset; pale waves run over the grass and bend it.
+- **Shade:** more skylight on ground and grass, so woodland floors and shaded slopes are no longer near black.
+- Cost over the fields: about 0 to 15% more frame time in the software renderer (noisy).
