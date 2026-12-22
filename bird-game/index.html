@@ -1507,19 +1507,19 @@ function growBroad(o, seed, lod) {
     for (let k = 0; k < o.subs; k++) { const u = 0.35 + 0.6 * (k + R() * 0.6) / o.subs, p = lim.getPoint(u), sd = V3(R() - 0.5, R() * 0.9 - 0.3, R() - 0.5).normalize(), q = p.clone().sub(C); if (q.lengthSq() < 1e-6) q.y = 0.01; const od = q.clone().normalize().multiplyScalar(0.8).add(sd).normalize(), end = p.clone().addScaledVector(od, L * 0.36 * (0.7 + R() * 0.6)); const oc = end.clone().sub(C), lim2 = env(oc.clone().normalize()) * 0.9; if (oc.length() > lim2) end.copy(C).addScaledVector(oc.normalize(), lim2);
       if (!lod) T.tube([p, p.clone().lerp(end, 0.5).add(V3(0, 0.01, 0)), end], w => r0 * 0.36 * (1 - w * 0.8), o.bark, 3, 0.25); ends.push([end, od]); }
   }
-  const cards = lod ? o.cards1 : o.cards0, sz = o.size * (lod ? Math.sqrt(o.cards0 / o.cards1) * 0.86 : 1);
+  const cards = lod === 0.5 ? Math.round(o.cards0 * 0.7) : lod ? o.cards1 : o.cards0, sz = o.size * (lod ? Math.sqrt(o.cards0 / cards) * (lod === 0.5 ? 0.95 : 0.86) : 1);
   for (let i = 0; i < cards; i++) { const [e, d0] = ends[i % ends.length], q = e.clone().sub(C), rel = Math.hypot(q.x / o.rx, q.y / o.ry, q.z / o.rx), p = e.clone().add(V3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(sz * (i < ends.length ? 0.2 : 0.8))), out = p.clone().sub(C).normalize(), d = out.multiplyScalar(0.55).addScaledVector(d0, 0.4).add(V3(R() - 0.5, (R() - 0.5) - (o.droop || 0), R() - 0.5).multiplyScalar(1.1)).normalize();
     const f = V3(R() - 0.5, R() * 0.9 + 0.1, R() - 0.5).normalize(), h = (p.y - (o.cy - o.ry)) / (2 * o.ry), sh = clamp(0.42 + 0.42 * rel + 0.3 * h - 0.12, 0.4, 1.1) * (0.88 + R() * 0.24); T.card(p.addScaledVector(d, -sz * 0.35), d, f, sz * (0.85 + R() * 0.35), sz * (0.85 + R() * 0.3), o.leaf, sh, nc, 0.35, 0.2); }
   return T.geo();
 }
 // conifer: whorls of boughs that droop and lift at the tips, each a chain of flat needle sprays
 function growPine(o, seed, lod) {
-  const T = new Plant(seed), R = T.R; T.tube([V3(0, 0, 0), V3(0.004, 0.35, 0.003), V3(-0.003, 0.7, 0), V3(0, 0.985, 0)], t => o.r * (1 - t * 0.96), 2, lod ? 5 : 8, 0.25, 0.5);
-  const W = lod ? o.whorls * 0.6 | 0 : o.whorls;
-  for (let i = 0; i < W; i++) { const t = Math.pow(i / (W - 1), 0.9), y = lerp(o.from, 0.965, t), rad = o.rx * Math.pow(1 - t, 0.82) * (0.86 + R() * 0.26) + 0.018, n = Math.max(3, Math.round((lod ? 5 : 7) * (1 - t * 0.45)));
+  const T = new Plant(seed), R = T.R, mid = lod === 0.5; T.tube([V3(0, 0, 0), V3(0.004, 0.35, 0.003), V3(-0.003, 0.7, 0), V3(0, 0.985, 0)], t => o.r * (1 - t * 0.96), 2, lod ? 5 : 8, 0.25, 0.5);
+  const W = mid ? o.whorls : lod ? o.whorls * 0.6 | 0 : o.whorls; // 0.5 is Lite's close-up tree: every tier, simpler boughs
+  for (let i = 0; i < W; i++) { const t = Math.pow(i / (W - 1), 0.9), y = lerp(o.from, 0.965, t), rad = o.rx * Math.pow(1 - t, 0.82) * (0.86 + R() * 0.26) + 0.018, n = Math.max(3, Math.round((mid ? 6 : lod ? 5 : 7) * (1 - t * 0.45)));
     for (let k = 0; k < n; k++) { const az = k / n * 6.283 + i * 1.9 + R() * 0.45, L = rad * (0.78 + R() * 0.36), dr = lerp(-0.42, 0.55, Math.pow(t, 1.3)) + (R() - 0.5) * 0.2, d = V3(Math.cos(az) * Math.cos(dr), Math.sin(dr), Math.sin(az) * Math.cos(dr)), p = V3(0, y, 0), nc = V3(0, y - 0.12, 0);
       const snowy = o.snow && R() < 0.2 + t * 0.3; if (!lod && L > 0.07) T.tube([p, p.clone().addScaledVector(d, L * 0.5), p.clone().addScaledVector(d, L * 0.9).add(V3(0, L * 0.05, 0))], u => o.r * 0.22 * (1 - t * 0.6) * (1 - u * 0.8), 2, 3, 0.2);
-      const parts = lod ? 2 : L < 0.1 ? 2 : 4; for (let s = 0; s < parts; s++) { const pr = parts > 2, u = pr ? (s >> 1) * 0.42 : 0, len = pr ? L * 0.66 : L * 1.08, roll = (s & 1 ? 1 : -1) * (0.5 + R() * 0.4), f = V3(-Math.sin(az) * Math.sin(roll), Math.cos(roll), Math.cos(az) * Math.sin(roll)); const sh = clamp(0.5 + 0.42 * (u + 0.4) + 0.2 * t, 0.45, 1.05) * (0.86 + R() * 0.26) * (snowy ? 3.2 : 1); T.card(p.clone().addScaledVector(d, L * u * 0.95), d, f, len, len * (lod ? 0.95 : 0.82), 2, sh, nc, 0.5, -0.05); } } }
+      const parts = mid ? (L < 0.12 ? 1 : 2) : lod ? 2 : L < 0.1 ? 2 : 4; for (let s = 0; s < parts; s++) { const pr = parts > 2 || (mid && parts > 1), u = pr ? (mid ? s : s >> 1) * 0.4 : 0, len = pr ? L * (mid ? 0.72 : 0.66) : L * 1.08, roll = ((mid ? s + k + i : s) & 1 ? 1 : -1) * (0.5 + R() * 0.4), f = V3(-Math.sin(az) * Math.sin(roll), Math.cos(roll), Math.cos(az) * Math.sin(roll)); const sh = clamp(0.5 + 0.42 * (u + 0.4) + 0.2 * t, 0.45, 1.05) * (0.86 + R() * 0.26) * (snowy ? 3.2 : 1); T.card(p.clone().addScaledVector(d, L * u * 0.95), d, f, len, len * (lod ? 0.95 : 0.82), 2, sh, nc, 0.5, -0.05); } } }
   for (let k = 0; k < 3; k++) T.card(V3(0, 0.9, 0), V3(0, 1, 0), V3(Math.cos(k * 1.05), 0, Math.sin(k * 1.05)), 0.12, 0.06, 2, o.snow ? 2.6 : 1.05, V3(0, 0.8, 0), 0.4, 0);
   return T.geo();
 }
@@ -1591,8 +1591,8 @@ function plantKit() {
         if (vLeaf < 1.5) { vec2 mt = vMapUv * vec2(${(PLANT_T * 4).toFixed(1)}, ${(PLANT_T * 2).toFixed(1)}); float ml = max(0., .5 * log2(max(dot(dFdx(mt), dFdx(mt)), dot(dFdy(mt), dFdy(mt))))); px.a *= 1. + ml * .3; }
         #endif
         diffuseColor *= px;`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n #ifndef IS_IMP\n if (vLeaf < .5) diffuseColor.rgb /= max(vInst, vec3(.02)); if (vSnow > .5) diffuseColor.rgb = vec3(.8, .85, .92) * (.6 + .8 * px.g);\n #endif')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef IS_IMP\n material.specularColor *= .15; material.specularF90 = .1;\n #endif')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n #ifndef IS_IMP\n if (vLeaf < .5) diffuseColor.rgb /= max(vInst, vec3(.02)); if (vSnow > .5) { vec3 fv = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float up = dot(fv, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), qx = abs(fract(vMapUv.x * 4.) - .5), qy = vMapUv.y * 2. - 1., m = smoothstep(.1, .3, px.g + .22 - qx * .6 - max(qy - .7, 0.) * .7) * smoothstep(-.12, .2, up); diffuseColor.rgb = mix(diffuseColor.rgb * .32, vec3(.76, .82, .92) * (.62 + .75 * px.g), m); } // snow lies along the bough; needles poke out at the edges, and from below it is green\n #endif')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef IS_IMP\n material.specularColor *= .15; material.specularF90 = .1;\n #else\n if (vLeaf > .5 && vLeaf < 1.5) { material.specularColor *= .3; material.specularF90 = .2; } // a crown is thousands of tilted leaves, not one glossy ball\n #endif')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal; // crowns are lit as rounded volumes, not as separate cards')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .4); { float upn = .5 + .5 * dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); totalEmissiveRadiance += diffuseColor.rgb * mix(uSkyF * .3, vec3(.2, .26, .42), uEve) * (.35 + .65 * upn); } // open sky reaches into the shade
@@ -1700,12 +1700,12 @@ function updateStand(cam) {
     const u = Math.floor((x + HALF) / STEP), v = Math.floor((z + HALF) / STEP); if (u < 0 || v < 0 || u >= SEG || v >= SEG) continue; const w = stand.W[v * NV + u]; if (w < 0.3 || hs(a, b, 3) > w * 1.1 * thin) continue;
     const r = hs(a, b, 4), r2 = hs(a, b, 5), ci = stand.kinds.length > 1 && noise(x * 0.0021 + 300, z * 0.0021) < -0.04 + (r2 - 0.5) * 0.12 ? 1 : 0, k = stand.kinds[ci], H = (ci ? 11 + r * 8 : 10 + r * 8) * smooth(ST_R, ST_R - 60, d), wd = (0.85 + r2 * 0.5) * H, y = terrainH(x, z);
     const M = d < 40 ? k.hi : k.far; if (M.count >= M.userData.max) continue; q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r * 40); m4.compose(stand.p.set(x, y - 0.5, z), q, stand.s.set(wd, H, wd)); M.setMatrixAt(M.count, m4); stand.c.setRGB(...k.tint).multiplyScalar(0.78 + r2 * 0.5); stand.c.r *= 0.85 + r * 0.35; M.setColorAt(M.count++, stand.c);
-    { const o = { x, z, r: wd * 0.36, base: y, top: y + H * 0.97, kind: 'tree', leafy: true, st: true }; standAll.push(o); if (d < 150) standOb.push(o); } }
+    { const o = { x, z, r: wd * 0.36, base: y, top: y + H * 0.97, kind: 'tree', leafy: true, st: true, fir: ci > 0 }; standAll.push(o); if (d < 150) standOb.push(o); } }
   for (const k of stand.kinds) for (const M of [k.hi, k.far]) { M.visible = M.count > 0; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
 }
 function buildStand(W, jungle) {
   const K = plantKit(), mk = (geo, mat, max) => { const m = new THREE.InstancedMesh(geo, mat, max); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); m.count = 0; m.frustumCulled = false; m.userData.max = max; world.add(fixed(m)); return m; };
-  stand = { W, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color(), kinds: (jungle ? ['broad'] : ['broad', 'pine']).map(n => ({ tint: PLANT_TINT[n], hi: mk(K.get(n, 0, 1), K.mat, 60), far: mk(K.impGeo, K.impMat(n, 0), 900) })) }; _stX = 1e9;
+  stand = { W, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color(), kinds: (jungle ? ['broad'] : ['broad', 'pine']).map(n => ({ tint: PLANT_TINT[n], hi: mk(K.get(n, 0, 0.5), K.mat, 60), far: mk(K.impGeo, K.impMat(n, 0), 900) })) }; _stX = 1e9;
 }
 function buildCanopy() {
   stand = null; standOb.length = standAll.length = 0;
@@ -1761,14 +1761,14 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
     for (const tl of tiles.values()) {
     const isRock = spec.geo === 'rock';
     const nv = PLANTS[spec.geo].length, vr = Math.abs(Math.floor(tl[0].x / 1200) * 7 + Math.floor(tl[0].z / 1200) * 3) % nv, pmat = isRock ? K.rock : K.mat, dmat = isRock || spec.geo === 'cactus' ? K.cacD : K.depth;
-    const im = new THREE.InstancedMesh(K.get(spec.geo, vr, LITE ? 1 : 0), pmat, tl.length); im.customDepthMaterial = dmat;
+    const im = new THREE.InstancedMesh(K.get(spec.geo, vr, LITE ? (/pine|broad|birch|poplar/.test(spec.geo) ? 0.5 : 1) : 0), pmat, tl.length); im.customDepthMaterial = dmat;
     tl.forEach((t, i) => {
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); if (!isRock) q.multiply(leanQ.setFromEuler(leanE.set((rand() - 0.5) * 0.12, 0, (rand() - 0.5) * 0.12))); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - (isRock ? 0.08 * t.H : 0.5), t.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
       if (isRock) { col.set(spec.col).multiplyScalar(0.8 + rand() * 0.35); im.setColorAt(i, col); if (t.H > 2.5) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * 0.5, base: t.h, top: t.h + t.H * 0.35, kind: 'rock' }); return; }
       // real canopies are darker than they look and vary tree to tree: olive, blue-green, a few yellowing
       const hv = rand(), v1 = rand(), v2 = rand(), tc = PLANT_TINT[spec.geo]; col.setRGB(...tc); if (spec.geo !== 'cactus') { col.multiplyScalar(0.78 + v1 * 0.5); col.r *= hv < 0.1 ? 1.3 : 0.88 + v2 * 0.26; col.b *= 0.8 + v2 * 0.4; } im.setColorAt(i, col);
-      if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree', leafy: spec.geo !== 'cactus' });
+      if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree', leafy: spec.geo !== 'cactus', fir: /pine/.test(spec.geo) });
     });
     im.castShadow = spec.geo !== 'fern'; im.receiveShadow = true;
     im.computeBoundingSphere();
@@ -2282,7 +2282,7 @@ function updateTreeShadows(cam) {
   treeSh.visible = dark > 0.02; if (!treeSh.visible) return; treeSh.material.opacity = dark;
   const all = Math.hypot(cam.x - _tsX, cam.z - _tsZ) > 12; if (all) { _tsX = cam.x; _tsZ = cam.z; let n = 0; const m = Math.ceil(TSH_R / OB_CELL), cx = Math.floor(cam.x / OB_CELL), cz = Math.floor(cam.z / OB_CELL);
     const put = t => { if (n >= TSH_N || (t.kind !== 'tree' && t.kind !== 'rock')) return; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > TSH_R || (Math.abs(t.x - village.x) < VP_SIZE / 2 && Math.abs(t.z - village.z) < VP_SIZE / 2 && !t.st)) return;
-      const h = t.top - t.base, rock = t.kind === 'rock', y = h * (rock ? 0.3 : t.leafy ? 0.62 : 0.5), v = h * (rock ? 0.4 : t.leafy ? 0.36 : 0.5), r = rock ? t.r * 1.05 : t.leafy ? Math.min(t.r, h * 0.5) * 1.1 : Math.max(t.r, 0.4); let s = 0; while (s < y * 4 && t.base + y - s > terrainH(t.x + ux * cot * s, t.z + uz * cot * s)) s += 0.5; // where the middle of the crown lands
+      const h = t.top - t.base, rock = t.kind === 'rock', y = h * (rock ? 0.3 : t.leafy ? 0.62 : 0.5), v = h * (rock ? 0.4 : t.leafy ? 0.36 : 0.5), r = rock ? t.r * 1.05 : t.leafy ? Math.min(t.r, h * 0.5) * (t.fir ? 0.72 : 1.1) : Math.max(t.r, 0.4); let s = 0; while (s < y * 4 && t.base + y - s > terrainH(t.x + ux * cot * s, t.z + uz * cot * s)) s += 0.5; // where the middle of the crown lands
       const x = t.x + ux * cot * s, z = t.z + uz * cot * s, a = Math.hypot(r, v * Math.min(cot, 3)) , L = lit(x, z); if (L < 0.1 || terrainH(x, z) < 0.3) return; layShadow(n++, x, z, ux, uz, a, r, L * smooth(TSH_R, TSH_R - 90, d), false); };
     for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) { const L = obstacles.get((cx + i) + ',' + (cz + j)); if (L) for (const t of L) put(t); } for (const t of standAll) put(t);
     treeSh.userData.n = n; }

@@ -344,3 +344,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## v127: melting snow, heather, and crisp hillsides in Lite
 - `aRock` = rock, shading, snow, heather per ground point, now in Lite too; `rockUniforms()` holds the colours. Lowland snow patches in the fjords are drawn per pixel (no blue halo); heather grows in cushions.
 - `terrainMix` keeps those weights for `buildGrass()`, so no grass grows through snow and the water still reflects it. Tree shadows on the fjords' snow are blue in Lite.
+
+## v128: better trees
+- Lite: trees within 80 m (40 m in the moving woods) use a middle model (`lod` 0.5): all tiers of boughs on pines, twice the leaf sprays on broadleaves.
+- Everywhere: leaves are far less glossy (sunlit crowns were beige), and snow on spruces lies along the bough with needles showing at the edges and green undersides. Narrower shadows under firs in Lite.
