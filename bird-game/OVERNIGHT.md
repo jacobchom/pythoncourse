@@ -231,3 +231,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Boats** (`buildLife`, `updateLife`): sailing boats that circle and heel, fishing and rowing boats at anchor that swing into the wind. They ride the same waves as the sea. Up to 22 per map (8 in Lite), nearest water to the village first. No collision: you can fly through them.
 - **Washing lines** beside about half the houses where the ground is level (not on the fjords); the cloth blows with the wind.
 - **Birds:** tail coverts above and below, so the tail flows out of the body instead of sitting on a stalk. Osprey back and wings lightened.
+
+## v109: stony paths, boat wakes, lighter shade under trees
+- **Paths** up close were blurry blotches; within 45 m they are now earth with two sizes of pressed-in stones. High and Medium only.
+- **Wakes** behind the sailing boats: curved foam trails that follow the waves.
+- **Trees** get open-sky light in the shade at every time of day (`uSkyF`), so woods are no longer near black at sunset.
+- Speed: single runs of `vcost.js` vary by up to 40%. Compare the fastest of three. v107, v108 and v109 all come to about 1090 ms.
