@@ -386,3 +386,13 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 
 ## WIP after v135 (NOT released, NOT tested in the game): trees
 - Smaller painted leaves, more skylight and sun through leaves, greener inside / yellower outside, sprays shaded by tilt, less red pine bark. Syntax check only. Live version is still v135; last good commit is the one before this.
+
+## Goal: 6 areas of realism (baseline: version 135)
+
+### v136: area 1, photo textures (released)
+- Fakest before: (1) smooth, streaky cliffs close up, (2) "giraffe" cracks and coffee-bean stones on the canyon floor, (3) flat brown bark.
+- Now: CC0 scans (see assets/tex/SOURCES.md) on cliffs, boulders, bare earth, paths, turf, snow, oak and pine bark. One 3-layer texture per map, cross-faded between a near and a far size. Falls back to the drawn textures if the files don't load (tested by removing them).
+- Not photos: leaves (only MIT-licensed ones found), lawn grass and loose sand (none found).
+- Frame time against v135 (software renderer, fastest of runs): High island ground +0-4%, cliff level; Lite +2-9%.
+- Rabbit test 7-9 of 10; v135 run alongside gave 8 and 8, so it is noise.
+- Cliffs in shade are still very dark: area 5.
