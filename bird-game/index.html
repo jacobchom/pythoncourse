@@ -771,7 +771,8 @@ let village = new THREE.Vector3(), lighthouse = new THREE.Vector3();
 const obstacles = new Map(); // spatial hash: key -> [{x,z,r,base,top}]
 const OB_CELL = 40;
 function addObstacle(o) { const k = Math.floor(o.x / OB_CELL) + ',' + Math.floor(o.z / OB_CELL); if (!obstacles.has(k)) obstacles.set(k, []); obstacles.get(k).push(o); }
-function nearObstacles(x, z, cb) { const cx = Math.floor(x / OB_CELL), cz = Math.floor(z / OB_CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = obstacles.get((cx + i) + ',' + (cz + j)); if (a) for (const o of a) cb(o); } }
+function nearObstacles(x, z, cb) { const cx = Math.floor(x / OB_CELL), cz = Math.floor(z / OB_CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = obstacles.get((cx + i) + ',' + (cz + j)); if (a) for (const o of a) cb(o); } for (const o of standOb) if (Math.abs(o.x - x) < 60 && Math.abs(o.z - z) < 60) cb(o); }
+const standOb = []; // trees of the moving stand (Lite) close enough to fly into
 
 function slopeAt(x, z) { return 1 - terrainNormal(x, z, new THREE.Vector3()).y; }
 
@@ -1614,14 +1615,14 @@ function updateTreeLod(cam) {
     const farD = t.small ? (LITE ? 110 : 220) : t.rock ? (LITE ? 800 : 1600) : Infinity;
     const dc = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.r;
     // whole tile on one side of every band: nothing to re-sort once it has been set
-    const st = dc > farD ? 'gone' : dc > loD ? 'vfar' : dc > hiD ? 'far' : '';
+    const st = t.cov && dc > 700 ? 'roof' : t.cov && dc + 2 * t.r > 700 ? '' : dc > farD ? 'gone' : dc > loD ? 'vfar' : dc > hiD ? 'far' : '';
     if (st && t.state === st) continue;
     t.state = st;
     let nn = 0, nm = 0, nf = 0, ng = 0, ns = 0;
     for (let i = 0; i < t.n; i++) {
       const d = Math.hypot(t.px[i] - cam.x, t.pz[i] - cam.z);
       if (d < 200) ns++;
-      if (d < hiD) t.tm[nm++] = i; else if (d < Math.min(loD, farD)) t.tf[nf++] = i; else if (d < farD && t.lo2) t.tg[ng++] = i;
+      if (d < hiD) t.tm[nm++] = i; else if (d < Math.min(loD, farD)) t.tf[nf++] = i; else if (d < farD && t.lo2 && !(t.cov && t.cov[i] && d > 700)) t.tg[ng++] = i;
     }
     const put = (mesh, a, na, b, nb) => {
       const am = mesh.instanceMatrix.array, ac = mesh.instanceColor ? mesh.instanceColor.array : null; let k = 0;
@@ -1648,6 +1649,62 @@ function layWoodFloor() {
   const D = new Float32Array(NV * NV), O = new Uint8Array(NV * NV); for (const e of treeTiles) { if (e.rock || e.small || e.bush) continue; for (let i = 0; i < e.n; i++) { const H = e.M[i * 16 + 5], w = Math.hypot(e.M[i * 16], e.M[i * 16 + 2]); if (H < 3) continue; const r = w * 0.42, u = (e.px[i] + HALF) / STEP, v = (e.pz[i] + HALF) / STEP, a = Math.min(1.1, 3.14 * r * r / (STEP * STEP) * 1.7), i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0; if (i0 < 0 || j0 < 0 || i0 >= NV - 1 || j0 >= NV - 1) continue; const k = j0 * NV + i0; D[k] += a * (1 - fu) * (1 - fv); D[k + 1] += a * fu * (1 - fv); D[k + NV] += a * (1 - fu) * fv; D[k + NV + 1] += a * fu * fv; } }
   const G = grassU.uGround.value, g = G && G.image.data; for (let k = 0; k < D.length; k++) { const d = Math.min(1, D[k]); O[k] = d * 255; if (g && d > 0.15) g[k * 4 + 3] *= 1 - 0.5 * smooth(0.3, 0.95, d); } if (G) G.needsUpdate = true;
   WOOD_U.value.dispose(); const t = WOOD_U.value = new THREE.DataTexture(O, NV, NV, THREE.RedFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+}
+// Lite has a seventh of the trees, so its woods get a roof: one bumpy sheet of crowns over every wood, drawn instead of the ground below it.
+// It opens up crown by crown as you come near, where the real trees stand
+let _crownT = null;
+function crownTexture() {
+  if (_crownT) return _crownT; const S = 256, n = 9, R = mulberry32(61), C = [], D = new Uint8Array(S * S * 4); for (let i = 0; i < n * n; i++) C.push(R() * 0.8, R() * 0.8, 0.62 + R() * 0.4, R());
+  const wob = makeNoise(17), H = new Float32Array(S * S), id = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * n, v = y / S * n, cx = Math.floor(u), cy = Math.floor(v); let best = 0; const a = x / S * 6.28319, b = y / S * 6.28319, w = wob(Math.cos(a) * 5 + Math.cos(b) * 4, Math.sin(a) * 5 + Math.sin(b) * 4) * 0.2 + wob(Math.cos(a) * 13 + Math.sin(b) * 12, Math.sin(a) * 13 + Math.cos(b) * 12) * 0.22 + (R() - 0.5) * 0.16;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = (((cy + j) % n + n) % n * n + ((cx + i) % n + n) % n) * 4, d = Math.hypot(u - cx - i - C[q], v - cy - j - C[q + 1]) / C[q + 2] + w, h = d < 1 ? Math.sqrt(1 - Math.max(0, d) ** 2) * (0.7 + 0.3 * C[q + 3]) : 0; if (h > best) { best = h; id[y * S + x] = C[q + 3]; } } H[y * S + x] = best; }
+  const at = (x, y) => H[((y + S) % S) * S + (x + S) % S]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x; D[i * 4] = clamp(127 - (at(x + 1, y) - at(x - 1, y)) * 420, 0, 255); D[i * 4 + 1] = clamp(127 - (at(x, y + 1) - at(x, y - 1)) * 420, 0, 255); D[i * 4 + 2] = id[i] * 255; D[i * 4 + 3] = H[i] * 255; }
+  const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return _crownT = t;
+}
+// under the opened roof stand real trees: always the same ones at the same spots, but only those around you exist
+let stand = null, _stX = 1e9, _stZ = 1e9; const ST_S = 24, ST_R = 320;
+// woods have clearings, and that is where rabbits, foxes and mice feed: leaves you a clear line to dive on them
+function clearGlades() { if (!stand) return; const S = stand.glade = new Set(), R = 34; for (const p of prey) { if (p.type !== 'rabbit' && p.type !== 'fox' && p.type !== 'mouse') continue; for (let x = p.pos.x - R; x <= p.pos.x + R; x += 6) for (let z = p.pos.z - R; z <= p.pos.z + R; z += 6) if (Math.hypot(x - p.pos.x, z - p.pos.z) <= R) S.add(Math.floor((x + HALF) / 6) * 4096 + Math.floor((z + HALF) / 6)); } _stX = 1e9; }
+function updateStand(cam) {
+  if (stand && !stand.glade && prey.length) clearGlades();
+  if (!stand || Math.hypot(cam.x - _stX, cam.z - _stZ) < 14) return; _stX = cam.x; _stZ = cam.z; standOb.length = 0;
+  for (const k of stand.kinds) k.hi.count = k.far.count = 0; const thin = 0.45 + 0.55 * smooth(0.38, 0.55, liteScale); // a machine already struggling gets a thinner wood
+  const n = Math.ceil(ST_R / ST_S), gx = Math.floor(cam.x / ST_S), gz = Math.floor(cam.z / ST_S), m4 = stand.m4, q = stand.q, hs = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = gx + i, b = gz + j, x = (a + 0.1 + hs(a, b, 1) * 0.8) * ST_S, z = (b + 0.1 + hs(a, b, 2) * 0.8) * ST_S, d = Math.hypot(x - cam.x, z - cam.z); if (d > ST_R || (stand.glade && stand.glade.has(Math.floor((x + HALF) / 6) * 4096 + Math.floor((z + HALF) / 6)))) continue;
+    const u = Math.floor((x + HALF) / STEP), v = Math.floor((z + HALF) / STEP); if (u < 0 || v < 0 || u >= SEG || v >= SEG) continue; const w = stand.W[v * NV + u]; if (w < 0.3 || hs(a, b, 3) > w * 1.1 * thin) continue;
+    const r = hs(a, b, 4), r2 = hs(a, b, 5), ci = stand.kinds.length > 1 && noise(x * 0.0021 + 300, z * 0.0021) < -0.04 + (r2 - 0.5) * 0.12 ? 1 : 0, k = stand.kinds[ci], H = (ci ? 11 + r * 8 : 10 + r * 8) * smooth(ST_R, ST_R - 60, d), wd = (0.85 + r2 * 0.5) * H, y = terrainH(x, z);
+    const M = d < 40 ? k.hi : k.far; if (M.count >= M.userData.max) continue; q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r * 40); m4.compose(stand.p.set(x, y - 0.5, z), q, stand.s.set(wd, H, wd)); M.setMatrixAt(M.count, m4); stand.c.setRGB(...k.tint).multiplyScalar(0.78 + r2 * 0.5); stand.c.r *= 0.85 + r * 0.35; M.setColorAt(M.count++, stand.c);
+    if (d < 150) standOb.push({ x, z, r: wd * 0.36, base: y, top: y + H * 0.97, kind: 'tree', leafy: true }); }
+  for (const k of stand.kinds) for (const M of [k.hi, k.far]) { M.visible = M.count > 0; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
+}
+function buildStand(W, jungle) {
+  const K = plantKit(), mk = (geo, mat, max) => { const m = new THREE.InstancedMesh(geo, mat, max); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); m.count = 0; m.frustumCulled = false; m.userData.max = max; world.add(fixed(m)); return m; };
+  stand = { W, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color(), kinds: (jungle ? ['broad'] : ['broad', 'pine']).map(n => ({ tint: PLANT_TINT[n], hi: mk(K.get(n, 0, 1), K.mat, 60), far: mk(K.impGeo, K.impMat(n, 0), 900) })) }; _stX = 1e9;
+}
+function buildCanopy() {
+  stand = null; standOb.length = 0;
+  if (!LITE || !B.wood || B === BIOMES.arctic) return;
+  const jungle = B === BIOMES.tropics, W = new Float32Array(NV * NV), X = i => -HALF + i * STEP, lim = jungle ? 1.7 : 0.95;
+  for (let z = 1; z < SEG; z++) for (let x = 1; x < SEG; x++) { const i = z * NV + x, h = heights[i]; if (h < 6 || h > B.wood.top) continue; const sl = Math.hypot(heights[i + 1] - heights[i - 1], heights[i + NV] - heights[i - NV]) / (2 * STEP); if (sl > lim) continue;
+    const wx = X(x), wz = X(z); if (Math.hypot(wx - village.x, wz - village.z) < 280) continue; const w = woodAt(wx, wz); if (w < 0.004 || farmCell(wx, wz)) continue; W[i] = smooth(0.004, 0.03, w) * smooth(lim, lim * 0.8, sl) * smooth(6, 10, h); }
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = sh => { sh.uniforms.uCrown = { value: crownTexture() }; sh.uniforms.uTShadow = TS_U.uTShadow;
+    sh.vertexShader = 'attribute float aW; varying float vW2; varying vec3 vKW, vKN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKW = transformed; vKN = normal; vW2 = aW;');
+    sh.fragmentShader = 'varying float vW2; varying vec3 vKW, vKN; uniform sampler2D uCrown, uTShadow;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      // crowns seen from above on level ground, from the side on slopes; between the two the taller crown wins, so they overlap instead of blurring
+      vec3 kn = normalize(vKN); float kx = step(abs(kn.z), abs(kn.x)); vec4 cr = texture2D(uCrown, vKW.xz / 88.), cs = texture2D(uCrown, vec2(mix(vKW.x, vKW.z, kx), vKW.y * 1.15) / 88. + .37); cr.a *= smoothstep(.55, .8, kn.y); cs.a *= smoothstep(.93, .74, kn.y);
+      float side = step(cr.a, cs.a); cr = mix(cr, cs, side); float kd = distance(vKW, cameraPosition), op = smoothstep(110., 280., kd);
+      if (cr.b > min(op, vW2 * 1.6) * 1.02 || (cr.a < .12 && kd < 900.)) discard;
+      diffuseColor.rgb *= (.1 + .62 * cr.a) * (.7 + .55 * cr.b); diffuseColor.r *= .8 + .3 * cr.b;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec2 e = (cr.rg - .5) * 1.7; normal = normalize(normal + (viewMatrix * vec4(mix(vec3(e.x, 0., e.y), vec3(e.x * (1. - kx), e.y, e.x * kx), side), 0.)).xyz); }')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.7; reflectedLight.directDiffuse *= 1. - texture2D(uTShadow, vKW.xz / ${WORLD.toFixed(1)} + .5).r * .9;`); };
+  buildStand(W, jungle);
+  // trees standing under the closed roof needn't be drawn from afar
+  for (const t of treeTiles) { if (!t.lo2 || t.bush || t.small) continue; let n = 0; const cov = new Uint8Array(t.n); for (let i = 0; i < t.n; i++) { const x = Math.floor((t.px[i] + HALF) / STEP), z = Math.floor((t.pz[i] + HALF) / STEP), k = z * NV + x; if (x < 0 || z < 0 || x >= SEG || z >= SEG) continue; if (Math.min(W[k], W[k + 1], W[k + NV], W[k + NV + 1]) > 0.55) { cov[i] = 1; n++; } } if (n) t.cov = cov; }
+  const T = 72, c = new THREE.Color(), broad = new THREE.Color(...PLANT_TINT.broad), pine = new THREE.Color(...PLANT_TINT.pine);
+  for (let tz = 0; tz < SEG; tz += T) for (let tx = 0; tx < SEG; tx += T) { const M = new Map(), P = [], C = [], Q = [], I = [], vtx = (x, z) => { const i = z * NV + x; let k = M.get(i); if (k === undefined) { k = P.length / 3; M.set(i, k); const wx = X(x), wz = X(z), w = W[i]; P.push(wx, heights[i] - 1.5 + w * (jungle ? 11.5 : 10) * (0.85 + 0.45 * noise(wx * 0.021, wz * 0.021)), wz); c.copy(broad); if (!jungle) c.lerp(pine, smooth(0.06, -0.1, noise(wx * 0.0021 + 300, wz * 0.0021))); c.multiplyScalar(0.95 + 0.4 * noise(wx * 0.006 + 7, wz * 0.006)); C.push(c.r, c.g, c.b); Q.push(w); } return k; };
+    for (let z = tz; z < Math.min(tz + T, SEG); z++) for (let x = tx; x < Math.min(tx + T, SEG); x++) { const i = z * NV + x; if (Math.max(W[i], W[i + 1], W[i + NV], W[i + NV + 1]) < 0.05) continue; const a = vtx(x, z), b = vtx(x + 1, z), d = vtx(x, z + 1), e = vtx(x + 1, z + 1); I.push(a, d, b, b, d, e); }
+    if (!I.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(Q, 1)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.renderOrder = -1; world.add(fixed(m)); }
 }
 function buildTrees(extra) { // extra: hand-placed plants, each with its own list
   CAP_U.value = B === BIOMES.arctic ? 2 : B === BIOMES.desert ? 0 : 1; // boulders carry moss, snow or nothing
@@ -4164,6 +4221,7 @@ function respawnPrey(p) {
   else if (p.type === 'duck') { p.pos.copy(p.home); p.mode = 'swim'; }
   else if (p.type === 'snake') { const q = randomLand(3, 240, 0.4); if (q) p.pos.copy(q); p.mode = 'bask'; }
   else { p.pos.copy(randomShallows()); p.mode = 'swim'; }
+  if (p.type === 'rabbit' || p.type === 'fox' || p.type === 'mouse') clearGlades();
   if (p.pos.distanceTo(bird.pos) < 150) { p.alive = false; p.mesh.g.visible = false; p.respawnT = 5; }
 }
 // what is hunting the player right now (nearest), for the HUD
@@ -6197,7 +6255,7 @@ function killCamFrame(dt) {
   camera.position.y = Math.max(camera.position.y, terrainH(camera.position.x, camera.position.z) + 1.5);
   camera.fov = kc.fov; camera.updateProjectionMatrix();
   // ----- keep the world alive around the shot
-  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position); updateTerrainLod(camera.position);
+  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position); updateStand(camera.position); updateTerrainLod(camera.position);
   sun.target.position.copy(snapShadowCenter(bp)); sun.position.copy(sun.target.position).addScaledVector(sunDir, 600);
   waterMat.uniforms.uTime.value = clock; swayU.uTime.value = clock; updateGrass(); sfx.wind(22);
   monitorQuality(dt); render();
@@ -6297,7 +6355,7 @@ function frame(now) {
   if (kc.active) { killCamFrame(0); return; }
   updateCamera(dt);
   updateSpeedLines(dt);
-  updateTreeLod(camera.position); updateTerrainLod(camera.position);
+  updateTreeLod(camera.position); updateStand(camera.position); updateTerrainLod(camera.position);
   updateAir(dt);
   updateSpeedFx(dt);
   updateTrails();
@@ -6347,12 +6405,12 @@ const steps = [
   ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); woodThr = null; village = findVillage(); }],
   ['painting land', () => { layFarm(); buildTerrain(); buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
-  ['growing plants', () => { buildTrees(); layWoodFloor(); }],
+  ['growing plants', () => { buildTrees(); layWoodFloor(); buildCanopy(); }],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
   ['building the village', () => { buildVillage(); buildNest(); buildGrounds(); buildLife(); buildFalls(); buildScrub(); buildFarmEdges(); }],
   ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); buildLeaves(); buildWeeds(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
-  ['releasing animals', () => { buildPrey(); buildPredators(); }],
+  ['releasing animals', () => { buildPrey(); if (stand) stand.glade = null; buildPredators(); }],
   ['setting the sky', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); setWeather('clear', false); }],
   // compile every shader now, including objects that are hidden until you get near them, so nothing stutters the first time it appears
   ['warming up the graphics', () => { try {

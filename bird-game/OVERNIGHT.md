@@ -313,3 +313,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Lite grass:** heath and grazed-turf patches in the ground colours, tussock contrast from the already loaded texture.
 - **Shore foam:** lace fades to a thin line with distance (`fl`), it was speckle once finer than a pixel.
 - Speed in Lite: island 72 vs 74 ms, tropics 112 vs 106 ms fastest of five; no clear change.
+
+## v122: Lite has real woods
+- `buildCanopy()` (Lite; Green isle and Coral islands): a bumpy roof of tree crowns laid over every wood, seen from afar. It opens crown by crown between 280 m and 110 m.
+- `updateStand()`: under the opened roof stand real trees, always the same ones at the same spots, created only within 320 m of the camera. They are solid, like every other tree. Thinner when adaptive resolution is already low.
+- `clearGlades()`: 34 m clearings around rabbits, foxes and mice. Without them the scripted rabbit dives dropped from about 9/10 to 6-7/10; with them 8/10.
+- Cost in the test browser (Lite, no graphics card, noisy): low inside a wood about 50% slower per frame, over a wood 0-10% slower, seen from 400 m slightly faster.
