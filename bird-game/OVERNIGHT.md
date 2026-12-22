@@ -226,3 +226,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Lamplight on the ground:** soft pools by the windows and the church door, painted into the blue channel of the village map (`VP`). High, Medium and Lite.
 - The old 13 m glow puffs that cut through walls are now small lanterns by the doors.
 - Trees get a little blue sky light at dusk instead of going black. Morning, noon and sunset are unchanged.
+
+## v108: boats, washing lines, better tails
+- **Boats** (`buildLife`, `updateLife`): sailing boats that circle and heel, fishing and rowing boats at anchor that swing into the wind. They ride the same waves as the sea. Up to 22 per map (8 in Lite), nearest water to the village first. No collision: you can fly through them.
+- **Washing lines** beside about half the houses where the ground is level (not on the fjords); the cloth blows with the wind.
+- **Birds:** tail coverts above and below, so the tail flows out of the body instead of sitting on a stalk. Osprey back and wings lightened.
