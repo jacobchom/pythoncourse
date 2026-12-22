@@ -278,3 +278,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Foxes and coyotes: long, full brush instead of a stub, white tip only at the end, no lumpy rings along the back.
 - Rabbit: smaller, softer eye ring and a slightly smaller brown eye.
 - All checks passed. No speed comparison run: same number of parts, only shapes and colours changed.
+
+## v117: map edges, open sea, waterfalls at dusk
+- **Red canyon:** the haze beyond the map was a plane with a round hole over a square map, so it covered the corners as a flat grey "lake". It's now a square frame.
+- **Open sea:** swell fades by how much water a pixel covers (`gz`), so there are no more rings near the horizon. Far off, it bends and comes in patches (`wp`, `patchy`) instead of repeating.
+- **Outlying islands:** the fade into haze near the edge now depends on distance on the three sea maps, so they no longer turn into white blobs. The ground material has a cache key per map because its shader text now differs.
+- **Waterfalls:** neutral, slightly cool colour at sunset and dusk instead of pink.
+- Speed over open sea against v116: 917 vs 913 ms, fastest of three. No change.

@@ -959,7 +959,7 @@ function buildTerrain() {
       reflectedLight.indirectDiffuse *= 2.1; // stands in for the sky light the fuller material gets
       { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
-        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
+        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   }; else
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
@@ -1066,8 +1066,9 @@ function buildTerrain() {
           if (wh > .01 && sv < 60. && uEve < .5) { vec3 H = normalize(normalize(cameraPosition - vTW) + inverseTransformDirection(directionalLights[0].direction, viewMatrix)); float g = 0.; for (int L = 0; L < 2; L++) { float sc = L == 0 ? 60. : 24.; vec2 q = vTW.xz * sc, c = floor(q), f = q - c; float h1 = th3(vec3(c, 3.1 + float(L))), h2 = th3(vec3(c, 7.7)); vec3 n = normalize(vec3(h1 - .5, .42, h2 - .5)); g += (.3 + 1.4 * h1 * h2 * 2.) * smoothstep(.975, .997, dot(n, H)) * smoothstep(.36, .05, length(f - .25 - .5 * vec2(h2, h1))) * (L == 0 ? 1. - smoothstep(6., 18., sv) : smoothstep(6., 16., sv) * (1. - smoothstep(35., 60., sv))); }
             reflectedLight.directSpecular += directLight.color * g * wh * tsm * 1.6; } }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
-        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
+        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   };
+  mat.customProgramCacheKey = () => 'ground' + LITE + settings.biome; // the shader text differs per map
   // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see.
   // Each tile has three index lists (every vertex, every 2nd, every 4th) in one buffer; far tiles draw a shorter range.
   // Under every tile edge hangs a skirt, so where a coarse tile meets a fine one the gap shows ground, not sky.
@@ -1336,13 +1337,15 @@ function buildWater() {
       void main(){
         vec2 p=vW.xz; float dist=length(cameraPosition-vW); vec2 hs=inMap(p)?texture2D(uDepth,duv(p)).rg:vec2(-60.,1.);
         float dm=max(-hs.r,0.), depth=clamp(dm/30.,0.,1.), sea=smoothstep(.2,.8,hs.g), A=waveAmp(uRough,hs), fade=exp(-dist/500.);
-        vec3 w=waves(p,uTime,dist,26.)*A; vec2 g=w.xy;
+        // at a glancing angle a pixel covers far more water, so the swell must fade sooner or it beats into rings; far off it also bends and comes in patches instead of repeating
+        float gz=clamp(.22/max((cameraPosition.y-vW.y)/max(dist,1.),.01),1.,14.), farw=smoothstep(120.,900.,dist); vec2 wp=p+farw*(vec2(vnoise(p*.0043),vnoise(p*.0043+31.))-.5)*130.;
+        float patchy=vnoise(p*.0016+uTime*.004)*.6+vnoise(p*.0051-uTime*.006)*.4; vec3 w=waves(wp,uTime,dist*gz,26.)*A*mix(1.,.35+1.3*patchy,farw); vec2 g=w.xy;
         // wind ripples: three layers of moving noise, each dropping out once it is smaller than a pixel. Gusts leave smooth and rough patches
         float gust=.45+.9*vnoise(p*.011+uTime*.03), rk=(.6+uRough*1.3)*mix(.45,1.,sea)*gust; vec2 wd=vec2(uTime*.55,uTime*.3);
         vec3 n1=dn(p*.45+wd*.7), n2=dn(mat2(.8,.6,-.6,.8)*p*1.25+wd*1.3), n3=dn(mat2(.6,-.8,.8,.6)*p*3.7-wd*2.1);
         float f1=1./(1.+pow(dist/420.,2.)), f2=1./(1.+pow(dist/160.,2.)), f3=1./(1.+pow(dist/55.,2.));
         g+=(n1.yz*.075*f1+n2.yz*.06*f2+n3.yz*.05*f3)*rk;
-        float lost=(.02+uRough*.05)*(3.-f1-f2-f3)*.33; // ripples too small to draw still blur what the water reflects
+        float lost=(.02+uRough*.05)*(3.-f1-f2-f3)*.33*mix(1.,.45+1.1*patchy,farw); // ripples too small to draw still blur what the water reflects
         vec3 V=normalize(cameraPosition-vW), n=normalize(vec3(-g.x,1.,-g.y)); float NV=max(dot(n,V),.0);
         float fres=.02+.98*pow(1.-NV,5.)/(1.+lost*22.);
         vec3 R=reflect(-V,n); R.y=abs(R.y)+lost*1.2; R=normalize(R);
@@ -1378,7 +1381,8 @@ function buildWater() {
   const water = new THREE.Mesh(wg, mat); water.frustumCulled = false; water.position.y = SEA;
   world.add(fixed(water));
   if (B.outside > 0) { // dry land past the map edge: a flat plane in the haze colour, instead of the sea showing through
-    const ring = new THREE.Mesh(new THREE.RingGeometry(HALF * 0.98, 90000, 96, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }));
+    const inn = HALF * 0.985, far = 90000, sq = r => [[-r, -r], [r, -r], [r, r], [-r, r]].map(a => new THREE.Vector2(...a)), shp = new THREE.Shape(sq(far)); shp.holes.push(new THREE.Path(sq(inn).reverse())); // a square frame: the map is square, and a round hole laid haze over its corners
+    const ring = new THREE.Mesh(new THREE.ShapeGeometry(shp).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }));
     ring.material.color = scene.fog.color; ring.position.y = B.outside - 0.6; ring.frustumCulled = false; world.add(fixed(ring));
   }
   return mat;
@@ -1917,7 +1921,7 @@ function buildFalls() {
         float a1 = csNoise(vec2(x * 4. + s, v * .09 - uT * sp * .09)), a2 = csNoise(vec2(x * 11. + s, v * .22 - uT * sp * .22)), a3 = csNoise(vec2(x * 26. + s, v * .5 - uT * sp * .5)), puls = csNoise(vec2(s, v * .05 - uT * sp * .05));
         float w = a1 * .45 + a2 * .33 + a3 * .22, foam = smoothstep(.28, .72, w + .12 * puls + .1 * vU.z), edge = smoothstep(1., .55, abs(x) + (a2 - .5) * .5);
         float al = edge * (.3 + .7 * foam) * smoothstep(0., .04, vU.z) * .94 * (1. - dry * smoothstep(.86, 1., vU.z)); if (al < .01) discard;
-        vec3 li = uSky * .85 + uSun * .5, c = mix(vec3(.36, .5, .56), vec3(1.12), foam) * li; gl_FragColor = vec4(applyFog(c, vRay, uFogC2, uFD), al);
+        vec3 li = uSky * .85 + uSun * .5; li = mix(li, dot(li, vec3(.3, .55, .15)) * vec3(.86, 1., 1.18), .7); vec3 c = mix(vec3(.36, .5, .56), vec3(1.12), foam) * li; gl_FragColor = vec4(applyFog(c, vRay, uFogC2, uFD), al);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
