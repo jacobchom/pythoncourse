@@ -2538,23 +2538,23 @@ function buildNest() {
 function vnoise2(seed) { const P = new Float32Array(64 * 64); for (let i = 0; i < P.length; i++) P[i] = Math.random();
   return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
     const g = (a, b) => P[((b & 63) * 64) + (a & 63)]; return lerp(lerp(g(xi, yi), g(xi + 1, yi), ux), lerp(g(xi, yi + 1), g(xi + 1, yi + 1), ux), uy); }; }
-// Nine cumulus clouds (small puffs, long banks, towers) are ray-marched once at load on the graphics card: a heap of billows with a flat base, lumpy down to small scale.
+// Sixteen clouds (small puffs, long banks, towers, many-headed heaps, torn wisps) are ray-marched once at load on the graphics card: a heap of billows with a flat base, lumpy down to small scale.
 // The picture stores light, not colour: R = sunlight arriving from the upper left, G = from the upper right, B = skylight, A = cover.
 // The clouds are then lit live by wherever the sun really is.
 const cloudAtlas = (() => {
-  const T = LITE ? 192 : 448, NS = 32, nd = new Uint8Array(NS * NS * NS), R = mulberry32(77); for (let i = 0; i < nd.length; i++) nd[i] = R() * 256;
+  const T = LITE ? 176 : 416, NS = 32, nd = new Uint8Array(NS * NS * NS), R = mulberry32(77); for (let i = 0; i < nd.length; i++) nd[i] = R() * 256;
   const n3 = new THREE.Data3DTexture(nd, NS, NS, NS); n3.format = THREE.RedFormat; n3.type = THREE.UnsignedByteType; n3.minFilter = n3.magFilter = THREE.LinearFilter; n3.wrapS = n3.wrapT = n3.wrapR = THREE.RepeatWrapping; n3.unpackAlignment = 1; n3.needsUpdate = true;
-  const rt = new THREE.WebGLRenderTarget(T * 3, T * 3, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uN: { value: n3 }, uB: { value: Array.from({ length: 14 }, () => new THREE.Vector4()) }, uSeed: { value: 0 } },
+  const rt = new THREE.WebGLRenderTarget(T * 4, T * 4, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uN: { value: n3 }, uB: { value: Array.from({ length: 14 }, () => new THREE.Vector4()) }, uSeed: { value: 0 }, uSoft: { value: 0 } },
     vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: `precision highp sampler3D; uniform sampler3D uN; uniform vec4 uB[14]; uniform float uSeed; varying vec2 vU;
+    fragmentShader: `precision highp sampler3D; uniform sampler3D uN; uniform vec4 uB[14]; uniform float uSeed, uSoft; varying vec2 vU;
       float bl(vec3 p){ return abs(texture(uN, p / 32.).r * 2. - 1.); }
       float hull(vec3 p){ float h = -1.; for (int i = 0; i < 14; i++) h = max(h, uB[i].w - length(p - uB[i].xyz)); return h; }
       float dens(vec3 p, bool fine){
         float h = hull(p); if (h < -.2 || p.y < -.45) return 0.;
-        vec3 q = p + uSeed; h += (texture(uN, q * 2.6 / 32.).r - .5) * .16; q += (texture(uN, q * 3.7 / 32. + .3).r - .5) * .12; // bend the heap so it stops reading as balls
+        vec3 q = p + uSeed; h += (texture(uN, q * 2.6 / 32.).r - .5) * .16; q += (texture(uN, q * 3.7 / 32. + .3).r - .5) * .12; h += (texture(uN, q * vec3(1.5, 4., 2.) / 32. + .6).r - .62) * .5 * uSoft; // bend the heap so it stops reading as balls
         float n = bl(q * 5.) * .5 + bl(q * 11. + 5.) * .28; if (fine) n += bl(q * 24. + 9.) * .15 + bl(q * 52. + 3.) * .09;
-        float e = h + (n - .42) * .26; return clamp(e * mix(5., 15., smoothstep(-.05, .1, h)), 0., 1.) * smoothstep(-.43, -.37, p.y + (n - .4) * .06);
+        float e = h + (n - .42) * (.26 + .2 * uSoft); return clamp(e * mix(5., mix(15., 4., uSoft), smoothstep(-.05, .1, h)), 0., 1.) * smoothstep(-.43, mix(-.37, -.15, uSoft), p.y + (n - .4) * mix(.06, .3, uSoft));
       }
       float od(vec3 p, vec3 l){ float s = 0., t = .035; for (int i = 0; i < 5; i++) { s += dens(p + l * t, false) * (.04 + float(i) * .02); t += .05 + float(i) * .03; } return s; }
       float beer(float o){ return max(exp(-o * 9.), .42 * exp(-o * 2.4)); }
@@ -2563,19 +2563,24 @@ const cloudAtlas = (() => {
         p.z -= fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5) * st;
         for (int i = 0; i < 56; i++) {
           float d = dens(p, true);
-          if (d > .01) { float a = 1. - exp(-d * st * 26.); vec3 li = vec3(beer(od(p, L1)), beer(od(p, L2)), (.35 + .65 * smoothstep(-.45, .25, p.y)) * (.55 + .45 * exp(-od(p, vec3(0., 1., 0.)) * 3.))); c += tr * a * li; tr *= 1. - a; if (tr < .02) break; }
+          if (d > .01) { float a = 1. - exp(-d * st * mix(26., 9., uSoft)); vec3 li = vec3(beer(od(p, L1)), beer(od(p, L2)), (.35 + .65 * smoothstep(-.45, .25, p.y)) * (.55 + .45 * exp(-od(p, vec3(0., 1., 0.)) * 3.))); c += tr * a * li; tr *= 1. - a; if (tr < .02) break; }
           p.z -= st;
         }
         float A = 1. - tr; gl_FragColor = vec4(A > .004 ? c / A : vec3(.8, .8, .8), smoothstep(.0, .98, A));
       }` });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const sc = new THREE.Scene(), cam = new THREE.Camera(); sc.add(q);
   const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false;
-  // [half width, height, billow size, lean]
-  const KIND = [[0.74, 0.42, 1, 0], [0.62, 0.62, 1, 0.1], [0.82, 0.2, 0.8, 0], [0.5, 0.85, 1.05, -0.08], [0.4, 0.3, 0.75, 0], [0.8, 0.34, 0.85, 0.25], [0.66, 0.5, 0.85, -0.3], [0.84, 0.12, 0.62, 0], [0.56, 0.7, 0.9, 0.22]];
-  for (let k = 0; k < 9; k++) {
-    const [wide, tall, big, lean] = KIND[k], pk = lean * 1.6; // the tallest part sits off centre
+  // [half width, height, billow size, lean, softness (torn wisps), number of heads]
+  const KIND = [[0.74, 0.42, 1, 0], [0.62, 0.62, 1, 0.1], [0.82, 0.2, 0.8, 0], [0.5, 0.85, 1.05, -0.08], [0.4, 0.3, 0.75, 0], [0.8, 0.34, 0.85, 0.25], [0.66, 0.5, 0.85, -0.3], [0.84, 0.12, 0.62, 0], [0.56, 0.7, 0.9, 0.22],
+    [0.8, 0.62, 0.8, 0.1, 0, 2], [0.84, 0.6, 0.72, -0.15, 0, 3], [0.78, 0.26, 0.8, 0.1, 1], [0.6, 0.45, 0.8, -0.2, 0.85], [0.84, 0.16, 0.7, 0, 0.7], [0.86, 0.8, 0.85, -0.05, 0, 2], [0.45, 0.24, 0.7, 0.2, 1]];
+  for (let k = 0; k < 16; k++) {
+    const [wide, tall, big, lean, soft = 0, heads = 0] = KIND[k], pk = lean * 1.6; // the tallest part sits off centre
     mat.uniforms.uB.value.forEach((b, i) => { const x = (i / 13 * 2 - 1) * wide + (R() - 0.5) * 0.14, u = (x / wide - pk) / (1 + Math.abs(pk)), dome = Math.sqrt(Math.max(0, 1 - Math.min(1, u * u * 0.9))) * (0.7 + 0.3 * R()), r = (0.1 + dome * (0.13 + R() * 0.13)) * (0.35 + 0.65 * big), y = -0.42 + r * 0.5 + dome * R() * tall; b.set(clamp(x + lean * (y + 0.42) * 0.5, -0.93 + r, 0.93 - r), Math.min(y, 0.9 - r), (R() - 0.5) * 0.34 * dome, r); });
-    mat.uniforms.uSeed.value = k * 3.7; rt.viewport.set((k % 3) * T, Math.floor(k / 3) * T, T, T); rt.scissor.copy(rt.viewport); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(sc, cam);
+    if (heads) { // heads: five billows make the shared base, the rest climb in overlapping stacks of different heights
+      const N = Math.round(heads), per = Math.floor(9 / N), H = Array.from({ length: N }, (_, h) => [((h + 0.5) / N * 2 - 1) * wide * 0.62 + (R() - 0.5) * 0.16, tall * (h === (k % N) ? 1 : 0.45 + R() * 0.25)]);
+      mat.uniforms.uB.value.forEach((b, i) => { if (i < 5) { const r = 0.17 + R() * 0.07 - Math.abs(i - 2) * 0.02; b.set(clamp((i / 4 * 2 - 1) * wide * 0.8, -0.93 + r, 0.93 - r), -0.4 + r * 0.55, (R() - 0.5) * 0.12, r); return; }
+        const j = i - 5, h = Math.min(N - 1, Math.floor(j / per)), n = h === N - 1 ? 9 - per * (N - 1) : per, t = (j - per * h + 1) / n, r = (0.36 - 0.12 * t) * (N > 2 ? 0.75 : 1) * (0.9 + R() * 0.2), hx = H[h]; b.set(clamp(hx[0] + (R() - 0.5) * (0.34 - 0.2 * t) + lean * t, -0.93 + r, 0.93 - r), Math.min(-0.3 + t * hx[1] * 0.95, 0.9 - r), (R() - 0.5) * 0.12, r); }); }
+    mat.uniforms.uSeed.value = k * 3.7; mat.uniforms.uSoft.value = soft; rt.viewport.set((k % 4) * T, Math.floor(k / 4) * T, T, T); rt.scissor.copy(rt.viewport); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(sc, cam);
   }
   renderer.setRenderTarget(old); renderer.autoClear = ac; mat.dispose(); n3.dispose(); return rt.texture;
 })();
@@ -2590,7 +2595,7 @@ const CLOUD_U = { sky: { value: new THREE.Color(0.36, 0.42, 0.52) }, sun: { valu
 cloudMesh.material.onBeforeCompile = sh => {
   sh.uniforms.uSunD = { value: sunDir }; sh.uniforms.uCSky = CLOUD_U.sky; sh.uniforms.uCSun = CLOUD_U.sun; sh.uniforms.uCT = CLOUD_U.t; sh.uniforms.uSunHi = CLOUD_U.hi;
   sh.vertexShader = 'uniform vec3 uSunD; varying vec3 vSunV; attribute float aFade, aTile; varying float vFade, vFlip; varying vec3 vCl;\n' + sh.vertexShader
-    .replace('#include <uv_vertex>', '#include <uv_vertex>\n vFlip = step(8.5, aTile); float ti = aTile - 9. * vFlip; vCl = vec3(uv, aTile); vMapUv = (vec2(mix(uv.x, 1. - uv.x, vFlip), uv.y) + vec2(mod(ti, 3.), floor(ti / 3. + .01))) / 3.; vFade = aFade;')
+    .replace('#include <uv_vertex>', '#include <uv_vertex>\n vFlip = step(15.5, aTile); float ti = aTile - 16. * vFlip; vCl = vec3(uv, aTile); vMapUv = (vec2(mix(uv.x, 1. - uv.x, vFlip), uv.y) + vec2(mod(ti, 4.), floor(ti / 4. + .01))) / 4.; vFade = aFade;')
     .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);\n vSunV = (viewMatrix * vec4(uSunD, 0.)).xyz; mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);\n gl_Position = projectionMatrix * mvPosition;');
   sh.uniforms.uCEve = EVE_U; sh.fragmentShader = `uniform vec3 uCSky, uCSun; uniform float uCT, uSunHi, uCEve; varying float vFade, vFlip; varying vec3 vSunV, vCl;
     float cvh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -2606,9 +2611,9 @@ cloudMesh.material.onBeforeCompile = sh => {
       float side = smoothstep(-.6, .6, sv.x), key = mix(cl.r, cl.g, side), back = smoothstep(.2, 1., -sv.z); // sun behind the cloud: the face toward us goes grey and the thin rim lights up
       key = mix(key, .32 + .9 * pow(1. - cl.a, 1.2) + key * .3, back * .75);
       key = smoothstep(.12, 1.02, key); key *= key * .55 + .5; float under = smoothstep(.2, .62, vCl.y), low = 1. - smoothstep(.06, .42, uSunHi); // a low sun lights the sides and bellies, a high one leaves the base in shade
-      key *= mix(mix(.4, 1., under), 1.05, low);
+      key *= mix(mix(.26, 1., under), 1.05, low);
       vec3 sc = uCSun / max(uCSun.r, .001); sc = mix(uCSun, pow(sc, vec3(mix(1.9, .8, uCEve))) * uCSun.r, low); // tone mapping bleaches bright colours, so a low sun is authored deeper
-      diffuseColor.rgb *= uCSky * (.25 + .7 * cl.b * cl.b) * mix(.75, 1., under) + sc * key * mix(1.02, .74, low); diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
+      diffuseColor.rgb *= uCSky * (.25 + .7 * cl.b * cl.b) * mix(.62, 1., under) + sc * key * mix(1.02, .74, low); diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
 };
 cloudMesh.material.customProgramCacheKey = () => 'cloudbb';
 cloudMesh.frustumCulled = false; cloudMesh.count = 0; cloudMesh.renderOrder = 1;
@@ -2621,7 +2626,7 @@ function cloudCluster(x, y, z, size) {
     // quad centre sits above the picture's flat base (70% down), so all puffs of a cloud share one base height
     const lp = new THREE.Vector3(i ? (rand() < 0.5 ? -1 : 1) * (0.7 + rand() * 0.8) * size : 0, s * 0.2 + (rand() - 0.5) * size * 0.05, i ? (rand() - 0.5) * size * 1.6 : 0);
     const m = { color: new THREE.Color().setScalar(CLOUD_BRIGHT), opacity: 1, userData: { off: lp.clone().normalize(), base: CLOUD_BRIGHT } };
-    const sp = { pos: lp.clone().add(new THREE.Vector3(x, y, z)), s, tile: (t0 + i * 5) % 18, material: m, d: 0 };
+    const sp = { pos: lp.clone().add(new THREE.Vector3(x, y, z)), s, tile: (q => q < 9 ? q : q + 7)((t0 + i * 5) % 18), material: m, d: 0 };
     cloudMats.push(m); cloudSprites.push(sp); out.push(sp);
   }
   return out;
@@ -2765,11 +2770,17 @@ function arrangeSky() {
   for (const [c, g] of [...groups]) {
     const al = c.x * ux + c.z * uz, ac = -c.x * uz + c.z * ux, wob = Math.sin(al * 0.0007 + 2) * 500, lane = Math.round((ac - wob) / GAP) * GAP + wob, na = lerp(ac, lane, 0.8) + (R() - 0.5) * 300, k = 0.55 + 1.15 * Math.pow(R(), 1.7), bx = 620 + 60 * Math.sin(lane), ox = c.x, oy = c.y, oz = c.z, nx = ux * al - uz * na, nz = uz * al + ux * na;
     for (const sp of g) { const dx = sp.pos.x - ox, dz = sp.pos.z - oz; sp.s *= k; sp.pos.set(nx + dx * k, bx + sp.s * 0.2, nz + dz * k); }
-    const n = R() < 0.55 ? 1 + Math.floor(R() * 3) : 0, S = g[0].s; for (let i = 0; i < n; i++) { const a = R() * 6.2832, d = S * (0.55 + R() * 0.7), s = S * (0.12 + R() * 0.2); puff(nx + Math.cos(a) * d, bx + s * 0.2 + (R() - 0.3) * S * 0.12, nz + Math.sin(a) * d, s, [4, 7, 2, 13, 16, 11][Math.floor(R() * 6)], c, 0.55 + R() * 0.35); }
+    const n = R() < 0.55 ? 1 + Math.floor(R() * 3) : 0, S = g[0].s; for (let i = 0; i < n; i++) { const a = R() * 6.2832, d = S * (0.55 + R() * 0.7), s = S * (0.12 + R() * 0.2); puff(nx + Math.cos(a) * d, bx + s * 0.2 + (R() - 0.3) * S * 0.12, nz + Math.sin(a) * d, s, [11, 12, 15, 27, 28, 31, 13, 4][Math.floor(R() * 8)], c, 0.55 + R() * 0.35); }
   }
+  // a few great clouds, 1-2 km across: several heaps on one flat base, tall in the middle, ragged scraps under the edges
+  const big = [...groups.values()].filter(g => Math.hypot(g[0].pos.x - village.x, g[0].pos.z - village.z) > 1500).sort((a, b) => b[0].s - a[0].s).slice(0, 9);
+  big.forEach((g, i) => { const c = g[0].free, S = 620 + R() * 520, y0 = 640 + R() * 60, lx = R() < 0.6 ? ux : uz, lz = lx === ux ? uz : -ux, x = c.x, z = c.z; g[0].s = S; g[0].tile = [14, 9, 10, 14, 8][i % 5] + (R() < 0.5 ? 16 : 0); g[0].pos.y = y0 + S * 0.2;
+    for (let j = 1; j < g.length; j++) { g[j].s = Math.max(g[j].s, S * 0.4); g[j].pos.y = y0 + g[j].s * 0.2; }
+    for (let j = 0; j < 5; j++) { const o = (j % 2 ? 1 : -1) * (0.38 + 0.2 * j + R() * 0.12) * S, w = (R() - 0.5) * S * 0.5, s = S * (0.85 - 0.11 * j + R() * 0.15); puff(x + lx * o - lz * w, y0 + s * 0.2, z + lz * o + lx * w, s, [9, 0, 10, 5, 2][j] + (R() < 0.5 ? 16 : 0), c); }
+    for (let j = 0; j < 4; j++) { const s = S * (0.22 + R() * 0.2), a = R() * 6.28, d = S * (0.4 + R() * 0.8); puff(x + Math.cos(a) * d, y0 - s * 0.02 - R() * 30, z + Math.sin(a) * d, s, [11, 13, 12, 15][j] + (R() < 0.5 ? 16 : 0), c, 0.6 + R() * 0.3); } });
   // towers: heaps of billows beyond the edge of the map, bluish with distance
   for (let t = 0, a = R() * 6.28; t < 7; t++) { a += 0.55 + R() * 0.75; const r = 10500 + R() * 3500, S = 2300 + R() * 2100, cx = Math.cos(a) * r, cz = Math.sin(a) * r, tx = -Math.sin(a), tz = Math.cos(a), base = 640;
-    for (let i = 0; i < 6; i++) { const o = i ? (i % 2 ? 1 : -1) * (0.25 + 0.16 * i) * (0.8 + R() * 0.4) : 0, s = S * (i ? 1.05 - 0.13 * i + R() * 0.12 : 1.15); puff(cx + tx * o * S + Math.cos(a) * i * 60, base + s * 0.2, cz + tz * o * S + Math.sin(a) * i * 60, s, i < 1 ? 3 : [8, 1, 6, 0, 2][i - 1] + (R() < 0.5 ? 9 : 0)); } }
+    for (let i = 0; i < 6; i++) { const o = i ? (i % 2 ? 1 : -1) * (0.25 + 0.16 * i) * (0.8 + R() * 0.4) : 0, s = S * (i ? 1.05 - 0.13 * i + R() * 0.12 : 1.15); puff(cx + tx * o * S + Math.cos(a) * i * 60, base + s * 0.2, cz + tz * o * S + Math.sin(a) * i * 60, s, i < 1 ? (t % 2 ? 14 : 3) : [8, 9, 10, 0, 2][i - 1] + (R() < 0.5 ? 16 : 0)); } }
 }
 // dust motes that spiral up inside thermals so they can be spotted
 let motes, moteData;

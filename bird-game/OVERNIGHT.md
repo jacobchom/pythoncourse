@@ -379,3 +379,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - `buildSquare()` now covers all four maps. Green isle: market cross, stalls, well, carts, benches, pennants. Fjords: fish-drying racks, upturned boats, sledges, barrels. Coral islands: bandstand, thatched stalls, canoes, flags. Trodden ground under the stalls is painted into the village map.
 - `thatch` material now has the straw shader (hay, brush roofs).
 - Village view level with v133 in Lite on all three maps, and in High on the island (one pair of runs).
+
+## v135: more kinds of cloud
+- `cloudAtlas` is 4x4 (16 kinds; tile + 16 = mirrored): many-headed heaps (`heads`, billows stacked so they stay joined) and torn wisps (`uSoft`) are new. `arrangeSky()` turns nine clouds per map into great clouds 1-2 km across. Bases are greyer.
+- Frame time level with v134 facing a great cloud (Lite and High). Loading in the software renderer: Lite +1.3 s, High +5.5 s (atlas ray-march).
