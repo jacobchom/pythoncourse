@@ -383,3 +383,6 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## v135: more kinds of cloud
 - `cloudAtlas` is 4x4 (16 kinds; tile + 16 = mirrored): many-headed heaps (`heads`, billows stacked so they stay joined) and torn wisps (`uSoft`) are new. `arrangeSky()` turns nine clouds per map into great clouds 1-2 km across. Bases are greyer.
 - Frame time level with v134 facing a great cloud (Lite and High). Loading in the software renderer: Lite +1.3 s, High +5.5 s (atlas ray-march).
+
+## WIP after v135 (NOT released, NOT tested in the game): trees
+- Smaller painted leaves, more skylight and sun through leaves, greener inside / yellower outside, sprays shaded by tilt, less red pine bark. Syntax check only. Live version is still v135; last good commit is the one before this.
