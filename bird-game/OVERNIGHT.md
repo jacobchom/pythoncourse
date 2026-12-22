@@ -220,3 +220,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Sea in bad weather:** no land mirror when rough (it showed as bright dashes), greyer shallows, finer foam, more whitecaps.
 - **Ground wind:** streaks of sand (desert) or snow run downwind in the ground shader (`BLOW_U`). **Tumbleweeds** (`buildWeeds`): 16 round the camera on the desert map, 6 in Lite.
 - `reg.js hunt` may print `carry: false` for the bird: prey is eaten after 5 s, about when the test looks.
+
+## v107: a real evening
+- **Dusk palette:** clouds were glowing red and the grass stayed daytime green. Lower, bluer sky light (`SKYL_U`), colours drain (`EVE_U`), water and foam darken.
+- **Lamplight on the ground:** soft pools by the windows and the church door, painted into the blue channel of the village map (`VP`). High, Medium and Lite.
+- The old 13 m glow puffs that cut through walls are now small lanterns by the doors.
+- Trees get a little blue sky light at dusk instead of going black. Morning, noon and sunset are unchanged.
