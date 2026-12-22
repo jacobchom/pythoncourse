@@ -348,10 +348,16 @@ function layFarm() {
     if (!ok) continue; D[k] = 20 * (q < 0.27 ? 1 : q < 0.45 ? 2 : q < 0.62 ? 3 : q < 0.74 ? 4 : q < 0.9 ? 5 : 6); D[k + 1] = 90 + sh * 150; D[k + 2] = dir ? 255 : 0; }
 }
 // what divides the fields: hedgerows with the odd tree, dry stone walls, or just a grass strip; each side has a gateway
-// sagebrush and small stones scattered over the open desert round the town
+// sagebrush over the open desert round the town; on the Coral islands banana clumps and flowering bushes, thickest round the village and along the jungle's edge
 function buildScrub() {
-  if (B !== BIOMES.desert) return; const R = mulberry32(5521), sage = [], own = rand, G = VP_CV.getContext('2d').getImageData(0, 0, VP_CV.width, VP_CV.height), O = VP.uVO.value;
+  const tro = B === BIOMES.tropics; if (B !== BIOMES.desert && !tro) return; const R = mulberry32(5521), sage = [], own = rand, G = VP_CV.getContext('2d').getImageData(0, 0, VP_CV.width, VP_CV.height), O = VP.uVO.value;
   const busy = (x, z) => { const u = Math.floor((x - O.x) * O.z * G.width), v = Math.floor((z - O.y) * O.z * G.height); if (u >= 0 && v >= 0 && u < G.width && v < G.height && G.data[(v * G.width + u) * 4] > 25) return true; let hit = false; nearObstacles(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < (o.r || 6) + 3) hit = true; }); return hit; };
+  if (tro) { const nana = [], bloom = [], N = LITE ? 9000 : 26000;
+    for (let i = 0; i < N; i++) { const near = i < N * 0.4, a = R() * 6.2832, d = 60 + Math.pow(R(), 0.7) * 1500, cx = near ? village.x + Math.cos(a) * d : (R() - 0.5) * 2 * ISLAND_R, cz = near ? village.z + Math.sin(a) * d : (R() - 0.5) * 2 * ISLAND_R, kind = R(), k = 1 + Math.floor(R() * R() * 5), pick = R(), h0 = terrainH(cx, cz);
+      if (h0 < 4 || h0 > 260) continue; const w = woodAt(cx, cz), edge = w > -0.05 && w < 0.03; if (pick > (edge ? 0.9 : w > 0 ? 0.12 : near ? 0.4 : 0.16)) continue;
+      for (let j = 0; j < k; j++) { const x = cx + (R() - 0.5) * 11, z = cz + (R() - 0.5) * 11, q = [R(), R(), R()], sl = slopeAt(x, z), h = terrainH(x, z) - sl * 0.4; if (h < 3.5 || sl > 0.5 || busy(x, z)) continue;
+        if (kind < 0.42) nana.push({ x, z, h: h + 0.45, H: 2.9 + q[0] * 2.6, rot: q[1] * 6.2832, w: 0.85 + q[2] * 0.35 }); else bloom.push({ x, z, h: h + 0.38 - sl * (1.1 + q[0] * q[0] * 1.6) * 0.55, H: 1.1 + q[0] * q[0] * 1.6, rot: q[1] * 6.2832, w: 1.05 + q[2] * 0.6 }); } }
+    rand = R; try { buildTrees([{ geo: 'banana', soft: true, list: nana }, { geo: 'bloom', soft: true, list: bloom }]); } finally { rand = own; } return; }
   for (let i = 0; i < (LITE ? 2200 : 9000); i++) { const a = R() * 6.2832, d = 70 + Math.pow(R(), 0.7) * 1700, x = village.x + Math.cos(a) * d, z = village.z + Math.sin(a) * d, h = terrainH(x, z); const H = 0.7 + R() * R() * 1.5, rot = R() * 6.2832, w = 0.8 + R() * 0.7; if (h < 2 || slopeAt(x, z) > 0.3 || noise2(x * 0.004, z * 0.004) < -0.25 + R() * 0.3 || (d < 480 && busy(x, z))) continue; sage.push({ x, z, h: h + 0.35, H, rot, w }); }
   rand = R; try { buildTrees([{ geo: 'shrub', list: sage }]); } finally { rand = own; }
 }
@@ -472,7 +478,7 @@ const PAL = {
   island: { sand: C(0xd8c9a0), wet: C(0xa89a78), g1: C(0x758340), g2: C(0x566a33), dry: C(0x978d58), rock: C(0x7d746a), rock2: C(0x5f5953), snow: C(0xf4f6fa), bed: C(0x8f8a6e), fields: [C(0xb39f63), C(0x7f8f48), C(0x85694c), C(0x6d7d3e)] },
   desert: { sand: C(0xcfb48a), sand2: C(0xbd9668), red: C(0xa65d40), red2: C(0x82462f), orange: C(0xc48659), top: C(0xa8724f), green: C(0x6f8a3a), bed: C(0x7a6d52) },
   arctic: { heather: C(0x8e5a3c), lichen: C(0xb3b294), tundra: C(0x7d7a54), tundra2: C(0x8f8a68), rock: C(0x8b8782), rock2: C(0x75726e), snow: C(0xf3f6fb), gravel: C(0x6b6a66), bed: C(0x3e4a4f) },
-  tropics: { clear: C(0x7f8b49), earth: C(0x80603f), sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x3f5b2b), j2: C(0x4a6830), j3: C(0x61763a), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
+  tropics: { clear: C(0x9a9b5a), moss: C(0x3f5b2b), earth: C(0x80603f), sand: C(0xf0e2b8), wet: C(0xcbb98c), j1: C(0x536c31), j2: C(0x637a39), j3: C(0x7e8f49), ash: C(0x4a4440), ash2: C(0x6a5e55), bed: C(0xe9dcb2) }
 };
 const _c2 = new THREE.Color();
 const BEDH = LITE ? -6 : -9; // sand stored on ground points (16 or 31 m apart) bleeds inland in triangles, so the shader draws every beach
@@ -515,12 +521,12 @@ function paintTropics(x, z, h, slope, n1, n2, c) {
   const P = PAL.tropics;
   if (h < (paintFine ? BEDH : -0.5)) return c.copy(P.bed);
   if (h < (paintFine ? BEDH : 2.5 + n2 * 1.5)) return c.copy(P.sand).lerp(P.wet, clamp(1 - h, 0, 1) * 0.6);
-  c.copy(P.j1).lerp(P.j2, clamp(n1 * 0.8 + 0.5, 0, 1)).lerp(P.j3, clamp(n2 * 0.5, 0, 0.4));
+  c.copy(P.j1).lerp(P.j2, clamp(n1 * 0.8 + 0.5, 0, 1)).lerp(P.j3, clamp(n2 * 0.9 + 0.1, 0, 0.65));
   // sunny clearings and red laterite earth on the steeper ground break up the canopy green
-  c.lerp(P.clear, smooth(0.12, 0.38, noise(x * 0.0017 + 9, z * 0.0017 - 4)) * 0.6);
+  c.lerp(P.clear, smooth(0.04, 0.32, noise(x * 0.0017 + 9, z * 0.0017 - 4) + n2 * 0.12) * 0.7);
   c.lerp(P.earth, clamp(smooth(0.6, 0.95, slope) * 0.35 + smooth(0.3, 0.5, noise(x * 0.006 - 3, z * 0.006 + 7)) * 0.15, 0, 0.4));
   // cliffs: pale weathered basalt, with moss and creepers hanging down in patches
-  _c2.set(0x82796b).lerp(P.j1, 0.62 * smooth(0.0, 0.45, noise(x * 0.011 + 5, z * 0.011 - 8) + n2 * 0.4));
+  _c2.set(0x82796b).lerp(P.moss, 0.62 * smooth(0.0, 0.45, noise(x * 0.011 + 5, z * 0.011 - 8) + n2 * 0.4));
   c.lerp(_c2, _rockF = smooth(0.8, 1.2, slope)); _rockF *= 1 - smooth(300, 380, h + n1 * 40);
   return c.lerp(_c2.copy(P.ash).lerp(P.ash2, n2 + 0.5), smooth(300, 380, h + n1 * 40));
 }
@@ -1535,6 +1541,27 @@ function growFern(seed, lod) { const T = new Plant(seed), R = T.R, n = lod ? 5 :
 function growHedge(seed, lod) { const T = new Plant(seed), R = T.R, n = lod ? 16 : 74; for (let k = 0; k < n; k++) { const az = k * 2.39996, y = (k + 0.5) / n, el = Math.asin(clamp(y * 1.25 - 0.25, -1, 1)), d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), s = (lod ? 0.46 : 0.27) * (0.85 + R() * 0.35), rr = 0.8 + R() * 0.35, p = V3(d.x * 0.36 * rr, 0.42 + d.y * 0.4 * rr, d.z * 0.36 * rr); T.card(p, d.clone().add(V3(R() - 0.5, R() * 0.6, R() - 0.5)).normalize(), V3(R() - 0.5, R(), R() - 0.5), s, s, 0, (0.4 + 0.55 * y) * (0.85 + R() * 0.3), V3(0, 0.3, 0), 0.4, 0.15); } return T.geo(); }
 function growShrub(seed, lod) { const T = new Plant(seed), R = T.R, n = lod ? 9 : 30; if (!lod) for (let k = 0; k < 7; k++) { const a = k * 0.9, e = V3(Math.cos(a) * 0.36, 0.34 + R() * 0.16, Math.sin(a) * 0.36); T.tube([V3(0, -0.05, 0), e.clone().multiplyScalar(0.5).add(V3(0, 0.05, 0)), e], u => 0.022 * (1 - u * 0.7), 0, 3, 0.3); }
   for (let k = 0; k < n; k++) { const az = k * 2.39996, el = Math.asin(clamp((k + 0.5) / n, 0, 1)) , d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), s = lod ? 0.52 : 0.36; T.card(d.clone().multiplyScalar(0.2).setY(d.y * 0.14 + 0.02), d, V3(R() - 0.5, 1, R() - 0.5), s * (0.9 + R() * 0.4), s, 1, (0.55 + 0.45 * d.y) * (0.85 + R() * 0.3), V3(0, 0, 0), 0.35, 0.1); } return T.geo(); }
+// banana: a clump of thick stems, each throwing up long paddle leaves that arch over, torn along the ribs. Solid leaves with their own colours, no picture
+function growBanana(seed, lod) {
+  const T = new Plant(seed), R = T.R, put = (q, m, c) => { const id = T.v(q, m, -2, -2, 1); T.C[id * 3] = c[0]; T.C[id * 3 + 1] = c[1]; T.C[id * 3 + 2] = c[2]; }, stems = lod ? 2 : 3, S = lod ? 4 : 12;
+  for (let s = 0; s < stems; s++) { const a0 = s * 2.2 + R(), off = s ? 0.13 + R() * 0.06 : 0, bx = Math.cos(a0) * off, bz = Math.sin(a0) * off, top = [0.56, 0.42, 0.32][s], rs = lod ? 4 : 7, o = T.P.length / 3;
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= rs; j++) { const a = j / rs * 6.2832, r = [0.05, 0.036, 0.024][i] * (0.7 + top * 0.5), d = V3(Math.cos(a), 0, Math.sin(a)), k = 0.75 + 0.25 * ((j * 7 + i * 3) % 3); put(V3(bx + d.x * r, -0.03 + (top + 0.05) * i / 2, bz + d.z * r), d, i ? [0.17 * k, 0.2 * k, 0.07 * k] : [0.16 * k, 0.115 * k, 0.06 * k]); }
+    for (let i = 0; i < 2; i++) for (let j = 0; j < rs; j++) { const a = o + i * (rs + 1) + j, b = a + rs + 1; T.I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const n = lod ? 5 : 8 - s; for (let k = 0; k < n; k++) { const az = k * 2.39996 + a0, f = k / (n - 1), L = (0.7 - 0.14 * f) * (0.75 + top * 0.45) * (0.9 + R() * 0.2), old = f > 0.8 && R() < 0.7 ? 1 : 0, W = L * (0.105 + R() * 0.025), sx = -Math.sin(az), sz = Math.cos(az), o = T.P.length / 3; let el = lerp(1.35, 0.5, f) + (R() - 0.5) * 0.25, p = V3(bx, top, bz);
+      for (let i = 0; i <= S; i++) { const t = i / S, dir = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), nn = V3(-Math.cos(az) * Math.sin(el), Math.cos(el), -Math.sin(az) * Math.sin(el)), w = W * (t < 0.12 ? 0.12 : Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.55)), rib = i % 2 ? 0.94 : 1.05, tip = old * smooth(0.45, 0.95, t);
+        for (const sd of [-1, 0, 1]) { const tear = !lod && sd ? 0.72 + R() * 0.4 : 1, q = p.clone().add(V3(sx, 0, sz).multiplyScalar(w * sd * tear)).addScaledVector(nn, sd ? w * (0.22 - 0.75 * t) : 0), m = nn.clone().addScaledVector(V3(sx, 0, sz), sd * -0.35).normalize(), sh = (0.7 + 0.4 * (1 - f)) * rib * (0.9 + R() * 0.2), g = sd ? [0.15, 0.225, 0.03] : [0.3, 0.34, 0.1]; put(q, m, g.map((v, c) => lerp(v, [0.24, 0.16, 0.06][c], tip) * sh)); }
+        if (i) for (let j = 0; j < 2; j++) { const a = o + (i - 1) * 3 + j, b = a + 3; T.I.push(a, a + 1, b, a + 1, b + 1, b); } p = p.clone().addScaledVector(dir, L / S); el -= (1.7 + f * 0.6) / S * (0.35 + t * 1.3); } } }
+  return T.geo();
+}
+// hibiscus: a leafy bush with open flowers turned outward
+function growBloom(seed, lod, fl) {
+  const g = growHedge(seed, lod), T = new Plant(seed + 50), R = T.R, C = g.attributes.color.array; for (let i = 0; i < C.length; i += 3) { C[i] *= 0.2; C[i + 1] *= 0.31; C[i + 2] *= 0.085; }
+  const n = lod ? 12 : 34, m = lod ? 4 : 5; for (let k = 0; k < n; k++) { const az = k * 2.39996 + 0.5, y = R(), el = Math.asin(clamp(y * 1.15 - 0.15, -1, 1)), d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), rr = 1.12 + R() * 0.2, c = V3(d.x * 0.42 * rr, 0.42 + d.y * 0.46 * rr, d.z * 0.42 * rr), ax = V3(-d.z, 0.01, d.x).normalize(), ay = V3().crossVectors(d, ax).normalize(), r = (lod ? 0.075 : 0.045) * (0.8 + R() * 0.5), sh = 0.8 + R() * 0.4, o = T.P.length / 3;
+    const put = (q, c3) => { const id = T.v(q, d, -1, -1, 1); for (let i = 0; i < 3; i++) T.C[id * 3 + i] = c3[i] * sh; }; put(c, [0.6, 0.25, 0.08]);
+    for (let j = 0; j < m * 2; j++) { const a = j / m / 2 * 6.2832, q = r * (j % 2 ? 0.62 : 1); put(c.clone().addScaledVector(ax, Math.cos(a) * q).addScaledVector(ay, Math.sin(a) * q).addScaledVector(d, r * 0.3), fl); }
+    for (let j = 0; j < m * 2; j++) T.I.push(o, o + 1 + j, o + 1 + (j + 1) % (m * 2)); }
+  const h = mergeGeometries([g, T.geo()]); g.dispose(); return h;
+}
 // saguaro: ribbed column with a rounded crown and arms that turn upward
 function growCactus(seed, lod) {
   const T = new Plant(seed), far = LITE ? lod > 1 : lod > 0, rs = far ? 6 : lod ? 16 : 24, arm = (pts, r, hs) => { const cv = new THREE.CatmullRomCurve3(pts), o0 = T.P.length / 3, X = V3(1, 0, 0), Tn = V3(), Y = V3(), c = V3(), q = V3(), p = V3(); for (let i = 0; i <= hs + 3; i++) { const t = Math.min(i / hs, 1), cap = i > hs ? (i - hs) / 3 : 0; cv.getPoint(t, c); cv.getTangent(t, Tn); X.addScaledVector(Tn, -X.dot(Tn)); if (X.lengthSq() < 1e-4) X.set(0, 0, 1); X.normalize(); Y.crossVectors(Tn, X); c.addScaledVector(Tn, r * Math.sin(cap * 1.57)); const rr = r * Math.cos(cap * 1.5) * (0.9 + 0.1 * Math.sin(t * 5)); for (let j = 0; j <= rs; j++) { const a = j / rs * 6.2832, rib = j % 2 && !far ? 0.8 : 1; q.copy(X).multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a)); p.copy(c).addScaledVector(q, rr * rib); q.addScaledVector(Tn, cap).normalize(); const id = T.v(p, q, 0, 0, 1); const k = (j % 2 && !far ? 0.5 : 1.08) * (0.9 + 0.2 * T.R()); const sp = j % 2 || far ? 0 : 0.3, cork = pts[0].y < 0 ? smooth(0.16, 0.02, t) * 0.7 : 0, y = [0.105, 0.17, 0.062].map((q, n) => lerp(lerp(q, [0.3, 0.27, 0.16][n], sp), [0.2, 0.15, 0.09][n], cork) * k); T.C[id * 3] = y[0]; T.C[id * 3 + 1] = y[1]; T.C[id * 3 + 2] = y[2]; T.U[id * 2] = -1; T.U[id * 2 + 1] = -1; } if (i) for (let j = 0; j < rs; j++) { const a = o0 + (i - 1) * (rs + 1) + j, b = a + rs + 1; T.I.push(a, a + 1, b, a + 1, b + 1, b); } } };
@@ -1550,9 +1577,9 @@ const PLANTS = {
   birch: [lod => growBroad({ r: 0.016, top: 0.9, from: 0.28, limbs: 17, subs: 4, el0: 0.7, el1: 1.2, cy: 0.62, rx: 0.23, ry: 0.39, bark: 1, leaf: 1, cards0: 200, cards1: 62, size: 0.135, bendy: 0.05, droop: 0.5, sagup: 0.04, flare: 0.3 }, 5, lod)],
   poplar: [lod => growBroad({ r: 0.02, top: 0.93, from: 0.1, limbs: 22, subs: 3, el0: 1.1, el1: 1.35, cy: 0.53, rx: 0.135, ry: 0.48, bark: 0, leaf: 1, cards0: 210, cards1: 66, size: 0.115, bendy: 0.02, droop: -0.8, sagup: 0.02, flare: 0.5 }, 9, lod)],
   pine: [0, 1].map(s => lod => growPine({ r: 0.02, rx: s ? 0.23 : 0.28, whorls: 19, from: s ? 0.16 : 0.09 }, 21 + s, lod)), snowpine: [lod => growPine({ r: 0.022, rx: 0.25, whorls: 17, from: 0.08, snow: true }, 31, lod)],
-  palm: [lod => growPalm(3, lod)], fern: [lod => growFern(2, lod)], hedge: [lod => growHedge(4, lod)], shrub: [lod => growShrub(6, lod)], cactus: [lod => growCactus(8, lod)], rock: [growRock]
+  palm: [lod => growPalm(3, lod)], fern: [lod => growFern(2, lod)], hedge: [lod => growHedge(4, lod)], shrub: [lod => growShrub(6, lod)], cactus: [lod => growCactus(8, lod)], banana: [lod => growBanana(3, lod), lod => growBanana(11, lod)], bloom: [[0.62, 0.05, 0.13], [0.6, 0.035, 0.02], [0.72, 0.47, 0.06]].map((c, i) => lod => growBloom(21 + i, lod, c)), rock: [growRock]
 };
-const PLANT_TINT = { broad: [0.27, 0.36, 0.115], birch: [0.37, 0.45, 0.15], poplar: [0.25, 0.35, 0.12], pine: [0.15, 0.225, 0.105], snowpine: [0.17, 0.235, 0.15], palm: [0.27, 0.37, 0.12], fern: [0.22, 0.36, 0.1], hedge: [0.2, 0.29, 0.095], shrub: [0.4, 0.4, 0.24], cactus: [1, 1, 1] };
+const PLANT_TINT = { broad: [0.27, 0.36, 0.115], birch: [0.37, 0.45, 0.15], poplar: [0.25, 0.35, 0.12], pine: [0.15, 0.225, 0.105], snowpine: [0.17, 0.235, 0.15], palm: [0.27, 0.37, 0.12], fern: [0.22, 0.36, 0.1], hedge: [0.2, 0.29, 0.095], shrub: [0.4, 0.4, 0.24], cactus: [1, 1, 1], banana: [1, 1, 1], bloom: [1, 1, 1] };
 let _plantKit = null;
 function plantKit() {
   if (_plantKit) return _plantKit;
@@ -1562,7 +1589,7 @@ function plantKit() {
     sh.vertexShader = 'uniform float uTime, uSway; varying vec3 vInst; varying float vLeaf, vSnow;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vInst = vec3(1.); vLeaf = 0.;
       #ifdef USE_MAP
-      vLeaf = step(.5, vMapUv.y) + (vMapUv.y < 0. ? 2. : 0.);
+      vLeaf = step(.5, vMapUv.y) + (vMapUv.y < 0. ? 2. : 0.) + (vMapUv.y < -1.5 ? 1. : 0.);
       #endif
       #ifdef USE_INSTANCING_COLOR
       vInst = instanceColor.xyz;
@@ -1593,7 +1620,7 @@ function plantKit() {
         #endif
         diffuseColor *= px;`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n #ifndef IS_IMP\n if (vLeaf < .5) diffuseColor.rgb /= max(vInst, vec3(.02)); if (vSnow > .5) { vec3 fv = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float up = dot(fv, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), qx = abs(fract(vMapUv.x * 4.) - .5), qy = vMapUv.y * 2. - 1., m = smoothstep(.1, .3, px.g + .22 - qx * .6 - max(qy - .7, 0.) * .7) * smoothstep(-.12, .2, up); diffuseColor.rgb = mix(diffuseColor.rgb * .32, vec3(.76, .82, .92) * (.62 + .75 * px.g), m); } // snow lies along the bough; needles poke out at the edges, and from below it is green\n #endif')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef IS_IMP\n material.specularColor *= .15; material.specularF90 = .1;\n #else\n if (vLeaf > .5 && vLeaf < 1.5) { material.specularColor *= .3; material.specularF90 = .2; } // a crown is thousands of tilted leaves, not one glossy ball\n #endif')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef IS_IMP\n material.specularColor *= .15; material.specularF90 = .1;\n #else\n if ((vLeaf > .5 && vLeaf < 1.5) || vLeaf > 2.5) { material.specularColor *= .3; material.specularF90 = .2; } // a crown is thousands of tilted leaves, not one glossy ball\n #endif')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal; // crowns are lit as rounded volumes, not as separate cards')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .4); { float upn = .5 + .5 * dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); totalEmissiveRadiance += diffuseColor.rgb * mix(uSkyF * .3, vec3(.2, .26, .42), uEve) * (.35 + .65 * upn); } // open sky reaches into the shade
@@ -1639,7 +1666,7 @@ function updateTreeLod(cam) {
   for (const t of treeTiles) {
     // near: every branch and leaf spray; mid: fewer, larger sprays; far: baked pictures on crossed cards
     const hiD = t.small ? (hq ? 70 : 40) : t.rock ? (hq ? 90 : 50) : t.bush ? (hq ? 70 : 40)  : hq ? 105 : LITE ? 80 : 75, loD = t.lo2 ? (t.bush ? (LITE ? 100 : 220) : hq ? 420 : LITE ? 80 : 260) : Infinity, cardD = 0;
-    const farD = t.small ? (LITE ? 110 : 220) : t.rock ? (LITE ? 800 : 1600) : Infinity;
+    const farD = t.soft ? (hq ? 900 : LITE ? 260 : 550) : t.small ? (LITE ? 110 : 220) : t.rock ? (LITE ? 800 : 1600) : Infinity;
     const dc = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.r;
     // whole tile on one side of every band: nothing to re-sort once it has been set
     const st = t.cov && dc > 700 ? 'roof' : t.cov && dc + 2 * t.r > 700 ? '' : dc > farD ? 'gone' : dc > loD ? 'vfar' : dc > hiD ? 'far' : '';
@@ -1763,20 +1790,20 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
     for (const t of list) { const k = Math.floor(t.x / 1200) + ',' + Math.floor(t.z / 1200); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(t); }
     for (const tl of tiles.values()) {
     const isRock = spec.geo === 'rock';
-    const nv = PLANTS[spec.geo].length, vr = Math.abs(Math.floor(tl[0].x / 1200) * 7 + Math.floor(tl[0].z / 1200) * 3) % nv, pmat = isRock ? K.rock : K.mat, dmat = isRock || spec.geo === 'cactus' ? K.cacD : K.depth;
-    const im = new THREE.InstancedMesh(K.get(spec.geo, vr, LITE ? (/pine|broad|birch|poplar/.test(spec.geo) ? 0.5 : 1) : 0), pmat, tl.length); im.customDepthMaterial = dmat;
+    const nv = PLANTS[spec.geo].length, vr = Math.abs(Math.floor(tl[0].x / 1200) * 7 + Math.floor(tl[0].z / 1200) * 3) % nv, pmat = isRock ? K.rock : K.mat, dmat = isRock || spec.geo === 'cactus' || spec.geo === 'banana' ? K.cacD : K.depth;
+    const im = new THREE.InstancedMesh(K.get(spec.geo, vr, LITE ? (/pine|broad|birch|poplar/.test(spec.geo) ? 0.5 : spec.soft ? 0 : 1) : 0), pmat, tl.length); im.customDepthMaterial = dmat;
     tl.forEach((t, i) => {
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rot); if (!isRock) q.multiply(leanQ.setFromEuler(leanE.set((rand() - 0.5) * 0.12, 0, (rand() - 0.5) * 0.12))); s.set(t.H * t.w, t.H, t.H * t.w); p.set(t.x, t.h - (isRock ? 0.08 * t.H : 0.5), t.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
       if (isRock) { col.set(spec.col).multiplyScalar(0.8 + rand() * 0.35); im.setColorAt(i, col); if (t.H > 2.5) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * 0.5, base: t.h, top: t.h + t.H * 0.35, kind: 'rock' }); return; }
       // real canopies are darker than they look and vary tree to tree: olive, blue-green, a few yellowing
       const hv = rand(), v1 = rand(), v2 = rand(), tc = PLANT_TINT[spec.geo]; col.setRGB(...tc); if (spec.geo !== 'cactus') { col.multiplyScalar(0.78 + v1 * 0.5); col.r *= hv < 0.1 ? 1.3 : 0.88 + v2 * 0.26; col.b *= 0.8 + v2 * 0.4; } im.setColorAt(i, col);
-      if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree', leafy: spec.geo !== 'cactus', fir: /pine/.test(spec.geo) });
+      if (t.H > 3 && !spec.soft) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree', leafy: spec.geo !== 'cactus', fir: /pine/.test(spec.geo) });
     });
     im.castShadow = spec.geo !== 'fern'; im.receiveShadow = true;
     im.computeBoundingSphere();
     world.add(fixed(im));
-    const entry = { hi: im, lo: null, cards: null, rock: isRock, small: spec.geo === 'fern', bush: spec.geo === 'hedge' || spec.geo === 'shrub' || spec.geo === 'cactus', c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius, n: tl.length, state: '' };
+    const entry = { hi: im, lo: null, cards: null, rock: isRock, small: spec.geo === 'fern', soft: !!spec.soft, bush: spec.soft || spec.geo === 'hedge' || spec.geo === 'shrub' || spec.geo === 'cactus', c: im.boundingSphere.center.clone(), r: im.boundingSphere.radius, n: tl.length, state: '' };
     // every tree keeps its own distance band: master copies of the matrices and colours, re-sorted into near / mid / far
     // buffers when the camera has moved, so full models and leaf cards are only drawn for trees that are actually close
     entry.M = im.instanceMatrix.array.slice(); entry.Cc = im.instanceColor ? im.instanceColor.array.slice() : null;
@@ -1784,7 +1811,7 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
     for (let i = 0; i < tl.length; i++) { entry.px[i] = entry.M[i * 16 + 12]; entry.pz[i] = entry.M[i * 16 + 14]; }
     entry.tn = new Int32Array(tl.length); entry.tm = new Int32Array(tl.length); entry.tf = new Int32Array(tl.length); entry.tg = new Int32Array(tl.length);
     const band = (geo, mt) => { const l = new THREE.InstancedMesh(geo, mt, tl.length); if (entry.Cc) l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(entry.Cc.length), 3); l.castShadow = false; l.receiveShadow = true; l.boundingSphere = im.boundingSphere; l.count = 0; l.customDepthMaterial = dmat; world.add(fixed(l)); return l; };
-    entry.lo = band(K.get(spec.geo, vr, LITE && spec.geo === 'cactus' ? 2 : 1), pmat); if (!isRock && spec.geo !== 'cactus' && spec.geo !== 'fern') { entry.lo2 = band(K.impGeo, K.impMat(spec.geo, vr)); entry.lo2.receiveShadow = false; }
+    entry.lo = band(K.get(spec.geo, vr, LITE && spec.geo === 'cactus' ? 2 : 1), pmat); if (!isRock && !spec.soft && spec.geo !== 'cactus' && spec.geo !== 'fern') { entry.lo2 = band(K.impGeo, K.impMat(spec.geo, vr)); entry.lo2.receiveShadow = false; }
     treeTiles.push(entry);
     }
   }

@@ -358,3 +358,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## v130: windows on every wall
 - `dressGable`: framed, shuttered windows in the front and back gable ends (own random sequence, so nothing else moves). Lite also gets shutters on the long sides.
 - Coral islands boards: worn paint now follows each plank instead of rusty blobs.
+
+## v131: a greener, planted Coral islands
+- Grass palette was about half as bright as the other maps' (dark flat emerald); now warmer and lighter with visible clearings. Cliff moss keeps the old dark green (`PAL.tropics.moss`).
+- `growBanana` / `growBloom`: banana clumps and hibiscus in three colours, placed by `buildScrub()` with its own random sequence; thickest round the village and along the jungle's edge. `soft: true` specs are never obstacles and vanish at 900 m (High), 550 m (Medium), 260 m (Lite).
+- Lite village speed is level with v130 in the test browser. Medium was not timed.
