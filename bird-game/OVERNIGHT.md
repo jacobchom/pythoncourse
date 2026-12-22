@@ -273,3 +273,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Moving strands and foam in the shader, drifting spray at the foot (shares `SMOKE_U`), boulders piled at the base. Own random sequence, so trees and animals stay put.
 - Speed against v114 on the fjords: 1605 vs 1640 ms fastest of three, about 27 more draws in the whole run. No measurable cost.
 - Known: at dusk the water picks up the pink sky. No sound. Falls aren't solid and don't push the bird.
+
+## v116: better fox, coyote, arctic fox and rabbit
+- Foxes and coyotes: long, full brush instead of a stub, white tip only at the end, no lumpy rings along the back.
+- Rabbit: smaller, softer eye ring and a slightly smaller brown eye.
+- All checks passed. No speed comparison run: same number of parts, only shapes and colours changed.
