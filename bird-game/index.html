@@ -772,7 +772,7 @@ const obstacles = new Map(); // spatial hash: key -> [{x,z,r,base,top}]
 const OB_CELL = 40;
 function addObstacle(o) { const k = Math.floor(o.x / OB_CELL) + ',' + Math.floor(o.z / OB_CELL); if (!obstacles.has(k)) obstacles.set(k, []); obstacles.get(k).push(o); }
 function nearObstacles(x, z, cb) { const cx = Math.floor(x / OB_CELL), cz = Math.floor(z / OB_CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = obstacles.get((cx + i) + ',' + (cz + j)); if (a) for (const o of a) cb(o); } for (const o of standOb) if (Math.abs(o.x - x) < 60 && Math.abs(o.z - z) < 60) cb(o); }
-const standOb = []; // trees of the moving stand (Lite) close enough to fly into
+const standAll = [], standOb = []; // trees of the moving stand (Lite) close enough to fly into
 
 function slopeAt(x, z) { return 1 - terrainNormal(x, z, new THREE.Vector3()).y; }
 
@@ -1524,7 +1524,7 @@ function growShrub(seed, lod) { const T = new Plant(seed), R = T.R, n = lod ? 9 
   for (let k = 0; k < n; k++) { const az = k * 2.39996, el = Math.asin(clamp((k + 0.5) / n, 0, 1)) , d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), s = lod ? 0.52 : 0.36; T.card(d.clone().multiplyScalar(0.2).setY(d.y * 0.14 + 0.02), d, V3(R() - 0.5, 1, R() - 0.5), s * (0.9 + R() * 0.4), s, 1, (0.55 + 0.45 * d.y) * (0.85 + R() * 0.3), V3(0, 0, 0), 0.35, 0.1); } return T.geo(); }
 // saguaro: ribbed column with a rounded crown and arms that turn upward
 function growCactus(seed, lod) {
-  const T = new Plant(seed), rs = lod ? 6 : 24, arm = (pts, r, hs) => { const cv = new THREE.CatmullRomCurve3(pts), o0 = T.P.length / 3, X = V3(1, 0, 0), Tn = V3(), Y = V3(), c = V3(), q = V3(), p = V3(); for (let i = 0; i <= hs + 3; i++) { const t = Math.min(i / hs, 1), cap = i > hs ? (i - hs) / 3 : 0; cv.getPoint(t, c); cv.getTangent(t, Tn); X.addScaledVector(Tn, -X.dot(Tn)); if (X.lengthSq() < 1e-4) X.set(0, 0, 1); X.normalize(); Y.crossVectors(Tn, X); c.addScaledVector(Tn, r * Math.sin(cap * 1.57)); const rr = r * Math.cos(cap * 1.5) * (0.9 + 0.1 * Math.sin(t * 5)); for (let j = 0; j <= rs; j++) { const a = j / rs * 6.2832, rib = j % 2 && !lod ? 0.8 : 1; q.copy(X).multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a)); p.copy(c).addScaledVector(q, rr * rib); q.addScaledVector(Tn, cap).normalize(); const id = T.v(p, q, 0, 0, 1); const k = (j % 2 && !lod ? 0.5 : 1.08) * (0.9 + 0.2 * T.R()); T.C[id * 3] = 0.105 * k; T.C[id * 3 + 1] = 0.17 * k; T.C[id * 3 + 2] = 0.062 * k; T.U[id * 2] = -1; T.U[id * 2 + 1] = -1; } if (i) for (let j = 0; j < rs; j++) { const a = o0 + (i - 1) * (rs + 1) + j, b = a + rs + 1; T.I.push(a, a + 1, b, a + 1, b + 1, b); } } };
+  const T = new Plant(seed), far = LITE ? lod > 1 : lod > 0, rs = far ? 6 : lod ? 16 : 24, arm = (pts, r, hs) => { const cv = new THREE.CatmullRomCurve3(pts), o0 = T.P.length / 3, X = V3(1, 0, 0), Tn = V3(), Y = V3(), c = V3(), q = V3(), p = V3(); for (let i = 0; i <= hs + 3; i++) { const t = Math.min(i / hs, 1), cap = i > hs ? (i - hs) / 3 : 0; cv.getPoint(t, c); cv.getTangent(t, Tn); X.addScaledVector(Tn, -X.dot(Tn)); if (X.lengthSq() < 1e-4) X.set(0, 0, 1); X.normalize(); Y.crossVectors(Tn, X); c.addScaledVector(Tn, r * Math.sin(cap * 1.57)); const rr = r * Math.cos(cap * 1.5) * (0.9 + 0.1 * Math.sin(t * 5)); for (let j = 0; j <= rs; j++) { const a = j / rs * 6.2832, rib = j % 2 && !far ? 0.8 : 1; q.copy(X).multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a)); p.copy(c).addScaledVector(q, rr * rib); q.addScaledVector(Tn, cap).normalize(); const id = T.v(p, q, 0, 0, 1); const k = (j % 2 && !far ? 0.5 : 1.08) * (0.9 + 0.2 * T.R()); const sp = j % 2 || far ? 0 : 0.3, cork = pts[0].y < 0 ? smooth(0.16, 0.02, t) * 0.7 : 0, y = [0.105, 0.17, 0.062].map((q, n) => lerp(lerp(q, [0.3, 0.27, 0.16][n], sp), [0.2, 0.15, 0.09][n], cork) * k); T.C[id * 3] = y[0]; T.C[id * 3 + 1] = y[1]; T.C[id * 3 + 2] = y[2]; T.U[id * 2] = -1; T.U[id * 2 + 1] = -1; } if (i) for (let j = 0; j < rs; j++) { const a = o0 + (i - 1) * (rs + 1) + j, b = a + rs + 1; T.I.push(a, a + 1, b, a + 1, b + 1, b); } } };
   arm([V3(0, -0.05, 0), V3(0, 0.5, 0), V3(0, 0.93, 0)], 0.068, lod ? 1 : 8); arm([V3(0.03, 0.42, 0), V3(0.15, 0.42, 0.01), V3(0.2, 0.52, 0.015), V3(0.2, 0.74, 0.015)], 0.045, lod ? 3 : 8); arm([V3(-0.03, 0.55, 0), V3(-0.13, 0.55, -0.02), V3(-0.175, 0.63, -0.025), V3(-0.175, 0.8, -0.025)], 0.04, lod ? 3 : 8); return T.geo();
 }
 function growRock(lod) { const g0 = mergeVertices(new THREE.IcosahedronGeometry(0.5, lod ? 1 : 5).deleteAttribute('uv').deleteAttribute('normal')), p = g0.attributes.position, n = p.count, C = new Float32Array(n * 3);
@@ -1681,14 +1681,14 @@ let stand = null, _stX = 1e9, _stZ = 1e9; const ST_S = 24, ST_R = 320;
 function clearGlades() { if (!stand) return; const S = stand.glade = new Set(), R = 34; for (const p of prey) { if (p.type !== 'rabbit' && p.type !== 'fox' && p.type !== 'mouse') continue; for (let x = p.pos.x - R; x <= p.pos.x + R; x += 6) for (let z = p.pos.z - R; z <= p.pos.z + R; z += 6) if (Math.hypot(x - p.pos.x, z - p.pos.z) <= R) S.add(Math.floor((x + HALF) / 6) * 4096 + Math.floor((z + HALF) / 6)); } _stX = 1e9; }
 function updateStand(cam) {
   if (stand && !stand.glade && prey.length) clearGlades();
-  if (!stand || Math.hypot(cam.x - _stX, cam.z - _stZ) < 14) return; _stX = cam.x; _stZ = cam.z; standOb.length = 0;
+  if (!stand || Math.hypot(cam.x - _stX, cam.z - _stZ) < 14) return; _stX = cam.x; _stZ = cam.z; standOb.length = standAll.length = 0; _tsX = 1e9;
   for (const k of stand.kinds) k.hi.count = k.far.count = 0; const thin = 0.45 + 0.55 * smooth(0.38, 0.55, liteScale); // a machine already struggling gets a thinner wood
   const n = Math.ceil(ST_R / ST_S), gx = Math.floor(cam.x / ST_S), gz = Math.floor(cam.z / ST_S), m4 = stand.m4, q = stand.q, hs = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = gx + i, b = gz + j, x = (a + 0.1 + hs(a, b, 1) * 0.8) * ST_S, z = (b + 0.1 + hs(a, b, 2) * 0.8) * ST_S, d = Math.hypot(x - cam.x, z - cam.z); if (d > ST_R || (stand.glade && stand.glade.has(Math.floor((x + HALF) / 6) * 4096 + Math.floor((z + HALF) / 6)))) continue;
     const u = Math.floor((x + HALF) / STEP), v = Math.floor((z + HALF) / STEP); if (u < 0 || v < 0 || u >= SEG || v >= SEG) continue; const w = stand.W[v * NV + u]; if (w < 0.3 || hs(a, b, 3) > w * 1.1 * thin) continue;
     const r = hs(a, b, 4), r2 = hs(a, b, 5), ci = stand.kinds.length > 1 && noise(x * 0.0021 + 300, z * 0.0021) < -0.04 + (r2 - 0.5) * 0.12 ? 1 : 0, k = stand.kinds[ci], H = (ci ? 11 + r * 8 : 10 + r * 8) * smooth(ST_R, ST_R - 60, d), wd = (0.85 + r2 * 0.5) * H, y = terrainH(x, z);
     const M = d < 40 ? k.hi : k.far; if (M.count >= M.userData.max) continue; q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r * 40); m4.compose(stand.p.set(x, y - 0.5, z), q, stand.s.set(wd, H, wd)); M.setMatrixAt(M.count, m4); stand.c.setRGB(...k.tint).multiplyScalar(0.78 + r2 * 0.5); stand.c.r *= 0.85 + r * 0.35; M.setColorAt(M.count++, stand.c);
-    if (d < 150) standOb.push({ x, z, r: wd * 0.36, base: y, top: y + H * 0.97, kind: 'tree', leafy: true }); }
+    { const o = { x, z, r: wd * 0.36, base: y, top: y + H * 0.97, kind: 'tree', leafy: true, st: true }; standAll.push(o); if (d < 150) standOb.push(o); } }
   for (const k of stand.kinds) for (const M of [k.hi, k.far]) { M.visible = M.count > 0; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
 }
 function buildStand(W, jungle) {
@@ -1696,7 +1696,7 @@ function buildStand(W, jungle) {
   stand = { W, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color(), kinds: (jungle ? ['broad'] : ['broad', 'pine']).map(n => ({ tint: PLANT_TINT[n], hi: mk(K.get(n, 0, 1), K.mat, 60), far: mk(K.impGeo, K.impMat(n, 0), 900) })) }; _stX = 1e9;
 }
 function buildCanopy() {
-  stand = null; standOb.length = 0;
+  stand = null; standOb.length = standAll.length = 0;
   if (!LITE || !B.wood || B === BIOMES.arctic) return;
   const jungle = B === BIOMES.tropics, W = new Float32Array(NV * NV), X = i => -HALF + i * STEP, lim = jungle ? 1.7 : 0.95;
   for (let z = 1; z < SEG; z++) for (let x = 1; x < SEG; x++) { const i = z * NV + x, h = heights[i]; if (h < 6 || h > B.wood.top) continue; const sl = Math.hypot(heights[i + 1] - heights[i - 1], heights[i + NV] - heights[i - NV]) / (2 * STEP); if (sl > lim) continue;
@@ -1769,7 +1769,7 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
     for (let i = 0; i < tl.length; i++) { entry.px[i] = entry.M[i * 16 + 12]; entry.pz[i] = entry.M[i * 16 + 14]; }
     entry.tn = new Int32Array(tl.length); entry.tm = new Int32Array(tl.length); entry.tf = new Int32Array(tl.length); entry.tg = new Int32Array(tl.length);
     const band = (geo, mt) => { const l = new THREE.InstancedMesh(geo, mt, tl.length); if (entry.Cc) l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(entry.Cc.length), 3); l.castShadow = false; l.receiveShadow = true; l.boundingSphere = im.boundingSphere; l.count = 0; l.customDepthMaterial = dmat; world.add(fixed(l)); return l; };
-    entry.lo = band(K.get(spec.geo, vr, 1), pmat); if (!isRock && spec.geo !== 'cactus' && spec.geo !== 'fern') { entry.lo2 = band(K.impGeo, K.impMat(spec.geo, vr)); entry.lo2.receiveShadow = false; }
+    entry.lo = band(K.get(spec.geo, vr, LITE && spec.geo === 'cactus' ? 2 : 1), pmat); if (!isRock && spec.geo !== 'cactus' && spec.geo !== 'fern') { entry.lo2 = band(K.impGeo, K.impMat(spec.geo, vr)); entry.lo2.receiveShadow = false; }
     treeTiles.push(entry);
     }
   }
@@ -2249,6 +2249,33 @@ function villageShade() {
   const el = Math.min(4, 1 / Math.max(sunDir.y, 0.05)); // trees: the crown's shadow stretched away from the sun, and a trunk joining it
   for (const L of obstacles.values()) for (const t of L) { if (!t.leafy || Math.abs(t.x - village.x) > VP_SIZE / 2 || Math.abs(t.z - village.z) > VP_SIZE / 2) continue; const h = t.top - t.base, [a, b] = fall(t.x, t.base + h * 0.62, t.z), r = Math.min(t.r, h * 0.45); g.beginPath(); g.ellipse(a, b, r * el, r, Math.atan2(sz, sx), 0, 6.2832); g.fill(); g.lineWidth = 0.7; g.strokeStyle = '#00f'; g.beginPath(); g.moveTo(t.x - ox, t.z - oz); g.lineTo(a, b); g.stroke(); }
   x.globalCompositeOperation = 'lighter'; x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-over';
+}
+// Everywhere else in Lite, trees and boulders near you get a soft shadow laid on the ground: one mesh, rebuilt when you have moved a little.
+// Each shadow is a 3x3 patch draped over the terrain. The last patch is your own bird's, moved every frame
+const TSH_N = 420, TSH_R = 330; let treeSh = null, _tsX = 1e9, _tsZ = 1e9;
+function buildTreeShadows() {
+  treeSh = null; if (!LITE) return; const S = 128, c = document.createElement('canvas'); c.width = S * 2; c.height = S; const x = c.getContext('2d'), R = mulberry32(83), im = x.createImageData(S * 2, S), nz = makeNoise(29);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S * 2; i++) { const u = (i % S + 0.5) / S * 2 - 1, v = (j + 0.5) / S * 2 - 1, d = Math.hypot(u, v), leaf = i < S, n = leaf ? nz(u * 2.6 + 9, v * 2.6) * 0.24 + nz(u * 8, v * 8 + 4) * 0.2 : 0; im.data[(j * S * 2 + i) * 4 + 3] = 255 * (leaf ? smooth(0.95, 0.68, d + n) * (0.82 + 0.18 * smooth(-0.35, 0.05, nz(u * 11 + 30, v * 11))) : Math.max(smooth(0.95, 0.2, Math.hypot(u * 1.15, v * 3.4)), smooth(0.8, 0.15, Math.hypot(u * 3.6, v * 1.2)))); }
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false;
+  const n = TSH_N + 1, g = new THREE.BufferGeometry(), I = new Uint16Array(n * 24); let k = 0; for (let i = 0; i < n; i++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const o = i * 9 + a * 3 + b; I[k++] = o; I[k++] = o + 1; I[k++] = o + 3; I[k++] = o + 1; I[k++] = o + 4; I[k++] = o + 3; }
+  g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 27), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 18), 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 36), 4));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); m.frustumCulled = false; m.renderOrder = -1; world.add(fixed(m)); treeSh = m; _tsX = 1e9;
+}
+function layShadow(i, cx, cz, ux, uz, a, b, al, bird) { // centre, long axis, half length, half width, strength
+  const g = treeSh.geometry.attributes, P = g.position.array, U = g.uv.array, C = g.color.array; for (let q = 0; q < 9; q++) { const u = Math.floor(q / 3) - 1, v = q % 3 - 1, x = cx + ux * a * u - uz * b * v, z = cz + uz * a * u + ux * b * v, o = i * 9 + q; P[o * 3] = x; P[o * 3 + 1] = Math.max(terrainH(x, z), 0) + 0.12; P[o * 3 + 2] = z; U[o * 2] = (u * 0.49 + 0.5) * 0.5 + (bird ? 0.5 : 0); U[o * 2 + 1] = v * 0.49 + 0.5; C[o * 4 + 3] = al; }
+}
+function updateTreeShadows(cam) {
+  if (!treeSh) return; const at = treeSh.geometry.attributes, day = 1 - smooth(0, 0.6, EVE_U.value), cot = Math.min(5, Math.hypot(sunDir.x, sunDir.z) / Math.max(sunDir.y, 0.05)), l = Math.hypot(sunDir.x, sunDir.z) || 1, ux = -sunDir.x / l, uz = -sunDir.z / l, dark = 0.52 * day * clamp(sun.intensity / Math.max(envBase.sunI, 0.01), 0, 1);
+  const lit = (x, z) => { if (!TS_U.data) return 1; const M = TS_U.M, i = Math.floor((x / WORLD + 0.5) * M), j = Math.floor((z / WORLD + 0.5) * M); return i < 0 || j < 0 || i >= M || j >= M ? 1 : 1 - TS_U.data[j * M + i] / 255; };
+  treeSh.visible = dark > 0.02; if (!treeSh.visible) return; treeSh.material.opacity = dark;
+  const all = Math.hypot(cam.x - _tsX, cam.z - _tsZ) > 12; if (all) { _tsX = cam.x; _tsZ = cam.z; let n = 0; const m = Math.ceil(TSH_R / OB_CELL), cx = Math.floor(cam.x / OB_CELL), cz = Math.floor(cam.z / OB_CELL);
+    const put = t => { if (n >= TSH_N || (t.kind !== 'tree' && t.kind !== 'rock')) return; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > TSH_R || (Math.abs(t.x - village.x) < VP_SIZE / 2 && Math.abs(t.z - village.z) < VP_SIZE / 2 && !t.st)) return;
+      const h = t.top - t.base, rock = t.kind === 'rock', y = h * (rock ? 0.3 : t.leafy ? 0.62 : 0.5), v = h * (rock ? 0.4 : t.leafy ? 0.36 : 0.5), r = rock ? t.r * 1.05 : t.leafy ? Math.min(t.r, h * 0.5) * 1.1 : Math.max(t.r, 0.4); let s = 0; while (s < y * 4 && t.base + y - s > terrainH(t.x + ux * cot * s, t.z + uz * cot * s)) s += 0.5; // where the middle of the crown lands
+      const x = t.x + ux * cot * s, z = t.z + uz * cot * s, a = Math.hypot(r, v * Math.min(cot, 3)) , L = lit(x, z); if (L < 0.1 || terrainH(x, z) < 0.3) return; layShadow(n++, x, z, ux, uz, a, r, L * smooth(TSH_R, TSH_R - 90, d), false); };
+    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) { const L = obstacles.get((cx + i) + ',' + (cz + j)); if (L) for (const t of L) put(t); } for (const t of standAll) put(t);
+    treeSh.geometry.setDrawRange(0, (n + 1) * 24); treeSh.userData.n = n; }
+  { const i = treeSh.userData.n || 0, p = bird.pos; let s = 0; while (s < 90 && p.y - s > Math.max(terrainH(p.x + ux * cot * s, p.z + uz * cot * s), 0)) s += 0.6; const x = p.x + ux * cot * s, z = p.z + uz * cot * s, hx = 2 * (bird.q.x * bird.q.z + bird.q.w * bird.q.y), hz = 1 - 2 * (bird.q.x * bird.q.x + bird.q.y * bird.q.y), hl = Math.hypot(hx, hz) || 1, w = 0.75 + s * 0.02; layShadow(i, x, z, hx / hl, hz / hl, w, w, s >= 90 ? 0 : lit(x, z) * smooth(80, 8, s) * 1.2, true); }
+  for (const [a, k] of [[at.position, 27], [at.uv, 18], [at.color, 36]]) { a.clearUpdateRanges(); if (!all && treeSh.userData.up) a.addUpdateRange((treeSh.userData.n || 0) * k, k); a.needsUpdate = true; } treeSh.userData.up = true; // usually only your bird's patch goes to the graphics card
 }
 // Paths, vegetable beds and garden trees. Every household walks to the church by the easiest way: round buildings, along the slope,
 // and onto a path someone already made. Lanes widen where more people share them.
@@ -5960,7 +5987,7 @@ function syncMenu() {
 }
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
-  if (key === 'tod') { applyTimeOfDay(v); villageShade(); }
+  if (key === 'tod') { applyTimeOfDay(v); villageShade(); _tsX = 1e9; }
   if (key === 'quality') { if ((v === 'lite') !== LITE) { toast(v === 'lite' ? 'Switching to Lite mode…' : 'Leaving Lite mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
   if (key === 'sound') sfx.refresh();
   if (key === 'control') { aim.engaged = false; if (v === 'eyes') eyeOpen(); else eyeStop(); }
@@ -6287,7 +6314,7 @@ function killCamFrame(dt) {
   camera.position.y = Math.max(camera.position.y, terrainH(camera.position.x, camera.position.z) + 1.5);
   camera.fov = kc.fov; camera.updateProjectionMatrix();
   // ----- keep the world alive around the shot
-  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position); updateStand(camera.position); updateTerrainLod(camera.position);
+  updateParts(dt * rate); updateWeather(dt); updateTreeLod(camera.position); updateStand(camera.position); updateTreeShadows(camera.position); updateTerrainLod(camera.position);
   sun.target.position.copy(snapShadowCenter(bp)); sun.position.copy(sun.target.position).addScaledVector(sunDir, 600);
   waterMat.uniforms.uTime.value = clock; swayU.uTime.value = clock; updateGrass(); sfx.wind(22);
   monitorQuality(dt); render();
@@ -6387,7 +6414,7 @@ function frame(now) {
   if (kc.active) { killCamFrame(0); return; }
   updateCamera(dt);
   updateSpeedLines(dt);
-  updateTreeLod(camera.position); updateStand(camera.position); updateTerrainLod(camera.position);
+  updateTreeLod(camera.position); updateStand(camera.position); updateTreeShadows(camera.position); updateTerrainLod(camera.position);
   updateAir(dt);
   updateSpeedFx(dt);
   updateTrails();
@@ -6437,7 +6464,7 @@ const steps = [
   ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); woodThr = null; village = findVillage(); }],
   ['painting land', () => { layFarm(); buildTerrain(); buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
-  ['growing plants', () => { buildTrees(); layWoodFloor(); buildCanopy(); }],
+  ['growing plants', () => { buildTrees(); layWoodFloor(); buildCanopy(); buildTreeShadows(); }],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
   ['building the village', () => { buildVillage(); buildNest(); buildGrounds(); buildLife(); buildFalls(); buildScrub(); buildFarmEdges(); }],
   ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); buildLeaves(); buildWeeds(); }],

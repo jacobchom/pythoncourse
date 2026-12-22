@@ -331,3 +331,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Village map is 1024 px in Lite as well (crisper path edges).
 - Lite church stone: large blocks stay visible further away. Desert cliffs get dark streaks running down them.
 - Yard walls, sheds, the lighthouse, and anything more than 352 m from the village centre still have no shadow in Lite.
+
+## v125: shadows across Lite's countryside
+- `buildTreeShadows()` / `updateTreeShadows()`: trees, cactuses and boulders within 330 m get a soft shadow draped over the ground (one mesh, 3x3 patches, rebuilt every 12 m of movement, about 0.3 ms). Skipped where a mountain already shades the ground, inside the painted village map, and at dusk.
+- Your own bird casts one too, moved every frame.
+- Cactuses: ribs in Lite, pale spine lines and a corky foot everywhere.
