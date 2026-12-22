@@ -363,3 +363,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Grass palette was about half as bright as the other maps' (dark flat emerald); now warmer and lighter with visible clearings. Cliff moss keeps the old dark green (`PAL.tropics.moss`).
 - `growBanana` / `growBloom`: banana clumps and hibiscus in three colours, placed by `buildScrub()` with its own random sequence; thickest round the village and along the jungle's edge. `soft: true` specs are never obstacles and vanish at 900 m (High), 550 m (Medium), 260 m (Lite).
 - Lite village speed is level with v130 in the test browser. Medium was not timed.
+
+## v132: Red canyon's town
+- `dressChurch(dome)`: limewashed mission church with painted foot, tower cornices and pilasters, arched windows and belfry with a bell, carved doorway, buttresses, scrolled gables.
+- `dressAdobe`: painted window frames and doors, timber lintels, windows front and back, colour bands, corner buttresses (`Q`, its own random sequence). High/Medium also get roof spouts and chilli strings. Pots stand on a mud bench instead of floating.
+- Village view in the test browser: Lite about 5% slower than v131, High about 5-8% slower (one run). Buttresses are not solid.
