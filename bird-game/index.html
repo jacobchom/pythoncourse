@@ -1890,7 +1890,53 @@ function buildSmoke(homes) {
       }` }));
   smoke.frustumCulled = false; smoke.renderOrder = 2; world.add(smoke);
 }
-function updateSmoke() { if (!smoke) return; smoke.visible = camera.position.distanceToSquared(village) < 2.6e6; SMOKE_U.uT.value = clock; SMOKE_U.uW.value.set(WIND.x, WIND.z); SMOKE_U.uFD.value = scene.fog.density; }
+function updateSmoke() { if (smoke) smoke.visible = camera.position.distanceToSquared(village) < 2.6e6; SMOKE_U.uT.value = clock; SMOKE_U.uW.value.set(WIND.x, WIND.z); SMOKE_U.uFD.value = scene.fog.density; }
+// waterfalls: streams that find their own way down steep clefts into the sea or a lake, with spray drifting off the foot
+const falls = []; let fallMesh = null, fallSpray = null;
+function buildFalls() {
+  falls.length = 0; fallMesh = fallSpray = null; const want = B === BIOMES.arctic ? 12 : B === BIOMES.tropics ? 9 : B === BIOMES.island ? 6 : 0; if (!want) return;
+  const R = mulberry32(8080 + B.seed), cand = [], nv = new THREE.Vector3(), tries = LITE ? 9000 : 16000;
+  for (let k = 0; k < tries; k++) {
+    const near = k % 3 === 0, r = (near ? 3200 : 7600) * Math.sqrt(R()), a = R() * 6.2832, x0 = (near ? village.x : 0) + Math.cos(a) * r, z0 = (near ? village.z : 0) + Math.sin(a) * r; if (Math.abs(x0) > HALF * 0.9 || Math.abs(z0) > HALF * 0.9) continue;
+    const h0 = terrainH(x0, z0); if (h0 < 45 || h0 > 330) continue; terrainNormal(x0, z0, nv); if (nv.y > 0.86) continue;
+    const gl = Math.hypot(nv.x, nv.z) || 1, px = -nv.z / gl * 18, pz = nv.x / gl * 18, cleft = (terrainH(x0 + px, z0 + pz) + terrainH(x0 - px, z0 - pz)) / 2 - h0; if (cleft < 0.5) continue; // water runs in hollows, not down ridges
+    const pts = [[x0, h0, z0]]; let x = x0, z = z0, h = h0, len = 0, dx = nv.x / gl, dz = nv.z / gl, flat = 0, ok = false, dry = false; const inland = B === BIOMES.island;
+    for (let i = 0; i < 110; i++) { terrainNormal(x, z, nv); const l = Math.hypot(nv.x, nv.z); if (l > 0.02) { dx = dx * 0.45 + nv.x / l * 0.55; dz = dz * 0.45 + nv.z / l * 0.55; } const m = Math.hypot(dx, dz) || 1; x += dx / m * 4; z += dz / m * 4; const nh = Math.min(h, terrainH(x, z)); len += 4; if (terrainH(x, z) > h + 1.5) break; flat = h - nh < 0.8 ? flat + 1 : 0; if (inland && flat > 2 && h0 - nh > 55) { pts.push([x, nh, z]); h = nh; ok = dry = true; break; } if (flat > 9) break; h = nh; pts.push([x, h, z]); if (h <= SEA - 0.6) { ok = true; break; } }
+    if (!ok) continue; const steep = (h0 - Math.max(h, 0)) / len, drop = h0 - Math.max(h, 0); if (steep < 0.8) continue; cand.push({ pts, dry, h: drop, sc: steep * Math.sqrt(drop) * (1 + Math.min(cleft, 8) * 0.12) * (near ? 1.25 : 1) });
+  }
+  cand.sort((a, b) => b.sc - a.sc); for (const c of cand) { if (falls.length >= want) break; const e = c.pts[c.pts.length - 1]; if (falls.some(f => Math.hypot(f.x - e[0], f.z - e[2]) < 620)) continue; falls.push({ x: e[0], z: e[2], y: Math.max(e[1], 0), dry: c.dry, top: c.pts[0], h: c.h, pts: c.pts, w: 3.6 + R() * 3 + c.h * 0.02 }); }
+  if (!falls.length) return; const P = [], U = [], I = [], M = 6, nn = new THREE.Vector3();
+  for (const f of falls) { let run = 0; const n = f.pts.length; f.pts.forEach((q, i) => { const a = f.pts[Math.max(0, i - 1)], b = f.pts[Math.min(n - 1, i + 1)], tx = b[0] - a[0], tz = b[2] - a[2], tl = Math.hypot(tx, tz) || 1, sx = -tz / tl, sz = tx / tl; if (i) run += Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]); terrainNormal(q[0], q[2], nn);
+      const w = f.w * (0.6 + 0.4 * Math.min(1, i / 5)) * (1 + 0.5 * i / n), base = P.length / 3; for (let j = 0; j <= M; j++) { const e = j / M * 2 - 1, x = q[0] + sx * e * w, z = q[2] + sz * e * w, lift = 0.25 + 0.85 * (1 - e * e), y = Math.max(terrainH(x, z), !f.dry && i > n - 3 ? SEA + 0.1 : -99); P.push(x + nn.x * lift, y + nn.y * lift, z + nn.z * lift); U.push(e, run, i / (n - 1), Math.abs(f.x % 17) + (f.dry ? 100 : 0)); if (i && j) I.push(base + j - 1, base + j, base - M - 1 + j, base + j - 1, base - M - 1 + j, base - M - 2 + j); } }); f.len = run; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(U, 4)); g.setIndex(I); g.computeVertexNormals();
+  SMOKE_U.uSky = CLOUD_U.sky; SMOKE_U.uSun = CLOUD_U.sun;
+  fallMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: SMOKE_U,
+    vertexShader: 'attribute vec4 aU; varying vec4 vU; varying vec3 vRay; varying float vUp; void main(){ vU = aU; vUp = abs(normal.y); vRay = position - cameraPosition; vec4 mv = viewMatrix * vec4(position, 1.); mv.xyz *= 1. - min(.012, length(mv.xyz) * .00002 + .001); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: FOG_GLSL + `uniform vec3 uSky, uSun, uFogC2; uniform float uFD, uT; varying vec4 vU; varying vec3 vRay; varying float vUp;
+      void main(){ float dry = step(100., vU.w), s = (vU.w - dry * 100.) * 31., v = vU.y, sp = mix(15., 7., smoothstep(.5, .9, vUp)), x = vU.x + (csNoise(vec2(v * .06, s)) - .5) * .35; // strands of falling water, faster where it is steep
+        float a1 = csNoise(vec2(x * 4. + s, v * .09 - uT * sp * .09)), a2 = csNoise(vec2(x * 11. + s, v * .22 - uT * sp * .22)), a3 = csNoise(vec2(x * 26. + s, v * .5 - uT * sp * .5)), puls = csNoise(vec2(s, v * .05 - uT * sp * .05));
+        float w = a1 * .45 + a2 * .33 + a3 * .22, foam = smoothstep(.28, .72, w + .12 * puls + .1 * vU.z), edge = smoothstep(1., .55, abs(x) + (a2 - .5) * .5);
+        float al = edge * (.3 + .7 * foam) * smoothstep(0., .04, vU.z) * .94 * (1. - dry * smoothstep(.86, 1., vU.z)); if (al < .01) discard;
+        vec3 li = uSky * .85 + uSun * .5, c = mix(vec3(.36, .5, .56), vec3(1.12), foam) * li; gl_FragColor = vec4(applyFog(c, vRay, uFogC2, uFD), al);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  fallMesh.renderOrder = 1; fallMesh.frustumCulled = false; world.add(fallMesh);
+  { const L = [], own = rand; for (const f of falls) for (let i = 0; i < (f.dry ? 26 : 11); i++) { const a = R() * 6.2832, d = f.w * (f.dry ? 0.5 + R() * 1.9 : 1 + R() * 1.6), x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d, h = terrainH(x, z); if (h < -2.5) continue; L.push({ x, z, h, H: 1.2 + R() * R() * 4, rot: R() * 6.28, w: 0.8 + R() * 0.5 }); } // boulders the water has brought down
+    const spec = B.plants.find(q => q.geo === 'rock'); rand = R; try { if (L.length) buildTrees([{ geo: 'rock', list: L, col: spec ? spec.col : 0x77736a }]); } finally { rand = own; } }
+  const per = LITE ? 7 : 20, o = new Float32Array(falls.length * per * 3), k = new Float32Array(falls.length * per * 3), geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
+  falls.forEach((f, i) => { for (let j = 0; j < per; j++) { const n = (i * per + j) * 3, q = f.pts[Math.max(0, f.pts.length - 1 - Math.floor(R() * R() * f.pts.length * 0.4))]; o[n] = q[0] + (R() - 0.5) * f.w * 2; o[n + 1] = Math.max(q[1], 0) + 1; o[n + 2] = q[2] + (R() - 0.5) * f.w * 2; k[n] = R(); k[n + 1] = R(); k[n + 2] = 0.6 + Math.min(1.4, f.h / 130); } });
+  geo.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 3)); geo.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 3)); geo.instanceCount = falls.length * per;
+  fallSpray = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: SMOKE_U,
+    vertexShader: `attribute vec3 aO, aK; uniform float uT; uniform vec2 uW; varying vec2 vU; varying float vA, vR; varying vec3 vRay;
+      void main(){ float a = fract(uT / (4.5 + aK.y * 3.) + aK.x); vR = aK.y; vU = uv * 2. - 1.; vec3 p = aO; p.y += sin(a * 2.4) * 5. * aK.z; p.xz += uW * a * 2.2 + vec2(sin(aK.x * 40.), cos(aK.x * 40.)) * a * 5. * aK.z;
+        vA = smoothstep(0., .15, a) * pow(1. - a, 1.3) * .42; float s = (4. + a * 13.) * aK.z, an = aK.y * 6.28 + a * .8; vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * position.xy; vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += q * s; vRay = p - cameraPosition; vA *= smoothstep(3., 14., length(vRay)); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: FOG_GLSL + `uniform vec3 uSky, uSun, uFogC2; uniform float uFD, uT; varying vec2 vU; varying float vA, vR; varying vec3 vRay;
+      void main(){ float r = length(vU), n = csNoise(vU * 2.4 + vR * 40.) * .65 + csNoise(vU * 6. + vR * 17. + uT * .3) * .35, a = smoothstep(1., .05, r + (n - .5) * .8) * vA; if (a < .004) discard; gl_FragColor = vec4(applyFog((uSky * .9 + uSun * .6), vRay, uFogC2, uFD), a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); fallSpray.frustumCulled = false; fallSpray.renderOrder = 2; world.add(fallSpray);
+}
 // signs of life: washing on lines beside the houses, and boats on the nearest water
 let boats = null, lineAt = null;
 function lifeCol(g, hex) { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new THREE.Color(hex), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -6273,7 +6319,7 @@ const steps = [
   ['filling water', () => { waterMat = buildWater(); }],
   ['growing plants', () => { buildTrees(); layWoodFloor(); }],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
-  ['building the village', () => { buildVillage(); buildNest(); buildGrounds(); buildLife(); buildScrub(); buildFarmEdges(); }],
+  ['building the village', () => { buildVillage(); buildNest(); buildGrounds(); buildLife(); buildFalls(); buildScrub(); buildFarmEdges(); }],
   ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); buildLeaves(); buildWeeds(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
   ['releasing animals', () => { buildPrey(); buildPredators(); }],
@@ -6307,7 +6353,7 @@ function boot() {
       weeds: () => weeds, boats: () => boats, lines: () => lineAt,
       strike() { const d = strike(); wx.flash = 1; bolt.visible = true; return d; },
       farm: { cell: farmCell, count: () => FARM.uFT.value.image.data.filter((v, i) => i % 4 === 0 && v).length },
-      leafRun(sec) { for (let t = 0; t < sec; t += 0.033) { clock += 0.033; updateLeaves(0.033); } return leaves.filter(l => l.life > 0).length; },
+      falls, leafRun(sec) { for (let t = 0; t < sec; t += 0.033) { clock += 0.033; updateLeaves(0.033); } return leaves.filter(l => l.life > 0).length; },
       gaze, eyeSample, eyeFit, eyeCal, readInput, updateHud, updateCamera,
       birdMesh: () => birdMesh, footCam(v) { footCam = v; }, pose(inp, sec) { for (let t = 0; t < sec; t += 1 / 60) { this.sim(1 / 60, inp); clock += 1 / 60; updateBirdVisual(1 / 60); } },
       net, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },

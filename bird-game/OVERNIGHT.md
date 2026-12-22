@@ -267,3 +267,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Boulders** (`CAP_U`): moss on the Green isle and Coral islands, snow on the fjords, rock beds in the canyon. Darker at the foot. The pink, egg-like look at sunset is gone.
 - Speed against v113: no slowdown (1422 vs 1572 ms, fastest of three; the gain is probably noise).
 - Dropped: Green isle boats nearer the village, because the coast is too far away; big tropical leaves, which only look large with the camera inside a tree.
+
+## v115: waterfalls
+- `buildFalls` / `falls`: streams trace their own way down steep hollows. 12 on the Frozen fjords and 9 on the Coral islands reach the water; 6 on the Green isle land inland and fade out among boulders. None in the Red canyon.
+- Moving strands and foam in the shader, drifting spray at the foot (shares `SMOKE_U`), boulders piled at the base. Own random sequence, so trees and animals stay put.
+- Speed against v114 on the fjords: 1605 vs 1640 ms fastest of three, about 27 more draws in the whole run. No measurable cost.
+- Known: at dusk the water picks up the pink sky. No sound. Falls aren't solid and don't push the bird.
