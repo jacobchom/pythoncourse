@@ -261,3 +261,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Lite canyon:** banded cliffs and rippled sand. Garden soil is brown with rows instead of near black.
 - Adds 3,000 to 12,000 triangles per frame. Speed against v112: no measurable change on the fjords or canyon (runs vary by 25%).
 - Side effect: some trees and animals stand in different places in Lite than before.
+
+## v114: leaves on the wind, boulders that belong
+- **Leaves:** more of them (620, was 420; Lite 90, was 60) from trees up to 75 m away. On the Green isle and Coral islands, leaves and petals also blow across open ground. Every 10 to 25 seconds a small whirlwind (`swirl`) spins loose leaves into a column near where you're looking.
+- **Boulders** (`CAP_U`): moss on the Green isle and Coral islands, snow on the fjords, rock beds in the canyon. Darker at the foot. The pink, egg-like look at sunset is gone.
+- Speed against v113: no slowdown (1422 vs 1572 ms, fastest of three; the gain is probably noise).
+- Dropped: Green isle boats nearer the village, because the coast is too far away; big tropical leaves, which only look large with the camera inside a tree.

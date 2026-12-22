@@ -367,7 +367,7 @@ function buildFarmEdges() {
   if (V.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.computeVertexNormals(); const mt = new THREE.MeshStandardMaterial({ color: 0x8b867b, roughness: 0.97, side: THREE.DoubleSide }); mt.onBeforeCompile = buildShader('ston', 'drystone'); mt.customProgramCacheKey = () => 'blddry'; const m = new THREE.Mesh(g, mt); m.position.set(village.x, 0, village.z); m.castShadow = m.receiveShadow = true; world.add(fixed(m)); }
   const own = rand; rand = R; try { buildTrees([{ geo: 'hedge', list: hedge }, { geo: 'broad', list: broad }]); } finally { rand = own; }
 }
-const EVE_U = { value: 0 }, SKYL_U = { value: new THREE.Color(1, 1, 1) }; // evening: colours drain and lamps show; how much light the open sky gives
+const CAP_U = { value: 0 }, EVE_U = { value: 0 }, SKYL_U = { value: new THREE.Color(1, 1, 1) }; // evening: colours drain and lamps show; how much light the open sky gives
 const BLOW_U = { value: 0 }; // how much loose sand or snow the wind is carrying along the ground
 const swayU = { uTime: { value: 0 }, uSway: { value: 0.012 } }; // shared by tree materials
 // ---------------------------------------------------------------- utilities
@@ -530,7 +530,7 @@ const BIOMES = {
     flowers: 1, grass: { dry: 0.9 }, height: islandHeight, paint: paintIsland, radius: 6500, outside: -60, wind: [3.2, 1.2], fog: 0.00017, fogTint: null,
     water: { deep: 0x306987, shallow: 0x61bfc4 }, thermals: 16, thermalW: [3.2, 5.5], fields: true, coast: true,
     village: { walls: [0xe6dac4, 0xdccbae, 0xe4dfd3, 0xcdb898, 0xdad2be], roofs: [0x9a5a42, 0x85503f, 0x8f6450, 0xa06a4c] },
-    wood: { share: 0.27, top: 430, floor: 0x3d4a22 }, plants: [{ geo: 'pine', n: 3000, h: [5, 430], forest: true, stand: -1 }, { geo: 'broad', n: 4200, h: [5, 230], forest: true, stand: 1 }, { geo: 'birch', n: 1700, h: [5, 230], forest: true, stand: 1 }, { geo: 'poplar', n: 1100, h: [4, 120], clump: true, slope: 0.2 }, { geo: 'fern', n: 5500, h: [3, 300], forest: true, slope: 0.45 }, { geo: 'rock', n: 5000, clump: true, h: [4, 600], slope: 0.7, col: 0x8a857c }], flockKind: 'gull',
+    wood: { share: 0.27, top: 430, floor: 0x3d4a22 }, plants: [{ geo: 'pine', n: 3000, h: [5, 430], forest: true, stand: -1 }, { geo: 'broad', n: 4200, h: [5, 230], forest: true, stand: 1 }, { geo: 'birch', n: 1700, h: [5, 230], forest: true, stand: 1 }, { geo: 'poplar', n: 1100, h: [4, 120], clump: true, slope: 0.2 }, { geo: 'fern', n: 5500, h: [3, 300], forest: true, slope: 0.45 }, { geo: 'rock', n: 5000, clump: true, h: [4, 600], slope: 0.7, col: 0x7b766c }], flockKind: 'gull',
     prey: { bird: { name: 'Pigeon', col: [0x8a94a3, 0x6f7987, 0x5d7f78] }, rabbit: { name: 'Rabbit', col: [0x8b6e52, 0xd8c7ad], ears: 1 }, fish: { name: 'Fish', col: [0xb9c6d1, 0x3d5566], n: 28 },
       duck: { name: 'Mallard', col: [0x8a7560, 0x2f6b3a, 0xe0a83a] }, mouse: { name: 'Vole', col: 0x6b5640 }, herd: { name: 'Red deer', col: 0x8a5a36, belly: 0xd8c0a0, horns: 'antler', size: 1 },
       herd2: { name: 'Sheep', col: 0xece6d8, belly: 0xd8d0c0, face: 0x2a2420, horns: null, size: 0.72, stocky: true, wool: true }, snake: { name: 'Adder', col: 0x7a6a48, pat: 0x2a2018 }, shore: { name: 'Grey seal', kind: 'seal', col: 0x7a7d80 } },
@@ -542,7 +542,7 @@ const BIOMES = {
     grass: { dry: 0.95, dens: 0.5, len: 0.6, tint: [0.92, 0.86, 0.64] }, height: desertHeight, paint: paintDesert, radius: 7300, outside: 40, wind: [2.2, -1.2], fog: 0.00011, fogTint: 0xdcc8a6,
     water: { deep: 0x2f5a4a, shallow: 0x6aa58a }, thermals: 22, thermalW: [4.5, 7], fields: false, coast: false, dome: true,
     village: { walls: [0xd9a66b, 0xc98f58, 0xe8c08e, 0xd7b48a], roofs: null },
-    plants: [{ geo: 'cactus', n: 1800, h: [3, 300], slope: 0.25, clump: true }, { geo: 'shrub', n: 6500, h: [1, 400], slope: 0.35, clump: true, big: 1.9 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0x86503a }], flockKind: 'vulture',
+    plants: [{ geo: 'cactus', n: 1800, h: [3, 300], slope: 0.25, clump: true }, { geo: 'shrub', n: 6500, h: [1, 400], slope: 0.35, clump: true, big: 1.9 }, { geo: 'palm', n: 180, h: [0.5, 8], nearWater: true }, { geo: 'rock', n: 18000, clump: true, h: [2, 500], slope: 0.7, col: 0xb27452 }], flockKind: 'vulture',
     prey: { bird: { name: 'Dove', col: [0xc9b49a, 0xa8957c, 0x9c8a74] }, rabbit: { name: 'Jackrabbit', col: [0xb09270, 0xe8dcc6], ears: 1.5 }, fish: { name: 'Catfish', col: [0x8a7a5a, 0x4a4030], n: 10 },
       duck: { name: 'Teal', col: [0x9c8670, 0x7a4a2a, 0x333333] }, mouse: { name: 'Kangaroo rat', col: 0xc9a477 }, herd: { name: 'Bighorn sheep', col: 0xa08060, belly: 0xe8dcc8, horns: 'curl', size: 0.85 },
       herd2: { name: 'Pronghorn', col: 0xc89a60, belly: 0xf2ece0, horns: 'prong', size: 0.78 }, snake: { name: 'Rattlesnake', col: 0xb8a070, pat: 0x5a4430 }, shore: { name: 'Desert tortoise', kind: 'tortoise', col: 0x8a7a5a } },
@@ -1551,9 +1551,11 @@ function plantKit() {
       float ph = dot(instanceMatrix[3].xz, vec2(0.05, 0.07)), k = uSway * transformed.y * transformed.y; transformed.x += (sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.9 + ph * 1.7) * 0.25) * k; transformed.z += cos(uTime * 1.1 + ph * 1.3) * 0.45 * k;
       #endif`); };
   K.cacD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  K.rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, envMapIntensity: 0.7 }); K.rock.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vRW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRW = position * 4.; \n#ifdef USE_INSTANCING\n vRW = (instanceMatrix * vec4(position, 1.)).xyz;\n#endif'); sh.fragmentShader = `varying vec3 vRW; float rH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float rN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(rH(i), rH(i + vec3(1,0,0)), f.x), mix(rH(i + vec3(0,1,0)), rH(i + vec3(1,1,0)), f.x), f.y), mix(mix(rH(i + vec3(0,0,1)), rH(i + vec3(1,0,1)), f.x), mix(rH(i + vec3(0,1,1)), rH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  K.rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, envMapIntensity: 0.7 }); K.rock.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vRW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRW = position * 4.; \n#ifdef USE_INSTANCING\n vRW = (instanceMatrix * vec4(position, 1.)).xyz;\n#endif'); sh.uniforms.uCap = CAP_U; sh.fragmentShader = `uniform float uCap; varying vec3 vRW; float rH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float rN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(rH(i), rH(i + vec3(1,0,0)), f.x), mix(rH(i + vec3(0,1,0)), rH(i + vec3(1,1,0)), f.x), f.y), mix(mix(rH(i + vec3(0,0,1)), rH(i + vec3(1,0,1)), f.x), mix(rH(i + vec3(0,1,1)), rH(i + vec3(1,1,1)), f.x), f.y), f.z); }
     ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float rd = length(vViewPosition), rf = 1. - smoothstep(40., 160., rd); float rg = rN(vRW * 2.2) * .5 + rN(vRW * 7.) * .3 + rN(vRW * 24.) * .2, lich = smoothstep(.6, .72, rN(vRW * 1.7 + 5.) * .7 + rN(vRW * 11.) * .3); diffuseColor.rgb *= mix(1., .6 + .8 * rg, rf); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .43, .33) * (.7 + .5 * rg), lich * .5 * rf);`)
+      float rd = length(vViewPosition), rf = 1. - smoothstep(40., 160., rd); float rg = rN(vRW * 2.2) * .5 + rN(vRW * 7.) * .3 + rN(vRW * 24.) * .2, lich = smoothstep(.6, .72, rN(vRW * 1.7 + 5.) * .7 + rN(vRW * 11.) * .3); diffuseColor.rgb *= mix(1., .6 + .8 * rg, rf); diffuseColor.rgb = mix(diffuseColor.rgb, uCap < .5 ? diffuseColor.rgb * vec3(1.45, 1.35, 1.2) : vec3(.42, .43, .33) * (.7 + .5 * rg), lich * .5 * rf); if (uCap < .5) diffuseColor.rgb *= .72 + .5 * rN(vec3(vRW.x * .5, vRW.y * 6., vRW.z * .5)); // canyon rock keeps its beds
+      { float up = dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); diffuseColor.rgb *= .62 + .38 * smoothstep(-.5, .35, up); // darker where it turns under, into the soil
+        float cap = smoothstep(.55, .95, up * .8 + (rN(vRW * 1.3 + 2.) - .5) * 1.3 + (rg - .5) * .6); if (uCap > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, .86, .92), smoothstep(.25, .6, cap)); else if (uCap > .5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.13, .16, .05), vec3(.25, .26, .1), rg), cap * .7); }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float bh = rg * .09 * rf; vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (dFdx(bh) * r1 + dFdy(bh) * r2); normal = normalize(abs(det) * normal - gr); }`); };
   K.get = (name, v, lod) => { const k = name + v + lod; return K.geo[k] || (K.geo[k] = PLANTS[name][v](lod)); };
@@ -1622,6 +1624,7 @@ function layWoodFloor() {
   WOOD_U.value.dispose(); const t = WOOD_U.value = new THREE.DataTexture(O, NV, NV, THREE.RedFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
 }
 function buildTrees(extra) { // extra: hand-placed plants, each with its own list
+  CAP_U.value = B === BIOMES.arctic ? 2 : B === BIOMES.desert ? 0 : 1; // boulders carry moss, snow or nothing
   if (!extra) treeTiles.length = 0; _lodKey = '';
   const K = plantKit();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color(), leanQ = new THREE.Quaternion(), leanE = new THREE.Euler();
@@ -2472,7 +2475,7 @@ function updateDrift(dt) {
   drift.geometry.attributes.position.needsUpdate = true;
 }
 // leaves: shaken off the trees around you, fluttering down on the wind, tumbling along the ground and settling
-const LEAF_N = LITE ? 60 : 420, leaves = []; let leafMesh = null, leafSrc = [], leafT = 0;
+const LEAF_N = LITE ? 90 : 620, swirl = { on: 0, wait: 5, x: 0, z: 0, k: 1 }, leaves = []; let leafMesh = null, leafSrc = [], leafT = 0;
 const LEAF_COL = { island: [0x6f8f2e, 0x8fa53a, 0xb98f2c, 0xa85a22, 0x5d7a28], tropics: [0x4f8a2c, 0x7ba23a, 0xd8587a, 0xe9a0b4, 0x9aa83a], arctic: [0x5d6b3a, 0x7a6a3c, 0x8a7a4a, 0x4c5a34, 0x9a8450], desert: [0x9a7b42, 0xb89455, 0x7d6a3a, 0xa8844c, 0x8c7440] };
 const leafMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); // light glows through a leaf, so the far side is never black
 leafMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * .7 + diffuseColor.rgb * .55;\n#include <opaque_fragment>'); };
@@ -2490,13 +2493,21 @@ function buildLeaves() {
 const _lfm = new THREE.Matrix4(), _lfq = new THREE.Quaternion(), _lfe = new THREE.Euler(), _lfs = new THREE.Vector3();
 function updateLeaves(dt) {
   if (!leafMesh) return; const cp = camera.position, wind = wx.p.wind, low = cp.y - Math.max(terrainH(cp.x, cp.z), SEA) < 130; leafMesh.visible = low && qual.level < 4; if (!leafMesh.visible) return;
-  if ((leafT -= dt) <= 0) { leafT = 0.5; leafSrc.length = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const x = cp.x + i * OB_CELL, z = cp.z + j * OB_CELL, L = obstacles.get(Math.floor(x / OB_CELL) + ',' + Math.floor(z / OB_CELL)); if (L) for (const o of L) if (o.leafy && Math.hypot(o.x - cp.x, o.z - cp.z) < 60) leafSrc.push(o); } }
-  const gust = 0.6 + 0.5 * Math.sin(clock * 0.31) + 0.35 * Math.sin(clock * 0.83 + 1), want = Math.min(LEAF_N, leafSrc.length * 26 * (0.6 + 0.5 * wind)), wxv = WIND.x * (0.35 + 0.35 * gust), wzv = WIND.z * (0.35 + 0.35 * gust);
+  if ((leafT -= dt) <= 0) { leafT = 0.5; leafSrc.length = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const x = cp.x + i * OB_CELL, z = cp.z + j * OB_CELL, L = obstacles.get(Math.floor(x / OB_CELL) + ',' + Math.floor(z / OB_CELL)); if (L) for (const o of L) if (o.leafy && Math.hypot(o.x - cp.x, o.z - cp.z) < 75) leafSrc.push(o); } }
+  const gust = 0.6 + 0.5 * Math.sin(clock * 0.31) + 0.35 * Math.sin(clock * 0.83 + 1), open = B === BIOMES.island || B === BIOMES.tropics ? 0.16 : 0, want = Math.min(LEAF_N, leafSrc.length * 26 * (0.6 + 0.5 * wind) + LEAF_N * open * (0.6 + 0.5 * wind)), wxv = WIND.x * (0.35 + 0.35 * gust), wzv = WIND.z * (0.35 + 0.35 * gust);
   let births = 6 + wind * 4;
+  // now and then the wind curls round on itself and spins the loose leaves up into a column
+  if (swirl.on > 0) { swirl.on -= dt; swirl.x += WIND.x * 0.7 * dt; swirl.z += WIND.z * 0.7 * dt; if (swirl.on <= 0) swirl.wait = 7 + Math.random() * 10; }
+  else if ((swirl.wait -= dt) <= 0) { const v = camera.getWorldDirection(_lfs), a = Math.atan2(v.z, v.x) + (Math.random() - 0.5) * 1.1, r = 14 + Math.random() * 22; swirl.x = cp.x + Math.cos(a) * r; swirl.z = cp.z + Math.sin(a) * r; const g = terrainH(swirl.x, swirl.z); if (g > SEA + 1 && (leafSrc.length || open)) { swirl.on = 7 + Math.random() * 5; swirl.k = 0.7 + Math.random() * 0.8; } else swirl.wait = 2; }
   for (let i = 0; i < LEAF_N; i++) { const l = leaves[i];
-    if (l.life <= 0) { if (i < want && births > 0 && Math.random() < 0.08) { births--; const o = leafSrc[Math.floor(Math.random() * leafSrc.length)], a = Math.random() * 6.28, r = o.r * (0.5 + 0.6 * Math.random()), g = terrainH(o.x, o.z); l.p.set(o.x + Math.cos(a) * r, g + (o.top - g) * (0.35 + 0.55 * Math.random()), o.z + Math.sin(a) * r); l.life = 9 + Math.random() * 9; l.rest = 0; l.s = 0; l.sp = 0.7 + Math.random() * 0.6; l.size = 0.26 + Math.random() * 0.26; } else { _lfm.makeScale(0, 0, 0); leafMesh.setMatrixAt(i, _lfm); continue; } }
+    if (l.life <= 0) { if (i < want && births > 0 && Math.random() < 0.08) { births--; const a = Math.random() * 6.28; l.w = 0;
+      if (swirl.on > 2 && Math.random() < 0.6) { l.w = 0.5 + Math.random(); l.a0 = a; l.h = -Math.random() * 1.5; l.p.set(swirl.x, terrainH(swirl.x, swirl.z), swirl.z); }
+      else if (!leafSrc.length || Math.random() < open) { const r = 8 + Math.random() * 50, x = cp.x + Math.cos(a) * r, z = cp.z + Math.sin(a) * r, g = terrainH(x, z); if (g < SEA + 1) { _lfm.makeScale(0, 0, 0); leafMesh.setMatrixAt(i, _lfm); continue; } l.p.set(x, g + 1 + Math.random() * 9, z); } // blown in from somewhere upwind
+      else { const o = leafSrc[Math.floor(Math.random() * leafSrc.length)], r = o.r * (0.5 + 0.6 * Math.random()), g = terrainH(o.x, o.z); l.p.set(o.x + Math.cos(a) * r, g + (o.top - g) * (0.35 + 0.55 * Math.random()), o.z + Math.sin(a) * r); }
+      l.life = 9 + Math.random() * 9; l.rest = 0; l.s = 0; l.sp = 0.7 + Math.random() * 0.6; l.size = 0.26 + Math.random() * 0.26; } else { _lfm.makeScale(0, 0, 0); leafMesh.setMatrixAt(i, _lfm); continue; } }
     l.life -= dt; l.f += dt * (2 + l.sp * 2.2); const g = Math.max(terrainH(l.p.x, l.p.z), SEA) + 0.04, sway = Math.sin(l.f), high = l.p.y > g + 0.05;
-    if (high) { l.p.x += (wxv * 1.5 + Math.cos(l.a) * sway * 1.1) * dt; l.p.z += (wzv * 1.5 + Math.sin(l.a) * sway * 1.1) * dt; l.p.y += (-0.75 * l.sp - 0.55 * Math.abs(Math.cos(l.f)) + 0.7 * Math.max(0, gust - 0.9) * wind) * dt; l.a += dt * 0.9 * l.sp; l.b = sway * 0.9; l.c += dt * 2.4 * l.sp; if (l.p.y < g) l.p.y = g; }
+    if (l.w && swirl.on > 0) { l.h += dt * (0.9 + l.w * 1.3) * swirl.k; const y = Math.max(0, l.h), rr = (0.7 + y * 0.32 + l.w * 0.7) * swirl.k; l.a0 += dt * (5.2 / (1 + y * 0.22)) * (1.3 - l.w * 0.4); l.p.set(swirl.x + Math.cos(l.a0) * rr, Math.max(terrainH(swirl.x, swirl.z), SEA) + 0.1 + y, swirl.z + Math.sin(l.a0) * rr); l.a = -l.a0; l.b = sway; l.c += dt * 6; if (y > 7 * swirl.k + l.w * 2) l.w = 0; }
+    else if (high) { l.p.x += (wxv * 1.5 + Math.cos(l.a) * sway * 1.1) * dt; l.p.z += (wzv * 1.5 + Math.sin(l.a) * sway * 1.1) * dt; l.p.y += (-0.75 * l.sp - 0.55 * Math.abs(Math.cos(l.f)) + 0.7 * Math.max(0, gust - 0.9) * wind) * dt; l.a += dt * 0.9 * l.sp; l.b = sway * 0.9; l.c += dt * 2.4 * l.sp; if (l.p.y < g) l.p.y = g; }
     else { const hop = gust * wind > 1.15 && l.p.y > SEA + 0.1; l.p.y = g; if (hop) { l.p.x += wxv * 1.2 * dt; l.p.z += wzv * 1.2 * dt; l.c += dt * 5; l.p.y = Math.max(terrainH(l.p.x, l.p.z), SEA) + 0.05 + 0.12 * Math.abs(Math.sin(l.f * 2)); } else { l.b *= 1 - Math.min(1, dt * 5); l.c = damp(l.c, Math.round(l.c / Math.PI) * Math.PI, 5, dt); } }
     if (l.p.distanceToSquared(cp) > 7000) l.life = 0;
     l.s = damp(l.s, l.life < 0.8 ? 0 : 1, 4, dt); _lfm.compose(l.p, _lfq.setFromEuler(_lfe.set(l.b, l.a, l.c)), _lfs.setScalar(l.s * l.size)); leafMesh.setMatrixAt(i, _lfm); }
