@@ -306,3 +306,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Canyon:** river green no longer climbs cliffs (`paintDesert` checks slope).
 - **Speed:** High unchanged (950 vs 913 ms fastest, 959 vs 1000 median). Lite is about 5-10% slower with a mountain filling the view (78 vs 74, 85 vs 79 ms fastest).
 - `textureGrad` inside branches made Lite twice as slow in the test browser. Use plain lookups there.
+
+## v121: beaches, lake edges, Lite hillsides
+- **Beaches (all sea maps, all modes):** ground points no longer carry sand (`BEDH`), so no more pale triangles inland; the shader draws the strand by height. In Lite, steep shores get a narrower beach instead of none.
+- **Lite lakes:** the sea was one 60 km square whose depth was so coarse it drew over beaches up to 2 m above it, depending on camera position. Now 60x60 pieces (7,200 triangles).
+- **Lite grass:** heath and grazed-turf patches in the ground colours, tussock contrast from the already loaded texture.
+- **Shore foam:** lace fades to a thin line with distance (`fl`), it was speckle once finer than a pixel.
+- Speed in Lite: island 72 vs 74 ms, tropics 112 vs 106 ms fastest of five; no clear change.
