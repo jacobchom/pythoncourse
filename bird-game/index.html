@@ -943,7 +943,10 @@ function buildTerrain() {
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4; vec3 vCC = vColor; float er = a2.g * .6 + a1.g * .4 - .75;
       if (uSnow < 300.) { float f = smoothstep(.3, .74, min(min(vCC.r, vCC.g), vCC.b)); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), smoothstep(.42, .6, f + er * 1.1) * step(.001, f)); }
       { float st = length(cross(normalize(cross(dFdx(vTW), dFdy(vTW))), vec3(0., 1., 0.))); vCC = mix(vCC, mix(uWetC * .85, uSandC, smoothstep(.5, 1., vTW.y + er)), uBeach * (1. - smoothstep(2., 3., vTW.y - er * 3.)) * smoothstep(-5., -1., vTW.y) * (1. - smoothstep(.4, .65, st))); }
-      { vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; vCC = mix(vCC, uPathC, .9 * smoothstep(.36, .66, vm.r + er * .4 * min(1., vm.r * 4.))); vCC = mix(vCC, vec3(.075, .05, .032), smoothstep(.35, .6, vm.g)); }
+      if (uMesa > .5) { float st = length(cross(normalize(cross(dFdx(vTW), dFdy(vTW))), vec3(0., 1., 0.))), y = vTW.y + er * 9., b = sin(y * .27) * .5 + sin(y * .113 + 1.3) * .6 + sin(y * .71 + .7) * .25; // beds in the cliffs, wind ripples on the sand
+        vCC *= mix(vec3(1.), mix(vec3(.62, .5, .48), vec3(1.3, 1.38, 1.4), smoothstep(-.7, .8, b)), smoothstep(.5, .72, st));
+        float rp = fract(dot(vTW.xz, vec2(.83, .55)) * 1.5 + a2.g * 2.6); vCC *= 1. + .22 * (smoothstep(0., .7, rp) * (1. - smoothstep(.7, 1., rp)) - .42) * (1. - smoothstep(12., 60., length(vViewPosition))) * (1. - smoothstep(.2, .5, st)); }
+      { vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; vCC = mix(vCC, uPathC, .9 * smoothstep(.36, .66, vm.r + er * .4 * min(1., vm.r * 4.))); vCC = mix(vCC, vec3(.15, .1, .064) * (.92 + .16 * sin(dot(vTW.xz, vec2(.6, .8)) * 8.) + er * .5), smoothstep(.35, .6, vm.g)); }
       float gw = smoothstep(0.006, 0.035, vCC.g - max(vCC.r * 0.95, vCC.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vCC.r, vCC.g), vCC.b) - min(min(vCC.r, vCC.g), vCC.b));
       float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
       vec3 tf = texture2D(uTurf, vTW.xz / 3.1).rgb; tf *= tf * 4.; float tfd = 1. - smoothstep(30., 160., length(vViewPosition));
@@ -1715,8 +1718,15 @@ function dressWindows(g, over) {
 }
 // adobe houses grow by adding: a set-back upper room, a pole ladder to the roof, a shade of poles and brush over the door, a yard wall, a clay oven, pots and firewood
 const _dome = new THREE.SphereGeometry(1, 14, 8, 0, 6.2832, 0, 1.5708), _pole = new THREE.CylinderGeometry(0.5, 0.55, 1, 7), _potG = new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.34, 0.22], [0.36, 0.4], [0.24, 0.62], [0.2, 0.7], [0.25, 0.76]].map(a => new THREE.Vector2(...a)), 14), _adM = { wall: new THREE.MeshStandardMaterial({ name: 'wall', roughness: 0.97, color: 0xcc9a6b }), beam: new THREE.MeshStandardMaterial({ name: 'beam', roughness: 0.95, color: 0x5c3d26 }), brush: new THREE.MeshStandardMaterial({ name: 'thatch', roughness: 1, color: 0x9a8050 }), pot: new THREE.MeshStandardMaterial({ name: 'pot', roughness: 0.8, color: 0x9c5130 }), dark: new THREE.MeshStandardMaterial({ name: 'soot', roughness: 1, color: 0x1a1410 }), glass: new THREE.MeshStandardMaterial({ name: 'glass', roughness: 0.2, color: 0x1a212b }) };
+let _adobeN = 0;
 function dressAdobe(g) {
-  const add = (m, x, y, z, a, b, c, geo = _barGeo) => { const q = new THREE.Mesh(geo, _adM[m]); q.position.set(x, y, z); q.scale.set(a, b, c); g.add(q); return q; }, sd = rand() < 0.5 ? -1 : 1;
+  const add = (m, x, y, z, a, b, c, geo = _barGeo) => { const q = new THREE.Mesh(geo, _adM[m]); q.position.set(x, y, z); q.scale.set(a, b, c); g.add(q); return q; };
+  if (LITE) { const R = mulberry32(4400 + _adobeN++), sd = R() < 0.5 ? -1 : 1; // outline only: upper room, shade over the door, yard wall
+    if (R() < 0.6) { const w = 4.4 + R() * 1.6, d = 4 + R() * 1.6, x = sd * (4 - w / 2 - 0.15), z = -(5 - d / 2 - 0.15); add('wall', x, 6.8, z, w, 2.9, d); add('beam', x - w * 0.2, 6.4, z + d / 2 + 0.02, 0.95, 1.9, 0.08); add('glass', x + w * 0.25, 6.7, z + d / 2 + 0.02, 0.6, 0.7, 0.08); }
+    if (R() < 0.65) { const x = sd * 1.4; for (const k of [-1, 1]) add('beam', x + k * 2.1, 1.3, 7.7, 0.18, 2.7, 0.18); add('beam', x, 2.65, 7.7, 4.9, 0.18, 0.18); add('brush', x, 2.9, 6.5, 4.8, 0.2, 3.1); }
+    if (R() < 0.6) { const X = sd * 4, x2 = sd * 10.5; add('wall', (X + x2) / 2, 0.5, 4.6, 6.5, 1.7, 0.4); add('wall', x2, 0.45, 1, 0.4, 1.6, 7.6); add('wall', (X + x2) / 2 + sd * 1.2, 0.5, -2.7, 4.2, 1.7, 0.4); }
+    return; }
+  const sd = rand() < 0.5 ? -1 : 1;
   add('wall', 0, 5.45, 0, 7.4, 0.12, 9.4); // sunken roof deck
   if (rand() < 0.6) { const w = 4.4 + rand() * 1.6, d = 4 + rand() * 1.6, h = 2.5, x = sd * (4 - w / 2 - 0.15), z = -(5 - d / 2 - 0.15); add('wall', x, 5.4 + h / 2, z, w, h, d); for (const [a, b, c, e] of [[0, d / 2, w + 0.25, 0.3], [0, -d / 2, w + 0.25, 0.3], [w / 2, 0, 0.3, d + 0.25], [-w / 2, 0, 0.3, d + 0.25]]) add('wall', x + a, 5.6 + h, z + b, c, 0.55, e); for (let i = -1; i < 2; i++) add('beam', x + i * w * 0.3, 7.4, z + d / 2 + 0.25, 0.2, 0.2, 0.9); add('beam', x - w * 0.2, 6.4, z + d / 2 + 0.02, 0.95, 1.9, 0.08); add('glass', x + w * 0.25, 6.7, z + d / 2 + 0.02, 0.6, 0.7, 0.08);
     const lx = -sd * 2.4; for (const s of [-0.24, 0.24]) { const q = add('beam', lx + s, 3.2, 5.95, 0.09, 6.9, 0.09, _pole); q.rotation.x = -0.24; } for (let i = 0; i < 9; i++) add('beam', lx, 0.5 + i * 0.68, 6.6 - i * 0.166, 0.62, 0.06, 0.06); }
@@ -1743,7 +1753,16 @@ function dressGable(g, noYard) {
     if (!tro) add(T, k * 4.86, 4.98, 0, 0.12, 0.2, len); // gutter board
   }
   add('roof', 0, 8.46, 0, 0.42, 0.24, len + 0.06);
-  if (LITE) return;
+  if (LITE) { // the big shapes only: what gives each house its outline, in about 30 boxes
+    if (!arc) add('ston', 2, 7.5, -2.2, 0.92, 2.3, 0.92); else add('clay', 2, 7.6, -2.2, 0.7, 2.2, 0.7); add('ston', 2, 8.65, -2.2, 1.1, 0.16, 1.1);
+    add('glass', 0, 6.35, 5.5, 0.75, 0.85, 0.08); for (const k of [-1, 1]) { add('paint', k * 0.43, 6.35, 5.55, 0.12, 1.05, 0.1); add('paint', 0, 6.35 + k * 0.48, 5.55, 0.98, 0.12, 0.12); }
+    for (const x of [-4, 4]) for (const z of [-5.5, 5.5]) add(isl ? 'trim' : 'paint', x, 2.5, z, isl ? 0.42 : 0.24, 5, isl ? 0.42 : 0.24);
+    if (tro) { add('beam', 0, 0.18, 6.8, 8.6, 0.16, 2.6); for (let i = 0; i < 5; i++) add('paint', -4.1 + i * 2.05, 1.0, 7.95, 0.14, 3.8, 0.14); add('roof', 0, 3.1, 6.95, 9, 0.24, 3.3).rotation.x = 0.24; for (const k of [-2.9, 2.9]) for (const y of [0.6, 1.05]) add('paint', k, y, 7.95, 2.4, 0.09, 0.09); }
+    else if (rand() < 0.65) { for (const k of [-1, 1]) { add(T, k * 1.15, 1.25, 6.95, 0.15, 2.7, 0.15); add('roof', k * 0.72, 2.95, 6.35, 1.65, 0.14, 1.9).rotation.z = -k * 0.52; } add(T, 0, 2.5, 6.95, 2.5, 0.14, 0.14); }
+    if (rand() < 0.6) { add('wall', sd * 5.1, 0.7, -0.1, 2.2, 2.6, 4); add('roof', sd * 5.25, 2.12, -0.1, 2.85, 0.16, 4.5).rotation.z = -sd * 0.22; }
+    if (rand() < 0.8 && !noYard) { const X = 5.5 + rand() * 2, z1 = -6.2, z2 = -13 - rand() * 4, zm = (z1 + z2) / 2; g.userData.yard = [X, z2];
+      for (const [x, z, a, c] of [[-X, zm, 0, z1 - z2], [X, zm, 0, z1 - z2], [-X / 2 - 0.6, z2, X - 1.2, 0], [X / 2 + 0.6, z2, X - 1.2, 0]]) if (isl) add('ston', x, -0.35, z, a || 0.4, 2.7, c || 0.4); else { const m = arc ? 'paint' : 'beam'; for (const y of [0.4, 0.95]) add(m, x, y, z, a || 0.08, 0.13, c || 0.08); for (const e of [-0.5, 0, 0.5]) add(m, x + a * e, 0.2, z + c * e, 0.14, 2, 0.14); } }
+    return; }
   for (const e of [-1, 1]) if (e > 0 || rand() < 0.6) { add('glass', 0, 6.35, e * 5.5, 0.75, 0.85, 0.08); add('paint', 0, 6.35, e * 5.56, 0.06, 0.85, 0.05); add('paint', 0, 6.35, e * 5.56, 0.75, 0.05, 0.05); for (const k of [-1, 1]) { add('paint', k * 0.43, 6.35, e * 5.55, 0.12, 1.05, 0.1); add('paint', 0, 6.35 + k * 0.48, e * 5.55, 0.98, 0.12, 0.12); } }
   for (const x of [-4, 4]) for (const z of [-5.5, 5.5]) if (isl) for (let i = 0; i < 9; i++) add('trim', x - Math.sign(x) * (i % 2 ? 0.2 : 0.06), 0.3 + i * 0.55, z - Math.sign(z) * (i % 2 ? 0.06 : 0.2), i % 2 ? 0.55 : 0.3, 0.5, i % 2 ? 0.3 : 0.55); else add('paint', x, 2.5, z, 0.2, 5, 0.2);
   if (isl) { add('trim', 0, 2.42, 5.5, 1.75, 0.3, 0.16); for (const k of [-1, 1]) add('trim', k * 0.82, 1.1, 5.5, 0.24, 2.4, 0.14); }
@@ -1787,7 +1806,7 @@ function dressChurch(g, dome) {
 }
 // clone a loaded model, replacing its materials: `over` maps a material name (wall, roof, ...) to a colour, everything else keeps its authored look
 function instModel(src, over = {}) {
-  const g = src.clone(true); if (over.roof !== undefined) dressGable(g, over.noYard); if (!LITE && over.adobe) dressAdobe(g); if (!LITE) over.church ? dressChurch(g, B.dome) : dressWindows(g, over);
+  const g = src.clone(true); if (over.roof !== undefined) dressGable(g, over.noYard); if (over.adobe) dressAdobe(g); if (!LITE) over.church ? dressChurch(g, B.dome) : dressWindows(g, over);
   g.traverse(o => {
     if (!o.isMesh) return;
     const om = o.material, name = om.name || '', col = o.userData.col ?? over[name], key = name + '|' + (col ?? om.color.getHex()) + (over.church ? 'c' : '') + BIOME_KEYS.indexOf(settings.biome);
@@ -1927,7 +1946,7 @@ function updateLife(dt) {
     im.instanceMatrix.needsUpdate = true; }
 }
 function buildVillage() {
-  _houseN = 0; const homes = village.homes = [];
+  _houseN = _adobeN = 0; const homes = village.homes = [];
   const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
   const g = new THREE.Group();
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);

@@ -255,3 +255,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Towers:** seven large cloud heaps beyond the map edge, hazy with distance.
 - **Dusk clouds** are moonlit grey-pink instead of deep red.
 - All maps and all quality levels. Speed against v111: about 1% slower at most (Coral islands village view, fastest of three).
+
+## v113: Lite mode villages and canyon
+- **Lite houses** now have chimneys, corner posts, attic windows, porches or verandas, lean-tos and yards, in about 30 boxes each. Lite adobe houses get upper rooms, door shades and yard walls.
+- **Lite canyon:** banded cliffs and rippled sand. Garden soil is brown with rows instead of near black.
+- Adds 3,000 to 12,000 triangles per frame. Speed against v112: no measurable change on the fjords or canyon (runs vary by 25%).
+- Side effect: some trees and animals stand in different places in Lite than before.
