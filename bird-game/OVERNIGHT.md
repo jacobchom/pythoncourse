@@ -183,3 +183,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Eagle and osprey are lighter and warmer, and all wings now pick up sky and ground light (`SKY_F`), so they no longer go black in shade.
 - Wing coverts: four rows of smaller rounded feathers with pale worn fringes, uneven ages (dark new, bleached old). Replaces the roof-tile look.
 - Eagle has its own underwing: brown lining, grey flight feathers.
+
+## v102: villages
+- Gabled houses get a real two-slope roof with overhangs and verge boards over plaster or board gable walls (`dressGable`); before, the roof was a solid painted wedge. Attic windows, stone chimneys with pots, firewood, lean-tos, back yards with sheds.
+- Island: cornerstones, stone door frame, stone yard walls. Fjords: white corner boards, porches, picket fences. Coral islands: raised veranda with rail and steps, stake fences.
+- Church: stone gable ends with coping, a cross and an east window. Footings are coursed stone at true scale. Island plaster is less blotchy.
+- House details use their own random sequence (`mulberry32(9001 + n)`), so they do not move trees or animals. Drawing from the shared `rand` did, and made the rabbit test miss.
+- Cost: about 6% more triangles and roughly 10% more frame time looking at the island village (software renderer, noisy). Lite gets the new roofs only.

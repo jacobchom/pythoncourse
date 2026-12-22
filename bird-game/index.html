@@ -1619,6 +1619,48 @@ function dressAdobe(g) {
     add('wall', sd * 7.6, 0, 1.6, 1.05, 1.35, 1.05, _dome); add('dark', sd * 7.6, 0.35, 2.52, 0.5, 0.62, 0.3); for (let i = 0; i < 9; i++) { const q = add('beam', sd * (5 + (i % 5) * 0.24 + (i > 4 ? 0.12 : 0)), 0.14 + (i > 4 ? 0.22 : 0), -1.6, 0.22, 1.2, 0.22, _pole); q.rotation.x = 1.57; } }
   for (let i = 0, n = 1 + Math.floor(rand() * 4); i < n; i++) { const k = 0.8 + rand() * 0.7; add('pot', -sd * (1.1 + i * 0.75), 0, 5.6 + rand() * 0.5, k, k, k, _potG); }
 }
+// gabled houses: a real two-slope roof over plastered or boarded gable walls, and the bits people add. Island: cornerstones, porch, stone yard.
+// Fjords: painted corner boards, porch, picket fence. Coral islands: raised veranda with a rail.
+const _gbM = Object.fromEntries([['wall', 0.93, 0xe6dac4], ['roof', 0.8, 0x9a5a42], ['trim', 0.9, 0xb5aa98], ['beam', 0.9, 0x5a4530], ['paint', 0.75, 0xe4dfd2], ['glass', 0.1, 0x1d2733], ['ston', 0.95, 0x8d857a], ['clay', 0.9, 0x9a5a40]].map(([n, r, c]) => [n, new THREE.MeshStandardMaterial({ name: n, roughness: r, color: c })]));
+const _gabG = (() => { const o = new THREE.Shape(); o.moveTo(-4, 0); o.lineTo(4, 0); o.lineTo(4, 0.5); o.lineTo(0, 3.25); o.lineTo(-4, 0.5); o.closePath(); return new THREE.ExtrudeGeometry(o, { depth: 0.16, bevelEnabled: false }); })();
+let _houseN = 0;
+function dressGable(g) {
+  const rand = mulberry32(9001 + _houseN++); // its own sequence, so house details never shift where trees and animals go
+  const isl = B === BIOMES.island, arc = B === BIOMES.arctic, tro = B === BIOMES.tropics, sd = rand() < 0.5 ? -1 : 1, T = isl ? 'beam' : 'paint';
+  const add = (m, x, y, z, a, b, c, geo = _barGeo) => { const q = new THREE.Mesh(geo, _gbM[m]); q.position.set(x, y, z); q.scale.set(a, b, c); g.add(q); return q; };
+  const old = []; g.traverse(o => { if (o.isMesh && o.material.name === 'roof') old.push(o); }); old.forEach(o => o.removeFromParent());
+  const over = tro ? 0.35 : 0, SL = Math.hypot(4.9, 3.4), an = Math.atan2(3.4, 4.9), thick = tro ? 0.42 : 0.22, len = 12.4 + over * 2;
+  for (const k of [-1, 1]) {
+    const ext = SL + over, q = add('roof', k * (2.45 + over * 0.41), 6.76 - over * 0.28, 0, ext, thick, len); q.rotation.z = -k * an;
+    for (const e of [-1, 1]) { const v = add(T, k * 2.45, 6.62, e * (len / 2 + 0.03), SL - 0.05, 0.34, 0.09); v.rotation.z = -k * an; } // verge boards
+    add('wall', 0, 4.95, k > 0 ? 5.34 : -5.5, 1, 1, 1, _gabG);
+    if (!tro) add(T, k * 4.86, 4.98, 0, 0.12, 0.2, len); // gutter board
+  }
+  add('roof', 0, 8.46, 0, 0.42, 0.24, len + 0.06);
+  if (LITE) return;
+  for (const e of [-1, 1]) if (e > 0 || rand() < 0.6) { add('glass', 0, 6.35, e * 5.5, 0.75, 0.85, 0.08); add('paint', 0, 6.35, e * 5.56, 0.06, 0.85, 0.05); add('paint', 0, 6.35, e * 5.56, 0.75, 0.05, 0.05); for (const k of [-1, 1]) { add('paint', k * 0.43, 6.35, e * 5.55, 0.12, 1.05, 0.1); add('paint', 0, 6.35 + k * 0.48, e * 5.55, 0.98, 0.12, 0.12); } }
+  for (const x of [-4, 4]) for (const z of [-5.5, 5.5]) if (isl) for (let i = 0; i < 9; i++) add('trim', x - Math.sign(x) * (i % 2 ? 0.2 : 0.06), 0.3 + i * 0.55, z - Math.sign(z) * (i % 2 ? 0.06 : 0.2), i % 2 ? 0.55 : 0.3, 0.5, i % 2 ? 0.3 : 0.55); else add('paint', x, 2.5, z, 0.2, 5, 0.2);
+  if (isl) { add('trim', 0, 2.42, 5.5, 1.75, 0.3, 0.16); for (const k of [-1, 1]) add('trim', k * 0.82, 1.1, 5.5, 0.24, 2.4, 0.14); }
+  add('ston', 2, 7.5, -2.2, 0.92, 2.3, 0.92); add('ston', 2, 8.62, -2.2, 1.1, 0.16, 1.1); for (const k of [-0.22, 0.22]) add('clay', 2 + k, 8.95, -2.2, 0.26, 0.55, 0.26, _pole);
+  if (tro) { // veranda across the front, on short posts
+    const D = 2.6, z0 = 5.5; add('beam', 0, 0.18, z0 + D / 2, 8.6, 0.16, D); for (let i = 0; i < 5; i++) { const x = -4.1 + i * 2.05; add('paint', x, 1.45, z0 + D - 0.15, 0.14, 2.9, 0.14); add('beam', x, -0.6, z0 + D - 0.15, 0.2, 1.6, 0.2); }
+    const r = add('roof', 0, 3.1, z0 + D / 2 + 0.15, 9, 0.24, D + 0.7); r.rotation.x = 0.24; for (const [a, b] of [[-2.9, 2.4], [2.9, 2.4]]) { add('paint', a, 1.05, z0 + D - 0.15, b, 0.09, 0.09); for (let i = -4; i <= 4; i++) add('paint', a + i * b / 9, 0.62, z0 + D - 0.15, 0.05, 0.85, 0.05); }
+    add('beam', 0, -0.05, z0 + D + 0.3, 1.8, 0.16, 0.6); add('beam', 0, -0.3, z0 + D + 0.75, 1.8, 0.16, 0.6);
+  } else if (rand() < 0.65) { // porch
+    for (const k of [-1, 1]) { add(T, k * 1.15, 1.25, 6.95, 0.15, 2.7, 0.15); const r = add('roof', k * 0.72, 2.95, 6.35, 1.65, 0.14, 1.9); r.rotation.z = -k * 0.52; } add(T, 0, 2.5, 6.95, 2.5, 0.14, 0.14);
+  }
+  if (rand() < 0.6) { // lean-to
+    const x = sd * 5.1; add('wall', x, 0.7, -0.1, 2.2, 2.6, 4); const r = add('roof', sd * 5.25, 2.12, -0.1, 2.85, 0.16, 4.5); r.rotation.z = -sd * 0.22; add('beam', x, 0.75, 1.93, 0.95, 1.7, 0.08); }
+  { const n = 5 + Math.floor(rand() * 5); for (let i = 0; i < n * 3; i++) { const q = add('beam', -sd * 4.45, 0.12 + Math.floor(i / n) * 0.24, -1.1 + (i % n) * 0.25 + (Math.floor(i / n) % 2) * 0.12, 0.24, 0.85, 0.24, _pole); q.rotation.z = 1.5708; } } // firewood
+  if (rand() < 0.7) { // yard behind the house; the walls go deep so they meet sloping ground
+    const X = 5.5 + rand() * 2, z1 = -6.2, z2 = -13 - rand() * 4, bar = (x, z, a, c) => {
+      if (isl) { add('ston', x, -0.35, z, a, 2.6, c); add('trim', x, 1, z, a + 0.12, 0.14, c + 0.12); return; }
+      const L = Math.max(a, c), al = a > c, n = Math.round(L / (arc ? 0.42 : 0.3)); for (const y of [0.35, 0.95]) add(arc ? 'paint' : 'beam', x, y, z, al ? L : 0.07, 0.1, al ? 0.07 : L);
+      for (let i = 0; i <= n; i++) { const t = (i / n - 0.5) * L, h = arc ? 1.2 : 0.95 + rand() * 0.25; add(arc ? 'paint' : 'beam', x + (al ? t : 0.05), h / 2 - 0.55, z + (al ? 0.05 : t), arc ? 0.12 : 0.09, h + 1.1, arc ? 0.05 : 0.09); } };
+    bar(-X, (z1 + z2) / 2, 0.4, z1 - z2); bar(X, (z1 + z2) / 2, 0.4, z1 - z2); bar(-X / 2 - 0.6, z2, X - 1.2, 0.4); bar(X / 2 + 0.6, z2, X - 1.2, 0.4);
+    if (rand() < 0.6) { const x = sd * (X - 2.2), z = z2 + 2.4; add('wall', x, 0.7, z, 2.6, 2.8, 2.6); const r = add('roof', x, 2.3, z, 3.2, 0.16, 3.2); r.rotation.z = 0.2; add('beam', x, 0.8, z + 1.31, 0.9, 1.8, 0.06); }
+  }
+}
 // the church: leaded glass and stone hoods in the windows, stepped buttresses between them, a plinth, string courses, corner pinnacles and an arched door
 const _chMat = Object.fromEntries([['wall', 0.93], ['glass', 0.2], ['trim', 0.9], ['door', 0.85], ['slate', 0.75]].map(([n, r]) => [n, new THREE.MeshStandardMaterial({ name: n, roughness: r, color: { wall: 0xb8ad9c, glass: 0x1d2733, trim: 0xcfc7b6, door: 0x3a2618, slate: 0x62615e }[n] })]));
 function dressChurch(g, dome) {
@@ -1632,11 +1674,14 @@ function dressChurch(g, dome) {
   }
   add('wall', 0, -0.4, 0, 11.7, 3, 24.7); add('wall', 0, -0.4, 15, 6.7, 3, 6.7); for (const y of dome ? [16.6] : [10.4, 17.6]) add('trim', 0, y, 15, 6.35, 0.28, 6.35);
   const dr = add('trim', 0, 0, 17.95, 1, 1, 0.4, arch(1.75, 4.9, 0.34)); dr.castShadow = true; add('trim', 0, -0.1, 19, 4, 0.5, 1.6);
+  if (!dome) { const o = new THREE.Shape(); o.moveTo(-5.5, 0); o.lineTo(5.5, 0); o.lineTo(5.5, 0.3); o.lineTo(0, 5.4); o.lineTo(-5.5, 0.3); o.closePath(); const gb = new THREE.ExtrudeGeometry(o, { depth: 0.3, bevelEnabled: false }); // stone gable ends with coping and a cross
+    for (const e of [-1, 1]) { add('wall', 0, 9, e > 0 ? 12.55 : -12.85, 1, 1, 1, gb); for (const k of [-1, 1]) { const c = add('trim', k * 3, 11.95, e * 12.72, 8.4, 0.28, 0.6); c.rotation.z = -k * Math.atan2(5.6, 6); } }
+    add('trim', 0, 15.3, -12.72, 0.16, 1.5, 0.16); add('trim', 0, 15.55, -12.72, 0.8, 0.16, 0.16); const f = add('trim', 0, 9.2, -13, 1, 1, 0.2, arch(0.9, 3.2, 0.2)), q = add('glass', 0, 9.35, -12.95, 1, 1, 0.12, arch(0.72, 2.9, 0)); f.castShadow = q.castShadow = false; }
   if (!dome) { const cone = new THREE.ConeGeometry(0.6, 2.8, 4).rotateY(Math.PI / 4); for (const x of [-1, 1]) for (const z of [-1, 1]) { add('wall', x * 3, 26.9, 15 + z * 3, 0.8, 1.6, 0.8); add('slate', x * 3, 29.1, 15 + z * 3, 1, 1, 1, cone); } for (const x of [-1, 1]) for (let i = -2; i < 3; i++) { add('wall', x * 3.1, 26.5, 15 + i * 1.05, 0.4, 0.9, 0.55); add('wall', i * 1.05, 26.5, 15 + x * 3.1, 0.55, 0.9, 0.4); } }
 }
 // clone a loaded model, replacing its materials: `over` maps a material name (wall, roof, ...) to a colour, everything else keeps its authored look
 function instModel(src, over = {}) {
-  const g = src.clone(true); if (!LITE && over.adobe) dressAdobe(g); if (!LITE) over.church ? dressChurch(g, B.dome) : dressWindows(g, over);
+  const g = src.clone(true); if (over.roof !== undefined) dressGable(g); if (!LITE && over.adobe) dressAdobe(g); if (!LITE) over.church ? dressChurch(g, B.dome) : dressWindows(g, over);
   g.traverse(o => {
     if (!o.isMesh) return;
     const om = o.material, name = om.name || '', col = o.userData.col ?? over[name], key = name + '|' + (col ?? om.color.getHex()) + (over.church ? 'c' : '') + BIOME_KEYS.indexOf(settings.biome);
@@ -1645,7 +1690,7 @@ function instModel(src, over = {}) {
       m = new THREE.MeshStandardMaterial({ color: col ?? om.color.getHex(), roughness: om.roughness, metalness: om.metalness });
       if (name === 'lamp') { m.emissive = new THREE.Color(0xffe6a0); m.emissiveIntensity = 1.4; m.color.set(0xfff4c0); }
       if (name === 'glass') { m.roughness = 0.08; m.metalness = 0.2; m.envMapIntensity = 1.6; m.emissive = new THREE.Color(0xffc66e); { const t = TOD[settings.tod] || {}; m.emissiveIntensity = (t.win ?? t.glow ?? 0) * 1.6; } }
-      const nm = B === BIOMES.desert ? 0 : B === BIOMES.arctic ? 1 : B === BIOMES.tropics ? 2 : 3, church = over.church, look = name === 'wall' ? (church && nm ? 'ashlar' : ['adobe', 'boards', 'planks', 'plaster'][nm]) : name === 'roof' ? ['adobe', 'slate', 'thatch', 'tile'][nm] : name === 'slate' ? 'slate' : name === 'door' || name === 'beam' || name === 'shutter' ? 'wood' : null;
+      const nm = B === BIOMES.desert ? 0 : B === BIOMES.arctic ? 1 : B === BIOMES.tropics ? 2 : 3, church = over.church, look = name === 'wall' ? (church && nm ? 'ashlar' : ['adobe', 'boards', 'planks', 'plaster'][nm]) : name === 'ston' ? 'ashlar' : name === 'roof' ? ['adobe', 'slate', 'thatch', 'tile'][nm] : name === 'slate' ? 'slate' : name === 'door' || name === 'beam' || name === 'shutter' ? 'wood' : null;
       if (look) { m.onBeforeCompile = buildShader(name, look); m.customProgramCacheKey = () => 'bld' + look; }
       modelMats.set(key, m);
     }
@@ -1672,8 +1717,8 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         slate: `if (abs(wn.y) > .12) { bool up = dn.y > 0.; float v = (up ? -bv : bv) / .3, row = floor(v), u = bu / .34 + mod(row, 2.) * .5, fv = fract(v), fu = fract(u), k = h31(vec3(floor(u), row, 4.)); float gap = smoothstep(.06, .0, min(fu, 1. - fu));
           diffuseColor.rgb *= mix(1., (.68 + .56 * k) * (1. - .45 * gap) * mix(1., .6, smoothstep(.85, 1., fv)), near); bh = (fv * .03 - gap * .015 + k * .008) * near; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .22, .1), smoothstep(.55, .82, big) * .45); }`,
         thatch: `{ float st = vn(vec3(bu * 26., bv * 2.2, 0.)) * .6 + vn(vec3(bu * 60., bv * 4., 3.)) * .4, v = bv / .8 + vn(vec3(bu * 2., 0., 0.)) * .3; diffuseColor.rgb *= mix(1., .45 + 1.05 * st, near) * (.75 + .5 * big) * mix(1., .7, smoothstep(.85, 1., fract(v)) * near); bh = st * .05 * near; }`,
-        plaster: `{ float n = big * .6 + vn(vWp * 13.) * .4; diffuseColor.rgb *= .74 + .26 * n; float chip = smoothstep(.66, .70, vn(vWp * 1.1 + 7.) * .7 + vn(vWp * 5.) * .3), row = floor(vWp.y / .24), u = bu / .46 + h31(vec3(row, 2., 5.)), k = h31(vec3(floor(u), row, 9.)); vec2 e = min(vec2(fract(u), fract(vWp.y / .24)), 1. - vec2(fract(u), fract(vWp.y / .24))); float mort = smoothstep(.12, .04, min(e.x * 1.8, e.y));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .3, .26) * (.6 + .7 * k) * (1. - .55 * mort), chip * abs(1. - abs(wn.y))); bh = mix(vn(vWp * 9.) * .012, -.03 + (1. - mort) * .02, chip) * near;
+        plaster: `{ float n = big * .6 + vn(vWp * 13.) * .4; diffuseColor.rgb *= .74 + .26 * n; float chip = .85 * smoothstep(.72, .77, vn(vWp * 1.1 + 7.) * .7 + vn(vWp * 5.) * .3), row = floor(vWp.y / .24), u = bu / .46 + h31(vec3(row, 2., 5.)), k = h31(vec3(floor(u), row, 9.)); vec2 e = min(vec2(fract(u), fract(vWp.y / .24)), 1. - vec2(fract(u), fract(vWp.y / .24))); float mort = smoothstep(.12, .04, min(e.x * 1.8, e.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .38, .32) * (.65 + .6 * k) * (1. - .55 * mort), chip * abs(1. - abs(wn.y))); bh = mix(vn(vWp * 9.) * .012, -.03 + (1. - mort) * .02, chip) * near;
           diffuseColor.rgb *= 1. - .28 * smoothstep(.45, .85, vn(vec3(bu * 2.6, vWp.y * .22, 1.))); }`,
         boards: `{ float u = bu / .21, k = h31(vec3(floor(u), 3., 1.)), fu = fract(u), gap = smoothstep(.1, .0, min(fu, 1. - fu)), gr = vn(vec3(bu * 40., vWp.y * 1.6, k * 40.)); diffuseColor.rgb *= mix(.8, (.66 + .28 * k) * (.78 + .34 * gr) * (1. - .7 * gap), near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.32, .29, .26) * (.6 + .6 * gr), smoothstep(.55, .8, vn(vec3(bu * 5., vWp.y * .5, 7.))) * .25); bh = -gap * .03 * near; }`,
         planks: `{ float v = vWp.y / .24, k = h31(vec3(floor(v), 3., 1.)), fv = fract(v), gap = smoothstep(.12, .0, fv), gr = vn(vec3(bu * 1.8, vWp.y * 44., k * 40.)); diffuseColor.rgb *= mix(.76, (.68 + .2 * k) * (.82 + .26 * gr) * (1. - .6 * gap), near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .3, .23) * (.6 + .6 * gr), smoothstep(.52, .75, vn(vWp * 1.6)) * .55); bh = (fv * .02 - gap * .02) * near; }`,
@@ -1693,6 +1738,7 @@ const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
   fragmentShader: 'uniform float uA; varying float vT; varying vec3 vN, vV; void main(){ float soft = pow(abs(dot(normalize(vN), normalize(vV))), 2.); gl_FragColor = vec4(vec3(1., .93, .7) * uA * pow(vT, 2.5) * soft, 1.); }' });
 let villageLamps = null;
 function buildVillage() {
+  _houseN = 0;
   const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
   const g = new THREE.Group();
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -1729,6 +1775,7 @@ function buildVillage() {
     for (let row = 0; row < 6; row++) { const y0 = row * 21.3; let x0 = (row % 2) * -18;
       while (x0 < 256) { const w = 26 + Math.random() * 30, v = 120 + Math.random() * 80; x.fillStyle = `rgb(${v},${v - 6},${v - 12})`; x.fillRect(x0 + 1.5, y0 + 1.5, w - 3, 18.3); x0 += w; } }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.5, 1); return t; })(), roughness: 0.95 });
+  if (!LITE) { footMat.map = null; footMat.color.set(flat ? 0xa06a48 : 0x8d857a); footMat.onBeforeCompile = buildShader('foot', 'ashlar'); footMat.customProgramCacheKey = () => 'bldashlar'; } // coursed stone at its true size instead of a stretched picture
   for (let i = 0; i < 260 && placed.length < 38; i++) {
     const a = rand() * Math.PI * 2, r = 25 + Math.sqrt(rand()) * 190, x = village.x + Math.cos(a) * r, z = village.z + Math.sin(a) * r;
     if (placed.some(p => Math.hypot(p.x - x, p.z - z) < 22)) continue;
