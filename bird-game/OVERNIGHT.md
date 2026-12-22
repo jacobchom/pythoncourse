@@ -410,3 +410,11 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Correction: v136 and v137 were probably 10-15% slower than v135 on High Coral islands ground, over the limit. Only seen when all maps were timed repeatedly. Fixed here by not looking up painted detail where the scans cover it.
 - Unexplained: one Lite map-switch check reported Green isle after asking for Red canyon; three other runs were right. Possibly a switch asked for while the first load was still finishing.
 - Still fake: Lite canyon walls smear close up; hill outlines are smooth and angular; shaded grass is very dark (area 5).
+
+### v139: area 4, birds and animals (released)
+- Fakest before: (1) fish, lizard and snakes like smooth plastic, (2) toy rabbits and mice (hard colour seam, button eyes, tail in bits in Lite), (3) raptor underwings like rows of roof tiles.
+- Now: scales drawn in the coat shader (`S.den` 2000+/3000+), rayed fins (`Sculpt.fin`), ringed eyes (`iris`), whiskers on the close-up model (`whisk`), softer rabbit colours, one-piece mouse tail, three uneven rows of underwing coverts, painted feathers on small birds' wings.
+- Movement: 8-frame runs of rabbit, fox and deer and a 4-phase owl wingbeat show no jumps. Small birds' flapping was not captured (the test skipped them); their animation code is unchanged.
+- Frame time against v135: Lite level on all maps (Coral islands ground +2%; cliff view +11% in one set of runs, level in a second set of v138); High Coral islands ground +9%, desert +1%, cliffs level.
+- Correction: v138 was about 10% slower than v135 on High Coral islands ground, not +1%. This version skips noise lookups where they cannot show.
+- Still fake: owl's face is flat, white arctic animals look blue in shade (area 5), duck and parakeet colours are very saturated, Lite fur is plain.

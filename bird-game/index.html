@@ -1088,7 +1088,7 @@ function buildTerrain() {
       vec3 tN = normalize(vTN), tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
       vec2 uvT = vTW.xz / 11.;
       vec3 vCC = vColor; float pth = 0., soil = 0., wood = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
-        float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17, fe = 0., fd = length(vViewPosition); if (fd < 70.) fe = (tn3(vTW * 6.1 + 2.) * .6 + tn3(vTW * 19.) * .4 - .5) * (1. - smoothstep(25., 70., fd)); er += fe * .5; // edges crumble into grit up close
+        float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17, fe = 0., fd = length(vViewPosition); if (fd < 70. && ((vRk.x > .002 && vRk.x < .998) || vRk.z > .01 || uSnow < 300. || (uBeach > .01 && vTW.y < 5.))) fe = (tn3(vTW * 6.1 + 2.) * .6 + tn3(vTW * 19.) * .4 - .5) * (1. - smoothstep(25., 70., fd)); er += fe * .5; // edges crumble into grit up close
         { float f = vRk.x; if (f > .002 && f < .998) { float k = smoothstep(.43, .57, f + (e1 * .3 + e2 * .34 + e3 * .36 - .5) * 1.15 + fe * .85); vec3 to = (k > f ? uRockC : uTurfC) * vRk.y * 2.; vCC = mix(vCC, to, (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * (1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)))); } } // turf ends in a ragged edge where the rock begins, not a 30 m smear
         if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42, .55, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1 + fe * .45)); // old snow lying in the hollows, melted back to a clean edge
         if (vRk.w > .01) { float k = smoothstep(.36, .66, vRk.w * .62 + (e1 * .36 + e2 * .36 + e3 * .28 - .5) * 1.5 + .05); vCC = max(vCC + uHeaD * vRk.y * 2. * (k * (.42 + .3 * e3) - .4 * vRk.w * k - .14 * vRk.w * (1. - k)) * (1. - smoothstep(.22, .4, min(min(vCC.r, vCC.g), vCC.b))), vCC * .4) * (1. - .16 * k); } // heather grows in cushions with grass between them
@@ -1108,7 +1108,7 @@ function buildTerrain() {
           lit = mix(lit, vec3(.1, .15, .035) * (.7 + .6 * e2), smoothstep(.42, .62, tn3(vec3(vTW.xz * .11, 3.))) * .7); // moss
           vCC = mix(vCC, lit, wk * .78 * smoothstep(3., 6., vTW.y)); }
         vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; float vj = (e2 - .5) * .35 + (e3 - .5) * .45; pth = smoothstep(.36, .66, vm.r + vj * min(1., vm.r * 4.)); soil = smoothstep(.35, .6, vm.g + vj * .4 * min(1., vm.g * 4.));
-        float pv = length(vViewPosition), pn = 1. - smoothstep(10., 45., pv); vec3 pc = uPathC * (.82 + .3 * tn3(vTW * .9) + .1 * e2);
+        float pv = length(vViewPosition), pn = 1. - smoothstep(10., 45., pv); vec3 pc = uPathC; if (pth > .001) pc *= .82 + .3 * tn3(vTW * .9) + .1 * e2;
         if (pth > .02 && pn > .01) { // trodden earth with stones pressed into it: two sizes, each stone its own shade
           float fine = tn3(vTW * 38.) * .6 + tn3(vTW * 90.) * .4; vec3 st = pc * (.74 + .5 * fine);
           for (int L = 0; L < 2; L++) { float sc = L == 0 ? 5.5 : 14.; vec2 sp = vTW.xz * sc + float(L) * 7.3, si = floor(sp); float bd = 9., bh = 0.; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 cl = si + vec2(a, b); float h1 = th3(vec3(cl, 1.7)), h2 = th3(vec3(cl, 9.2)); vec2 dl = cl + .2 + .6 * vec2(h1, h2) - sp; float dd = length(dl * vec2(1., .7 + .6 * h1)) / (.22 + .3 * h2); if (dd < bd) { bd = dd; bh = h1; } }
@@ -1162,14 +1162,14 @@ function buildTerrain() {
       // sand: soft wind ripples and larger dune swells, only on flat sand-coloured ground and fading out with distance
       { float sandw = smoothstep(0.03, 0.12, min(vCC.r, vCC.g) - vCC.b) * (1. - gw) * (1. - rw) * (1. - smoothstep(0.2, 0.5, steep)) * (1. - sw) * (1. - max(pth, soil));
         if (sandw > 0.01) {
-          float ps = n1 * 5. + dot(vTW.xz, vec2(0.83, 0.55)) * 0.55 + tn3(vec3(vTW.xz * .021, 3.)) * 9.; float rpk = smoothstep(.42, .66, tn3(vec3(vTW.xz * .017, 11.)) * .7 + tn3(vec3(vTW.xz * .06, 15.)) * .3);
+          float ps = 0., rpk = 0.; if (rd < 260.) { ps = n1 * 5. + dot(vTW.xz, vec2(0.83, 0.55)) * 0.55 + tn3(vec3(vTW.xz * .021, 3.)) * 9.; rpk = smoothstep(.42, .66, tn3(vec3(vTW.xz * .017, 11.)) * .7 + tn3(vec3(vTW.xz * .06, 15.)) * .3); }
           float rip = sin(ps * 3.1 + sin(vTW.z * 0.07) * 2.) * 0.5 + 0.5, swell = sin(dot(vTW.xz, vec2(0.6, -0.8)) * 0.045 + n2 * 3.) * 0.5 + 0.5;
           diffuseColor.rgb *= 1. + sandw * ((rip - 0.5) * 0.15 * rpk * (1. - smoothstep(40., 260., rd)) + (swell - 0.5) * 0.12 * (1. - smoothstep(200., 1500., rd)));
-          float nf = 1. - smoothstep(14., 70., rd), flatc = uMesa * smoothstep(.5, .66, tn3(vec3(vTW.xz * .013, 8.)) * .75 + tn3(vec3(vTW.xz * .07, 2.)) * .25); // dried-up clay pans between the drifts
-          vec2 wv = vTW.xz + 1.3 * vec2(tn3(vec3(vTW.xz * .22, 1.)), tn3(vec3(vTW.xz * .22, 5.))) + 6. * tn3(vec3(vTW.xz * .035, 9.)); float fr = fract(dot(wv, vec2(.83, .55)) * 2.1), fine = smoothstep(0., .72, fr) * (1. - smoothstep(.72, 1., fr)); // wind ripples a hand's width apart: long back, short lee side
+          float nf = 1. - smoothstep(14., 70., rd), flatc = 0.; if (uMesa > .5 && rd < 140.) flatc = smoothstep(.5, .66, tn3(vec3(vTW.xz * .013, 8.)) * .75 + tn3(vec3(vTW.xz * .07, 2.)) * .25); // dried-up clay pans between the drifts
+          if (nf > .01) { vec2 wv = vTW.xz + 1.3 * vec2(tn3(vec3(vTW.xz * .22, 1.)), tn3(vec3(vTW.xz * .22, 5.))) + 6. * tn3(vec3(vTW.xz * .035, 9.)); float fr = fract(dot(wv, vec2(.83, .55)) * 2.1), fine = smoothstep(0., .72, fr) * (1. - smoothstep(.72, 1., fr)); // wind ripples a hand's width apart: long back, short lee side
           float drift = (.12 + .88 * rpk) * smoothstep(.35, .62, tn3(vec3(vTW.xz * .045, 4.))) * (1. - flatc);
-          diffuseColor.rgb *= 1. + sandw * nf * (fine - .42) * .34 * drift;
-          diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.86, .74, .62), vec3(1.1, 1.05, 1.), tn3(vec3(vTW.xz * .004, 6.))) * (.88 + .24 * tn3(vec3(vTW.xz * .03, 9.))), uMesa * sandw);
+          diffuseColor.rgb *= 1. + sandw * nf * (fine - .42) * .34 * drift; }
+          if (uMesa > .5) diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.86, .74, .62), vec3(1.1, 1.05, 1.), tn3(vec3(vTW.xz * .004, 6.))) * (.88 + .24 * tn3(vec3(vTW.xz * .03, 9.))), uMesa * sandw);
           if (rd < 140. && uMesa > .5) { // drawn cracks and stones, for when the scans are missing
             if (uPhOn < .5) { vec2 q = vTW.xz * 1.7 + 1.1 * vec2(tn3(vec3(vTW.xz * 1.3, 3.)), tn3(vec3(vTW.xz * 1.3, 7.))) + .3 * vec2(tn3(vec3(vTW.xz * 7., 3.)), tn3(vec3(vTW.xz * 7., 7.))), c = floor(q); float d1 = 9., d2 = 9., id = 0.; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 cl = c + vec2(a, b); vec2 o = vec2(th3(vec3(cl, 6.3)), th3(vec3(cl, 1.9))); float dd = length(cl + o - q); if (dd < d1) { d2 = d1; d1 = dd; id = o.x; } else if (dd < d2) d2 = dd; }
             float cf = 1. - smoothstep(25., 110., rd), cw = .012 + .06 * tn3(vec3(vTW.xz * .8, 5.)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.16, 1.1, 1.02) * (.93 + .14 * id) * (1. - .5 * smoothstep(cw + .035, cw * .4, d2 - d1)) * (1. + .1 * smoothstep(.3, .1, d2 - d1) * smoothstep(cw, .1, d2 - d1)), sandw * flatc * cf); }
@@ -2985,7 +2985,7 @@ const vn3 = (() => { const h = (x, y, z) => { let n = Math.imul(x, 374761393) ^ 
   return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
     const a = (p, q, r) => h(i + p, j + q, k + r); return lerp(lerp(lerp(a(0, 0, 0), a(1, 0, 0), u), lerp(a(0, 1, 0), a(1, 1, 0), u), v), lerp(lerp(a(0, 0, 1), a(1, 0, 1), u), lerp(a(0, 1, 1), a(1, 1, 1), u), v), w); }; })();
 class Sculpt {
-  constructor() { this.bones = [{ n: 'root', p: -1, at: [0, 0, 0] }]; this.prims = []; this.eyes = []; this.extra = []; this.k = 0.05; this.fur = 0; this.comb = [0, -0.25, -1]; this.paint = null; this.disp = null; this.den = 330; }
+  constructor() { this.bones = [{ n: 'root', p: -1, at: [0, 0, 0] }]; this.prims = []; this.eyes = []; this.extra = []; this.fine = []; this.k = 0.05; this.fur = 0; this.comb = [0, -0.25, -1]; this.paint = null; this.disp = null; this.den = 330; }
   bone(n, parent, at) { this.bones.push({ n, p: this.idx(parent), at }); return this; }
   idx(n) { return typeof n === 'number' ? n : this.bones.findIndex(b => b.n === n); }
   // capsule from a to b with radii; o: sx/sy/sz squash, k blend width, b2 = bone at the far end
@@ -3060,7 +3060,17 @@ class Sculpt {
     g.setAttribute('skinWeight', fill(4, (a, i) => { a[i] = 1; })); const si = new Uint16Array(n * 4); for (let i = 0; i < n; i++) si[i * 4] = b; g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
     g.setAttribute('aFur', fill(4, (a, i) => { a[i + 1] = -1; })); g.setAttribute('aGloss', fill(2, (a, i) => { a[i] = gloss; a[i + 1] = 330; })); if (!g.index) g.setIndex([...Array(n).keys()]); return g;
   }
-  eye(bone, x, y, z, r, hex = 0x0c0806) { this.eyes.push({ bone, x, y, z, r, hex }); return this; }
+  eye(bone, x, y, z, r, hex = 0x0c0806, push = 0) { this.eyes.push({ bone, x, y, z, r, hex, push }); return this; }
+  iris(bone, x, y, z, r, hex) { return this.eye(bone, x, y, z, r, hex).eye(bone, x, y, z, r * 0.68, 0x050404, r * 0.27); } // coloured ring round a black pupil
+  whisk(bone, x, y, z, L, r, n = 5) { const keep = this.extra; this.extra = this.fine; for (const s of [1, -1]) for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5; this.tube(bone, [[s * x, y + t * L * 0.12, z - i % 2 * L * 0.05], [s * (x + L * 0.5), y + t * L * 0.4 + L * 0.02, z - L * 0.08], [s * (x + L), y + t * L * 0.75 - L * 0.12, z - L * 0.28]], r, r * 0.25, 0xd8d2c8, 0.3, 4, 3); } this.extra = keep; return this; } // only grown on the close-up model
+  // a fin: root points and tip points joined by a thin membrane, with a ray every other column and a frayed, paler edge
+  fin(bone, rows, hex, edge, mirror) {
+    for (const sd of mirror ? [1, -1] : [1]) { const n = rows.length, m = 3, sub = 3, P = [], C = [], I = [], a = new THREE.Color(hex), e = new THREE.Color(edge), c = new THREE.Color(), W = (n - 1) * sub + 1;
+      for (let i = 0; i < W; i++) { const q = Math.min(n - 2, Math.floor(i / sub)), f = i / sub - q; for (let j = 0; j <= m; j++) { const t = j / m * (i % 2 ? 1 : 0.94); for (let k = 0; k < 3; k++) { const b = lerp(rows[q][k], rows[q + 1][k], f), o = lerp(rows[q][k + 3], rows[q + 1][k + 3], f); P.push((k ? 1 : sd) * lerp(b, o, t)); } c.copy(a).lerp(e, t * t * 0.7).multiplyScalar(i % 2 ? 1.12 : 0.72); C.push(c.r, c.g, c.b); } }
+      for (let i = 0; i < W - 1; i++) for (let j = 0; j < m; j++) { const o = i * (m + 1) + j, u = o + m + 1; I.push(o, u, o + 1, o + 1, u, u + 1); }
+      const N = P.length / 3, K = I.length; for (let i = 0; i < N * 3; i++) { P.push(P[i]); C.push(C[i]); } for (let i = 0; i < K; i += 3) I.push(I[i] + N, I[i + 2] + N, I[i + 1] + N); // own back face, so both sides are lit
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); this.extra.push(this.pin(g, bone, hex, 0.35)); } return this;
+  }
   tube(bone, pts, r0, r1, hex, gloss = 0.35, seg = 10, rs = 6) { // tapering horn / antler / toe
     const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(cv, seg, 1, rs, false), P = g.attributes.position, c = new THREE.Vector3();
     for (let i = 0; i <= seg; i++) { cv.getPointAt(i / seg, c); const r = lerp(r0, r1, i / seg); for (let j = 0; j <= rs; j++) { const q = i * (rs + 1) + j; P.setXYZ(q, c.x + (P.getX(q) - c.x) * r, c.y + (P.getY(q) - c.y) * r, c.z + (P.getZ(q) - c.z) * r); } }
@@ -3070,10 +3080,10 @@ class Sculpt {
     const infl = lod === 2 ? h * 0.75 : lod === 1 ? h * 0.5 : 0, parts = [this.mesh(h, infl)];
     if (lod < 2) for (const e of this.eyes) for (const s of e.x ? [1, -1] : [1]) {
       const p = new THREE.Vector3(e.x * s, e.y, e.z), n = new THREE.Vector3(), q = 0.002, F = (x, y, z) => this.field(this.prims, x, y, z, 0);
-      for (let i = 0; i < 6; i++) { n.set(F(p.x + q, p.y, p.z) - F(p.x - q, p.y, p.z), F(p.x, p.y + q, p.z) - F(p.x, p.y - q, p.z), F(p.x, p.y, p.z + q) - F(p.x, p.y, p.z - q)).normalize(); p.addScaledVector(n, -F(p.x, p.y, p.z)); }
+      for (let i = 0; i < 6; i++) { n.set(F(p.x + q, p.y, p.z) - F(p.x - q, p.y, p.z), F(p.x, p.y + q, p.z) - F(p.x, p.y - q, p.z), F(p.x, p.y, p.z + q) - F(p.x, p.y, p.z - q)).normalize(); p.addScaledVector(n, -F(p.x, p.y, p.z)); } p.addScaledVector(n, e.push);
       const g = new THREE.SphereGeometry(e.r, lod ? 6 : 14, lod ? 4 : 10).translate(p.x - n.x * e.r * 0.45, p.y - n.y * e.r * 0.45, p.z - n.z * e.r * 0.45); parts.push(this.pin(g, e.bone, e.hex, 1));
     }
-    parts.push(...this.extra); return parts.length > 1 ? mergeGeometries(parts) : parts[0];
+    parts.push(...this.extra); if (!lod) parts.push(...this.fine); return parts.length > 1 ? mergeGeometries(parts) : parts[0];
   }
 }
 // near / mid / far skins of one kind, plus fur shells; built once and shared by every animal of that kind
@@ -3105,7 +3115,10 @@ const coatPatch = shell => sh => {
       diffuseColor.rgb *= mix(1., (.70 + .6 * cs) , furry * cf) * mix(1., .86 + .28 * cl, furry);
       float fs = 0.; if (vCG.y < 0.) { float ff = 1. - smoothstep(.002, .007, cw); vec2 fp = vec2(atan(vCP.x, vCP.y + .1) * 9.5, vCP.z * -vCG.y); vec2 best = vec2(9.); float tone = 0.;
         for (int r = 0; r < 2; r++) { float row = floor(fp.y) + float(r); vec2 q = vec2(fp.x + mod(row, 2.) * .5, fp.y - row); float id = floor(q.x); q.x = fract(q.x) - .5; q.y += .35; float d = length(q * vec2(1.15, .82)); if (d < .78 && best.x > 8.) { best = vec2(d, q.x); tone = fHash(vec3(id, row, 1.)); } }
-        fs = smoothstep(.45, .78, best.x); float barb = .5 + .5 * sin((best.y * 46. + best.x * 18.)); diffuseColor.rgb *= mix(1., (.9 + .16 * tone) * (1.03 - .2 * fs) * (.95 + .08 * barb) * (1. - .07 * smoothstep(.05, .0, abs(best.y))), ff); }`}`)
+        fs = smoothstep(.45, .78, best.x); float barb = .5 + .5 * sin((best.y * 46. + best.x * 18.)); diffuseColor.rgb *= mix(1., (.9 + .16 * tone) * (1.03 - .2 * fs) * (.95 + .08 * barb) * (1. - .07 * smoothstep(.05, .0, abs(best.y))), ff); }
+      if (vCG.y > 1500.) { float up = step(3000., vCG.y), fq = vCG.y - 2000. - 1000. * up, ff = 1. - smoothstep(.22, .6, cw * fq), K = floor(6.2832 * fq * .046 + .5) / 6.2832; vec2 fp = vec2(atan(vCP.x, vCP.y - .035 * up) * K, vCP.z * fq); float bd = 9., tone = 0.;
+        for (int r = 0; r < 2; r++) { float row = floor(fp.y) + float(r); vec2 q = vec2(fp.x + mod(row, 2.) * .5, fp.y - row); float id = floor(q.x); q.x = fract(q.x) - .5; q.y += .3; float d = length(q * vec2(1.1, .9)); if (d < .8 && bd > 8.) { bd = d; tone = fHash(vec3(id, row, 1.)); } }
+        fs = smoothstep(.36, .74, bd) * ff * 1.6; diffuseColor.rgb *= mix(1., (.84 + .34 * tone) * (1.12 - .5 * smoothstep(.4, .76, bd)), ff); }`}`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .12, vCG.x);')
     .replace('#include <normal_fragment_maps>', shell ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
       { float bh = (cs * .0035 * cf + cl * .004) * furry + fs * -.0004; vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (dFdx(bh) * r1 + dFdy(bh) * r2); normal = normalize(abs(det) * normal - gr * 1.4 * step(1e-9, abs(det))); }`)
@@ -3266,11 +3279,11 @@ const rabbitSpec = P => () => {
   S.both('ear*', [0.022, 0.262, 0.13], [0.034, 0.265 + 0.09 * E, 0.105], 0.017, 0.0215, { sz: 0.6, k: 0.014, tag: 2 }).both('ear*', [0.034, 0.265 + 0.09 * E, 0.105], [0.04, 0.275 + 0.16 * E, 0.09], 0.0215, 0.011, { sz: 0.6, k: 0.014, tag: 2 });
   S.chain('f*', [[0.04, 0.1, 0.1, 0.034], [0.036, 0.05, 0.12, 0.02], [0.034, 0.018, 0.125, 0.015], [0.034, 0.014, 0.15, 0.016]], { mirror: true, k: 0.02, tag: 3 });
   S.both('h*', [0.065, 0.12, -0.07], [0.078, 0.075, -0.03], 0.072, 0.045, { sx: 0.7, k: 0.035 }).both('h*', [0.078, 0.06, -0.04], [0.077, 0.03, -0.12], 0.034, 0.022, { k: 0.02 }).both('hk*', [0.077, 0.02, -0.13], [0.075, 0.015, 0], 0.021, 0.018, { k: 0.015, tag: 3 });
-  S.cap('root', [0, 0.15, -0.185], [0, 0.17, -0.2], 0.034, 0.028, { k: 0.02, tag: 5 }); S.eye('head', 0.05, 0.235, 0.177, 0.0115, 0x2a1508);
+  S.cap('root', [0, 0.15, -0.185], [0, 0.17, -0.2], 0.034, 0.028, { k: 0.02, tag: 5 }); S.eye('head', 0.05, 0.235, 0.177, 0.0105, 0x160b05).whisk('head', 0.014, 0.206, 0.232, 0.07, 0.0005);
   const base = hexc(P.col[0]), belly = hexc(P.col[1]), ag = /Agouti/.test(P.name);
-  S.paint = (p, n, c, o) => { const v = vn3(p.x * 40, p.y * 40, p.z * 40), v2 = vn3(p.x * 12, p.y * 12, p.z * 12); c.copy(base).multiplyScalar(0.72 + 0.34 * v + 0.2 * v2); if (P.col[0] < 0xe00000) mixc(c, 0x3a2a1c, smooth(0.4, 1, n.y) * 0.35 * v); c.lerp(belly, smooth(-0.2, -0.75, n.y) * 0.9); if (!ag && p.z > 0.1 && p.y < 0.2) c.lerp(belly, 0.35);
-    if (o.tag === 5 && !ag) { c.set(0xf4f0e8); o.fur = 0.024; } if (o.tag === 3) { c.lerp(belly, 0.45); o.fur = 0.005; o.comb.set(0, -0.5, 1); }
-    if (o.tag === 2) { o.fur = 0.0015; if (n.z > 0.2) mixc(c, 0xc79a86, 0.7); else if (p.y > 0.27 + 0.14 * E) mixc(c, 0x2a1c12, 0.6); }
+  S.paint = (p, n, c, o) => { const v = vn3(p.x * 40, p.y * 40, p.z * 40), v2 = vn3(p.x * 12, p.y * 12, p.z * 12); c.copy(base).multiplyScalar(0.72 + 0.34 * v + 0.2 * v2); if (P.col[0] < 0xe00000) mixc(c, 0x3a2a1c, smooth(0.4, 1, n.y) * 0.35 * v); c.lerp(belly, smooth(-0.2, -0.75, n.y) * 0.9); if (!ag) c.lerp(belly, 0.32 * smooth(0.04, 0.16, p.z + (v2 - 0.5) * 0.05) * smooth(0.21, 0.13, p.y + (v - 0.5) * 0.03)); // the chest pales gradually, no seam
+    if (o.tag === 5 && !ag) { c.set(0xf4f0e8); o.fur = 0.024; } if (o.tag === 3) { c.lerp(belly, 0.45 * smooth(0.1, 0.04, p.y)); o.fur = 0.005; o.comb.set(0, -0.5, 1); }
+    if (o.tag === 2) { o.fur = 0.0015; if (n.z > 0.2) { c.lerp(belly, 0.3); mixc(c, 0xb08a78, 0.42); } else if (p.y > 0.27 + 0.14 * E) mixc(c, 0x2a1c12, 0.6); }
     if (o.bone === 'head' && o.tag === 1) { o.fur = 0.006; const ed = Math.hypot(Math.abs(p.x) - 0.045, p.y - 0.235, p.z - 0.177); c.lerp(belly, smooth(0.021, 0.015, ed) * 0.45); c.lerp(belly, smooth(0.205, 0.19, p.y) * 0.8); if (Math.hypot(p.x, p.y - 0.213, p.z - 0.25) < 0.012) { c.set(0x6a4238); o.fur = 0; o.gloss = 0.3; } } };
   return S;
 };
@@ -3279,18 +3292,19 @@ const mouseSpec = P => () => {
   if (P.lizard) {
     S.k = 0.02; S.h = 0.006; S.chain('root', [[0, 0.035, 0.17, 0.012], [0, 0.04, 0.13, 0.024], [0, 0.035, 0.09, 0.02], [0, 0.035, 0.03, 0.032], [0, 0.034, -0.06, 0.028], [0, 0.03, -0.11, 0.018]], { sy: 0.85, k: 0.02 }); S.chain('tail', [[0, 0.03, -0.1, 0.018], [0.03, 0.018, -0.22, 0.011], [-0.02, 0.012, -0.36, 0.004]], { k: 0.01 });
     for (const z of [0.05, -0.08]) S.both('root', [0.02, 0.035, z], [0.07, 0.04, z + 0.015], 0.012, 0.009, { k: 0.012 }).both('root', [0.07, 0.04, z + 0.015], [0.085, 0.008, z + 0.035], 0.008, 0.009, { k: 0.006 });
-    S.eye('root', 0.022, 0.05, 0.14, 0.006); const base = hexc(P.col); S.paint = (p, n, c, o) => { o.gloss = 0.25; const v = vn3(p.x * 130, p.y * 130, p.z * 130); c.copy(base).multiplyScalar(0.7 + 0.5 * v); mixc(c, 0xd8e8b0, smooth(-0.1, -0.7, n.y) * 0.8); mixc(c, 0x1c3a14, smooth(0.62, 0.75, vn3(p.x * 40, 3, p.z * 45)) * 0.6); }; return S;
+    S.den = 3000 + 230; for (const z of [0.05, -0.08]) for (const s of [1, -1]) for (let i = -1; i < 3; i++) S.tube('root', [[s * 0.085, 0.009, z + 0.035], [s * (0.094 + 0.004 * i), 0.009, z + 0.045 - i * 0.008], [s * (0.1 + 0.004 * i), 0.003, z + 0.056 - i * 0.014]], 0.0032, 0.0012, 0x4c5a2c, 0.2, 4, 4);
+    S.iris('root', 0.02, 0.05, 0.138, 0.0062, 0xb88a2a); const base = hexc(P.col).lerp(hexc(0x6a6238), 0.6); S.paint = (p, n, c, o) => { o.gloss = 0.22; if (p.z > 0.148) mixc(c, 0x20180f, 0); const v = vn3(p.x * 130, p.y * 130, p.z * 130); c.copy(base).multiplyScalar(0.7 + 0.5 * v); mixc(c, 0xd8e8b0, smooth(-0.1, -0.7, n.y) * 0.8); mixc(c, 0x1c3a14, smooth(0.62, 0.75, vn3(p.x * 40, 3, p.z * 45)) * 0.6); }; return S;
   }
   S.k = 0.03; S.h = 0.006; S.fur = 0.008; S.den = 800; S.cap('root', [0, 0.05, -0.04], [0, 0.045, 0.02], 0.05, 0.042, { k: 0.03 }).chain('root', [[0, 0.055, 0.05, 0.036], [0, 0.05, 0.09, 0.022], [0, 0.044, 0.115, 0.01]], { k: 0.02, tag: 1 }).both('root', [0.022, 0.088, 0.05], [0.03, 0.1, 0.048], 0.014, 0.012, { sz: 0.4, k: 0.006, tag: 2 });
-  S.both('root', [0.03, 0.03, 0.04], [0.026, 0.008, 0.06], 0.012, 0.008, { k: 0.01, tag: 3 }).both('root', [0.035, 0.03, -0.05], [0.038, 0.009, -0.02], 0.024, 0.01, { k: 0.015, tag: 3 }); S.chain('tail', [[0, 0.03, -0.08, 0.007], [0.02, 0.012, -0.15, 0.005], [-0.01, 0.01, -0.22, 0.003]], { k: 0.006, tag: 5 });
-  S.eye('root', 0.024, 0.066, 0.077, 0.0065); const base = hexc(P.col); S.paint = (p, n, c, o) => { c.copy(base).multiplyScalar(0.75 + 0.45 * vn3(p.x * 70, p.y * 70, p.z * 70)); mixc(c, 0xd8cbb8, smooth(-0.1, -0.7, n.y) * 0.8); if (o.tag === 5 || o.tag === 3) { c.set(0x9a7868); o.fur = 0; } if (o.tag === 2) { mixc(c, 0xc08a78, 0.4); o.fur = 0.0015; } if (p.z > 0.12) { c.set(0x7a4a42); o.fur = 0; } if (o.tag === 1) o.fur = Math.min(o.fur, 0.004); };
+  S.both('root', [0.03, 0.03, 0.04], [0.026, 0.008, 0.06], 0.012, 0.008, { k: 0.01, tag: 3 }).both('root', [0.035, 0.03, -0.05], [0.038, 0.009, -0.02], 0.024, 0.01, { k: 0.015, tag: 3 }); S.tube('tail', [[0, 0.034, -0.07], [0.008, 0.02, -0.11], [0.02, 0.012, -0.16], [-0.01, 0.01, -0.23]], 0.0062, 0.0018, 0x7a6256, 0.1, 10, 5);
+  S.eye('root', 0.024, 0.066, 0.077, 0.0058).whisk('root', 0.007, 0.045, 0.112, 0.04, 0.0003); const base = hexc(P.col); S.paint = (p, n, c, o) => { c.copy(base).multiplyScalar(0.75 + 0.45 * vn3(p.x * 70, p.y * 70, p.z * 70)); mixc(c, 0xd8cbb8, smooth(-0.1, -0.7, n.y) * 0.8); if (o.tag === 5) { c.set(0x7a6256); o.fur = 0; } if (o.tag === 3 && p.y < 0.02) { c.set(0x8a6c5e); o.fur = 0; } if (o.tag === 2) { mixc(c, 0xc08a78, 0.4); o.fur = 0.0015; } if (p.z > 0.12) { c.set(0x7a4a42); o.fur = 0; } if (o.tag === 1) o.fur = Math.min(o.fur, 0.004); };
   return S;
 };
 const snakeSpec = P => () => {
-  const S = new Sculpt(); S.k = 0.03; S.h = 0.009; S.cy = 0.05; S.br = 1.4; const R = i => i === 0 ? 0.034 : i === 1 ? 0.03 : 0.044 * (1 - Math.pow(Math.max(0, i - 5) / 9.4, 1.5));
+  const S = new Sculpt(); S.k = 0.03; S.h = 0.0085; S.cy = 0.05; S.br = 1.4; const R = i => i === 0 ? 0.034 : i === 1 ? 0.03 : 0.044 * (1 - Math.pow(Math.max(0, i - 5) / 9.4, 1.5));
   for (let i = 0; i < 14; i++) S.bone('s' + i, 0, [0, R(i) * 0.8, -i * 0.085]);
   for (let i = 0; i < 13; i++) S.cap('s' + i, [0, R(i) * 0.8, -i * 0.085], [0, R(i + 1) * 0.8, -(i + 1) * 0.085], R(i), R(i + 1), { sy: 0.85, k: 0.02 });
-  S.cap('s0', [0, 0.028, 0], [0, 0.024, 0.055], 0.036, 0.02, { sy: 0.65, k: 0.02, tag: 1 }); S.eye('s0', 0.026, 0.036, 0.032, 0.0065, 0x6a3a08);
+  S.cap('s0', [0, 0.028, 0], [0, 0.024, 0.055], 0.036, 0.02, { sy: 0.65, k: 0.02, tag: 1 }); S.eye('s0', 0.026, 0.036, 0.032, 0.0065, 0xa8702a, 0).eye('s0', 0.026, 0.036, 0.032, 0.0042, 0x050404, 0.0019); S.den = 3000 + 125;
   const a = hexc(P.col), b = hexc(P.pat), boa = /Boa/.test(P.name); S.paint = (p, n, c, o) => { const s = vn3(p.x * 190, p.y * 190, p.z * 190); c.copy(a).multiplyScalar(0.75 + 0.45 * s); o.gloss = 0.3; const zz = Math.asin(Math.sin(p.z * 40)) * 0.019, w = boa ? smooth(0.02, 0.4, Math.sin(p.z * 26)) * smooth(0.02, 0.05, p.y) : smooth(0.022, 0.012, Math.abs(p.x - zz)) * smooth(0.2, 0.6, n.y); c.lerp(b, w * 0.92); mixc(c, 0xd8ceb0, smooth(-0.3, -0.8, n.y) * 0.8); };
   return S;
 };
@@ -3309,7 +3323,7 @@ const crocSpec = () => {
 const sealSpec = P => () => {
   const S = new Sculpt(); S.k = 0.12; S.h = 0.024; S.fur = 0; S.cy = 0.3; S.br = 1.5; S.chain('root', [[0, 0.2, -0.95, 0.09], [0, 0.2, -0.7, 0.15], [0, 0.26, -0.3, 0.25], [0, 0.28, 0.1, 0.28], [0, 0.32, 0.45, 0.22], [0, 0.42, 0.66, 0.16]], { sy: 0.95 });
   S.chain('root', [[0, 0.47, 0.72, 0.145], [0, 0.45, 0.86, 0.09], [0, 0.435, 0.92, 0.07]], { k: 0.05, tag: 1 }).both('root', [0.04, 0.43, 0.9], [0.045, 0.43, 0.93], 0.045, 0.035, { k: 0.02, tag: 1 });
-  S.both('root', [0.2, 0.14, 0.35], [0.36, 0.05, 0.2], 0.08, 0.06, { sy: 0.4, k: 0.05, tag: 3 }).both('root', [0.05, 0.17, -1.0], [0.13, 0.12, -1.22], 0.06, 0.08, { sy: 0.35, k: 0.04, tag: 3 }); S.eye('root', 0.075, 0.5, 0.84, 0.024);
+  S.both('root', [0.2, 0.14, 0.35], [0.36, 0.05, 0.2], 0.08, 0.06, { sy: 0.4, k: 0.05, tag: 3 }).both('root', [0.05, 0.17, -1.0], [0.13, 0.12, -1.22], 0.06, 0.08, { sy: 0.35, k: 0.04, tag: 3 }); S.eye('root', 0.075, 0.5, 0.84, 0.024).whisk('root', 0.06, 0.435, 0.95, 0.17, 0.0016, 7);
   const b = hexc(P.col); S.paint = (p, n, c, o) => { c.copy(b).multiplyScalar(0.8 + 0.3 * vn3(p.x * 5, p.y * 5, p.z * 5)); mixc(c, 0xc9c6bd, smooth(0.1, -0.7, n.y) * 0.7); mixc(c, 0x2c2e30, smooth(0.62, 0.72, vn3(p.x * 13, p.y * 13, p.z * 13)) * 0.75); o.gloss = 0.55; if (o.tag === 1 && p.z > 0.975 && p.y > 0.44) c.set(0x0e0d0d); };
   return S;
 };
@@ -3324,11 +3338,18 @@ const turtleSpec = P => () => {
   return S;
 };
 const fishSpec = P => () => {
-  const S = new Sculpt(); S.k = 0.015; S.h = 0.009; S.cy = 0; S.br = 0.5; S.bone('tail', 0, [0, 0, -0.12]);
-  S.chain('root', [[0, 0, 0.22, 0.02], [0, 0, 0.14, 0.05], [0, 0, 0.02, 0.068], [0, 0, -0.1, 0.045]], { sx: 0.6, k: 0.05 }).chain('tail', [[0, 0, -0.1, 0.045], [0, 0, -0.2, 0.02], [0, 0, -0.22, 0.018]], { sx: 0.6, k: 0.02 });
-  S.cap('tail', [0, 0.01, -0.22], [0, 0.085, -0.31], 0.022, 0.012, { sx: 0.25, k: 0.02, tag: 2 }).cap('tail', [0, -0.01, -0.22], [0, -0.085, -0.31], 0.022, 0.012, { sx: 0.25, k: 0.02, tag: 2 }).cap('root', [0, 0.06, 0.05], [0, 0.09, -0.06], 0.02, 0.012, { sx: 0.25, tag: 2 }).cap('root', [0, -0.055, -0.03], [0, -0.075, -0.1], 0.015, 0.01, { sx: 0.25, tag: 2 }).both('root', [0.035, -0.02, 0.09], [0.075, -0.04, 0.02], 0.018, 0.014, { sy: 0.35, tag: 2 });
-  S.eye('root', 0.025, 0.016, 0.175, 0.011, 0x0a0a0a); const a = hexc(P.col[0]), b = hexc(P.col[1]);
-  S.paint = (p, n, c, o) => { const sc = Math.abs(Math.sin(p.z * 130 + p.y * 130) * Math.sin(p.z * 130 - p.y * 130)); c.copy(a).multiplyScalar(0.75 + 0.35 * sc); c.lerp(b, smooth(0.0, 0.045, p.y) * 0.9); mixc(c, 0xf2f2ee, smooth(-0.02, -0.055, p.y) * 0.8); if (P.n >= 40) mixc(c, 0xf4f4f0, smooth(0.4, 0.8, Math.sin(p.z * 34)) * 0.9); if (o.tag === 2) c.lerp(b, 0.6); o.gloss = 0.6; };
+  const S = new Sculpt(), cat = /Catfish/.test(P.name), reef = P.n >= 40, a = hexc(P.col[0]), b = hexc(P.col[1]), dp = reef ? 1.3 : cat ? 0.82 : 1; S.k = 0.015; S.h = 0.008; S.cy = 0; S.br = 0.5; S.den = 2000 + (cat ? 260 : 150); if (reef) { b.lerp(hexc(0x2c3f5c), 0.4); a.lerp(hexc(0xc07838), 0.35); } else if (!cat) b.lerp(hexc(0x4c4a34), 0.55); S.bone('tail', 0, [0, 0, -0.12]);
+  S.chain('root', [[0, -0.004, 0.232, 0.013], [0, 0.001, 0.19, 0.034], [0, 0.002, 0.12, 0.056], [0, 0, 0.03, 0.066], [0, 0, -0.06, 0.054], [0, 0, -0.11, 0.041]], { sx: cat ? 0.8 : 0.5, sy: dp, k: 0.045 }).chain('tail', [[0, 0, -0.1, 0.043], [0, 0, -0.17, 0.024], [0, 0, -0.215, 0.018]], { sx: 0.5, k: 0.02 });
+  const f0 = reef ? P.col[0] : shadeHex(P.col[1], 1.25), f1 = reef ? 0x1a2030 : shadeHex(P.col[0], 0.9), y = 0.062 * dp;
+  S.fin('tail', [[0, 0.012, -0.2, 0, 0.088, -0.325], [0, 0.007, -0.212, 0, 0.05, -0.302], [0, 0, -0.218, 0, 0, -0.275], [0, -0.007, -0.212, 0, -0.05, -0.302], [0, -0.012, -0.2, 0, -0.088, -0.325]], f0, f1);
+  S.fin('root', [[0, y - 0.004, 0.06, 0, y + 0.012, 0.045], [0, y - 0.004, 0.035, 0, y + 0.045, 0.002], [0, y - 0.006, 0, 0, y + 0.038, -0.04], [0, y - 0.014, -0.045, 0, y + 0.012, -0.078]], f0, f1); // dorsal
+  S.fin('root', [[0, -y + 0.012, -0.045, 0, -y - 0.03, -0.075], [0, -y + 0.018, -0.07, 0, -y - 0.012, -0.1], [0, -y + 0.026, -0.095, 0, -y + 0.008, -0.115]], f0, f1); // anal
+  S.fin('root', [[0.03, -0.018, 0.105, 0.075, -0.03, 0.04], [0.031, -0.026, 0.104, 0.07, -0.05, 0.03], [0.03, -0.034, 0.1, 0.055, -0.066, 0.035]], f0, f1, true).fin('root', [[0.014, -y + 0.006, 0.02, 0.03, -y - 0.026, -0.022], [0.014, -y + 0.006, 0.005, 0.024, -y - 0.016, -0.034]], f0, f1, true);
+  if (cat) for (const s of [1, -1]) S.tube('root', [[s * 0.016, 0, 0.225], [s * 0.05, -0.012, 0.235], [s * 0.085, -0.035, 0.19]], 0.0025, 0.0008, P.col[1], 0.3, 6, 4);
+  S.iris('root', 0.02, 0.014, 0.19, 0.0098, reef ? 0xd8a030 : 0xb8a468);
+  S.paint = (p, n, c, o) => { const v = vn3(p.x * 40, p.y * 40, p.z * 40), h = p.y / dp + (v - 0.5) * 0.018; c.copy(a).lerp(b, reef ? smooth(0.012, 0.03, h) : smooth(0.006, 0.042, h) * 0.95); if (!reef) mixc(c, 0xf0efe8, smooth(-0.014, -0.046, h) * (cat ? 0.7 : 0.85));
+    if (reef) { const q = Math.sin(p.z * 34 + (v - 0.5) * 0.7); mixc(c, 0x10141c, smooth(0.32, 0.45, q)); mixc(c, 0xf4f2ea, smooth(0.52, 0.62, q)); } else if (!cat) { const d = vn3(p.x * 30, p.y * 95, p.z * 95); if (/char/i.test(P.name)) mixc(c, 0xe0b8a0, smooth(0.62, 0.85, d) * smooth(-0.03, 0.01, h) * 0.5); else mixc(c, 0x1c2426, smooth(0.7, 0.8, d) * smooth(0, 0.02, h) * 0.7); } else mixc(c, 0x2a241a, smooth(0.5, 0.75, vn3(p.x * 24, p.y * 24, p.z * 24)) * 0.5);
+    const gill = Math.abs(p.z - 0.138 + Math.pow(p.y / dp, 2) * 14); if (p.z > 0.138) o.den = 330; mixc(c, 0x14130f, smooth(0.006, 0.002, gill) * smooth(0.046, 0.034, Math.abs(p.y / dp)) * 0.6); if (p.z > 0.196) mixc(c, 0x1a1410, smooth(0.0035, 0.001, Math.abs(p.y + 0.009)) * 0.75); o.gloss = 0.42; };
   return S;
 };
 // ---- small birds: a plump sculpted body and real feathered wings (separate primaries and secondaries over a covert patch)
@@ -3337,7 +3358,7 @@ const birdBodySpec = (P, duck) => () => {
   if (duck) { S.chain('root', [[0, 0.01, -0.17, 0.03], [0, 0, -0.08, 0.07], [0, -0.005, 0.04, 0.078], [0, 0.015, 0.1, 0.055], [0, 0.07, 0.135, 0.034], [0, 0.105, 0.15, 0.04]], { k: 0.04 }).cap('root', [0, 0.106, 0.15], [0, 0.1, 0.18], 0.04, 0.028, { k: 0.02, tag: 1 }).cap('root', [0, 0.092, 0.19], [0, 0.082, 0.245], 0.022, 0.02, { sy: 0.42, k: 0.01, tag: 2 }).cap('root', [0, 0.015, -0.17], [0, 0.03, -0.25], 0.04, 0.03, { sy: 0.3, tag: 5 }); S.eye('root', 0.03, 0.115, 0.17, 0.0065); }
   else { S.chain('root', [[0, 0.01, -0.12, 0.03], [0, 0, -0.04, 0.055], [0, -0.008, 0.05, 0.064], [0, 0.02, 0.105, 0.044], [0, 0.045, 0.135, 0.034]], { k: 0.04 }).cap('root', [0, 0.052, 0.145], [0, 0.048, 0.162], 0.034, 0.026, { k: 0.02, tag: 1 });
     if (par) S.cap('root', [0, 0.05, 0.178], [0, 0.03, 0.193], 0.016, 0.006, { k: 0.006, tag: 2 }); else S.cap('root', [0, 0.045, 0.178], [0, 0.036, 0.215], 0.01, 0.0035, { k: 0.008, tag: 2 }); S.eye('root', 0.026, 0.058, 0.158, 0.0058, par ? 0x0c0806 : 0x8a2a08); }
-  const c0 = hexc(P.col[0]), c1 = hexc(P.col[1]), c2 = hexc(P.col[2]);
+  const c0 = hexc(P.col[0]), c1 = hexc(P.col[1]), c2 = hexc(P.col[2]); if (par) c0.lerp(hexc(0x7a8a3c), 0.4);
   S.paint = (p, n, c, o) => { const sc = 0.82 + 0.3 * vn3(p.x * 90, p.y * 90, p.z * 45); c.copy(c0).multiplyScalar(sc); if (duck) { if (p.z > 0.09 && p.y > 0.045) { c.copy(c1).multiplyScalar(sc); o.gloss = 0.35; } if (Math.abs(p.y - 0.05) < 0.007 && p.z > 0.08 && /Mallard/.test(P.name)) c.set(0xf0f0ea); if (o.tag !== 2 && p.y < 0.045 && p.z > 0.05) mixc(c, 0x4a2a1a, 0.6); if (n.y > 0.2 && p.z < 0.06) mixc(c, 0x4a3a2c, 0.4); }
       else { if (p.z > 0.075 && !par) { c.copy(c2).multiplyScalar(sc); const ir = vn3(p.x * 30, p.y * 30, p.z * 30); if (p.z < 0.13) mixc(c, ir > 0.5 ? 0x3d6a58 : 0x6a4a78, /Pigeon/.test(P.name) ? 0.5 : 0); o.gloss = 0.35; } mixc(c, 0xe8e4dc, smooth(-0.3, -0.9, n.y) * 0.3); if (par && o.tag === 1 && p.z > 0.165) c.set(0xd83c2a); }
     if (o.bone === 'root' && p.z > (duck ? 0.105 : 0.1)) { o.den = 420; o.fur = 0.007; }
@@ -3347,16 +3368,16 @@ const birdBodySpec = (P, duck) => () => {
   return S;
 };
 function quill(L, w, curl) { // one feather lying along +z: narrow root, broad vane, rounded tip, slightly arched, darker toward the shaft and the tip
-  const n = 5, P = [], I = [], C = []; for (let i = 0; i <= n; i++) { const t = i / n, ww = w * (i === 0 ? 0.35 : i === n ? 0.3 : 0.85 + 0.15 * Math.sin(t * 3.1)) * 0.5, y = -curl * L * t * t * 0.35; P.push(-ww, y - 0.001, L * t, 0, y + w * 0.05, L * t, ww, y - 0.001, L * t); const k = 1 - 0.35 * t * t; C.push(k, k, k, 0.72, 0.72, 0.72, k, k, k); }
+  const n = 5, P = [], I = [], C = [], UV = []; for (let i = 0; i <= n; i++) { const t = i / n, ww = w * (i === 0 ? 0.35 : i === n ? 0.3 : 0.85 + 0.15 * Math.sin(t * 3.1)) * 0.5, y = -curl * L * t * t * 0.35; P.push(-ww, y - 0.001, L * t, 0, y + w * 0.05, L * t, ww, y - 0.001, L * t); for (const q of [0, 0.5, 1]) UV.push((131 + q * 120) / 512, 1 - t * 0.995); const k = 1 - 0.35 * t * t; C.push(k, k, k, 0.72, 0.72, 0.72, k, k, k); }
   for (let i = 0; i < n; i++) for (const j of [0, 1]) { const a = i * 3 + j; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } const m = I.length; for (let i = 0; i < m; i += 3) I.push(I[i], I[i + 2], I[i + 1]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.userData.c = C; g.setIndex(I); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, N.getX(i) * 0.3, 1, N.getZ(i) * 0.3); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.userData.c = C; g.setIndex(I); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, N.getX(i) * 0.3, 1, N.getZ(i) * 0.3); return g;
 }
 const _wingGeo = new Map();
 // inner half (arm, secondaries) and outer half (hand, primaries) so the wing folds at the wrist on the upstroke
 function smallWing(P, duck) {
   const key = P.name; if (_wingGeo.has(key)) return _wingGeo.get(key);
   const col = (g, hex, k = 1) => { const c = new THREE.Color(hex).multiplyScalar(k), n = g.attributes.position.count, a = new Float32Array(n * 3), s = g.userData.c; for (let i = 0; i < n; i++) { const q = s ? s[i * 3] : 1; a[i * 3] = c.r * q; a[i * 3 + 1] = c.g * q; a[i * 3 + 2] = c.b * q; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-  const wb = duck ? shadeHex(P.col[0], 0.85) : P.col[1], dark = shadeHex(wb, 0.6), mid = wb, light = P.col[0], span = 0.155, inn = [], out = [], cov = (x0, x1, c0, c1, y) => { const g = new THREE.SphereGeometry(1, 10, 6); const Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const u = (Q.getX(i) + 1) / 2; Q.setXYZ(i, lerp(x0, x1, u), y + Q.getY(i) * 0.012 * (1 - u * 0.5), 0.045 - lerp(c0, c1, u) * (0.5 - Q.getZ(i) * 0.5)); } g.computeVertexNormals(); return g; };
+  const wb = duck ? shadeHex(P.col[0], 0.85) : P.col[1], dark = shadeHex(wb, 0.6), mid = wb, light = P.col[0], span = 0.155, inn = [], out = [], cov = (x0, x1, c0, c1, y) => { const g = new THREE.SphereGeometry(1, 10, 6); const Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const u = (Q.getX(i) + 1) / 2; Q.setXYZ(i, lerp(x0, x1, u), y + Q.getY(i) * 0.012 * (1 - u * 0.5), 0.045 - lerp(c0, c1, u) * (0.5 - Q.getZ(i) * 0.5)); g.attributes.uv.setXY(i, 0.52 + 0.46 * u, 0.1 + 0.4 * (0.5 + Q.getZ(i))); } g.computeVertexNormals(); return g; };
   for (let i = 0; i < 9; i++) { const u = i / 8; inn.push(col(quill(0.105 - u * 0.006, 0.027, 0.3).rotateY(Math.PI - 0.05 - u * 0.12).translate(0.01 + u * span * 0.96, 0.004 - i * 0.0006, 0.012), i % 2 ? dark : mid, duck && i > 3 && i < 8 ? 1 : 0.95)); }
   if (duck && /Mallard|Teal/.test(P.name)) for (let i = 3; i < 8; i++) inn.push(col(quill(0.05, 0.027, 0.2).rotateY(Math.PI - 0.12).translate(0.01 + i / 8 * span * 0.96, 0.009, -0.03), 0x274a9a));
   inn.push(col(cov(-0.005, span * 1.06, 0.06, 0.05, 0.005), light, 0.95));
@@ -3368,7 +3389,7 @@ function smallWing(P, duck) {
 let wingMat = null;
 function smallBird(P, duck, scale) {
   const m = creature('b:' + P.name, birdBodySpec(P, duck), scale), W = smallWing(P, duck), wings = [];
-  if (!wingMat) wingMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+  if (!wingMat) wingMat = new THREE.MeshStandardMaterial({ map: plumageAtlas(0, 77), vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   for (const s of [1, -1]) { const w = new THREE.Group(), t = new THREE.Group(), k = duck ? 1.12 : 1; w.position.set(s * 0.045, duck ? 0.04 : 0.03, 0.03); const a = new THREE.Mesh(W.inn, wingMat), b = new THREE.Mesh(W.out, wingMat); a.castShadow = b.castShadow = true; const q = new THREE.Group(); q.scale.set(s * k, k, k); q.add(a); t.position.x = W.span; t.add(b); q.add(t); w.add(q); m.g.add(w); wings.push({ s, w, t }); }
   return { g: m.g, b: m.b, wings };
 }
@@ -3473,7 +3494,7 @@ function birdKit(kind) {
   // --- arm: secondaries, two rows of coverts over them, one under
   for (let i = 0; i < SEC; i++) { const u = i / (SEC - 1), x = lerp(-0.03, E * 1.02, u), zt = lerp(F.sec[0], F.sec[1], u) * ch; put(arm, (0.02 - zt) * (0.985 + R() * 0.03), E / SEC * 2.7, 0.03 + u * 0.13, x, -0.0007 * i, 0.02, K.wing, undF, { curl: 0.05, tip: ST === 'osprey' || fin ? shadeHex(K.wing, 0.6) : null, point: 0.13, k: 0.95 + R() * 0.08 }); }
   const rows = LITE ? 1 : 4; for (let r = 0; r < rows; r++) { const NC = Math.round(SEC * (1 + r * 0.22)); for (let i = 0; i < NC; i++) { const u = (i + (r & 1) * 0.5) / (NC - 0.5), x = lerp(-0.03, E * 1.02, u); put(arm, (0.108 - r * 0.017) * ch * (0.94 + R() * 0.12), E / NC * 1.75, 0.05 + u * 0.12 + (R() - 0.5) * 0.07, x, 0.009 + r * 0.004, (0.026 + r * 0.016) * ch, shadeHex(K.wing, 1.02 + r * (fin ? 0.13 : 0.05)), und, { col: 1, curl: 0.05, n: 8, point: 0.55 }); } }
-  for (let i = 0; i < SEC; i++) { const u = i / (SEC - 1); put(arm, 0.085 * ch, E / SEC * 2.1, 0.05 + u * 0.1, lerp(-0.02, E, u), -0.012, 0.012 * ch, und, und, { col: 1, curl: 0.03, n: 7, point: 0.35, roll: -0.05 }); }
+  for (let r = 0; r < (LITE ? 1 : 3); r++) { const NC = LITE ? SEC : Math.round(SEC * (1.25 + r * 0.3)); for (let i = 0; i < NC; i++) { const u = (i + (r & 1) * 0.5) / (NC - 0.5), kk = 1.02 - r * 0.02 + (R() - 0.5) * 0.12; put(arm, (0.1 - r * 0.02) * ch * (0.9 + R() * 0.2), E / NC * 2.2, 0.05 + u * 0.1 + (R() - 0.5) * 0.12, lerp(-0.02, E, u), -0.018 - r * 0.0035, (0.006 + r * 0.02) * ch, _bc.set(und).lerp(_bd.set(undF), 0.45 - r * 0.2).getHex(), _bc.set(und).lerp(_bd.set(undF), 0.45 - r * 0.2).getHex(), { col: 1, curl: 0.03, n: 7, point: 0.6, roll: -0.05, k: kk }); } }
   { const st = []; for (let i = 0; i <= 16; i++) { const u = i / 16; st.push([lerp(-0.05, E + 0.02, u), front[0] * (1 - 0.18 * Math.sin(u * 3.14)) * (1 - u) + front[1] * u + 0.004, -0.018 * ch, lerp(0.034, 0.019, u)]); } const g = aerofoil(st, 0.004); arm.push(tintVane(g, shadeHex(K.wing, fin ? 1.4 : 1.06), und)); splitUnder(g, und); }
   // --- hand: primaries fanned from the wrist, their coverts, the thumb feather
   const roots = t => [(0.015 + 0.2 * t) * sp, (0.012 + 0.03 * t) * ch], NP = fin ? 7 : PR; // broad wings: these fill the fan between the arm and the separate fingers
