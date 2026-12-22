@@ -2233,7 +2233,7 @@ cloudMesh.material.onBeforeCompile = sh => {
   sh.vertexShader = 'uniform vec3 uSunD; varying vec3 vSunV; attribute float aFade, aTile; varying float vFade, vFlip; varying vec3 vCl;\n' + sh.vertexShader
     .replace('#include <uv_vertex>', '#include <uv_vertex>\n vFlip = step(8.5, aTile); float ti = aTile - 9. * vFlip; vCl = vec3(uv, aTile); vMapUv = (vec2(mix(uv.x, 1. - uv.x, vFlip), uv.y) + vec2(mod(ti, 3.), floor(ti / 3. + .01))) / 3.; vFade = aFade;')
     .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);\n vSunV = (viewMatrix * vec4(uSunD, 0.)).xyz; mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);\n gl_Position = projectionMatrix * mvPosition;');
-  sh.fragmentShader = `uniform vec3 uCSky, uCSun; uniform float uCT, uSunHi; varying float vFade, vFlip; varying vec3 vSunV, vCl;
+  sh.uniforms.uCEve = EVE_U; sh.fragmentShader = `uniform vec3 uCSky, uCSun; uniform float uCT, uSunHi, uCEve; varying float vFade, vFlip; varying vec3 vSunV, vCl;
     float cvh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float cvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(cvh(i), cvh(i + vec2(1., 0.)), f.x), mix(cvh(i + vec2(0., 1.)), cvh(i + vec2(1., 1.)), f.x), f.y); }
     float bil(vec2 p){ p = mat2(.8, .6, -.6, .8) * p; return 1. - abs(cvn(p) + cvn(mat2(.28, .96, -.96, .28) * p * 1.13 + 7.) - 1.); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 sv = normalize(vSunV); vec2 cp = vCl.xy + vCl.z * 3.1; float fw = fwidth(vCl.x);
@@ -2248,7 +2248,7 @@ cloudMesh.material.onBeforeCompile = sh => {
       key = mix(key, .32 + .9 * pow(1. - cl.a, 1.2) + key * .3, back * .75);
       key = smoothstep(.12, 1.02, key); key *= key * .55 + .5; float under = smoothstep(.2, .62, vCl.y), low = 1. - smoothstep(.06, .42, uSunHi); // a low sun lights the sides and bellies, a high one leaves the base in shade
       key *= mix(mix(.4, 1., under), 1.05, low);
-      vec3 sc = uCSun / max(uCSun.r, .001); sc = mix(uCSun, pow(sc, vec3(1.9)) * uCSun.r, low); // tone mapping bleaches bright colours, so a low sun is authored deeper
+      vec3 sc = uCSun / max(uCSun.r, .001); sc = mix(uCSun, pow(sc, vec3(mix(1.9, .8, uCEve))) * uCSun.r, low); // tone mapping bleaches bright colours, so a low sun is authored deeper
       diffuseColor.rgb *= uCSky * (.25 + .7 * cl.b * cl.b) * mix(.75, 1., under) + sc * key * mix(1.02, .74, low); diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
 };
 cloudMesh.material.customProgramCacheKey = () => 'cloudbb';
@@ -2287,7 +2287,7 @@ function updateCloudFade() {
   for (let k = 0; k < list.length; k++) {
     const sp = list[k];
     _cm.compose(sp.pos, _cq, _cs.set(sp.s, sp.s, sp.s)); cloudMesh.setMatrixAt(k, _cm); cloudMesh.setColorAt(k, sp.material.color);
-    fade.array[k] = sp.material.opacity * clear; tile.array[k] = sp.tile;
+    fade.array[k] = sp.material.opacity * clear * (sp.thin || 1); tile.array[k] = sp.tile;
   }
   cloudMesh.count = list.length;
   cloudMesh.instanceMatrix.needsUpdate = true; cloudMesh.instanceColor.needsUpdate = true; fade.needsUpdate = tile.needsUpdate = true;
@@ -2395,6 +2395,22 @@ function buildThermals() {
     for (let k = 0; k < 9; k++) { const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 9500, x = Math.cos(a) * r, z = Math.sin(a) * r; let d = 1e9; for (const c of C) d = Math.min(d, Math.hypot(c[0] - x, c[1] - z)); if (d > bd) { bd = d; bx = x; bz = z; } }
     C.push([bx, bz]); const q = rand(), grp = cloudCluster(bx, 560 + rand() * 260, bz, 120 + q * q * 300); for (const sp of grp) sp.free = grp[0].pos; // these ride the wind; clouds over rising air stay put
   }
+  arrangeSky();
+}
+// real skies are uneven: clouds line up in streets along the wind with clear blue between, small scraps drift
+// round the big ones, and tall towers stand on the horizon. Own random sequence: nothing else in the world shifts.
+function arrangeSky() {
+  const R = mulberry32(3100 + B.seed), wl = Math.hypot(WIND.x, WIND.z) || 1, ux = WIND.x / wl, uz = WIND.z / wl, groups = new Map(), puff = (x, y, z, s, tile, free, op = 1) => { if (cloudSprites.length >= CLOUD_MAX) return null; const pos = new THREE.Vector3(x, y, z), m = { color: new THREE.Color().setScalar(CLOUD_BRIGHT), opacity: 1, userData: { off: new THREE.Vector3(0, 0.3, 1).normalize(), base: CLOUD_BRIGHT } }, sp = { pos, s, tile, material: m, d: 0, thin: op }; sp.free = free === 'self' ? pos : free; cloudMats.push(m); cloudSprites.push(sp); return sp; };
+  for (const sp of cloudSprites) if (sp.free) { if (!groups.has(sp.free)) groups.set(sp.free, []); groups.get(sp.free).push(sp); }
+  const GAP = 2700; // distance between streets
+  for (const [c, g] of [...groups]) {
+    const al = c.x * ux + c.z * uz, ac = -c.x * uz + c.z * ux, wob = Math.sin(al * 0.0007 + 2) * 500, lane = Math.round((ac - wob) / GAP) * GAP + wob, na = lerp(ac, lane, 0.8) + (R() - 0.5) * 300, k = 0.55 + 1.15 * Math.pow(R(), 1.7), bx = 620 + 60 * Math.sin(lane), ox = c.x, oy = c.y, oz = c.z, nx = ux * al - uz * na, nz = uz * al + ux * na;
+    for (const sp of g) { const dx = sp.pos.x - ox, dz = sp.pos.z - oz; sp.s *= k; sp.pos.set(nx + dx * k, bx + sp.s * 0.2, nz + dz * k); }
+    const n = R() < 0.55 ? 1 + Math.floor(R() * 3) : 0, S = g[0].s; for (let i = 0; i < n; i++) { const a = R() * 6.2832, d = S * (0.55 + R() * 0.7), s = S * (0.12 + R() * 0.2); puff(nx + Math.cos(a) * d, bx + s * 0.2 + (R() - 0.3) * S * 0.12, nz + Math.sin(a) * d, s, [4, 7, 2, 13, 16, 11][Math.floor(R() * 6)], c, 0.55 + R() * 0.35); }
+  }
+  // towers: heaps of billows beyond the edge of the map, bluish with distance
+  for (let t = 0, a = R() * 6.28; t < 7; t++) { a += 0.55 + R() * 0.75; const r = 10500 + R() * 3500, S = 2300 + R() * 2100, cx = Math.cos(a) * r, cz = Math.sin(a) * r, tx = -Math.sin(a), tz = Math.cos(a), base = 640;
+    for (let i = 0; i < 6; i++) { const o = i ? (i % 2 ? 1 : -1) * (0.25 + 0.16 * i) * (0.8 + R() * 0.4) : 0, s = S * (i ? 1.05 - 0.13 * i + R() * 0.12 : 1.15); puff(cx + tx * o * S + Math.cos(a) * i * 60, base + s * 0.2, cz + tz * o * S + Math.sin(a) * i * 60, s, i < 1 ? 3 : [8, 1, 6, 0, 2][i - 1] + (R() < 0.5 ? 9 : 0)); } }
 }
 // dust motes that spiral up inside thermals so they can be spotted
 let motes, moteData;

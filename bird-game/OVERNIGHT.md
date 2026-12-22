@@ -249,3 +249,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Paths** in the canyon are brown earth, not grey gravel.
 - **Walls:** rain streaks on plaster and stone are fine and faint instead of dark curtains (all quality levels).
 - Speed, canyon village view against v110: about 3% slower (952 vs 924 ms, fastest of three).
+
+## v112: uneven, layered skies
+- **Layout** (`arrangeSky`): drifting clouds line up in streets along the wind with clear sky between, sizes vary far more, and small scraps float round some of the big ones.
+- **Towers:** seven large cloud heaps beyond the map edge, hazy with distance.
+- **Dusk clouds** are moonlit grey-pink instead of deep red.
+- All maps and all quality levels. Speed against v111: about 1% slower at most (Coral islands village view, fastest of three).
