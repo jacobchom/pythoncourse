@@ -84,6 +84,17 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 .marker.prey { --c: #ff7a66; }
 .marker.prey .dot { width: 20px; height: 20px; left: -12px; top: -12px; border-radius: 3px; transform: rotate(45deg); }
 #rings .hl { color: #ff9d8c; }
+#gazeDot { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; display: none; --p: 0; background: conic-gradient(#ffd76a calc(var(--p) * 360deg), rgba(255,255,255,.55) 0); -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); transition: opacity .2s; }
+#gazeDot.lock { background: #ff5a4a; }
+#eyepill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 20px; background: rgba(8,14,22,.72); color: #dfeaf5; font: 600 12px var(--f-data); pointer-events: none; }
+#eyepill::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff5a4a; }
+#eyepill.lost { color: #ffb0a4; } #eyepill[hidden], .eyeset[hidden], #eyebtn[hidden], #eye[hidden], #eyecard[hidden], #eyedot[hidden], #eyeprev[hidden], #eye2[hidden] { display: none !important; }
+#eye { position: fixed; inset: 0; z-index: 60; background: #0d151d; color: #eaf2f8; display: flex; align-items: center; justify-content: center; }
+#eyecard { width: min(440px, calc(100vw - 32px)); text-align: center; } #eyecard h2 { margin: 14px 0 8px; } #eyecard p { line-height: 1.5; color: #b9c8d4; margin: 0 0 18px; }
+#eyeprev { width: 240px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; margin: 0 auto; background: #000; } #eyeprev video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#eyecard button { font: 600 15px var(--f-ui, inherit); padding: 10px 20px; margin: 0 5px 8px; border-radius: 10px; border: 1px solid #3d5163; background: #1b2935; color: #eaf2f8; cursor: pointer; } #eye1 { background: #ffd76a !important; color: #1a1406 !important; border-color: #ffd76a !important; } #eyecard button:disabled { opacity: .5; } #eyecard button:focus-visible { outline: 3px solid #fff; }
+#eyedot { position: fixed; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 3px solid #ffd76a; transition: left .55s ease-in-out, top .55s ease-in-out; } #eyedot::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #fff; } #eyedot.go { animation: eyego .8s linear infinite alternate; } @keyframes eyego { to { border-color: #ff5a4a; box-shadow: 0 0 0 5px rgba(255,90,74,.25); } }
+#eyetip { position: fixed; left: 0; right: 0; top: 30%; text-align: center; color: #8fa3b3; font-size: 15px; padding: 0 16px; pointer-events: none; }
 #reticle { position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; pointer-events: none; display: none; box-shadow: 0 0 6px rgba(0,0,0,.3); }
 #reticle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; }
 #heading { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; display: none; }
@@ -202,6 +213,8 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 <div id="liftmark" class="marker lift"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="threatmark" class="marker threat"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="nestmark" class="marker nest"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
+<div id="gazeDot"></div><div id="eyepill" hidden><span id="eyetxt">Eye control</span></div>
+<div id="eye" hidden><div id="eyetip"></div><div id="eyedot" hidden></div><div id="eyecard"><div id="eyeprev" hidden></div><h2 id="eyeh"></h2><p id="eyep"></p><button id="eye1"></button><button id="eye2" hidden></button><button id="eye0">Use the mouse</button></div></div>
 <div id="reticle"></div><div id="heading"></div>
 <div id="pullup" class="hud">PULL UP</div>
 <div id="chip" class="hud panel"></div>
@@ -227,7 +240,7 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
     <h3>Map</h3>
     <div class="pick" id="mappick"></div>
     <div class="how" id="howto"></div>
-    <div class="row"><button id="go" class="btn" type="button" disabled>Building world…</button><span id="loading"></span></div>
+    <div class="row"><button id="go" class="btn" type="button" disabled>Building world…</button><button id="eyestart" class="btn" type="button" style="background:none;color:inherit;border:1px solid rgba(255,255,255,.4);box-shadow:none">Fly with your eyes</button><span id="loading"></span></div>
     <div class="hint" id="starthint">A short tutorial guides your first flight. Esc pauses and opens settings.</div>
   </div>
 </div>
@@ -243,7 +256,9 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
   <div class="card panel">
     <h2>Paused</h2>
     <div class="set">
-      <span>Steering</span><div class="seg" data-key="control"><button data-v="mouse">Mouse aim</button><button data-v="keys">Keys only</button></div>
+      <span>Steering</span><div class="seg" data-key="control"><button data-v="mouse">Mouse aim</button><button data-v="keys">Keys only</button><button data-v="eyes" id="eyebtn">Eyes</button></div>
+      <span class="eyeset">Eye flap</span><div class="seg eyeset" data-key="eyeFlap"><button data-v="space">Space bar</button><button data-v="brows">Raise eyebrows</button></div>
+      <span class="eyeset">Wink dodge</span><div class="seg eyeset" data-key="eyeWink"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Help</span><div class="seg" data-key="assist"><button data-v="easy">Easy</button><button data-v="real">Realistic</button></div>
       <span>Survival</span><div class="seg" data-key="survival"><button data-v="off">Off</button><button data-v="relaxed">Relaxed</button><button data-v="hard">Hard</button></div>
       <span>Predators</span><div class="seg" data-key="predators"><button data-v="true">On</button><button data-v="false">Off</button></div>
@@ -2931,31 +2946,34 @@ function buildBirdMesh(scale = 1, kind = 'gull') {
 }
 // </birds>
 // pose: flap (rad, + = wings up), sweep 0..1 (tucked), fold 0..1 (closed at rest); the optional rig R adds primary spread and wing lift
+const FOLD = { arm: 0.42, hand: 0.8, tilt: 0.62, sw: 1.42, el: 0.1, dr: -0.12, ch: 0.5, y: -0.008, x: 0.006 };
 function poseWings(b, flap, elbowFlap, sweep, fold, R) {
+  const tw = R && R.twist || 0, wr = R && R.wrist || 0, fb = R && R.fbend || 0;
   const fin = R && R.finger !== undefined ? R.finger : 0.45, bend = R && R.bend || 0;
   for (let i = 0; i < b.wings.length; i++) {
     const w = b.wings[i], lift = R && R.lift ? R.lift[i] : 0, fd = fold * (1 - 0.7 * lift);
-    w.shoulder.rotation.set(0, w.s * (sweep * 0.75 + fd * 1.25), w.s * (flap + 0.06 - fd * 0.15 + lift * 0.5));
-    w.elbow.rotation.set(0, w.s * (sweep * 0.9 + fd * 2.5), w.s * (elbowFlap - sweep * 0.1));
-    for (const f of w.prims) { f.rotation.y = -Math.PI / 2 + f.userData.a * (0.2 + 1.1 * fin); f.rotation.z = (0.2 + f.userData.t) * bend * 0.55; }
+    const FO = window.__fold || FOLD, k1 = 1 - fd * (1 - FO.arm), k2 = (1 - fd * (1 - FO.hand)) / k1; // closed wing: the arm shuts like a Z (drawn as a shortened arm) and the hand lies back along the body, feathers over the rump
+    w.shoulder.rotation.set(tw * (1 - fd) + fd * FO.tilt, w.s * (sweep * 0.75 * (1 - fd) + fd * FO.sw - wr * 0.12), w.s * ((flap + 0.06) * (1 - fd * 0.8) + fd * FO.dr + lift * 0.5), 'YZX'); w.shoulder.scale.set(k1, 1, 1 - fd * (1 - FO.ch)); w.elbow.scale.set(k2, 1, 1); w.shoulder.position.y = 0.052 + fd * FO.y; w.shoulder.position.x = w.s * (0.085 + fd * FO.x);
+    w.elbow.rotation.set(tw * 0.8 * (1 - fd), w.s * (sweep * 0.9 * (1 - fd) + fd * FO.el + wr), w.s * (elbowFlap - sweep * 0.1), 'YZX');
+    for (const f of w.prims) { f.rotation.y = -Math.PI / 2 + f.userData.a * (0.2 + 1.1 * fin); f.rotation.z = (0.2 + f.userData.t) * (bend + fb) * 0.55; f.rotation.x = -tw * 0.5 * f.userData.t; }
   }
 }
 // the whole bird at once: wings, head on its neck, fanned tail, legs and toes, breathing, blinking
-const RIG_FLY = { flap: 0, elbow: 0, sweep: 0.2, fold: 0, finger: 0.45, bend: 0, hy: 0, hp: 0, hr: 0, hbob: 0, tSpread: 0.15, tPitch: 0, tYaw: 0, tRoll: 0, hip: 0.9, knee: -1.9, toe: 0.9, tspr: 0.1, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, lift: [0, 0], bodyY: 0, breathe: 0, eyeOpen: 1 };
+const RIG_FLY = { flap: 0, elbow: 0, sweep: 0.2, fold: 0, finger: 0.45, bend: 0, hy: 0, hp: 0, hr: 0, hbob: 0, tSpread: 0.15, tPitch: 0, tYaw: 0, tRoll: 0, hip: 0.9, knee: -1.9, toe: 0.9, tspr: 0.1, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, lift: [0, 0], bodyY: 0, breathe: 0, eyeOpen: 1, twist: 0, wrist: 0, fbend: 0, toeL: 0, toeR: 0, bodyP: 0, hy2: 0 };
 const _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rv = new THREE.Vector3();
 function poseRig(b, R) {
   poseWings(b, R.flap, R.elbow, R.sweep, R.fold, R);
   if (!b.head) return;
   _rq.setFromEuler(_re.set(R.hp, R.hy, R.hr, 'YXZ'));
-  b.head.quaternion.copy(_rq); b.head.position.copy(b.headPivot).sub(_rv.copy(b.headPivot).applyQuaternion(_rq)); b.head.position.z += R.hbob;
+  b.head.quaternion.copy(_rq); b.head.position.copy(b.headPivot).sub(_rv.copy(b.headPivot).applyQuaternion(_rq)); b.head.position.z += R.hbob; b.head.position.y += R.hy2;
   for (const f of b.tailFeathers) f.fp.rotation.set(0, f.kk * (0.075 + R.tSpread * 0.5), 0);
   b.tail.rotation.set(R.tPitch, R.tYaw, R.tRoll);
   for (const l of b.legRigs) {
     const left = l.s > 0;
     l.hip.rotation.x = R.hip + (left ? R.hipL : R.hipR); l.knee.rotation.x = R.knee + (left ? R.kneeL : R.kneeR);
-    for (const t of l.toes) { t.rotation.x = R.toe; t.rotation.y = t.userData.base * (t.userData.base === Math.PI ? 1 : 1 + R.tspr * 2); }
+    for (const t of l.toes) { t.rotation.x = R.toe + (left ? R.toeL : R.toeR); t.rotation.y = t.userData.base * (t.userData.base === Math.PI ? 1 : 1 + R.tspr * 2); }
   }
-  b.body.position.y = R.bodyY; b.body.scale.set(1, 1 + R.breathe, 1 + R.breathe * 0.6);
+  b.body.position.y = R.bodyY; b.body.rotation.x = R.bodyP; b.body.scale.set(1, 1 + R.breathe, 1 + R.breathe * 0.6);
   for (const e of b.eyes) e.scale.y = e.userData.sy * R.eyeOpen;
 }
 function lerpRig(a, b, k) { const o = {}; for (const key in a) o[key] = key === 'lift' ? [lerp(a.lift[0], b.lift[0], k), lerp(a.lift[1], b.lift[1], k)] : lerp(a[key], b[key], k); return o; }
@@ -2968,20 +2986,27 @@ const ANIM = {
   owl: { amp: 1.15, elbow: 0.9, upFold: 0.2, glide: 0.04, finger: 0.2, look: 2.5 }
 };
 // flight wing pose from the aerodynamic state, shared by the player and by remote players
+// a wingbeat: a slow, strong downstroke with the wing spread, its leading edge tipped down and the tips bent up by the load,
+// then a quick upstroke with the wrist folded in and the hand trailing, so it spills air instead of pushing it
 function wingBase(S, AK, out) {
-  const a = S.flapAmp, ph = S.flapPhase;
-  out.flap = Math.sin(ph) * 0.85 * a * AK.amp;
-  out.elbow = Math.sin(ph - 0.9) * 0.5 * a * AK.elbow + AK.glide * (1 - a) + clamp((S.gload || 1) - 1, 0, 3) * 0.05;
-  out.sweep = (1 - S.ext) * 1.3 + (1 - a) * clamp((S.speed - 18) / 30, 0, 0.35) + smooth(85, 900, S.fx || 0) * 0.45 * (1 - a) + AK.upFold * a * Math.max(0, Math.cos(ph)) * 0.55;
+  const a = S.flapAmp, ph = S.flapPhase, pw = ph + 0.24 * Math.sin(ph), sn = Math.sin(pw), cs = Math.cos(pw), dn = Math.max(0, -cs), up = Math.max(0, cs);
+  const eff = lerp(1.22, 0.82, smooth(8, 34, S.speed)), lag = Math.sin(pw - 0.85); // big beats when slow, shallow ones at speed
+  out.flap = (0.1 + sn * 0.92 * AK.amp * eff) * a;
+  out.elbow = (lag > 0 ? lag * 0.3 : lag * 0.72) * a * AK.elbow * eff + AK.glide * (1 - a) + clamp((S.gload || 1) - 1, 0, 3) * 0.05;
+  out.sweep = (1 - S.ext) * 1.3 + (1 - a) * clamp((S.speed - 18) / 30, 0, 0.35) + smooth(85, 900, S.fx || 0) * 0.45 * (1 - a) + a * (up * 0.1 - dn * 0.1);
+  out.wrist = AK.upFold * a * 1.9 * up * Math.sqrt(eff);
+  out.twist = a * (dn * 0.3 - up * 0.34) * eff; out.fbend = a * (dn * 1.1 - up * 0.35); out.surge = a * sn; out.beatDn = a * dn;
   out.flap += Math.sin(S.t * 9) * 0.015 * (1 - a) + clamp(S.aoa || 0, -0.2, 0.4) * 0.25 * (1 - a);
 }
+const _pw = {}, _pwR = { finger: 0.45 };
+function beatWings(b, a, phase, sweep, speed) { wingBase({ flapAmp: a, flapPhase: phase, ext: 1, speed, t: phase * 0.1 }, ANIM[b.kind] || ANIM.gull, _pw); _pwR.twist = _pw.twist; _pwR.wrist = _pw.wrist; _pwR.fbend = _pw.fbend; poseWings(b, _pw.flap, _pw.elbow, _pw.sweep + sweep, 0, _pwR); }
 function driveRig(b, S, dt) {
   const AK = ANIM[b.kind] || ANIM.eagle;
   const A = b.anim || (b.anim = { t: Math.random() * 20, tY: 0, tP: 0, tR: 0, lookNext: 1, preenOn: 0, preenNext: 5 + Math.random() * 8, side: 1, blinkT: 0, blinkNext: 2, stretchOn: 0, stretchNext: 20 + Math.random() * 15, flickT: 0, flickNext: 4, walk: 0, crouch: 0, R: { ...RIG_FLY, lift: [0, 0] } });
   const R = A.R, land = S.mode === 'land', fly = S.mode === 'fly', crash = S.mode === 'crash', d = Math.max(dt, 1e-4);
   A.t += dt;
   let flap = S.flap, elbow = S.elbow, sweep = S.sweep, fold = S.fold;
-  const idle = land && !S.carry && !S.takeoff;
+  const idle = land && !S.carry && !S.takeoff && !(Math.abs(S.walkSpeed) > 0.1) && !(S.launch > 0);
   // ----- idle behaviours on the ground: look around, preen, stretch, tail flick
   A.crouch = damp(A.crouch, land && S.takeoff ? 1 : 0, 10, d);
   A.lookNext -= dt; A.preenNext -= dt; A.stretchNext -= dt; A.flickNext -= dt; A.blinkNext -= dt;
@@ -2998,9 +3023,10 @@ function driveRig(b, S, dt) {
   // ----- wings on the ground
   if (land) {
     const ready = Math.max(A.crouch, stretchK);
-    fold = S.fold * (1 - 0.7 * A.crouch - 0.9 * stretchK); flap = lerp(flap, 0.55 + 0.35 * stretchK, ready); elbow = lerp(elbow, 0.25 * stretchK, ready); sweep = lerp(sweep, -0.05, ready);
+    if (S.launch > 0) { fold = S.fold; } else { fold = S.fold * (1 - 0.7 * A.crouch - 0.9 * stretchK); flap = lerp(flap, 0.55 + 0.35 * stretchK, ready); elbow = lerp(elbow, 0.25 * stretchK, ready); sweep = lerp(sweep, -0.05, ready); }
   }
   // ----- head
+  const bodyP = !land ? 0 : S.onWater ? -0.04 : S.launch > 0 ? -0.42 : lerp(lerp(S.carry ? -0.2 : -0.4, -0.27, clamp(Math.abs(S.walkSpeed || 0), 0, 1)), -0.08, S.runK || 0); // raptors stand upright, lean into a walk and level out to run
   let ty = 0, tp = 0, tr = 0, hrate = 8, bob = 0;
   if (fly) {
     tr = -S.bank * 0.72; tp = clamp(S.pitchAng, -1, 1) * 0.55; ty = S.rIn * 0.3 + Math.sin(A.t * 0.9) * 0.03;
@@ -3010,8 +3036,9 @@ function driveRig(b, S, dt) {
     ty = A.tY; tp = A.tP; tr = A.tR; hrate = 12;
     if (preenK > 0) { ty = A.side * 0.75 + Math.sin(A.t * 9) * 0.1 * preenK; tp = 0.95; tr = A.side * 0.3; hrate = 9; }
     if (S.carry) { tp = 0.55 + Math.sin(A.t * 9) * 0.22; ty = Math.sin(A.t * 1.7) * 0.2; hrate = 14; }
-    if (S.walkSpeed > 0.1) { bob = Math.sin(A.walk * 2) * 0.014 * clamp(S.walkSpeed / 1.4, 0, 1); hrate = 14; }
+    if (Math.abs(S.walkSpeed) > 0.1) { const u = ((A.walk / Math.PI) % 1 + 1) % 1, wk = clamp(Math.abs(S.walkSpeed), 0, 1); bob = (S.runK > 0.5 ? 0.01 : (u < 0.65 ? 0.5 - u / 0.65 : (u - 0.65) / 0.35 - 0.5) * 0.036) * wk; ty *= 0.4; tp = tp * 0.3 + 0.05; hrate = 14; } // the head holds still in the air while the body walks under it, then darts forward
   } else if (crash) { tp = 0.5; ty = Math.sin(A.t * 7) * 0.4; tr = 0.4; }
+  if (land) tp -= R.bodyP * 0.85; // the head stays level whatever the body does
   R.hy = damp(R.hy, ty, hrate, d); R.hp = damp(R.hp, tp, hrate, d); R.hr = damp(R.hr, tr, hrate, d); R.hbob = bob;
   R.eyeOpen = crash ? 0.15 : 1 - Math.sin(Math.PI * clamp(1 - A.blinkT / 0.16, 0, 1)) * (A.blinkT > 0 ? 0.92 : 0);
   // ----- tail
@@ -3021,13 +3048,17 @@ function driveRig(b, S, dt) {
   } else if (land) { tSp = 0.1 + 0.2 * Math.sin(Math.PI * clamp(A.flickT / 0.5, 0, 1)); tPi = 0.35 * Math.sin(Math.PI * clamp(A.flickT / 0.5, 0, 1)); tYa = Math.sin(A.t * 1.3) * 0.03; }
   R.tSpread = damp(R.tSpread, tSp, 7, d); R.tPitch = damp(R.tPitch, tPi, 7, d); R.tYaw = damp(R.tYaw, tYa, 7, d); R.tRoll = damp(R.tRoll, tRo, 7, d);
   // ----- legs
-  let hip = 0.9, knee = -1.9, toe = 0.9, tspr = 0.1, hipL = 0, hipR = 0, kneeL = 0, kneeR = 0;
+  let hip = 0.9, knee = -1.9, toe = 0.9, tspr = 0.1, hipL = 0, hipR = 0, kneeL = 0, kneeR = 0, toeL = 0, toeR = 0, footY = 0;
   if (land) {
-    if (S.onWater) { hip = 0.55; knee = -1.2; toe = 0.7; }
+    if (S.onWater) { A.walk += (S.walkSpeed || 0) * dt * 7; const wk = clamp((S.walkSpeed || 0), 0, 1); hip = 0.55; knee = -1.2; toe = 0.7; hipL = Math.sin(A.walk) * 0.5 * wk; hipR = -hipL; }
     else {
-      A.walk += (S.walkSpeed || 0) * dt * 5; const wk = clamp((S.walkSpeed || 0) / 1.4, 0, 1);
-      hip = -0.05 - A.crouch * 0.5; knee = A.crouch * 1.2; toe = 0.15 + A.crouch * 0.3; tspr = 0.35;
-      hipL = Math.sin(A.walk) * 0.5 * wk; hipR = -hipL; kneeL = Math.max(0, Math.cos(A.walk)) * 0.7 * wk; kneeR = Math.max(0, -Math.cos(A.walk)) * 0.7 * wk;
+      // stride length follows leg length, so the feet grip the ground instead of sliding
+      const ws = S.walkSpeed || 0, sc = S.scale || 0.8, run = S.runK || 0, wk = clamp(Math.abs(ws) / 0.7, 0, 1), rate = Math.min(Math.abs(ws) / (0.44 * sc), 4.2);
+      A.walk += Math.sign(ws) * lerp(rate, 2.7, run) * Math.PI * 2 * dt; const ph = A.walk, cr = A.crouch;
+      hip = 0.35 + cr * 0.55; knee = -0.6 - cr * 0.95; tspr = 0.35;
+      const leg = q => { const c = Math.cos(q), lift = Math.max(0, -Math.sin(q)); return [c * 0.62, -lift * 0.85]; }, L = leg(ph), Q = leg(ph + Math.PI), hop = Math.max(0, Math.sin(ph)); // swing: foot lifted while the leg comes forward
+      hipL = lerp(L[0], 0.45 - 0.9 * hop, run) * wk; hipR = lerp(Q[0], 0.3 - 0.85 * hop, run) * wk; kneeL = lerp(L[1], -0.7 * hop, run) * wk; kneeR = lerp(Q[1], -0.6 * hop, run) * wk;
+      toe = -(hip + knee); hip -= R.bodyP; toeL = -(hipL + kneeL) * 0.8; toeR = -(hipR + kneeR) * 0.8; footY = run * wk * hop * 0.13 + (1 - run) * wk * (Math.abs(Math.cos(ph)) * -0.012);
     }
   } else if (fly) {
     const gear = S.landK, st = S.strike;
@@ -3037,13 +3068,16 @@ function driveRig(b, S, dt) {
   } else if (crash) { hip = Math.sin(A.t * 11) * 0.5; knee = 0.3; toe = 0.2; tspr = 0.8; }
   const lr = 10;
   R.hip = damp(R.hip, hip, lr, d); R.knee = damp(R.knee, knee, lr, d); R.toe = damp(R.toe, toe, lr, d); R.tspr = damp(R.tspr, tspr, lr, d);
-  R.hipL = hipL; R.hipR = hipR; R.kneeL = kneeL; R.kneeR = kneeR;
+  R.hipL = hipL; R.hipR = hipR; R.kneeL = kneeL; R.kneeR = kneeR; R.toeL = toeL; R.toeR = toeR;
   // ----- primaries: spread wide when soaring and landing, closed in a stoop; they curl up under load
   const fin = fly ? AK.finger * (0.35 + 0.65 * smooth(40, 14, S.speed)) * S.ext + S.landK * 0.6 + S.brake * 0.5 : land ? 0.3 + stretchK * 0.6 : 0.5;
   R.finger = damp(R.finger, clamp(fin, 0, 1), 6, d); R.bend = damp(R.bend, fly ? clamp(((S.gload || 1) - 1) * 0.35, 0, 0.7) : 0, 5, d);
   // ----- body
   R.breathe = land ? 0.013 * Math.sin(A.t * (S.carry ? 5 : 3.2)) : 0.003 * Math.sin(A.t * 2.2);
-  R.bodyY = land ? 0.06 - 0.05 * A.crouch + (S.carry ? 0 : 0) : -0.012 * Math.sin(S.flapPhase || 0) * (S.flapAmp || 0);
+  const beat = S.surge || 0; // the body is lifted by each downstroke and sinks on the upstroke; the head stays level
+  R.bodyY = land ? (S.onWater ? 0.02 : 0.045) - 0.045 * A.crouch + footY + (S.launch > 0 ? S.launch * (0.03 - 0.045 * beat) : 0) : -0.022 * beat;
+  R.hy2 = fly ? 0.017 * beat : land && !S.onWater ? -footY * 0.5 : 0; R.bodyP = damp(R.bodyP, bodyP, 9, d);
+  R.twist = S.twist || 0; R.wrist = S.wrist || 0; R.fbend = S.fbend || 0;
   // ----- wings and wing lift (preening, stretching)
   R.flap = flap; R.elbow = elbow; R.sweep = sweep; R.fold = fold;
   R.lift[0] = damp(R.lift[0], Math.max(stretchK, A.side > 0 ? preenK * 0.8 : 0), 10, d); R.lift[1] = damp(R.lift[1], Math.max(stretchK, A.side < 0 ? preenK * 0.8 : 0), 10, d);
@@ -3060,12 +3094,16 @@ const SPECIES = {
   osprey: { name: 'Osprey', blurb: 'Fish specialist. Fish are worth double. Can\'t catch birds.', kind: 'osprey', scale: 0.9, m: 1.5, S: 0.3, flapForce: 27, gMax: 8, bodyCdA: 0.0032, tuck: 0.22, roll: 0.9, vGlide: 17, vFlap: 31, stealth: 1, threat: 0.8, tough: 1.2, diet: { bird: 0, rabbit: 0.6, fish: 2.2, fox: 0, duck: 0, mouse: 0.5, snake: 0.3 }, stats: [3, 3, 4, 3, 3] },
   owl: { name: 'Barn owl', blurb: 'Silent flight: prey and predators notice you late. Mice and voles are worth double.', kind: 'owl', scale: 0.74, m: 0.5, S: 0.17, flapForce: 11, gMax: 8, bodyCdA: 0.0028, tuck: 0.32, roll: 1.4, vGlide: 12, vFlap: 19, stealth: 0.5, threat: 1, tough: 0.9, diet: { bird: 0.8, rabbit: 1.8, fish: 0, fox: 0, duck: 0.5, mouse: 2.2, snake: 0.7 }, stats: [1, 5, 2, 5, 2] }
 };
+// on the ground: wingbeats per second, seconds of flapping needed to get airborne, walking and running speed (m/s)
+Object.assign(SPECIES.falcon, { beat: 4.3, launch: 0.6, walk: 1.2, run: 3.2 }); Object.assign(SPECIES.eagle, { beat: 2.5, launch: 1.1, walk: 1.5, run: 3.8 });
+Object.assign(SPECIES.osprey, { beat: 3.1, launch: 0.8, walk: 1.1, run: 2.8 }); Object.assign(SPECIES.owl, { beat: 3.3, launch: 0.5, walk: 1, run: 2.6 });
+const vLand = () => Math.max(15, SPEC.vGlide * 1.05) + (settings.assist === 'easy' ? 3 : 0); // touch the ground below this speed and you land
 let SPEC = SPECIES.falcon;
 const P = { m: 0.9, g: 9.81, rho: 1.225, S: 0.12, cl0: 0.35, cla: 4.6, cd0: 0.02, k: 0.065, bodyCdA: 0.0009, flapForce: 17, gMax: 10, aoaTrim: -0.015 };
 const bird = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(),
   state: 'flying', stamina: 1, flapPhase: 0, flapAmp: 0, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, crashT: 0, landY: 0, onWater: false,
-  safe: { pos: new THREE.Vector3(), q: new THREE.Quaternion() }, safeT: 0, vario: 0, lastGamma: 0, flapping: false
+  safe: { pos: new THREE.Vector3(), q: new THREE.Quaternion() }, safeT: 0, vario: 0, lastGamma: 0, flapping: false, gs: 0, landT: 9, tkT: 0, tkAir: 0, climbT: 0, flare: 0
 };
 let birdMesh = buildBirdMesh(0.68, 'falcon'); // drawn slightly larger than life so it reads on screen
 scene.add(birdMesh.group);
@@ -3231,6 +3269,33 @@ function yawOf(q) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q); ret
 let toastTimer = 0;
 function toast(msg, secs = 2) { const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; toastTimer = secs; }
 
+// on foot: run out the landing, walk, run (dive button), paddle on water, and beat the wings to get airborne
+function groundStep(dt) {
+  const foot = !bird.perched, wet = bird.onWater; bird.landT += dt; bird.flare = damp(bird.flare, 0, 5, dt); bird.flapAmp = 0; bird.airspeed = Math.abs(bird.gs); bird.fxSpeed = 0; bird.vario = 0;
+  let yaw = yawOf(bird.q) - input.roll * dt * (wet ? 1.8 : 3);
+  const pi = input.pitch, want = !foot ? 0 : pi > 0.12 ? pi * (wet ? 1 : input.dive ? SPEC.run : SPEC.walk) : pi < -0.12 && !wet ? pi * SPEC.walk * 0.5 : 0, launch = input.flap && foot ? Math.max(want, 2.6) : want;
+  bird.gs += clamp(launch - bird.gs, -(wet ? 6 : 9) * dt, (input.flap ? 7 : 5) * dt);
+  let pitch = 0;
+  if (foot) {
+    const sx = Math.sin(yaw), sz = Math.cos(yaw), nx = bird.pos.x + sx * bird.gs * dt, nz = bird.pos.z + sz * bird.gs * dt, h0 = terrainH(bird.pos.x, bird.pos.z), h1 = terrainH(nx, nz);
+    let ok = h1 <= h0 || terrainNormal(nx, nz, tmp).y > 0.6; // too steep to climb on foot
+    nearObstacles(nx, nz, o => { if (o.kind === 'nest' && bird.pos.y > o.top - 1) return; const r = o.kind === 'tree' ? o.r * 0.16 : o.r * 0.85, d = Math.hypot(nx - o.x, nz - o.z); if (d < r && d < Math.hypot(bird.pos.x - o.x, bird.pos.z - o.z) && bird.pos.y < o.top - 0.5) ok = false; });
+    if (ok) { bird.pos.x = nx; bird.pos.z = nz; } else bird.gs *= Math.exp(-14 * dt);
+    const th = terrainH(bird.pos.x, bird.pos.z); bird.onWater = th < SEA - (wet ? 0 : 0.06); bird.landY = Math.max(th, SEA + (bird.onWater ? -0.05 : 0));
+    if (bird.onWater && !wet) spawnSplash(bird.pos, 0.3);
+    if (!bird.onWater) pitch = clamp(Math.atan2(terrainH(bird.pos.x + sx * 0.6, bird.pos.z + sz * 0.6) - terrainH(bird.pos.x - sx * 0.6, bird.pos.z - sz * 0.6), 1.2), -0.5, 0.5) * 0.6;
+  } else bird.gs = 0;
+  bird.q.slerp(headingQuat(yaw, pitch), 1 - Math.exp(-(bird.landT < 0.5 ? 6 : 12) * dt));
+  bird.vel.set(Math.sin(yaw) * bird.gs, 0, Math.cos(yaw) * bird.gs);
+  const y = bird.landY + (bird.onWater ? 0.05 + 0.08 * SPEC.scale + waveH(bird.pos.x, bird.pos.z) : 0.2 * SPEC.scale); bird.pos.y = damp(bird.pos.y, y, 18, dt); // feet on the ground, whatever the size of the bird
+  // take-off: the wings have to do it. Hold flap; a running start, a perch or fresh wings make it quicker, water and tiredness slower
+  if (input.flap) {
+    const prev = Math.sin(bird.flapPhase); if (bird.tkT <= 0) bird.flapPhase = Math.PI * 0.5; bird.tkT += dt; if (bird.tkT > 0.12) bird.flapPhase += dt * Math.PI * 2 * SPEC.beat * 1.1;
+    if (prev > 0 && Math.sin(bird.flapPhase) <= 0) { sfx.flap(); if (bird.onWater) spawnSplash(bird.pos, 0.5); }
+    const need = SPEC.launch * (bird.perched ? 0.55 : bird.onWater ? 1.35 : 1 - 0.4 * clamp(bird.gs / SPEC.run, 0, 1)) * (surv.energy > 0.01 ? 1 : 1.5);
+    if (bird.tkT >= need) takeoff();
+  } else bird.tkT = Math.max(0, Math.min(bird.tkT, 0.3) - dt);
+}
 function physicsStep(dt) {
   axes();
   if (bird.state === 'crashed') {
@@ -3243,23 +3308,7 @@ function physicsStep(dt) {
     if (bird.crashT <= 0) respawn();
     return;
   }
-  if (bird.state === 'landed') {
-    bird.vel.set(0, 0, 0);
-    // walk / turn on the spot
-    let yaw = yawOf(bird.q);
-    yaw -= input.roll * dt * 2.2;
-    const tq = headingQuat(yaw, 0);
-    bird.q.slerp(tq, 1 - Math.exp(-8 * dt));
-    if (!bird.perched && !bird.onWater && input.pitch > 0.2) {
-      const step = tmp.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(dt * 1.4 * input.pitch);
-      const nx = bird.pos.x + step.x, nz = bird.pos.z + step.z;
-      if (terrainH(nx, nz) > SEA) { bird.pos.x = nx; bird.pos.z = nz; }
-    }
-    if (!bird.perched) bird.landY = Math.max(terrainH(bird.pos.x, bird.pos.z), SEA + (bird.onWater ? -0.05 : 0));
-    bird.pos.y = bird.landY + 0.2 + (bird.onWater ? waveH(bird.pos.x, bird.pos.z) : 0);
-    if (input.flap) takeoff();
-    return;
-  }
+  if (bird.state === 'landed') { groundStep(dt); return; }
 
   // ---- flying
   const gh = terrainH(bird.pos.x, bird.pos.z);
@@ -3306,7 +3355,7 @@ function physicsStep(dt) {
     const gdot = clamp((gamma - bird.lastGamma) / dt, -3, 3); bird.lastGamma = gamma;
     const vTrim = input.flap ? SPEC.vFlap : SPEC.vGlide; // falcon glides near 80 km/h; flapping drives toward ~150 km/h instead of just climbing
     const assist = (1 - Math.abs(pIn)) * (input.dive ? 0 : 1);
-    const hold = assist * (clamp((V - vTrim) * 0.02, -0.06, 0.12) - clamp(gdot * 0.13, -0.12, 0.12) + clamp((-0.06 - gamma) * 0.3, -0.08, 0.08));
+    const hold = assist * (clamp((V - vTrim) * 0.02, -0.06, 0.12) - clamp(gdot * 0.13, -0.12, 0.12) + clamp((-0.06 - gamma) * 0.3, -0.08, 0.08)) + (bird.climbT > 0 && input.flap ? assist * clamp((0.3 - gamma) * 0.5, 0, 0.14) : 0); bird.climbT -= dt; // keep beating after take-off and it climbs away by itself
     const aoaCmd = P.aoaTrim + (P.cl0 + P.cla * 0.08) * (nTurn - 1) * 1.1 / P.cla + hold + (pIn > 0 ? pIn * 0.3 : pIn * 0.14);
     let cmd = aoaCmd;
     if (settings.assist === 'easy') {
@@ -3325,12 +3374,17 @@ function physicsStep(dt) {
   }
   bird.aoa = aoa;
 
+  // ---- landing flare: low, slow and not flapping, the bird tips back and spreads its wings to brake
+  { const agl = bird.pos.y - Math.max(gh, SEA), T = hunt.target, wetK = gh < SEA ? smooth(15, 12, V) : 1, on = !input.flap && !input.dive && !input.strike && ab.hover < 0.3 && ab.boost < 1.3 && !bird.pull && bird.tkAir <= 0 && !(T && T.alive && T.pos.distanceToSquared(bird.pos) < 1600);
+    bird.flare = damp(bird.flare, on ? smooth(7, 2.5, agl) * smooth(vLand() + 2, vLand() - 5, V) * smooth(2, 0, bird.vel.y) * wetK : 0, 6, dt);
+    if (bird.flare > 0.01 && V > 0.5) { F.addScaledVector(tmp.copy(va).divideScalar(V), -P.m * 6.5 * bird.flare * smooth(4, 9, V)); if (bird.vel.y < -1.5) F.y += P.m * P.g * 0.9 * bird.flare; } }
   // ---- flapping
   const canFlap = (input.flap || ab.hover > 0.3) && bird.ext > 0.5;
+  if (bird.tkAir > 0) { bird.tkAir -= dt; if (canFlap) { F.y += P.m * P.g * 1.15 * Math.max(0, -Math.cos(bird.flapPhase)) * 2; F.addScaledVector(fwd, P.m * 3); } }
   if (canFlap) bird.flapAmp = damp(bird.flapAmp, 1, 10, dt); else bird.flapAmp = damp(bird.flapAmp, 0, 14, dt);
   if (bird.flapAmp > 0.02) {
     const prev = Math.sin(bird.flapPhase);
-    bird.flapPhase += dt * Math.PI * 2 * (3.6 + 3.4 * ab.hover);
+    bird.flapPhase += dt * Math.PI * 2 * (SPEC.beat * (1 + 0.3 * smooth(16, 5, V)) * (1 - ab.hover) + 7 * ab.hover); // faster beats when slow
     const down = Math.max(0, -Math.cos(bird.flapPhase)); // power stroke while wings travel down
     const weak = surv.energy > 0.01 ? 1 : 0.55; // tired: flapping still works, just weaker
     const lowSpeed = 1 + 0.9 * clamp(1 - V / 14, 0, 1);
@@ -3409,12 +3463,12 @@ function collide() {
   });
   if (hit) {
     const { o } = hit;
-    const nestK = o.kind === 'nest', slowOk = (nestK ? 15 : 11) + (settings.assist === 'easy' ? 2 : 0);
+    const nestK = o.kind === 'nest', slowOk = nestK ? vLand() + 1 : vLand() - 3;
     if (p.y > o.top - (nestK ? 4 : 2.5) && v.y <= (nestK ? 2 : 0.5) && speed < slowOk) {
       landAt(o.top, false, o.kind);
       toast(nestK ? 'Home nest · resting and warming up' : o.kind === 'tree' ? 'Perched in a tree · sheltered' : o.kind === 'rock' ? 'Perched on a rock' : 'Perched on a roof', 1.8); return;
     }
-    if (speed > 9) { crash(o.kind === 'tree' ? 'Into the branches!' : 'Bonk!'); return; }
+    if (speed > 13) { crash(o.kind === 'tree' ? 'Into the branches!' : 'Bonk!'); return; }
     const away = tmp.set(p.x - o.x, 0, p.z - o.z).normalize();
     p.x = o.x + away.x * (o.r + 0.05); p.z = o.z + away.z * (o.r + 0.05);
     v.multiplyScalar(0.5); v.addScaledVector(away, 2);
@@ -3426,20 +3480,22 @@ function collide() {
   const vn = v.dot(n);
   const impact = -vn;
   const easy = settings.assist === 'easy';
-  if (impact > (water ? 7 : 7.5) + (easy ? 2 : 0) || speed > (easy ? 30 : 26)) { if (water) sfx.splash(1); crash(water ? 'Splashdown!' : 'Ouch!'); return; }
-  if (speed < (water ? 11 : 12.5) + (easy ? 2 : 0) && n.y > (easy ? 0.65 : 0.75)) { if (water) sfx.splash(0.4); landAt(surf, water, false); toast(water ? 'Floating on the sea' : 'Landed', 1.4); return; }
-  // skim / slide along the surface
+  const VL = vLand(), slow = speed < VL; // slow enough: always a landing, whatever the angle
+  if (slow ? impact > (easy ? 14 : 11.5) : impact > 7 + (easy ? 2 : 0) || speed > VL + (easy ? 12 : 8)) { if (water) sfx.splash(1); crash(water ? 'Splashdown!' : 'Ouch!'); return; }
+  if (slow && (water || n.y > (easy ? 0.5 : 0.58) || speed < 5)) { if (water) sfx.splash(0.4); landAt(surf, water, false); toast((water ? 'Afloat' : 'Landed') + (isTouch ? ' · stick to walk, hold FLAP to fly' : ' · W to walk, hold Space to fly'), 1.8); return; }
+  // too fast to stop: skid along the surface, losing speed until slow enough
   p.y = surf + clearance;
   v.addScaledVector(n, -vn * 1.1);
-  v.multiplyScalar(Math.exp(-(water ? 3 : 1.5) * 0.008));
+  { const sp = v.length(); if (sp > 1) v.multiplyScalar(Math.max(0, sp - (input.flap ? 0.02 : water ? 0.16 : 0.12)) / sp); }
   if (water && Math.random() < 0.3) spawnSplash(p, 0.3);
 }
 
 function landAt(y, water, perched) {
   bird.pull = null;
   bird.state = 'landed'; bird.onWater = water; bird.perched = perched; bird.landY = y;
+  bird.gs = perched ? 0 : Math.min(Math.hypot(bird.vel.x, bird.vel.z) * 0.55, 6); bird.landT = 0; bird.tkT = 0; bird.tkAir = 0; // runs out the last of its speed
+  if (perched === 'nest' || bird.vel.lengthSq() < 1) bird.q.copy(headingQuat(yawOf(bird.q), 0));
   bird.vel.set(0, 0, 0); bird.flapAmp = 0;
-  bird.q.copy(headingQuat(yawOf(bird.q), 0));
 }
 function takeoff() {
   if (hunt.carry && hunt.carryT > 0) hunt.carryT = Math.min(hunt.carryT, 0.01);
@@ -3447,7 +3503,7 @@ function takeoff() {
   bird.state = 'flying';
   bird.q.copy(headingQuat(yawOf(bird.q), 0.35));
   axes();
-  bird.vel.copy(fwd).multiplyScalar(5).add(new THREE.Vector3(0, 4.5, 0));
+  bird.vel.copy(fwd).multiplyScalar(5 + bird.gs * 0.4).add(new THREE.Vector3(0, 3.2, 0)); bird.tkAir = 1.3; bird.climbT = 5; bird.tkT = 0; bird.gs = 0;
   bird.pos.y += 0.4;
   bird.flapAmp = 1; bird.ext = 1;
   if (bird.onWater) spawnSplash(bird.pos, 0.6);
@@ -3600,7 +3656,7 @@ function updateFlock(dt) {
     f.phase += dt * 22;
     const flapping = (Math.sin(f.a * 3 + f.r) > 0.85);
     f.flap = damp(f.flap, flapping ? 1 : 0, 4, dt);
-    poseWings(f.b, Math.sin(f.phase) * 0.8 * f.flap, Math.sin(f.phase - 0.9) * 0.45 * f.flap, 0, 0);
+    beatWings(f.b, f.flap, f.phase, 0, 14);
     f.b.legs.visible = false;
   }
 }
@@ -4124,7 +4180,7 @@ function updateRaptors(dt) {
     const tuck = smooth(28, 45, r.vel.length());
     r.flap = damp(r.flap, r.vel.y > 1.5 || (r.state === 'chase' && tuck < 0.3) ? 1 : 0, 3, dt);
     r.phase += dt * 11;
-    poseWings(r.mesh, Math.sin(r.phase) * 0.7 * r.flap, Math.sin(r.phase - 0.9) * 0.4 * r.flap, tuck * 1.1, 0);
+    beatWings(r.mesh, r.flap, r.phase, tuck * 1.1, 24);
     r.mesh.legs.visible = r.state === 'chase' && d < 25;
   }
 }
@@ -4513,7 +4569,7 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(any-pointer: fine)').matches));
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'off', view: 'chase', bloom: true, killcam: true };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'off', view: 'chase', bloom: true, killcam: true, eyeFlap: 'space', eyeWink: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -4662,6 +4718,7 @@ const mouseBtn = { flap: false, dive: false };
 addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (!$('eye').hidden) { if (e.code === 'Escape') eyeClose(false); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (paused) resume(); else pause(); return; }
   keys.add(e.code);
   if (e.code === 'KeyI') { setSetting('invert', !settings.invert); toast(settings.invert ? 'Up = dive' : 'Up = climb', 1.5); }
@@ -4673,6 +4730,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
   if (e.code === 'KeyG' && playing()) { setSetting('view', settings.view === 'eye' ? 'chase' : 'eye'); toast(settings.view === 'eye' ? 'Bird\'s-eye view (G to go back)' : 'Chase view', 1.4); }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
+  if (e.code === 'KeyB' && playing()) eyeRecentre();
   if (e.code === 'KeyT' && tut.active) skipTutorial();
   if (e.code === 'Tab') e.preventDefault();
   if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
@@ -4763,6 +4821,183 @@ function autopilot() {
   const he = wrapPi(aim.yaw - travel.yaw);
   return { r: clamp(-he * 2.2, -1, 1), p: clamp((aim.pitch - travel.pitch) * 3.2, -1, 1) };
 }
+// ---------------------------------------------------------------- flying with your eyes
+// A webcam face tracker (MediaPipe, running on this device in a worker) gives iris and head positions; a short calibration turns those into
+// a point on the screen. Looking somewhere flies there, staring at prey locks on, the bottom edge tucks, a wink dodges.
+const EYE_LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+async function eyeEngine(lib, wasm, model) { // self-contained: also runs inside the worker
+  const V = await import(lib + 'vision_bundle.mjs'), f0 = self.fetch.bind(self), W = 'https://eye.local/vision.wasm';
+  self.fetch = (u, o) => String(u.url || u) === W ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f0(u, o);
+  let L; try { L = await V.FaceLandmarker.createFromOptions({ wasmLoaderPath: lib + 'wasm/vision_wasm_internal.js', wasmBinaryPath: W }, { baseOptions: { modelAssetBuffer: new Uint8Array(model), delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); } finally { self.fetch = f0; }
+  return (img, t, w, h) => {
+    const r = L.detectForVideo(img, t), P = r.faceLandmarks && r.faceLandmarks[0]; if (!P || P.length < 478) return null;
+    const pt = i => [P[i].x * w, P[i].y * h];
+    const eye = (a, b, top, bot, iris) => { const A = pt(a), B = pt(b), T = pt(top), O = pt(bot), I = pt(iris), ux = B[0] - A[0], uy = B[1] - A[1], l = Math.hypot(ux, uy) || 1, dx = I[0] - (A[0] + B[0]) / 2, dy = I[1] - (A[1] + B[1]) / 2; return [(dx * ux + dy * uy) / l / l, (dy * ux - dx * uy) / l / l, Math.hypot(T[0] - O[0], T[1] - O[1]) / l]; };
+    const R = eye(33, 133, 159, 145, 468), E = eye(362, 263, 386, 374, 473), bs = {}, M = r.facialTransformationMatrixes[0].data; for (const c of r.faceBlendshapes[0].categories) bs[c.categoryName] = c.score;
+    const a = pt(33), b = pt(263);
+    return [(R[0] + E[0]) / 2, (R[1] + E[1]) / 2, (R[2] + E[2]) / 2, Math.atan2(M[8], M[10]), Math.asin(Math.max(-1, Math.min(1, M[9]))), (a[0] + b[0]) / 2 / w, (a[1] + b[1]) / 2 / h, Math.hypot(a[0] - b[0], a[1] - b[1]) / w, bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0, ((bs.browInnerUp || 0) + (bs.browOuterUpLeft || 0) + (bs.browOuterUpRight || 0)) / 3];
+  };
+}
+const EYE_SC = [0.06, 0.03, 0.08, 0.15, 0.12, 0.05, 0.05, 0.03];
+const gaze = { on: false, live: false, x: 0, y: 0, ok: false, seen: 0, shut: 0, ox: 0, oy: 0, W: null, mid: null, lock: null, cand: null, dwell: 0, away: 0, cool: 0, tuck: 0, wink: 0, winkCd: 0, brow: 0, browBase: 0.2, flap: false, raw: null, stream: null, busy: false, hold: false, rects: [], rectT: 0, err: null };
+function eyeBasis(f) { const u = f.slice(0, 8).map((v, i) => clamp((v - gaze.mid[i]) / EYE_SC[i], -6, 6)), [x, y, l, yw, pt] = u; return [1, ...u, x * x, y * y, x * y, y * l, x * yw, y * pt]; }
+function eyeSolve(rows, tx, ty) { // ridge regression, curved terms held back harder so a noisy dot can't bend the edges of the screen
+  const n = rows[0].length, A = Array.from({ length: n }, () => new Float64Array(n + 2));
+  rows.forEach((r, k) => { for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += r[i] * r[j]; A[i][n] += r[i] * tx[k]; A[i][n + 1] += r[i] * ty[k]; } });
+  for (let i = 1; i < n; i++) A[i][i] += rows.length * (i < 9 ? 0.004 : 0.03);
+  for (let i = 0; i < n; i++) { let p = i; for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i] || 1e-9; for (let j = i; j < n + 2; j++) A[i][j] /= d; for (let k = 0; k < n; k++) if (k !== i) { const m = A[k][i]; if (m) for (let j = i; j < n + 2; j++) A[k][j] -= m * A[i][j]; } }
+  return [A.map(r => r[n]), A.map(r => r[n + 1])];
+}
+const eyeDot = (w, b) => { let s = 0; for (let i = 0; i < b.length; i++) s += w[i] * b[i]; return s; };
+// samples: { f: features, x, y: where the dot was (-1..1), d: which dot }. Returns the typical miss, tested on dots left out of the fit
+function eyeFit(S) {
+  gaze.mid = EYE_SC.map((_, i) => { const v = S.filter(s => s.d >= 0).map(s => s.f[i]).sort((a, b) => a - b); return v[v.length >> 1]; });
+  const fit = T => { let W = eyeSolve(T.map(s => eyeBasis(s.f)), T.map(s => s.x), T.map(s => s.y)); const e = T.map(s => Math.hypot(eyeDot(W[0], eyeBasis(s.f)) - s.x, eyeDot(W[1], eyeBasis(s.f)) - s.y)), m = [...e].sort((a, b) => a - b)[e.length >> 1], K = T.filter((_, i) => e[i] < Math.max(3 * m, 0.15)); if (K.length > 60 && K.length < T.length) W = eyeSolve(K.map(s => eyeBasis(s.f)), K.map(s => s.x), K.map(s => s.y)); return W; };
+  const dots = [...new Set(S.map(s => s.d))].filter(d => d >= 0); let err = 0;
+  for (const d of dots) { const W = fit(S.filter(s => s.d !== d)), T = S.filter(s => s.d === d); let x = 0, y = 0; for (const s of T) { const b = eyeBasis(s.f); x += eyeDot(W[0], b) - s.x; y += eyeDot(W[1], b) - s.y; } err += Math.hypot(x / T.length / 2, y / T.length / 2) / dots.length; }
+  gaze.W = fit(S); gaze.ox = gaze.oy = 0; gaze.err = err;
+  const bw = S.map(s => s.f[10]).sort((a, b) => a - b); gaze.browBase = bw[Math.floor(bw.length * 0.9)];
+  try { localStorage.setItem('updraft.eye', JSON.stringify({ W: gaze.W, mid: gaze.mid, err, browBase: gaze.browBase })); } catch (e) { /* ignore */ }
+  return err;
+}
+// one-euro filter: steady while you stare, quick when you glance
+const euro = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
+function eyeSample(f, now) {
+  gaze.raw = f; if (!f) { gaze.ok = false; return; }
+  gaze.seen = now; const L = f[8], R = f[9], dt = clamp((now - euro.t) / 1000, 0.005, 0.2);
+  // winks and blinks
+  const wk = Math.abs(L - R) > 0.33 && Math.max(L, R) > 0.5 ? (L > R ? -1 : 1) : 0; if (wk && wk === Math.sign(gaze.wink)) gaze.wink += wk * dt; else gaze.wink = wk * 1e-3;
+  gaze.brow = damp(gaze.brow, f[10], 14, dt); gaze.flap = settings.eyeFlap === 'brows' && gaze.brow > gaze.browBase + (gaze.flap ? 0.12 : 0.2);
+  if ((L + R) / 2 > 0.45 || wk) { gaze.shut = now; return; } // eyes closed: keep the last point
+  if (now - gaze.shut < 110 || !gaze.W) return;
+  const b = eyeBasis(f), x = clamp(eyeDot(gaze.W[0], b) + gaze.ox, -1.3, 1.3), y = clamp(eyeDot(gaze.W[1], b) + gaze.oy, -1.3, 1.3); euro.t = now;
+  const al = c => { const k = 6.283 * c * dt; return k / (k + 1); };
+  if (!gaze.ok || dt >= 0.2) { euro.x = x; euro.y = y; euro.vx = euro.vy = 0; } else {
+    const vx = (x - euro.x) / dt, vy = (y - euro.y) / dt; euro.vx += al(1.5) * (vx - euro.vx); euro.vy += al(1.5) * (vy - euro.vy);
+    const a = al(0.9 + 1.6 * Math.hypot(euro.vx, euro.vy)); euro.x += a * (x - euro.x); euro.y += a * (y - euro.y); }
+  gaze.ok = true; gaze.x = euro.x; gaze.y = euro.y;
+}
+const _gr = new THREE.Vector3(), _gh = new THREE.Vector3(), _gt = new THREE.Vector3();
+function gazeRelease(cool = 0.8) { gaze.lock = gaze.cand = null; gaze.dwell = gaze.away = 0; gaze.cool = cool; }
+// turns the point you look at into the same aim direction the mouse circle uses; returns true when the wings should tuck
+function gazeSteer(dt) {
+  const now = performance.now(), W = innerWidth, H = innerHeight, gx = (gaze.x + 1) / 2 * W, gy = (1 - gaze.y) / 2 * H, lost = now - gaze.seen > 600 || !gaze.ok, V = Math.max(bird.vel.length(), 6);
+  gaze.cool -= dt; aim.engaged = true; let ty = null, tp = null, tuck = false;
+  if (Math.abs(gaze.wink) > 0.16 && clock > gaze.winkCd && settings.eyeWink) { gaze.winkCd = clock + 1.2; doRoll(Math.sign(gaze.wink)); }
+  if (bird.state !== 'flying' && gaze.lock) gazeRelease();
+  // stare at prey for a moment to lock on
+  if (bird.state === 'flying' && !lost) {
+    if (gaze.lock) {
+      const s = screenOf(gaze.lock.pos), off = s ? Math.hypot(s[0] - gx, s[1] - gy) / H : 9; gaze.away = off > 0.3 ? gaze.away + dt : 0;
+      if (off < 0.14) { gaze.ox = clamp(gaze.ox + (s[0] - gx) / W * 2 * 0.25 * dt, -0.35, 0.35); gaze.oy = clamp(gaze.oy + (gy - s[1]) / H * 2 * 0.25 * dt, -0.35, 0.35); } // we know what you are looking at, so quietly correct the calibration
+      if (gaze.away > (s ? 0.7 : 2.5)) gazeRelease();
+    } else if (gaze.cool <= 0 && !hunt.carry) {
+      let best = null, bd = 0.1 * H;
+      for (const p of prey) { if (!p.alive || p.hidden || !canEat(p.type) || (p.type === 'fish' && p.pos.y < -0.6) || p.pos.distanceToSquared(bird.pos) > 360000) continue; const s = screenOf(p.pos); if (!s) continue; const d = Math.hypot(s[0] - gx, s[1] - gy) * (p === gaze.cand ? 0.7 : 1); if (d < bd) { bd = d; best = p; } }
+      if (best !== gaze.cand) { gaze.cand = best; gaze.dwell = 0; }
+      if (best) { hunt.target = best; hunt.pickT = 0.4; gaze.dwell += dt; if (gaze.dwell > 0.8) { gaze.lock = best; gaze.away = 0; sfx.blip?.(); toast('Locked on: ' + preyName(best.type).toLowerCase() + ' · look away to let go', 1.4); } }
+    }
+  }
+  const L = gaze.lock, agl = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA);
+  if (L && (!L.alive || L.hidden)) gazeRelease(1.5);
+  if (gaze.lock) {
+    hunt.target = L; hunt.pickT = 0.4; const d = L.pos.distanceTo(bird.pos); _gt.copy(L.pos).addScaledVector(L.vel, Math.min(d / V, 2.5)).sub(bird.pos).normalize();
+    ty = Math.atan2(_gt.x, _gt.z); tp = Math.asin(_gt.y); tuck = tp < -0.16 && d > 25 && Math.abs(wrapPi(ty - travel.yaw)) < 0.5;
+    if (agl < 9 && d > 40 && bird.vel.y < -4) { gazeRelease(); tuck = false; tp = 0.15; }
+  } else if (!lost) {
+    if ((gaze.rectT -= dt) <= 0) { gaze.rectT = 1; gaze.rects = ['instruments', 'mapwrap', 'meters', 'rings'].map(id => $(id)).filter(e => e && !e.hidden).map(e => e.getBoundingClientRect()).filter(r => r.width > 0); }
+    gaze.hold = gaze.rects.some(r => gx > r.left - 8 && gx < r.right + 8 && gy > r.top - 8 && gy < r.bottom + 8); // reading a panel is not steering
+    const bs = screenOf(bird.pos), own = bs && settings.view !== 'eye' && Math.hypot(bs[0] - gx, bs[1] - gy) < 0.07 * H;
+    if (own) { ty = travel.yaw; tp = 0; } // looking at your own bird: straight and level
+    else if (!gaze.hold) {
+      _gr.set(clamp(gaze.x, -1, 1), clamp(gaze.y, -1, 1), 0.5).unproject(camera).sub(camera.position).normalize(); let hit = 0;
+      for (let t = 12; t < 1200; t *= 1.13) { _gh.copy(camera.position).addScaledVector(_gr, t); if (_gh.y < Math.max(terrainH(_gh.x, _gh.z), SEA)) { hit = t; break; } }
+      if (hit > 25) _gr.copy(_gh).sub(bird.pos).normalize();
+      ty = Math.atan2(_gr.x, _gr.z); tp = Math.asin(clamp(_gr.y, -1, 1));
+      const e = wrapPi(ty - travel.yaw); ty = travel.yaw + clamp(e, -1.1, 1.1) * smooth(0.015, 0.07, Math.abs(e)); // tiny offsets are eye jitter, not a turn
+    }
+    gaze.tuck = !gaze.hold && gaze.y < -0.72 ? gaze.tuck + dt : 0; tuck = gaze.tuck > 0.35 && agl > 25;
+  } else { ty = travel.yaw; tp = 0; gaze.tuck = 0; } // can't see you: glide straight and level
+  if (ty !== null) { aim.yaw = wrapPi(aim.yaw + wrapPi(ty - aim.yaw) * (1 - Math.exp(-7 * dt))); aim.pitch = damp(aim.pitch, clamp(tp, -1.15, 0.65), 7, dt); }
+  gaze.save = false;
+  if (!gaze.lock && bird.state === 'flying') { // eyes wander: never let a glance at the grass, a hillside or a tree fly you into it. Flat ground is left alone once slow enough to land
+    let need = -9; const slow = V < vLand() + 1;
+    for (const k of [0.4, 0.8, 1.3, 2, 2.9]) { const x = bird.pos.x + travel.dir.x * V * k, z = bird.pos.z + travel.dir.z * V * k, th = terrainH(x, z); let top = slow && (th < SEA || terrainNormal(x, z, _gt).y > 0.8) ? -99 : Math.max(th, SEA) + 6;
+      nearObstacles(x, z, o => { if (o.kind !== 'nest' && Math.hypot(o.x - x, o.z - z) < o.r + 2.5) top = Math.max(top, o.top + 2.5); });
+      need = Math.max(need, Math.atan2(top - bird.pos.y, V * k)); }
+    if (aim.pitch < need) { aim.pitch = Math.min(need, 0.75); if (need > travel.pitch + 0.05) tuck = false; gaze.save = need > 0.06 && settings.assist === 'easy'; } // and beat the wings if gliding won't clear it
+  }
+  return tuck && bird.state === 'flying';
+}
+function gazeHud() {
+  const el = $('gazeDot'), show = gaze.live && playing() && !kc.active; el.style.display = show ? 'block' : 'none'; $('eyepill').hidden = !gaze.live; if (!gaze.live) return;
+  const lost = performance.now() - gaze.seen > 600; $('eyepill').className = lost ? 'lost' : ''; $('eyetxt').textContent = lost ? 'Can’t see your eyes: gliding straight' : gaze.lock ? 'Locked on ' + preyName(gaze.lock.type).toLowerCase() : 'Eye control';
+  if (!show) return;
+  el.style.transform = `translate(${(gaze.x + 1) / 2 * innerWidth}px, ${(1 - gaze.y) / 2 * innerHeight}px)`; el.className = gaze.lock ? 'lock' : ''; el.style.setProperty('--p', gaze.lock ? 1 : clamp(gaze.dwell / 0.8, 0, 1)); el.style.opacity = lost ? 0 : gaze.lock || gaze.cand ? 0.95 : 0.4;
+}
+// ---- camera, tracker and calibration screen
+const eyeVid = document.createElement('video'); eyeVid.muted = true; eyeVid.playsInline = true;
+async function eyeBytes(name) { const r = await fetch('assets/eye/' + name); if (!r.ok) throw new Error('tracker file missing'); const b = atob((await r.text()).trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return name.includes('.gz') ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : u.buffer; }
+let eyeDetect = null; // (video, t) => Promise<features | null>
+async function eyeLoad() {
+  if (eyeDetect) return; const [wasm, model] = await Promise.all([eyeBytes('vision.wasm.gz.txt'), eyeBytes('face.task.txt')]);
+  try { // off the main thread, so tracking never costs the game a frame
+    const src = `const engine = ${eyeEngine.toString()}; let D; onmessage = async e => { const m = e.data; if (m.lib) { try { D = await engine(m.lib, m.wasm, m.model); postMessage({ ready: 1 }); } catch (x) { postMessage({ fail: String(x && x.message || x) }); } return; } let f = null; try { f = D(m.img, m.t, m.w, m.h); } catch (x) {} m.img.close(); postMessage({ f }); };`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), 25000); w.onerror = e => { clearTimeout(t); no(new Error(e.message || 'worker blocked')); }; w.onmessage = e => { clearTimeout(t); e.data.ready ? ok() : no(new Error(e.data.fail)); }; w.postMessage({ lib: EYE_LIB, wasm, model }); }).catch(e => { w.terminate(); throw e; });
+    let res = null; w.onmessage = e => { const r = res; res = null; r && r(e.data.f); }; gaze.mode = 'worker';
+    eyeDetect = async (v, t) => { const img = await createImageBitmap(v); return new Promise(r => { res = r; w.postMessage({ img, t, w: img.width, h: img.height }, [img]); }); };
+  } catch (e) { console.warn('eye worker:', e.message); const D = await eyeEngine(EYE_LIB, wasm, model); gaze.mode = 'main'; eyeDetect = async (v, t) => D(v, t, v.videoWidth, v.videoHeight); }
+}
+let eyeLastT = -1;
+function eyePump() { // one detection per new camera frame
+  if (!gaze.stream) return; requestAnimationFrame(eyePump);
+  if (gaze.busy || eyeVid.readyState < 2 || eyeVid.currentTime === eyeLastT) return;
+  eyeLastT = eyeVid.currentTime; gaze.busy = true; const t = performance.now();
+  eyeDetect(eyeVid, t).then(f => { gaze.busy = false; gaze.ms = performance.now() - t; eyeSample(f, performance.now()); eyeCal.feed?.(f); }, () => { gaze.busy = false; });
+}
+function eyeStop() { gaze.live = false; gazeRelease(0); if (gaze.stream) for (const t of gaze.stream.getTracks()) t.stop(); gaze.stream = null; eyeVid.srcObject = null; gazeHud(); }
+const eyeCal = { feed: null, run: 0, resume: false };
+const eyeMsg = (t, sub) => { $('eyeh').textContent = t; $('eyep').textContent = sub; };
+function eyeOpen() { eyeCal.resume = playing(); if (started) { paused = true; $('pause').hidden = true; } if (document.pointerLockElement) document.exitPointerLock(); $('eye').hidden = false; $('eyecard').hidden = false; $('eyedot').hidden = true; eyeStage('intro'); }
+function eyeClose(ok) { eyeCal.run++; eyeCal.feed = null; $('eye').hidden = true; if (ok) { gaze.live = true; aim.engaged = true; euro.t = 0; } else { eyeStop(); if (settings.control === 'eyes') setSetting('control', 'mouse'); } syncMenu(); if (started) { paused = false; frame.last = performance.now(); } }
+function eyeStage(s) {
+  eyeCal.stage = s; const saved = (() => { try { return JSON.parse(localStorage.getItem('updraft.eye')); } catch (e) { return null; } })(), b1 = $('eye1'), b2 = $('eye2'); b2.hidden = true; b1.disabled = false; $('eyeprev').hidden = s === 'intro' || s === 'load';
+  if (s === 'intro') { eyeMsg('Fly with your eyes', 'Your webcam watches where you look. The video stays on this computer: it is never recorded or sent anywhere. Look somewhere and the bird flies there.'); b1.textContent = 'Turn on camera'; b1.onclick = eyeStart; }
+  if (s === 'load') { eyeMsg('Starting', 'Loading the eye tracker. The first time takes a few seconds.'); b1.textContent = 'Please wait'; b1.disabled = true; }
+  if (s === 'ready') { eyeMsg('Get comfortable', 'Sit so your face fills the frame, with light in front of you and not behind. Then follow the dot with your eyes. It takes about 25 seconds.'); b1.textContent = 'Start calibration'; b1.onclick = eyeCalibrate; if (saved && saved.W) { b2.hidden = false; b2.textContent = 'Use last calibration'; b2.onclick = () => { Object.assign(gaze, saved); gaze.ox = gaze.oy = 0; eyeClose(true); toast('Eyes on. Press B while looking at the middle if it drifts', 3); }; } }
+  if (s === 'done') { const e = gaze.err, q = e < 0.05 ? 'Good' : e < 0.09 ? 'Usable' : 'Poor'; eyeMsg(`${q} tracking`, `Typical miss: ${Math.round(e * 100)}% of the screen. ` + (e < 0.09 ? 'Look where you want to go. Stare at prey to lock on. Look at the bottom edge to tuck. Wink to dodge that way. Space flaps.' : 'Try again with more light on your face, sitting closer, or without glasses if they reflect.')); b1.textContent = e < 0.09 ? 'Fly' : 'Try again'; b1.onclick = e < 0.09 ? () => eyeClose(true) : eyeCalibrate; b2.hidden = false; b2.textContent = e < 0.09 ? 'Calibrate again' : 'Fly anyway'; b2.onclick = e < 0.09 ? eyeCalibrate : () => eyeClose(true); }
+  if (s === 'fail') { b1.textContent = 'Try again'; b1.onclick = eyeStart; }
+}
+async function eyeStart() {
+  const run = ++eyeCal.run; eyeStage('load');
+  try {
+    if (!gaze.stream) {
+      if (!navigator.mediaDevices) throw Object.assign(new Error('none'), { name: 'NotFoundError' });
+      try { sessionStorage.setItem('updraft.eyeAsk', '1'); } catch (e) { /* ignore */ }
+      gaze.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } });
+      gaze.stream.getVideoTracks()[0].addEventListener('ended', () => { if (gaze.stream) { eyeStop(); toast('Camera stopped: back to the mouse', 3); setSetting('control', 'mouse'); } });
+    }
+    try { sessionStorage.removeItem('updraft.eyeAsk'); } catch (e) { /* ignore */ }
+    eyeVid.srcObject = gaze.stream; await eyeVid.play(); await eyeLoad(); if (run !== eyeCal.run) return; eyePump(); eyeStage('ready');
+  } catch (e) {
+    if (run !== eyeCal.run) return; eyeStop(); eyeStage('fail'); let st = ''; try { st = await (await window.claude?.use?.('permissions'))?.state?.('camera') || ''; } catch (x) { /* ignore */ }
+    if (e.name === 'NotAllowedError') eyeMsg('No camera access', st === 'unavailable' ? 'The camera is not available here. Open the game in a web browser at claude.ai, not in the phone app.' : 'Allow the camera when asked (the page may reload once). If you said no before, change it in the page’s Permissions menu and in the browser’s site settings.');
+    else if (e.name === 'NotFoundError' || e.name === 'NotReadableError') eyeMsg('No camera found', 'Plug one in, or close the other app that is using it.');
+    else eyeMsg('The eye tracker didn’t load', String(e.message || e).slice(0, 160));
+  }
+}
+async function eyeCalibrate() {
+  const run = ++eyeCal.run, S = [], dot = $('eyedot'), wait = ms => new Promise(r => setTimeout(r, ms)), pos = (x, y) => { dot.style.left = (x + 1) * 50 + '%'; dot.style.top = (1 - y) * 50 + '%'; };
+  $('eyecard').hidden = true; dot.hidden = false; $('eyetip').textContent = 'Look at the dot. Keep your head still.'; const P = [[0, 0], [-0.9, 0.86], [0, 0.86], [0.9, 0.86], [0.9, 0], [0.45, -0.4], [0.9, -0.86], [0, -0.86], [-0.9, -0.86], [-0.9, 0], [-0.45, 0.4], [0, 0]];
+  const take = async (x, y, d, ms) => { eyeCal.feed = f => { if (f && (f[8] + f[9]) / 2 < 0.4) S.push({ f, x, y, d }); }; dot.classList.add('go'); const n0 = S.length, t0 = performance.now(); while (run === eyeCal.run && (performance.now() - t0 < ms || (S.length - n0 < 8 && performance.now() - t0 < 5000))) await wait(40); eyeCal.feed = null; dot.classList.remove('go'); return S.length - n0; };
+  for (const [i, [x, y]] of P.entries()) { pos(x, y); await wait(i ? 850 : 1400); if (run !== eyeCal.run) return; if (await take(x, y, i, 800) < 8) { if (run !== eyeCal.run) return; dot.hidden = true; $('eyecard').hidden = false; eyeStage('ready'); eyeMsg('Lost sight of your eyes', 'Check the light and that your face is in the frame, then try again.'); return; } }
+  // eyes fixed on the middle while the head moves: teaches the fit to cancel head movement
+  pos(0, 0); $('eyetip').textContent = 'Keep looking at the dot and slowly turn your head: left, right, up, down.'; await wait(900); if (run !== eyeCal.run) return; await take(0, 0, -1, 6500); if (run !== eyeCal.run) return;
+  dot.hidden = true; $('eyetip').textContent = ''; $('eyecard').hidden = false; eyeFit(S); eyeStage('done');
+}
+function eyeRecentre() { if (!gaze.live || !gaze.W) return; toast('Look at the middle of the screen…', 1.2); const A = []; setTimeout(() => { eyeCal.feed = f => { if (f && (f[8] + f[9]) / 2 < 0.4) { const b = eyeBasis(f); A.push([eyeDot(gaze.W[0], b), eyeDot(gaze.W[1], b)]); } }; }, 500); setTimeout(() => { eyeCal.feed = null; if (A.length > 4) { const m = i => A.map(a => a[i]).sort((p, q) => p - q)[A.length >> 1]; gaze.ox = clamp(-m(0), -0.6, 0.6); gaze.oy = clamp(-m(1), -0.6, 0.6); toast('Centred', 1); } }, 1200); }
+
 const ramp = (cur, target, dt) => damp(cur, target, target === 0 ? 7 : 4.5, dt);
 let usingAim = false;
 function readInput(dt) {
@@ -4786,8 +5021,10 @@ function readInput(dt) {
   }
   if (settings.invert) p = -p;
   const manual = Math.abs(p) > 0.05 || Math.abs(r) > 0.05;
-  usingAim = mouseMode() && aim.engaged && !manual && bird.state !== 'crashed';
-  if (usingAim) { const a = autopilot(); r = a.r; p = bird.state === 'flying' ? a.p : 0; }
+  const walking = bird.state === 'landed' && Math.abs(r) < 0.05; // W walks, the mouse still steers
+  if (gaze.live) { if (gazeSteer(dt)) dive = true; if (gaze.flap || gaze.save) flap = true; }
+  usingAim = (mouseMode() || gaze.live) && aim.engaged && (!manual || walking) && bird.state !== 'crashed';
+  if (usingAim) { const a = autopilot(); r = a.r; p = bird.state === 'flying' ? a.p : walking ? p : 0; }
   else { aim.yaw = travel.yaw; aim.pitch = travel.pitch; }
   // easy mode strike assist: once you are committed to a target, the falcon leads it like a real one does
   ({ p, r } = strikeAssist(p, r));
@@ -4840,11 +5077,12 @@ function eyeView() {
   camera.up.set(0, 1, 0);
   camPos.copy(_eyeP); camRel.copy(_eyeP).sub(bird.pos); camFwd.copy(fwd); camSnap = true;
 }
+let footCam = 0;
 function updateCamera(dt) {
   axes();
   if (clock - lastDrag > 1.8 && !dragging) { orbitYaw = damp(orbitYaw, 0, 2, dt); orbitPitch = damp(orbitPitch, 0, 2, dt); }
   let target, rate;
-  if (usingAim && bird.state === 'flying') { target = aimDir(tmp2); target.y *= 0.75; target.normalize(); rate = 8; }
+  if (usingAim && !gaze.live && bird.state === 'flying') { target = aimDir(tmp2); target.y *= 0.75; target.normalize(); rate = 8; }
   else {
     const tr = bird.state === 'flying' && bird.vel.lengthSq() > 4 ? tmp.copy(bird.vel).normalize() : tmp.copy(fwd);
     target = tmp2.copy(tr).lerp(fwd, 0.35); target.y *= 0.6; target.normalize(); rate = 3.2;
@@ -4858,16 +5096,17 @@ function updateCamera(dt) {
   const accel = bird.state === 'flying' ? clamp((bird.airspeed - (updateCamera.lastSp ?? bird.airspeed)) / Math.max(dt, 1e-3), -20, 20) : 0;
   updateCamera.lastSp = bird.airspeed; camAccel = damp(camAccel, accel, 4, dt);
   const sz = SPEC.scale / 0.68;
-  const effDist = (camDist * (1 - 0.4 * spk) + clamp(camAccel, 0, 15) * 0.05) * sz * (1 + 0.3 * hsc) * (1 - 0.9 * zf);
-  const want = bird.pos.clone().addScaledVector(dir, -effDist).add(new THREE.Vector3(0, (1.1 + camDist * 0.1) * (1 - 0.45 * spk) * sz * (1 - 0.85 * zf), 0));
-  const gh = Math.max(terrainH(want.x, want.z), SEA) + 1.2;
+  footCam = damp(footCam, bird.state === 'landed' && !bird.perched ? 1 : 0, bird.state === 'landed' ? 1.6 : 2.5, dt); // on foot the camera comes down beside the bird
+  const effDist = (camDist * (1 - 0.4 * spk) * (1 - 0.5 * footCam) + clamp(camAccel, 0, 15) * 0.05) * sz * (1 + 0.3 * hsc) * (1 - 0.9 * zf);
+  const want = bird.pos.clone().addScaledVector(dir, -effDist).add(new THREE.Vector3(0, (1.1 + camDist * 0.1) * (1 - 0.6 * footCam) * (1 - 0.45 * spk) * sz * (1 - 0.85 * zf), 0));
+  const gh = Math.max(terrainH(want.x, want.z), SEA) + 1.2 - 0.75 * footCam;
   if (want.y < gh) want.y = gh;
   // smooth the camera's offset from the bird, not its world position, so it never falls behind at speed
   const wantRel = want.sub(bird.pos);
   if (camSnap) { camRel.copy(wantRel); camSnap = false; } else camRel.lerp(wantRel, 1 - Math.exp(-(bird.state === 'flying' ? 7 : 4) * dt));
   camPos.copy(bird.pos).add(camRel);
   if (camPos.y < gh) camPos.y = gh;
-  camLook.copy(bird.pos).addScaledVector(camFwd, 2.5 + 80 * zf).add(new THREE.Vector3(0, 0.35 * (1 - zf), 0));
+  camLook.copy(bird.pos).addScaledVector(camFwd, 2.5 - 1.7 * footCam + 80 * zf).add(new THREE.Vector3(0, 0.35 * (1 - zf), 0));
   camera.position.copy(camPos);
   // high-speed buffeting
   // smooth layered turbulence (not per-frame noise, which reads as a glitch at low frame rates), plus a little roll
@@ -4991,14 +5230,14 @@ function groundAhead() {
   return false;
 }
 
-const kind = () => isTouch ? 'touch' : mouseMode() ? 'mouse' : 'keys';
+const kind = () => isTouch ? 'touch' : gaze.live || settings.control === 'eyes' ? 'eyes' : mouseMode() ? 'mouse' : 'keys';
 const TUT = [
-  { t: 'Climb', h: { mouse: 'Hold Space to flap. Let go to glide.', keys: 'Hold Space to flap. Let go to glide.', touch: 'Hold FLAP. Let go to glide.' }, start: s => { s.y0 = bird.pos.y; }, check: s => bird.pos.y - s.y0 > 15 },
-  { t: 'Turn', h: { mouse: 'Move the mouse sideways. Your bird flies toward the white circle.', keys: 'Press A or D. Let go and your bird levels out.', touch: 'Push the stick left or right.' }, start: s => { s.turn = 0; s.yaw = yawOf(bird.q); }, check: s => { const y = yawOf(bird.q); s.turn += Math.abs(wrapPi(y - s.yaw)); s.yaw = y; return s.turn > 2.4; } },
+  { t: 'Climb', h: { eyes: 'Hold Space to flap. Let go to glide.', mouse: 'Hold Space to flap. Let go to glide.', keys: 'Hold Space to flap. Let go to glide.', touch: 'Hold FLAP. Let go to glide.' }, start: s => { s.y0 = bird.pos.y; }, check: s => bird.pos.y - s.y0 > 15 },
+  { t: 'Turn', h: { eyes: 'Look to one side and keep looking there. Your bird turns toward it.', mouse: 'Move the mouse sideways. Your bird flies toward the white circle.', keys: 'Press A or D. Let go and your bird levels out.', touch: 'Push the stick left or right.' }, start: s => { s.turn = 0; s.yaw = yawOf(bird.q); }, check: s => { const y = yawOf(bird.q); s.turn += Math.abs(wrapPi(y - s.yaw)); s.yaw = y; return s.turn > 2.4; } },
   { t: 'Gain height', h: { all: 'Fly to the green marker and circle in the rising air. Climb 25 m without flapping: free height, and it rests your Energy.' }, start: s => { s.y0 = null; }, check: s => { if (!lift.inside || bird.flapAmp > 0.3) { s.y0 = null; return false; } if (s.y0 === null) s.y0 = bird.pos.y; return bird.pos.y - s.y0 > 25; } },
-  { t: 'Stoop', h: { mouse: 'Point steeply down and hold right-click or Shift to fold your wings. Reach 160 km/h.', keys: 'Hold S and Shift to fold your wings and dive. Reach 160 km/h.', touch: 'Pull the stick down and hold TUCK. Reach 160 km/h.' }, check: () => bird.airspeed * 3.6 > 160 },
-  { t: 'Hunt', h: { all: 'The red diamond marks prey. Get above it, stoop, and fly right through it. Eating fills Food; faster strikes score more.' }, start: s => { s.c0 = hunt.count; }, check: s => hunt.count > s.c0 },
-  { t: 'Land', h: { all: 'Glide low and slow, then touch down gently. Flap to take off again.' }, check: () => bird.state === 'landed' },
+  { t: 'Stoop', h: { eyes: 'From high up, look at the bottom edge of the screen to fold your wings and dive. Reach 160 km/h.', mouse: 'Point steeply down and hold right-click or Shift to fold your wings. Reach 160 km/h.', keys: 'Hold S and Shift to fold your wings and dive. Reach 160 km/h.', touch: 'Pull the stick down and hold TUCK. Reach 160 km/h.' }, check: () => bird.airspeed * 3.6 > 160 },
+  { t: 'Hunt', h: { eyes: 'Stare at an animal until the ring fills. Your bird locks on and dives at it. Look away to let go.', all: 'The red diamond marks prey. Get above it, stoop, and fly right through it. Eating fills Food; faster strikes score more.' }, start: s => { s.c0 = hunt.count; }, check: s => hunt.count > s.c0 },
+  { t: 'Land', h: { all: 'Glide down to the ground without flapping: the bird brakes itself and lands. Then W walks, Shift runs, and holding Space beats the wings to take off.' }, check: () => bird.state === 'landed' },
 ];
 const tut = { active: false, i: 0, s: {}, doneT: 0 };
 function startTutorial() { tut.active = true; tut.i = 0; tut.s = {}; tut.doneT = 0; TUT[0].start?.(tut.s); showTut(); $('coach').hidden = false; }
@@ -5032,6 +5271,7 @@ function updateHud(dt) {
   hud.warn.style.opacity = flying && bird.aoa > 0.3 && bird.airspeed > 2 ? 1 : 0;
   hud.pull.style.opacity = flying && !input.strike && groundAhead() ? 1 : 0;
   // aim circle and where the bird is actually heading
+  gazeHud();
   const showAim = flying && usingAim;
   hud.reticle.style.display = hud.heading.style.display = showAim ? 'block' : 'none';
   if (showAim) {
@@ -5099,11 +5339,18 @@ function updateBirdVisual(dt) {
   g.quaternion.copy(bird.q);
   const AK = ANIM[SPEC.kind] || ANIM.eagle, landed = bird.state === 'landed', flying = bird.state === 'flying';
   let flap = 0, elbow = 0, sweep = 0, fold = 0;
-  if (landed) fold = 1;
+  _wb.twist = _wb.wrist = _wb.fbend = _wb.surge = 0; let open = 0;
+  if (landed) { // folded, unless settling after touch-down, running, or beating for take-off
+    const settle = 1 - smooth(0.12, 0.65, bird.landT), tk = smooth(0, 0.14, bird.tkT), runK = bird.onWater ? 0 : smooth(SPEC.walk * 1.15, SPEC.run * 0.8, bird.gs); open = Math.max(settle, tk);
+    fold = 1; if (runK > 0.01) { fold = 1 - 0.3 * runK; flap = 0.35 * runK; }
+    if (open > 0.001) { const a = tk > 0.01 ? 1 : 0.55 * settle; wingBase({ flapAmp: a, flapPhase: tk > 0.01 ? bird.flapPhase : clock * 22, ext: 1, speed: 4, fx: 0, gload: 1, aoa: 0, t: clock }, AK, _wb); flap = lerp(flap, _wb.flap + 0.35 * settle * (1 - tk), open); elbow = _wb.elbow * open; if (flap < -0.12) flap = -0.12 + (flap + 0.12) * 0.35; elbow = Math.max(elbow, -0.35); sweep = (_wb.sweep - 0.12) * open; // on the ground the wings can't swing far below the body
+      fold *= 1 - open; }
+  }
   else if (bird.state === 'crashed') { flap = Math.sin(clock * 30) * 0.6; sweep = 0.3; }
   else {
     wingBase({ flapAmp: bird.flapAmp, flapPhase: bird.flapPhase, ext: bird.ext, speed: bird.airspeed, fx: bird.fxSpeed, gload: bird.gload, aoa: bird.aoa, t: clock }, AK, _wb);
     flap = _wb.flap; elbow = _wb.elbow; sweep = _wb.sweep;
+    if (bird.flare > 0.02) { const e = bird.flare, w = {}; wingBase({ flapAmp: 0.8, flapPhase: clock * 19, ext: 1, speed: 6, fx: 0, gload: 1, aoa: 0, t: clock }, AK, w); flap = lerp(flap, w.flap * 0.75 + 0.3, e); elbow = lerp(elbow, w.elbow, e); sweep = lerp(sweep, -0.2, e); for (const k of ['twist', 'wrist', 'fbend', 'surge']) _wb[k] = lerp(_wb[k], w[k], e); } // braking beats before touch-down
     // ability poses
     const S = ab.skill, sk = skillOf();
     if (ab.brake > 0.01) { flap = lerp(flap, 0.55, ab.brake); elbow = lerp(elbow, 0.3, ab.brake); sweep = lerp(sweep, -0.22, ab.brake); }
@@ -5115,9 +5362,9 @@ function updateBirdVisual(dt) {
   // what the bird is doing, for head, tail and legs
   const agl = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA), tg = hunt.target;
   const St = { mode: landed ? 'land' : flying ? 'fly' : 'crash', flap, elbow, sweep, fold, flapAmp: bird.flapAmp, flapPhase: bird.flapPhase, bank: flying ? bankAngle() : 0, pitchAng: Math.asin(clamp(fwd.y, -1, 1)),
-    pIn: input.pitch, rIn: input.roll, brake: ab.brake, hover: ab.hover, ext: bird.ext, speed: bird.airspeed, onWater: bird.onWater, takeoff: input.flap && landed, carry: !!hunt.carry,
-    walkSpeed: landed && !bird.perched && !bird.onWater && input.pitch > 0.2 ? 1.4 * input.pitch : 0, gload: bird.gload || 1,
-    landK: flying ? smooth(10, 2.5, agl) * smooth(40, 16, bird.airspeed) * (input.dive ? 0 : 1) * (bird.vel.y < 2 ? 1 : 0) : 0, strike: 0 };
+    pIn: input.pitch, rIn: input.roll, brake: ab.brake, hover: ab.hover, ext: bird.ext, speed: bird.airspeed, onWater: bird.onWater, takeoff: input.flap && landed && bird.tkT < 0.16, carry: !!hunt.carry, twist: _wb.twist, wrist: _wb.wrist, fbend: _wb.fbend, surge: _wb.surge, launch: landed ? smooth(0, 0.14, bird.tkT) : 0, scale: SPEC.scale, runK: landed && !bird.onWater ? smooth(SPEC.walk * 1.15, SPEC.run * 0.8, bird.gs) : 0,
+    walkSpeed: landed && !bird.perched ? bird.gs : 0, gload: bird.gload || 1,
+    landK: flying ? Math.max(bird.flare, 0) || smooth(10, 2.5, agl) * smooth(40, 16, bird.airspeed) * (input.dive ? 0 : 1) * (bird.vel.y < 2 ? 1 : 0) : 0, strike: 0 };
   if (flying && tg && tg.alive) {
     _lk.copy(tg.pos).sub(bird.pos); const dist = _lk.length();
     if (dist < 320 && dist > 0.5) {
@@ -5128,7 +5375,7 @@ function updateBirdVisual(dt) {
   }
   birdRig = driveRig(birdMesh, St, dt);
   if (g.userData.eyeL) { birdMesh.head.quaternion.identity(); birdMesh.head.position.set(0, 0, 0); for (const w of birdMesh.wings) w.shoulder.rotation.y -= w.s * EYE_WING.reach; } // bird's-eye view: the beak stays fixed in view, exactly along the body
-  if (flying) abilityXform(g, ab.roll.t > 0 ? 1 - ab.roll.t / ab.roll.T : 0, ab.roll.dir, -0.6 * ab.hover - 0.42 * ab.brake + (ab.skill.t > 0 && skillOf().id === 'beat' ? -0.25 * Math.max(0, Math.sin(ab.skill.phase)) : 0));
+  if (flying) abilityXform(g, ab.roll.t > 0 ? 1 - ab.roll.t / ab.roll.T : 0, ab.roll.dir, -0.6 * ab.hover - 0.42 * ab.brake - 0.6 * bird.flare * (1 - ab.brake) + (ab.skill.t > 0 && skillOf().id === 'beat' ? -0.25 * Math.max(0, Math.sin(ab.skill.phase)) : 0));
   g.visible = zoom.k < 2.2; // eye-view when zoomed: you are the bird
 }
 
@@ -5223,8 +5470,9 @@ const assistText = { easy: 'Easy: no stalls, your bird leads its target in the l
 function syncMenu() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(settings[seg.dataset.key]) === b.dataset.v))));
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
+  document.querySelectorAll('.eyeset').forEach(e => { e.hidden = settings.control !== 'eyes'; }); $('eyebtn').hidden = isTouch;
   const kp = $('keys');
-  kp.innerHTML = mouseMode()
+  kp.innerHTML = settings.control === 'eyes' ? '<kbd>look</kbd> steer &nbsp; <kbd>stare at prey</kbd> lock on and dive &nbsp; <kbd>look at bottom edge</kbd> tuck<br><kbd>wink</kbd> dodge &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>B</kbd> re-centre &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Esc</kbd> menu' : mouseMode()
     ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
     : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
 }
@@ -5233,7 +5481,7 @@ function setSetting(key, v) {
   if (key === 'tod') applyTimeOfDay(v);
   if (key === 'quality') { if ((v === 'lite') !== LITE) { toast(v === 'lite' ? 'Switching to Lite mode…' : 'Leaving Lite mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
   if (key === 'sound') sfx.refresh();
-  if (key === 'control') aim.engaged = false;
+  if (key === 'control') { aim.engaged = false; if (v === 'eyes') eyeOpen(); else eyeStop(); }
   if (key === 'online') netJoin();
 }
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
@@ -5247,6 +5495,7 @@ function resume() {
   if (mouseMode()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ } }
 }
 $('resume').addEventListener('click', resume);
+$('eyeprev').append(eyeVid); $('eye0').addEventListener('click', () => eyeClose(false)); $('eyestart').hidden = isTouch; $('eyestart').addEventListener('click', () => setSetting('control', 'eyes'));
 $('retut').addEventListener('click', () => { resume(); startTutorial(); });
 $('home').addEventListener('click', () => { resume(); toNest(); });
 $('tomenu').addEventListener('click', () => {
@@ -5391,15 +5640,15 @@ function netUpdate(dt) {
     if (pl.pos.distanceToSquared(_na) > 400) pl.pos.copy(_na); else pl.pos.lerp(_na, 1 - Math.exp(-14 * dt));
     pl.q.slerp(pl.tq, 1 - Math.exp(-12 * dt));
     const g = pl.mesh.group; g.position.copy(pl.pos); g.quaternion.copy(pl.q);
-    pl.phase += dt * (8 + pl.flap * 6);
+    pl.phase += dt * 6.283 * (SPECIES[pl.sp] || SPEC).beat;
     { // the same rig as your own bird: wings, head, tail, legs, and the moves they are making
       const fl = pl.st === 'flying', spd = pl.vel.length();
       wingBase({ flapAmp: pl.flap, flapPhase: pl.phase, ext: fl ? pl.ext : 1, speed: spd, fx: 0, gload: 1, aoa: 0, t: now / 1000 }, ANIM[pl.mesh.kind] || ANIM.eagle, _wb);
       _na.set(0, 0, 1).applyQuaternion(pl.q); const fy = _na.y; _na.set(-1, 0, 0).applyQuaternion(pl.q); const ry = _na.y; _na.set(0, 1, 0).applyQuaternion(pl.q);
       const bankR = fl ? Math.atan2(-ry, _na.y) : 0;
-      driveRig(pl.mesh, { mode: pl.st === 'landed' ? 'land' : pl.st === 'crashed' ? 'crash' : 'fly', flap: _wb.flap, elbow: _wb.elbow, sweep: _wb.sweep, fold: pl.st === 'landed' ? 1 : 0, flapAmp: pl.flap, flapPhase: pl.phase,
+      driveRig(pl.mesh, { mode: pl.st === 'landed' ? 'land' : pl.st === 'crashed' ? 'crash' : 'fly', flap: _wb.flap, elbow: _wb.elbow, sweep: _wb.sweep, fold: pl.st === 'landed' ? 1 : 0, twist: _wb.twist, wrist: _wb.wrist, fbend: _wb.fbend, surge: _wb.surge, scale: (SPECIES[pl.sp] || SPEC).scale, runK: 0, flapAmp: pl.flap, flapPhase: pl.phase,
         bank: bankR, pitchAng: Math.asin(clamp(fy, -1, 1)), pIn: clamp(pl.vel.y / 15, -1, 1), rIn: clamp(bankR / 0.9, -1, 1), brake: pl.brake || 0, hover: pl.hover || 0, ext: pl.ext, speed: spd, onWater: false, takeoff: false, carry: false,
-        walkSpeed: pl.st === 'landed' && spd > 0.3 ? 1 : 0, gload: 1, landK: 0, strike: 0 }, dt);
+        walkSpeed: pl.st === 'landed' && spd > 0.15 ? Math.min(spd, 3.5) : 0, gload: 1, landK: 0, strike: 0 }, dt);
       if (fl) abilityXform(g, Math.abs(pl.roll || 0), Math.sign(pl.roll || 1), -0.6 * (pl.hover || 0) - 0.42 * (pl.brake || 0));
     }
     g.visible = pl.st !== 'crashed' || Math.sin(now / 90) > 0;
@@ -5682,8 +5931,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 // ---------------------------------------------------------------- world (re)building
 const loading = $('loading');
 $('howto').innerHTML = isTouch
-  ? '<div><b>Steer</b>Left stick. Let go to fly straight.</div><div><b>Climb</b>Hold FLAP, or circle in rising air (green).</div><div><b>Hunt</b>Stick down, hold TUCK, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>'
-  : '<div><b>Steer</b>Move the mouse. Your bird flies to the circle. Or <kbd>WASD</kbd>.</div><div><b>Climb</b>Hold <kbd>Space</kbd> to flap. Let go to glide.</div><div><b>Hunt</b>Hold <kbd>right-click</kbd>/<kbd>Shift</kbd>, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>';
+  ? '<div><b>Steer</b>Left stick. Let go to fly straight.</div><div><b>Climb</b>Hold FLAP, or circle in rising air (green).</div><div><b>Land</b>Stop flapping and touch down slowly. Stick walks, TUCK runs, hold FLAP to take off.</div><div><b>Hunt</b>Stick down, hold TUCK, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>'
+  : '<div><b>Steer</b>Move the mouse. Your bird flies to the circle. Or <kbd>WASD</kbd>.</div><div><b>Climb</b>Hold <kbd>Space</kbd> to flap. Let go to glide.</div><div><b>Land</b>Stop flapping and touch down slowly. <kbd>W</kbd> walks, <kbd>Shift</kbd> runs, hold <kbd>Space</kbd> to take off.</div><div><b>Hunt</b>Hold <kbd>right-click</kbd>/<kbd>Shift</kbd>, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>';
 if (isTouch) $('starthint').textContent = settings.tutorialDone ? 'Tap II to pause and change settings.' : 'A short tutorial guides your first flight. Tap II to pause and change settings.';
 else if (settings.tutorialDone) $('starthint').textContent = 'Esc pauses: survival level, predators, weather and more. Replay the tutorial from there.';
 function clearWorld() {
@@ -5736,6 +5985,8 @@ function boot() {
   buildWorld(() => {
     $('go').focus();
     window.__updraft = {
+      gaze, eyeSample, eyeFit, eyeCal, readInput, updateHud, updateCamera,
+      birdMesh: () => birdMesh, footCam(v) { footCam = v; }, pose(inp, sec) { for (let t = 0; t < sec; t += 1 / 60) { this.sim(1 / 60, inp); clock += 1 / 60; updateBirdVisual(1 / 60); } },
       net, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
       get B() { return B; }, applySpecies, updatePrey, buildWorld, setWeather, updateWeather, updateRaptors, updateSurvival, toNest,
       sim(sec, inp) {
@@ -5760,8 +6011,10 @@ $('go').addEventListener('click', () => {
   setWeather(settings.weather === 'clear' ? 'clear' : B.weather[0][0], false); wx.t = 60 + Math.random() * 60;
   for (const r of raptors) { r.cool = 45 + Math.random() * 30; r.state = 'patrol'; }
   if (mouseMode()) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ } aim.engaged = true; }
+  if (settings.control === 'eyes' && !gaze.live) eyeOpen();
   if (!settings.tutorialDone) startTutorial();
   else toast(`${B.name} · ${SPECIES[settings.species].name}`, 2.5);
 });
+try { if (sessionStorage.getItem('updraft.eyeAsk')) { sessionStorage.removeItem('updraft.eyeAsk'); if (!isTouch) eyeOpen(); } } catch (e) { /* ignore */ } // allowing the camera reloads the page: carry on where we were
 boot();
 </script>

@@ -194,3 +194,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## v103: lanes, gardens, village trees
 - `buildGrounds`: every house finds the easiest walk to the church (round buildings, along slopes, joining existing paths), plus up to three roads out. Drawn on one 704 m picture (`VP`) that the ground and the grass shaders both read, so grass thins on the path.
 - Vegetable beds with ridges and plants in yards; yards only where the ground behind the house is near level; 14 to 34 garden trees per village on their own random sequence.
+
+## v103 release: landing, walking, take-off, wingbeats, eye control
+- **Ground** (`groundStep`): any touch below `vLand()` is a landing with a short run-out; faster skids; much faster crashes. W walks, Shift runs, paddles on water. Take-off needs held flapping (`SPEC.launch` seconds). `bird.flare` brakes by itself when low and slow.
+- **Wings** (`wingBase`, `poseWings`): per-species beat rate, slow downstroke, wrist folds on the upstroke, twist and tip bend. `FOLD` sets the closed wing.
+- **Eye control** (`gaze*`, `eye*`): MediaPipe face tracker in a worker (JS from jsDelivr, model and wasm in `assets/eye/` as base64 text). 12-dot fit plus a head-turn stage (`eyeFit`), one-euro filter, `gazeSteer` writes the same `aim` the mouse uses. Needs the `camera` capability; allowing it reloads the page.
+- Tests with a simulated gaze: 90° turn about 4 s, 8/10 rabbits, 1 crash in 42 wandering flights. Never tested with a real person's eyes.
