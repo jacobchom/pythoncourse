@@ -299,6 +299,10 @@ const $ = id => document.getElementById(id);
 const FOGA = new Float32Array([0.4, 0.55, -0.7, 1 / 650]), FOGB = new Float32Array([1, 0.9, 0.75, 0.5]);
 // FOGC = cloud-shadow drift offset (xy), cloud cover (z) and shadow darkness (w)
 const FOGC = new Float32Array([0, 0, 0.45, 0.55]);
+// the same two haze colours after tone mapping, for pictures drawn straight to the screen (Lite), where haze is added to an already developed image
+const FOGD = new Float32Array(4), FOGE = new Float32Array(4);
+function develop(out, r, g, b, exp) { const e = exp / 0.6, R = r * e, G = g * e, B2 = b * e, f = v => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081), a = f(0.59719 * R + 0.35458 * G + 0.04823 * B2), c = f(0.07600 * R + 0.90834 * G + 0.01566 * B2), d = f(0.02840 * R + 0.13383 * G + 0.83777 * B2), o = v => { v = Math.min(1, Math.max(0, v)); return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; };
+  out[0] = o(1.60475 * a - 0.53108 * c - 0.07367 * d); out[1] = o(-0.10208 * a + 1.10813 * c - 0.00605 * d); out[2] = o(-0.00327 * a - 0.07276 * c + 1.07602 * d); }
 const FOG_GLSL = `
 uniform vec4 uFogA; uniform vec4 uFogB; uniform vec4 uFogC;
 float csHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -310,21 +314,23 @@ float cloudShade(vec3 w){
   float c=smoothstep(1.-uFogC.z-.12, 1.-uFogC.z+.16, n);
   return 1.-c*uFogC.w;
 }
-vec3 applyFog(vec3 col, vec3 ray, vec3 fogCol, float density) {
+vec3 fogParts(vec3 ray, vec3 fogCol, float density, out vec3 fc) { // returns how much of the surface colour is left; fc is the light the air adds
   float dist = length(ray); vec3 rd = ray / max(dist, 1e-3);
   float b = uFogA.w, t = rd.y * dist * b;
   float hf = exp(-max(cameraPosition.y, 0.) * b) * (abs(t) > 1e-3 ? (1. - exp(-t)) / t : 1. - .5 * t);
   hf = clamp(hf, 0.4, 1.6);
   float f = 1. - exp(-pow(density * dist * hf, 2.));
   float s = pow(max(dot(rd, uFogA.xyz), 0.), 6.) * uFogB.w;
-  vec3 fc = mix(fogCol, uFogB.rgb, s) + uFogB.rgb * s * 0.25;
-  return mix(col, fc, f);
-}`;
+  fc = mix(fogCol, uFogB.rgb, s) + uFogB.rgb * s * 0.25;
+  // clear air scatters blue first: far hills pale and cool in steps long before the haze closes over them
+  return exp(-density * dist * hf * vec3(.24, .36, .56)) * (1. - f);
+}
+vec3 applyFog(vec3 col, vec3 ray, vec3 fogCol, float density) { vec3 fc, k = fogParts(ray, fogCol, density, fc); return mix(fc, col, k); }`;
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogRay;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z; vFogRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif';
-THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogRay;\n#ifdef FOG_EXP2\n uniform float fogDensity;\n#else\n uniform float fogNear; uniform float fogFar;\n#endif\n' + FOG_GLSL + '\n#endif';
-THREE.ShaderChunk.fog_fragment = '#ifdef USE_FOG\n#ifdef FOG_EXP2\n gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vFogRay, fogColor, fogDensity);\n#else\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth));\n#endif\n#endif';
-for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && 'fogColor' in u) { u.uFogA = { value: FOGA }; u.uFogB = { value: FOGB }; u.uFogC = { value: FOGC }; } }
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogRay;\n#ifdef FOG_EXP2\n uniform float fogDensity;\n#else\n uniform float fogNear; uniform float fogFar;\n#endif\n' + FOG_GLSL + '\n#ifdef TONE_MAPPING\n uniform vec4 uFogD, uFogE; vec3 fogShown() { return uFogD.rgb; }\n#else\n vec3 fogShown() { return fogColor; }\n#endif\n#endif';
+THREE.ShaderChunk.fog_fragment = '#ifdef USE_FOG\n#ifdef FOG_EXP2\n#ifdef TONE_MAPPING\n { float dist = length(vFogRay), b = uFogA.w; vec3 rd = vFogRay / max(dist, 1e-3); float t = rd.y * dist * b, x = fogDensity * dist * clamp(exp(-max(cameraPosition.y, 0.) * b) * (abs(t) > 1e-3 ? (1. - exp(-t)) / t : 1. - .5 * t), .4, 1.6); float sd = max(dot(rd, uFogA.xyz), 0.); sd *= sd; sd *= sd * sd; gl_FragColor.rgb = mix(mix(uFogD.rgb, uFogE.rgb, min(1., sd * uFogB.w * 1.15)), gl_FragColor.rgb, exp(-x * x - x * vec3(.24, .36, .56))); } // drawn straight to the screen (Lite): the picture is already developed here, so the haze must be too, or it will not match the sky\n#else\n gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vFogRay, fogColor, fogDensity);\n#endif\n#else\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth));\n#endif\n#endif';
+for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && 'fogColor' in u) { u.uFogA = { value: FOGA }; u.uFogB = { value: FOGB }; u.uFogC = { value: FOGC }; u.uFogD = { value: FOGD }; u.uFogE = { value: FOGE }; } }
 THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= cloudShade( cameraPosition + vFogRay );\n\t\t#endif');
 // trodden paths (red) and dug soil (green) around the village, drawn on one picture that the ground and the grass both read
 const VP_SIZE = 704, VP_CV = document.createElement('canvas'); VP_CV.width = VP_CV.height = 8;
@@ -756,7 +762,7 @@ sky.material.vertexShader = 'varying vec3 vDir; void main(){ vec4 w = modelMatri
 sky.material.fragmentShader = `uniform vec3 uZen, uMid, uGlow, uBelt, uSunC, sunPosition, fogColor; uniform vec4 uFogB; uniform float uGlowK, uBeltK, uGain; varying vec3 vDir;
   void main(){ vec3 d = normalize(vDir), s = normalize(sunPosition); float h = max(d.y, 0.), sd = max(dot(d, s), 0.), az = dot(normalize(d.xz + 1e-5), normalize(s.xz)) * .5 + .5;
     vec3 c = mix(uMid, uZen, 1. - exp(-h * 3.4)); c = mix(c, uZen * .72, smoothstep(.45, 1., h) * .6);
-    c = mix(c, uGlow, uGlowK * pow(az, 2.6) * exp(-h * 4.6)); c += uGlow * uGlowK * .35 * pow(sd, 5.) * exp(-h * 1.5);
+    c = mix(c, mix(vec3(.95, .8, .5), uGlow, .22), smoothstep(.5, 1., uGlowK) * .62 * az * az * exp(-h * 2.4)); /* pale gold between the orange and the blue, or the two would mix to pink */ c = mix(c, uGlow, uGlowK * pow(az, 2.6) * exp(-h * 6.5)); c += uGlow * uGlowK * .35 * pow(sd, 5.) * exp(-h * 1.5);
     c = mix(c, uBelt, uBeltK * pow(1. - az, 1.5) * exp(-pow((h - .15) / .1, 2.))); c *= 1. - uBeltK * .35 * pow(1. - az, 1.5) * (1. - smoothstep(.0, .11, h));
     c *= uGain; c += uSunC * (pow(sd, 10.) * .1 + pow(sd, 90.) * .45 + pow(sd, 900.) * 2.2) + uSunC * smoothstep(.99993, .99997, sd) * 30.;
     float k = pow(sd, 6.) * uFogB.w; vec3 f = mix(fogColor, uFogB.rgb, k) + uFogB.rgb * k * .25; c = mix(c, f, exp(-h * 22.) * .96);
@@ -1071,10 +1077,10 @@ function buildTerrain() {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40. + er * 60.) * (1. - smoothstep(.4, .62, slp))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } else if (min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.directDiffuse *= 1. - .88 * L; reflectedLight.indirectDiffuse *= 1. - .2 * L; } } // lamplight on the ground in the evening, painted shadows by day
-      reflectedLight.indirectDiffuse *= 2.1; // stands in for the sky light the fuller material gets
+      reflectedLight.indirectDiffuse *= 2.6; // stands in for the sky light the fuller material gets
       { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
-        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
+        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogShown(), ed * 0.92); }`);
   }; else
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; rockUniforms(sh); sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
@@ -1192,7 +1198,7 @@ function buildTerrain() {
           if (wh > .01 && sv < 60. && uEve < .5) { vec3 H = normalize(normalize(cameraPosition - vTW) + inverseTransformDirection(directionalLights[0].direction, viewMatrix)); float g = 0.; for (int L = 0; L < 2; L++) { float sc = L == 0 ? 60. : 24.; vec2 q = vTW.xz * sc, c = floor(q), f = q - c; float h1 = th3(vec3(c, 3.1 + float(L))), h2 = th3(vec3(c, 7.7)); vec3 n = normalize(vec3(h1 - .5, .42, h2 - .5)); g += (.3 + 1.4 * h1 * h2 * 2.) * smoothstep(.975, .997, dot(n, H)) * smoothstep(.36, .05, length(f - .25 - .5 * vec2(h2, h1))) * (L == 0 ? 1. - smoothstep(6., 18., sv) : smoothstep(6., 16., sv) * (1. - smoothstep(35., 60., sv))); }
             reflectedLight.directSpecular += directLight.color * g * wh * tsm * 1.6; } }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
-        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
+        { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogShown(), ed * 0.92); }`);
   };
   mat.customProgramCacheKey = () => 'ground' + LITE + settings.biome; // the shader text differs per map
   // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see.
@@ -1729,7 +1735,7 @@ function plantKit() {
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef IS_IMP\n material.specularColor *= .15; material.specularF90 = .1;\n #else\n if ((vLeaf > .5 && vLeaf < 1.5) || vLeaf > 2.5) { material.specularColor *= .3; material.specularF90 = .2; } // a crown is thousands of tilted leaves, not one glossy ball\n #endif')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal; // crowns are lit as rounded volumes, not as separate cards')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * (vLeaf < .5 ? .62 : .3)); { float upn = .5 + .5 * dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); totalEmissiveRadiance += diffuseColor.rgb * mix(uSkyF * .7, vLeaf < .5 ? vec3(1.1, 1.2, 1.4) : vec3(2., 2.1, 2.1), uEve) * (.42 + .58 * upn); } // open sky reaches into the shade
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .66); { float upn = .5 + .5 * dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); totalEmissiveRadiance += diffuseColor.rgb * mix(uSkyF * .7, vec3(.5, .64, .92), uEve) * (.42 + .58 * upn); } // open sky reaches into the shade
         #if !defined(IS_IMP) && defined(USE_COLOR)
         if (vLeaf > .5 && vLeaf < 1.5 && vSnow < .5) { bool ndl = vMapUv.x > .5 && vMapUv.x < .75; diffuseColor.rgb *= (ndl ? 1.2 : 1.5) * mix(ndl ? vec3(.92, .94, .9) : vec3(.84, .96, 1.16), ndl ? vec3(1.12, 1.04, .8) : vec3(1.22, 1.08, .78), smoothstep(.45, 1.05, vColor.r)); // young outer leaves are yellower, the inside is deep green
           vec3 fv = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.rgb *= .72 + .56 * abs(dot(fv, normalize((viewMatrix * vec4(uSunD + vec3(0., .6, 0.), 0.)).xyz))); } // sprays square to the light catch it, edge-on ones stay dim
@@ -2661,7 +2667,7 @@ cloudMesh.material.onBeforeCompile = sh => {
       key = mix(key, .32 + .9 * pow(1. - cl.a, 1.2) + key * .3, back * .75);
       key = smoothstep(.12, 1.02, key); key *= key * .55 + .5; float under = smoothstep(.2, .62, vCl.y), low = 1. - smoothstep(.06, .42, uSunHi); // a low sun lights the sides and bellies, a high one leaves the base in shade
       key *= mix(mix(.26, 1., under), 1.05, low);
-      vec3 sc = uCSun / max(uCSun.r, .001); sc = mix(uCSun, pow(sc, vec3(mix(1.9, .8, uCEve))) * uCSun.r, low); // tone mapping bleaches bright colours, so a low sun is authored deeper
+      vec3 sc = uCSun / max(uCSun.r, .001); sc = mix(uCSun, pow(sc, vec3(mix(1.35, .8, uCEve))) * uCSun.r, low); // tone mapping bleaches bright colours, so a low sun is authored deeper
       diffuseColor.rgb *= uCSky * (.25 + .7 * cl.b * cl.b) * mix(.62, 1., under) + sc * key * mix(1.02, .74, low); diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
 };
 cloudMesh.material.customProgramCacheKey = () => 'cloudbb';
@@ -5085,6 +5091,7 @@ function updateWeather(dt) {
   for (const m of cloudMats) m.color.copy(_wc).multiplyScalar(m.userData.base * (1 - 0.09 * o + (1 - o) * ((m.userData.shade || 1) - 1)));
   updateCirrus(dt, o);
   FOGB[3] = (envBase.haze ?? 0.5) * (1 - o) * (1 - wx.p.hot * 0.3) + wx.p.hot * 0.25; FOGA[3] = 1 / (650 * (1 + (wx.p.fog - 1) * 0.25));
+  develop(FOGD, FOG_COLOR.r, FOG_COLOR.g, FOG_COLOR.b, renderer.toneMappingExposure); develop(FOGE, FOGB[0] * 1.25, FOGB[1] * 1.25, FOGB[2] * 1.25, renderer.toneMappingExposure);
   // lightning
   const fl = $('flash');
   if (wx.p.storm > 0.6 && playing()) {
@@ -6117,9 +6124,9 @@ function updateBirdVisual(dt) {
 
 // ---------------------------------------------------------------- time of day
 const TOD = {
-  morning: { s: [0x3a72b8, 0xb9cfe0, 0xffdcae, 0xc9b8c8, 0.75, 0.25], c: [[0.33, 0.37, 0.47], [0.78, 0.66, 0.53]], el: 13, az: 105, turb: 7, ray: 2.2, mie: 0.006, sun: 0xffd9b0, si: 2.9, hs: 0xc4d4ec, hg: 0x5e5040, hi: 1.0, fog: 0xc6cfd9, exp: 0.6, zen: 0x4a78b0, hor: 0xd3dbe4, cloud: 0xfff1e4 },
-  noon: { s: [0x2c66b8, 0xa9cbea, 0xfff4e0, 0xffffff, 0.22, 0], c: [[0.36, 0.42, 0.52], [0.78, 0.74, 0.68]], el: 34, az: 215, turb: 5, ray: 1.4, mie: 0.004, sun: 0xfff0dc, si: 3.4, hs: 0xcfe3ff, hg: 0x6b5a44, hi: 1.1, fog: 0xa9c6e2, exp: 0.55, zen: 0x3d6fae, hor: 0xbcd4ea, cloud: 0xffffff },
-  sunset: { s: [0x35609f, 0xc8c4c8, 0xffa04e, 0xd8a0ae, 1, 0.5], c: [[0.22, 0.21, 0.31], [0.74, 0.42, 0.25]], el: 7, az: 250, turb: 9, ray: 2.6, mie: 0.009, sun: 0xffa060, si: 3.3, hs: 0xb4b2d4, hg: 0x6a4c38, hi: 1.05, fog: 0xd3b49e, exp: 0.7, zen: 0x36598f, hor: 0xe2b494, cloud: 0xffe9dc, haze: 0.9 }
+  morning: { s: [0x3a72b8, 0xb9cfe0, 0xffdcae, 0xc9b8c8, 0.75, 0.25], c: [[0.33, 0.37, 0.47], [0.78, 0.66, 0.53]], el: 13, az: 105, turb: 7, ray: 2.2, mie: 0.006, sun: 0xffd9b0, si: 2.9, hs: 0xd0d8e4, hg: 0x685a48, hi: 1.15, fog: 0xc6cfd9, exp: 0.6, zen: 0x4a78b0, hor: 0xd3dbe4, cloud: 0xfff1e4 },
+  noon: { s: [0x2c66b8, 0xa9cbea, 0xfff4e0, 0xffffff, 0.22, 0], c: [[0.36, 0.42, 0.52], [0.78, 0.74, 0.68]], el: 34, az: 215, turb: 5, ray: 1.4, mie: 0.004, sun: 0xfff0dc, si: 3.4, hs: 0xdce6f0, hg: 0x74644e, hi: 1.2, fog: 0xa9c6e2, exp: 0.55, zen: 0x3d6fae, hor: 0xbcd4ea, cloud: 0xffffff },
+  sunset: { s: [0x35609f, 0xbcc6d0, 0xff8e36, 0xd4a0a6, 1, 0.32], c: [[0.22, 0.21, 0.31], [0.74, 0.42, 0.25]], el: 9, az: 250, turb: 9, ray: 2.6, mie: 0.009, sun: 0xff9c58, si: 4.4, hs: 0xb8bdd0, hg: 0x6e503a, hi: 1.15, fog: 0xd3b49e, exp: 0.7, zen: 0x36598f, hor: 0xe2b494, cloud: 0xffe9dc, haze: 0.9 }
 };
 TOD.dusk = { s: [0x18294f, 0x56688c, 0xff8a42, 0x7d6a90, 0.9, 0.5, 1.0], c: [[0.045, 0.05, 0.088], [0.1, 0.058, 0.058]], el: 2.2, az: 258, turb: 10, ray: 3.2, mie: 0.012, sun: 0xf08a70, si: 0.55, hs: 0x7285c4, hg: 0x33304a, hi: 1.25, fog: 0x565d80, exp: 0.84, zen: 0x141f4a, hor: 0xc9805f, cloud: 0x77708c, haze: 1, glow: 1, eve: 1 };
 TOD.sunset.win = 0.45; TOD.morning.haze = 0.7; TOD.noon.haze = 0.4;
@@ -6135,7 +6142,7 @@ function applyTimeOfDay(name) {
   SKY_U.uZen.value.set(t.s[0]); SKY_U.uMid.value.set(t.s[1]); SKY_U.uGlow.value.set(t.s[2]); SKY_U.uBelt.value.set(t.s[3]); SKY_U.uGlowK.value = t.s[4]; SKY_U.uBeltK.value = t.s[5]; SKY_U.uSunC.value.set(t.sun); SKY_U.uGain.value = 1.0 / t.exp * 0.62 * (t.s[6] || 1.5); CLOUD_U.sky.value.setRGB(...t.c[0]); CLOUD_U.sun.value.setRGB(...t.c[1]); su.fogColor.value = FOG_COLOR;
   hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi;
   FOG_COLOR.set(t.fog); if (B.fogTint) { const lum = c => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, c = new THREE.Color(B.fogTint), l = lum(c); FOG_COLOR.lerp(c.multiplyScalar(Math.min(1, lum(FOG_COLOR) / l)), t.el < 10 ? 0.25 : 0.5); }
-  renderer.toneMappingExposure = t.exp; EVE_U.value = t.eve || 0; envBase.skyl = t.eve ? [0.4, 0.48, 0.78] : [1, 1, 1];
+  renderer.toneMappingExposure = t.exp; EVE_U.value = t.eve || 0; envBase.skyl = t.eve ? [0.4, 0.48, 0.78] : t.el < 10 ? [1.45, 1.35, 1.35] : [1.5, 1.4, 1.2]; // light from the whole sky, so shade keeps its detail
   for (const [k, m] of modelMats) if (k.startsWith('glass|')) { m.emissive.set(0xffc66e); m.emissiveIntensity = (t.win ?? t.glow ?? 0) * 1.6; } // lit windows at dusk
   if (B === BIOMES.desert) { su.turbidity.value *= 1.5; }
   if (waterMat) { waterMat.uniforms.uZenith.value.set(t.zen); waterMat.uniforms.uHorizon.value.set(t.hor); waterMat.uniforms.uSunCol.value.set(t.sun).lerp(new THREE.Color(1, 1, 1), 0.3); }

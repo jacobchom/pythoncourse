@@ -418,3 +418,13 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Frame time against v135: Lite level on all maps (Coral islands ground +2%; cliff view +11% in one set of runs, level in a second set of v138); High Coral islands ground +9%, desert +1%, cliffs level.
 - Correction: v138 was about 10% slower than v135 on High Coral islands ground, not +1%. This version skips noise lookups where they cannot show.
 - Still fake: owl's face is flat, white arctic animals look blue in shade (area 5), duck and parakeet colours are very saturated, Lite fur is plain.
+
+### v140: area 5, lighting (released)
+- Fakest before: (1) no depth in the air: mountains kilometres off stayed dark and crisp, (2) shade went black-green and shaded snow went blue, (3) sunset sky one flat pink, with a hot orange blob by the sun in Lite.
+- Now: haze scatters blue first, so far hills pale in steps (`fogParts`); more and less-blue sky light in shade; sunset runs orange, pale gold, blue, with a stronger, slightly higher sun.
+- Bug fixed: in Lite, haze was added after tone mapping with raw colours, so far hills never matched the horizon. The two haze colours are now developed once per frame (`develop`, FOGD, FOGE).
+- Bug fixed: at dusk trees glowed yellow-green (my mistake in v137, live until now).
+- Explained: the "map switch reports Green isle" oddity was the test reading the name before the new map started building. `buildWorld(done)` takes a callback and returns nothing; the tests now wait for it. The game disables the map buttons while building.
+- Movement: 8-frame sunset flights in Lite and High show no jumps in light or haze.
+- Frame time against v135 (medians of fastest): Lite level on Green isle, Coral islands; an earlier build of this version was up to +15% there and was fixed. Fjords +7% and desert level were measured on that earlier, slower build. High Coral islands ground +8%, desert about +5%, island level (one run). High fjords not timed for this version.
+- Still fake: Lite close-up slopes are smooth; hills keep hard outlines; noon shade on forest floors is still plain.
