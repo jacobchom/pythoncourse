@@ -325,3 +325,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Lite turf tile is 512 px with straighter, denser blades (the old one looked like worms up close).
 - All quality levels: bare earth under every house and porch, so grass no longer grows through the floors.
 - Cost in the test browser (Lite): villages 0-5%, bare desert rock up to about 15% slower.
+
+## v124: shadows in Lite's villages
+- `villageShade()`: Lite has no shadow maps, but the sun stands still for each time of day, so house, church and tree shadows are painted into the village map's blue channel by day (it holds lamplight at dusk). Each corner is marched down to the ground, so shadows follow slopes. Repainted when the time of day changes (0.1-0.2 s in the test browser). Grass blades read it too.
+- Village map is 1024 px in Lite as well (crisper path edges).
+- Lite church stone: large blocks stay visible further away. Desert cliffs get dark streaks running down them.
+- Yard walls, sheds, the lighthouse, and anything more than 352 m from the village centre still have no shadow in Lite.

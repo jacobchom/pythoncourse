@@ -973,6 +973,7 @@ function buildTerrain() {
       diffuseColor.rgb *= mix(vec3(mix(pm * 1.1, .92, .8 * hard)), mix(vec3(1.), tf, .8 * tfd) * (.7 + .3 * pm), gw); { float tus = smoothstep(.5, 1., a2.g * .75 + a1.g * .25); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.66, .74, .74), vec3(1.14, 1.08, 1.06), tus), gw * (1. - .6 * tfd)); } // from afar: rough tussocks against paler grazed turf
       { float rk = max(rw, smoothstep(.12, .4, slp)); vec2 w = fn.xz / max(fn.x + fn.z, 1e-3); // rock: plain lookups on purpose, textureGrad inside branches took twice as long
         vec4 k = texture2D(uCrag, vTW.zy / 61.) * w.x + texture2D(uCrag, vTW.xy / 61. + .4) * w.y, K2 = texture2D(uCrag, (w.x > w.y ? vTW.zy : vTW.xy) / 247. + .7); K2 = mix(vec4(.5, .5, .5, .2), K2, smoothstep(.0, .3, abs(w.x - w.y))); float bed = .8 * sin(vTW.y * .075 + k.b * 2. + a2.g * 2.) + .5 * sin(vTW.y * .19 + 1.3) + .35 * sin(vTW.y * .47);
+        if (uMesa > .5) { float vs = texture2D(map, vec2((w.x > w.y ? vTW.z : vTW.x) / 140., vTW.y / 900. + .2)).b * 1.4; k.a = max(k.a, .95 * smoothstep(.78, 1.15, vs + (K2.b - .5) * .3) * smoothstep(.35, .7, slp)); } // dark varnish running down the desert walls
         float lit = 1. - .8 * (K2.g - .5) * 2. - .7 * (k.g - .5) * 2.; // faces that lean up catch the sky, overhangs go dark
         vec3 rc = vec3((.62 + .4 * k.b + .35 * K2.b) * clamp(lit, .45, 1.6) * (1. - .4 * k.a) * (1. - .3 * K2.a)) * mix(vec3(1.), mix(vec3(.8, .7, .68), vec3(1.2, 1.22, 1.24), smoothstep(-1.1, 1.2, bed)), uMesa); diffuseColor.rgb *= mix(vec3(1.), rc, rk); }
       { vec4 fm = farm(vTW.xz); if (fm.x > .5) { float open = 1. - smoothstep(.25, .5, max(vm.r, vm.g)), px = fwidth(fm.y), sp = fm.x < 1.5 ? .5 : fm.x < 2.5 ? .8 : fm.x < 3.5 ? .9 : fm.x < 4.5 ? .7 : fm.x < 5.5 ? 7. : .8, row = sin(fm.y / sp * 6.2832) * (1. - smoothstep(sp * .18, sp * .5, px)), tram = (1. - smoothstep(.25, .5, abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9))) * (1. - smoothstep(1., 4., px)) * step(fm.x, 4.5);
@@ -980,7 +981,7 @@ function buildTerrain() {
         diffuseColor.rgb *= vCC; vCC = vec3(1.); diffuseColor.rgb = mix(diffuseColor.rgb, cc, open * smoothstep(1.6, 2.7, fm.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.04, .065, .018) * (.7 + .6 * a1.r), open * .8 * (1. - smoothstep(1.1, 1.9, fm.z))); } } // crops in rows, tractor lines, a dark strip of hedge between
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40. + er * 60.) * (1. - smoothstep(.4, .62, slp))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } } // lamplight on the ground
+      { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } else if (min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.directDiffuse *= 1. - .88 * L; reflectedLight.indirectDiffuse *= 1. - .2 * L; } } // lamplight on the ground in the evening, painted shadows by day
       reflectedLight.indirectDiffuse *= 2.1; // stands in for the sky light the fuller material gets
       { float tsm = 1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9; reflectedLight.directDiffuse *= tsm; }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
@@ -1193,7 +1194,7 @@ function buildGrass() {
         uniform vec3 uCS; float csh_h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
         float csh_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(csh_h(i), csh_h(i + vec2(1., 0.)), f.x), mix(csh_h(i + vec2(0., 1.)), csh_h(i + vec2(1., 1.)), f.x), f.y); }
         float csh(vec2 w){ vec2 p = w * 0.0006 + uCS.xy; float n = csh_n(p) * 0.65 + csh_n(p * 2.7 + 5.3) * 0.35; return smoothstep(0.5, 0.66, n) * uCS.z; }
-        attribute vec2 aOff;
+        attribute vec2 aOff;${LITE ? ' uniform float uEve;' : ''}
         float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + vec2(1., 1.)), f.x), f.y); }
         float tH(vec2 xz){
@@ -1226,7 +1227,7 @@ function buildGrass() {
             vColor = gr.rgb * gr.rgb * uTint * mix(vec3(1.05), mix(vec3(0.62, 0.66, 0.45), vec3(1.9, 1.85, 1.4), hv), uCon) * (0.72 + 0.3 * r2 + 0.32 * color.g) * mix(vec3(1.), vec3(1.1, 1.06, 0.82), cls * 0.8);
             if (fm.x > .5) { vec3 cc = cropCol(fm.x) * (.72 + .45 * fm.w); vColor = cc * mix(vec3(.55, .6, .5), fm.x > 5.5 ? vec3(1.5, 1.45, .8) : vec3(1.55, 1.5, 1.35), hv) * (.8 + .3 * color.g); if (fm.x > 5.5) vColor = mix(vec3(.1, .17, .04), vColor, smoothstep(.45, .8, color.r)); }
             else if (fract(color.g * 7.3 + r1) > 0.9) vColor = mix(vColor, vec3(dot(vColor, vec3(.5))) * vec3(1.25, 1.05, 0.6), 0.7); // a few dry blades
-            float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;
+            float tsh = texture(uTShadow, (wp + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r;${LITE ? ' { vec2 lu = (wp - uVO.xy) * uVO.z; if (uEve < .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) tsh = max(tsh, textureLod(uVM, lu, 0.).b * .9); }' : ''}
             vec3 toBlade = normalize(vec3(wp.x, th, wp.y) - cameraPosition);
             float back = pow(max(dot(toBlade, uSunD), 0.), 3.) * hv * (1. - tsh);
             { vec2 q = wp - uGust.xy; float a = vn(vec2(dot(q, uGust.zw) * .035, dot(q, vec2(-uGust.w, uGust.z)) * .011)); gst = smoothstep(.45, .9, a * .75 + vn(q * .09) * .25) * min(1., uSway * 90.); vColor *= 1. + .32 * gst * hv; } // gusts run across the grass as pale waves
@@ -1948,7 +1949,7 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         boards: `{ float u = bu / .21, k = h31(vec3(floor(u), 3., 1.)), fu = fract(u), gap = smoothstep(.1, .0, min(fu, 1. - fu)), gr = vn(vec3(bu * 40., vWp.y * 1.6, k * 40.)); diffuseColor.rgb *= mix(.8, (.66 + .28 * k) * (.78 + .34 * gr) * (1. - .7 * gap), near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.32, .29, .26) * (.6 + .6 * gr), smoothstep(.55, .8, vn(vec3(bu * 5., vWp.y * .5, 7.))) * .25); bh = -gap * .03 * near; }`,
         planks: `{ float v = vWp.y / .24, k = h31(vec3(floor(v), 3., 1.)), fv = fract(v), gap = smoothstep(.12, .0, fv), gr = vn(vec3(bu * 1.8, vWp.y * 44., k * 40.)); diffuseColor.rgb *= mix(.76, (.68 + .2 * k) * (.82 + .26 * gr) * (1. - .6 * gap), near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .3, .23) * (.6 + .6 * gr), smoothstep(.52, .75, vn(vWp * 1.6)) * .55); bh = (fv * .02 - gap * .02) * near; }`,
         adobe: `{ float n = big * .5 + vn(vWp * 11.) * .5, st = vn(vWp * vec3(38., 60., 38.)); diffuseColor.rgb *= (.74 + .3 * n) * (.93 + .14 * st); float wash = smoothstep(.5, .9, vn(vec3(bu * .9, vWp.y * .5, 1.)) * .6 + vn(vWp * 3.1) * .4); diffuseColor.rgb *= 1. - .2 * wash; float chip = .65 * smoothstep(.73, .78, vn(vWp * .9 + 3.) * .7 + vn(vWp * 4.3) * .3), row = floor(vWp.y / .16), k = h31(vec3(floor(bu / .4 + mod(row, 2.) * .5), row, 2.)), jn = smoothstep(.16, .04, min(fract(vWp.y / .16), fract(bu / .4 + mod(row, 2.) * .5) * 2.5)); if (abs(wn.y) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .27, .16) * (.7 + .5 * k) * (1. - .4 * jn), chip); bh = (vn(vWp * 2.2) * .05 + vn(vWp * 7.) * .018 + st * .003 - chip * .03) * near; }`,
-        ashlar: `if (abs(wn.y) < .5) { float row = floor(vWp.y / .42), u = bu / .8 + mod(row, 2.) * .5 + h31(vec3(row, 1., 1.)) * .2, k = h31(vec3(floor(u), row, 3.)); vec2 f = vec2(fract(u), fract(vWp.y / .42)), e = min(f, 1. - f); float mort = smoothstep(.055, .015, min(e.x * 1.9, e.y)); diffuseColor.rgb *= .86 + .28 * big; diffuseColor.rgb *= mix(.8 + .12 * (h31(vec3(floor(bu / 1.7), floor(vWp.y / .84), 6.)) - .5), (.66 + .3 * k) * (.85 + .25 * vn(vWp * 9.)) * (1. - .42 * mort), near); diffuseColor.rgb *= 1. - .22 * smoothstep(.5, .95, vn(vec3(bu * 4.5, vWp.y * .3, 1.))) * smoothstep(.3, .7, vn(vec3(bu * .6, vWp.y * .4, 4.))); bh = -mort * .025 * near; }`,
+        ashlar: `if (abs(wn.y) < .5) { float row = floor(vWp.y / .42), u = bu / .8 + mod(row, 2.) * .5 + h31(vec3(row, 1., 1.)) * .2, k = h31(vec3(floor(u), row, 3.)); vec2 f = vec2(fract(u), fract(vWp.y / .42)), e = min(f, 1. - f); float mort = smoothstep(.055, .015, min(e.x * 1.9, e.y)); diffuseColor.rgb *= .86 + .28 * big; diffuseColor.rgb *= mix(.8 + .12 * (h31(vec3(floor(bu / 1.7), floor(vWp.y / .84), 6.)) - .5)${LITE ? ` + (1. - smoothstep(.3, .8, pxw)) * .3 * (h31(vec3(floor(bu / 1.7 + mod(floor(vWp.y / .84), 2.) * .5), floor(vWp.y / .84), 8.)) - .55)` : ''}, (.66 + .3 * k) * (.85 + .25 * vn(vWp * 9.)) * (1. - .42 * mort), near); diffuseColor.rgb *= 1. - .22 * smoothstep(.5, .95, vn(vec3(bu * 4.5, vWp.y * .3, 1.))) * smoothstep(.3, .7, vn(vec3(bu * .6, vWp.y * .4, 4.))); bh = -mort * .025 * near; }`,
         drystone: `{ float row = floor(vWp.y / .17 + vn(vWp * .8) * 1.5), fy = fract(vWp.y / .17 + vn(vWp * .8) * 1.5), u = (abs(wn.x) > abs(wn.z) ? vWp.z : vWp.x) / .38 + h31(vec3(row, 1., 1.)) * 3., k = h31(vec3(floor(u), row, 3.)); vec2 e = min(vec2(fract(u), fy), 1. - vec2(fract(u), fy)); float gap = smoothstep(.16, .03, min(e.x * 1.7, e.y)); diffuseColor.rgb *= mix(.72, (.55 + .6 * k) * (.8 + .35 * vn(vWp * 14.)) * (1. - .75 * gap), near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .42, .3), smoothstep(.6, .75, vn(vWp * 3.)) * .35); bh = -gap * .05 * near; }`,
         stone: `{ float g1 = vn(vWp * 6.), g2 = vn(vWp * 27.), g3 = vn(vWp * 90.), bed = vn(vec3(vWp.x * .6, vWp.y * 7., vWp.z * .6));
           diffuseColor.rgb *= (.5 + .42 * g1 + .3 * g2 + .16 * g3) * (.74 + .5 * bed); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .4, .2) * (.6 + .6 * g2), smoothstep(.62, .74, vn(vWp * 2.1 + 9.) * .75 + g2 * .25) * ${B === BIOMES.desert ? '.0' : '.45'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.1, .14, .05), smoothstep(.55, .9, wn.y) * smoothstep(.45, .7, big) * ${B === BIOMES.desert ? '.0' : '.55'}); bh = (g1 * .07 + g2 * .022 + bed * .05) * near + g3 * .006 * near; }`,
@@ -2163,7 +2164,7 @@ function buildVillage() {
       house.add(walls, roof, chim);
     }
     const fx = 2 * w / 8, fz = -2.2 * d / 11, flue = flat || !mdlH || LITE ? null : [x + fx * Math.cos(yaw) + fz * Math.sin(yaw), h + 0.5 + 9.2 * (hh - 0.5) / 5, z - fx * Math.sin(yaw) + fz * Math.cos(yaw)];
-    homes.push({ x, z, w, d, yaw, h, flue, yard: yard && [yard[0] * w / 8, yard[1] * d / 11] });
+    homes.push({ x, z, w, d, yaw, h, hh, flue, yard: yard && [yard[0] * w / 8, yard[1] * d / 11] });
     house.position.set(x, h, z); house.rotation.y = yaw;
     house.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(house);
@@ -2233,10 +2234,26 @@ function buildVillage() {
   mergeStatic(g); world.add(fixed(g));
 }
 
+// Lite has no shadow maps. The sun stands still, so by day the shadows of houses, church and trees are painted into the village map
+// (blue channel, which carries lamplight in the evening), landing where each one really falls on the slope
+let VP_BASE = null;
+function villageShade() {
+  if (!LITE || !VP_BASE) return; const S = VP_CV.width, x = VP_CV.getContext('2d'), k = S / VP_SIZE, ox = village.x - VP_SIZE / 2, oz = village.z - VP_SIZE / 2; x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(VP_BASE, 0, 0); if (VP.uVM.value) VP.uVM.value.needsUpdate = true; if (EVE_U.value > 0.01) return;
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff0'; x.fillRect(0, 0, S, S); const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = '#00f';
+  const sx = -sunDir.x / Math.max(sunDir.y, 0.05), sz = -sunDir.z / Math.max(sunDir.y, 0.05), fall = (px, py, pz) => { let t = 0; const st = Math.max(0.4, 0.8 / Math.hypot(sx, sz, 0.01)); while (t < 60 && Math.hypot(sx, sz) * t < 130 && py - t > terrainH(px + sx * t, pz + sz * t)) t += Math.min(st, 1); return [px + sx * t - ox, pz + sz * t - oz]; };
+  const hull = P => { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = Q => { const o = []; for (const p of Q) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(P), ...half(P.slice().reverse())]; };
+  const cast = (o, y, pts) => { const cs = Math.cos(o.yaw), sn = Math.sin(o.yaw), H = hull(pts.map(([a, b, c]) => { const u = o.x + a * cs + c * sn, v = o.z - a * sn + c * cs; return b <= 0 ? [u - ox, v - oz] : fall(u, y + b, v); })); g.beginPath(); H.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); };
+  const block = (x0, x1, z0, z1, h, ridge) => { const P = []; for (const a of [x0, x1]) for (const b of [z0, z1]) P.push([a, 0, b], [a, h, b]); if (ridge) P.push([(x0 + x1) / 2, ridge, z0], [(x0 + x1) / 2, ridge, z1]); return P; };
+  for (const o of village.homes || []) cast(o, o.h, block(-o.w / 2, o.w / 2, -o.d / 2, o.d / 2, o.hh, B.village.roofs ? o.hh + o.w * 0.42 : 0));
+  const ch = { x: village.x, z: village.z, yaw: 0.4 }, cy = terrainH(village.x, village.z); cast(ch, cy, block(-5.5, 5.5, -12, 12, 9, B.dome ? 0 : 15)); cast(ch, cy, [...block(-3, 3, 12, 18, 24), [0, B.dome ? 27 : 37, 15]]);
+  const el = Math.min(4, 1 / Math.max(sunDir.y, 0.05)); // trees: the crown's shadow stretched away from the sun, and a trunk joining it
+  for (const L of obstacles.values()) for (const t of L) { if (!t.leafy || Math.abs(t.x - village.x) > VP_SIZE / 2 || Math.abs(t.z - village.z) > VP_SIZE / 2) continue; const h = t.top - t.base, [a, b] = fall(t.x, t.base + h * 0.62, t.z), r = Math.min(t.r, h * 0.45); g.beginPath(); g.ellipse(a, b, r * el, r, Math.atan2(sz, sx), 0, 6.2832); g.fill(); g.lineWidth = 0.7; g.strokeStyle = '#00f'; g.beginPath(); g.moveTo(t.x - ox, t.z - oz); g.lineTo(a, b); g.stroke(); }
+  x.globalCompositeOperation = 'lighter'; x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-over';
+}
 // Paths, vegetable beds and garden trees. Every household walks to the church by the easiest way: round buildings, along the slope,
 // and onto a path someone already made. Lanes widen where more people share them.
 function buildGrounds() {
-  const N = 176, C = VP_SIZE / N, ox = village.x - VP_SIZE / 2, oz = village.z - VP_SIZE / 2, R = mulberry32(5150 + B.seed), homes = village.homes || [], flat = !B.village.roofs, tro = B === BIOMES.tropics, S = LITE ? 512 : 1024;
+  const N = 176, C = VP_SIZE / N, ox = village.x - VP_SIZE / 2, oz = village.z - VP_SIZE / 2, R = mulberry32(5150 + B.seed), homes = village.homes || [], flat = !B.village.roofs, tro = B === BIOMES.tropics, S = 1024;
   const cost = new Float32Array(N * N), H = new Float32Array(N * N), toL = (o, x, z) => { const a = x - o.x, b = z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw); return [a * c - b * s, a * s + b * c]; }, toW = (o, x, z) => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw); return [o.x + x * c + z * s, o.z - x * s + z * c]; };
   const ch = { x: village.x, z: village.z, yaw: 0.4 }, boxes = homes.map(o => ({ o, x: flat ? o.w * 1.35 : (o.yard ? Math.max(o.yard[0], o.w * 0.75) : o.w * 0.78) + 0.8, z0: (o.yard ? o.yard[1] : -o.d / 2) - 1, z1: o.d / 2 + (tro ? 2.6 : 0.4) })); boxes.push({ o: ch, x: 8, z0: -14, z1: 18.6 });
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ox + (i + 0.5) * C, z = oz + (j + 0.5) * C, h = H[j * N + i] = terrainH(x, z); cost[j * N + i] = h < 2.6 ? 60 : 0.7 + noise(x * 0.03 + 9, z * 0.03) * 0.7 + 0.5; }
@@ -2278,6 +2295,7 @@ function buildGrounds() {
   for (const o of homes) for (const [lx, lz, r, a] of [[-o.w * 0.28, o.d / 2 + 2.2, 6.5, 0.8], [o.w * 0.28, o.d / 2 + 2.2, 6.5, 0.8], [-o.w / 2 - 1.8, 0, 5.5, 0.5], [o.w / 2 + 1.8, 0, 5.5, 0.5]]) { const [wx2, wz2] = toW(o, lx, lz), g = x.createRadialGradient(wx2 - ox, wz2 - oz, 0, wx2 - ox, wz2 - oz, r); for (let q = 0; q <= 5; q++) g.addColorStop(q / 5, `rgba(0,0,255,${a * (1 - q / 5) ** 1.6})`); x.fillStyle = g; x.fillRect(wx2 - ox - r, wz2 - oz - r, r * 2, r * 2); }
   { const [a, b] = toW(ch, 0, 21), g = x.createRadialGradient(a - ox, b - oz, 0, a - ox, b - oz, 9); g.addColorStop(0, 'rgba(0,0,255,0.8)'); g.addColorStop(1, 'rgba(0,0,255,0)'); x.fillStyle = g; x.fillRect(a - ox - 9, b - oz - 9, 18, 18); }
   x.globalCompositeOperation = 'source-over';
+  if (LITE) { VP_BASE = x.getImageData(0, 0, S, S); villageShade(); }
   if (VP.uVM.value) VP.uVM.value.dispose(); const tex = new THREE.CanvasTexture(VP_CV); tex.flipY = false; tex.anisotropy = LITE ? 1 : 4; VP.uVM.value = tex; VP.uVO.value.set(ox, oz, 1 / VP_SIZE); VP.uPathC.value.setRGB(...(flat ? [0.5, 0.31, 0.165] : B === BIOMES.arctic ? [0.2, 0.165, 0.125] : tro ? [0.27, 0.16, 0.085] : [0.27, 0.185, 0.1]));
   if (!LITE && plants.length) {
     const P = [], Nn = [], Cc = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, t = i / 9, l = 0.34 - t * 0.14, up = 0.12 + t * 0.26, ca = Math.cos(a), sa = Math.sin(a), wd = 0.13 - t * 0.04, q = (r, y, s) => [ca * r - sa * s, y, sa * r + ca * s], A = q(0.02, 0.02, 0), L = q(l * 0.6, up, wd), Rr = q(l * 0.6, up, -wd), T = q(l, up * 0.85, 0); // a rosette of cupped leaves
@@ -5942,7 +5960,7 @@ function syncMenu() {
 }
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
-  if (key === 'tod') applyTimeOfDay(v);
+  if (key === 'tod') { applyTimeOfDay(v); villageShade(); }
   if (key === 'quality') { if ((v === 'lite') !== LITE) { toast(v === 'lite' ? 'Switching to Lite mode…' : 'Leaving Lite mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
   if (key === 'sound') sfx.refresh();
   if (key === 'control') { aim.engaged = false; if (v === 'eyes') eyeOpen(); else eyeStop(); }
@@ -6425,7 +6443,7 @@ const steps = [
   ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); buildLeaves(); buildWeeds(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
   ['releasing animals', () => { buildPrey(); if (stand) stand.glade = null; buildPredators(); }],
-  ['setting the sky', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); setWeather('clear', false); }],
+  ['setting the sky', () => { applyTimeOfDay(settings.tod); villageShade(); applyQuality(); syncMenu(); setWeather('clear', false); }],
   // compile every shader now, including objects that are hidden until you get near them, so nothing stutters the first time it appears
   ['warming up the graphics', () => { try {
     const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
