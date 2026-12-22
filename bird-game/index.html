@@ -850,16 +850,28 @@ function makeDetailAtlas() {
 let turfCache = null;
 function makeTurf() {
   if (turfCache) return turfCache;
-  const S = LITE ? 256 : 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = mulberry32(99), k = S / 1024; g.fillStyle = '#2e2a1c'; g.fillRect(0, 0, S, S); g.lineCap = 'round';
-  const N = LITE ? 5200 : 30000, tone = makeNoise(31);
-  for (let i = 0; i < N; i++) { const q = i / N, x = R() * 1024, y = R() * 1024, u = x / 1024 * 6.283, v = y / 1024 * 6.283, cl = tone(Math.cos(u) * 1.7 + Math.sin(v) * 1.2, Math.sin(u) * 1.7 + Math.cos(v) * 1.9), a = R() * 6.283, L = 16 + R() * 30, b = (R() - 0.5) * 18, dry = R() < 0.13 + Math.max(0, cl) * 0.3, l = (46 + q * 78 + R() * 34) * (1 + cl * 0.35);
-    g.strokeStyle = dry ? `rgb(${l * 1.28 | 0},${l * 1.12 | 0},${l * 0.68 | 0})` : `rgb(${l * 0.86 | 0},${l * 1.05 | 0},${l * 0.46 | 0})`; g.lineWidth = (1.6 + R() * 2.2) * Math.max(k, 0.5);
+  const S = LITE ? 512 : 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = mulberry32(99), k = S / 1024; g.fillStyle = '#2e2a1c'; g.fillRect(0, 0, S, S); g.lineCap = 'round';
+  const N = LITE ? 17000 : 30000, tone = makeNoise(31);
+  for (let i = 0; i < N; i++) { const q = i / N, x = R() * 1024, y = R() * 1024, u = x / 1024 * 6.283, v = y / 1024 * 6.283, cl = tone(Math.cos(u) * 1.7 + Math.sin(v) * 1.2, Math.sin(u) * 1.7 + Math.cos(v) * 1.9), a = R() * 6.283, L = 16 + R() * 30, b = (R() - 0.5) * (LITE ? 8 : 18), dry = R() < 0.13 + Math.max(0, cl) * 0.3, l = (46 + q * 78 + R() * 34) * (1 + cl * 0.35);
+    g.strokeStyle = dry ? `rgb(${l * 1.28 | 0},${l * 1.12 | 0},${l * 0.68 | 0})` : `rgb(${l * 0.86 | 0},${l * 1.05 | 0},${l * 0.46 | 0})`; g.lineWidth = (1.6 + R() * 2.2) * Math.max(k, 0.5) * (LITE ? 1.25 : 1);
     for (const ox of x < 60 ? [0, 1024] : x > 964 ? [0, -1024] : [0]) for (const oy of y < 60 ? [0, 1024] : y > 964 ? [0, -1024] : [0]) { const px = (x + ox) * k, py = (y + oy) * k, ca = Math.cos(a) * k, sa = Math.sin(a) * k; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + ca * L * 0.5 - sa * b, py + sa * L * 0.5 + ca * b, px + ca * L, py + sa * L); g.stroke(); } }
   const im = g.getImageData(0, 0, S, S).data, lin = v => Math.pow(v / 255, 2.2), m = [0, 0, 0], D = new Uint8Array(S * S * 4); for (let i = 0; i < im.length; i += 4) for (let j = 0; j < 3; j++) m[j] += lin(im[i + j]); for (let j = 0; j < 3; j++) m[j] /= S * S;
   for (let i = 0; i < im.length; i += 4) { for (let j = 0; j < 3; j++) D[i + j] = Math.min(255, Math.sqrt(lin(im[i + j]) / m[j] / 4) * 255); D[i + 3] = 255; }
   const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return turfCache = t;
 }
 const terrainTiles = [];
+// Lite's paths: trodden earth with stones pressed into it, baked once into a tile so the ground needs a single lookup. rgb = shade, a = how much is stone
+let _pathT = null;
+function pathTexture() {
+  if (_pathT) return _pathT; const S = 512, R = mulberry32(77), nz = makeNoise(41), H = new Float32Array(S * S), M = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * 6.28319, v = y / S * 6.28319, f = k => nz(Math.cos(u) * k + Math.sin(v) * k * 0.8, Math.sin(u) * k + Math.cos(v) * k * 1.1); H[y * S + x] = 0.42 + 0.1 * f(1.6) + 0.07 * f(6) + (R() - 0.5) * 0.13; }
+  for (const [n, r0, r1] of [[1500, 1.6, 3.4], [330, 4, 9], [46, 10, 17]]) for (let i = 0; i < n; i++) { // gravel, then stones, then a few big ones
+    const cx = R() * S, cy = R() * S, r = r0 + R() * (r1 - r0), a = R() * 3.14, e = 0.62 + R() * 0.38, ca = Math.cos(a), sa = Math.sin(a), sh = 0.42 + R() * 0.38, q = Math.ceil(r * 1.4), w1 = R() * 6, w2 = 2 + Math.floor(R() * 3);
+    for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) { const lx = (dx * ca + dy * sa), ly = (-dx * sa + dy * ca) / e, d = Math.hypot(lx, ly) / (r * (1 + 0.12 * Math.sin(Math.atan2(ly, lx) * w2 + w1))); if (d > 1.3) continue; const k = ((cy + dy + S | 0) % S) * S + ((cx + dx + S | 0) % S);
+      if (d < 1) { const lit = 0.16 * (-dx - dy) / r; H[k] = lerp(H[k], sh + lit * d + (R() - 0.5) * 0.05, smooth(1, 0.82, d)); M[k] = Math.max(M[k], smooth(1, 0.82, d)); } else H[k] *= 1 - 0.32 * (1.3 - d) / 0.3; } }
+  let m = 0; for (let i = 0; i < H.length; i++) m += H[i]; m /= H.length; const D = new Uint8Array(S * S * 4); for (let i = 0; i < H.length; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = clamp(H[i] / m * 127, 0, 255); D[i * 4 + 3] = M[i] * 255; }
+  const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return _pathT = t;
+}
 function updateTerrainLod(cam) {
   // far ground is drawn with every 2nd or 4th vertex; the cut-over distances are far enough that the height change is under a pixel
   const soft = LITE || qual.level >= 1; // phones and auto-lowered quality render fewer pixels, so the coarser ground starts nearer
@@ -943,16 +955,17 @@ function buildTerrain() {
   // steep faces are mapped from the side (triplanar) so cliffs aren't stretched, and get rock strata.
   // The detail texture is mixed at three scales to hide tiling.
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
-    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
+    sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uPathT = { value: pathTexture() }; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     Object.assign(sh.uniforms, VP); sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed;');
-    sh.uniforms.uEve = EVE_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = VP_GLSL + FARM_GLSL + 'uniform float uEve; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
+    sh.uniforms.uEve = EVE_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = VP_GLSL + FARM_GLSL + 'uniform float uEve; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag, uPathT; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4; vec3 vCC = vColor; float er = a2.g * .6 + a1.g * .4 - .75;
       if (uSnow < 300.) { float f = smoothstep(.3, .74, min(min(vCC.r, vCC.g), vCC.b)); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), smoothstep(.42, .6, f + er * 1.1) * step(.001, f)); }
       { float st = length(cross(normalize(cross(dFdx(vTW), dFdy(vTW))), vec3(0., 1., 0.))); vCC = mix(vCC, mix(uWetC * .85, uSandC, smoothstep(.5, 1., vTW.y + er)), uBeach * (1. - smoothstep(.8, 1.5, (vTW.y - er * 2.4) / mix(2., 1.1, smoothstep(.3, .8, st)))) * smoothstep(-9., -6., vTW.y)); } // steep shores get a narrower strand, never none
       if (uMesa > .5) { float st = length(cross(normalize(cross(dFdx(vTW), dFdy(vTW))), vec3(0., 1., 0.))), y = vTW.y + er * 9., b = sin(y * .27) * .5 + sin(y * .113 + 1.3) * .6 + sin(y * .71 + .7) * .25; // beds in the cliffs, wind ripples on the sand
         vCC *= mix(vec3(1.), mix(vec3(.62, .5, .48), vec3(1.3, 1.38, 1.4), smoothstep(-.7, .8, b)), smoothstep(.5, .72, st));
         float rp = fract(dot(vTW.xz, vec2(.83, .55)) * 1.5 + a2.g * 2.6); vCC *= 1. + .22 * (smoothstep(0., .7, rp) * (1. - smoothstep(.7, 1., rp)) - .42) * (1. - smoothstep(12., 60., length(vViewPosition))) * (1. - smoothstep(.2, .5, st)); }
-      vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; { vCC = mix(vCC, uPathC, .9 * smoothstep(.36, .66, vm.r + er * .4 * min(1., vm.r * 4.))); vCC = mix(vCC, vec3(.15, .1, .064) * (.92 + .16 * sin(dot(vTW.xz, vec2(.6, .8)) * 8.) + er * .5), smoothstep(.35, .6, vm.g)); }
+      vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; { vec4 pt = texture2D(uPathT, vTW.xz / 5.3); vCC *= 1. + uMesa * (pt.r * 2. - 1.) * .55 * (1. - smoothstep(15., 90., length(vViewPosition))); float pe = vm.r + (er * .7 + (pt.r - .5) * .35) * min(1., vm.r * 4.), pw = smoothstep(.36, .52, pe); // stones and trodden earth: the middle worn pale, the verges dark and ragged
+        vec3 pc = mix(uPathC, vec3(dot(uPathC, vec3(.333))) * 1.45, pt.a * (uMesa > .5 ? .25 : .55)) * pt.r * 2. * mix(.74, 1.16, smoothstep(.45, .95, vm.r)) * mix(1., .7, uMesa); vCC = mix(vCC * (1. - .3 * smoothstep(.16, .36, pe)), pc, .94 * pw); vCC = mix(vCC, vec3(.15, .1, .064) * (.92 + .16 * sin(dot(vTW.xz, vec2(.6, .8)) * 8.) + er * .5), smoothstep(.35, .6, vm.g)); }
       float gw = smoothstep(0.006, 0.035, vCC.g - max(vCC.r * 0.95, vCC.b)), rw = 1. - smoothstep(0.03, 0.1, max(max(vCC.r, vCC.g), vCC.b) - min(min(vCC.r, vCC.g), vCC.b));
       float pm = mix(mix(a1.g, a1.r, gw), a1.b, rw) * mix(mix(a2.g, a2.r, gw), a2.b, rw);
       vec3 tf = texture2D(uTurf, vTW.xz / 3.1).rgb; tf *= tf * 4.; float tfd = 1. - smoothstep(30., 160., length(vViewPosition));
@@ -2253,6 +2266,7 @@ function buildGrounds() {
     x.strokeStyle = `rgba(255,0,0,${al * edge})`; x.lineWidth = Math.max(0.8, Math.min(4.4, 1.5 + 0.55 * Math.sqrt(use[c])) + grow); x.beginPath(); if (prev[c] < 0) { x.moveTo(X[c], Z[c]); x.lineTo((X[c] + X[n]) / 2, (Z[c] + Z[n]) / 2); } else x.moveTo((X[c] + X[n]) / 2, (Z[c] + Z[n]) / 2); x.quadraticCurveTo(X[n], Z[n], (X[n] + X[m]) / 2, (Z[n] + Z[m]) / 2); x.stroke(); }
   const spot = (wx, wz, r, a) => { const g = x.createRadialGradient(wx - ox, wz - oz, r * 0.3, wx - ox, wz - oz, r); g.addColorStop(0, `rgba(255,0,0,${a})`); g.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = g; x.fillRect(wx - ox - r, wz - oz - r, r * 2, r * 2); };
   for (const dr of doors) if (dr.o) spot(...dr.p, 3.4, 0.95); spot(...toW(ch, 0, 22), 10, 1);
+  x.fillStyle = 'rgba(255,0,0,0.85)'; for (const o of homes) { const a = o.w / 2 + 0.2, z0 = -o.d / 2, z1 = o.d / 2 + (tro ? 2.6 : 0.3); x.beginPath(); [[-a, z0], [a, z0], [a, z1], [-a, z1]].forEach((q, i) => { const [u, v] = toW(o, ...q); i ? x.lineTo(u - ox, v - oz) : x.moveTo(u - ox, v - oz); }); x.fill(); } // bare earth under house and porch, so no grass grows through the floor
   // vegetable beds in the yards
   const plants = [], ridges = [], crop = [[0x4f7a35, 0.9], [0x7d9a4a, 0.7], [0x3f6a4a, 1.1], [0x6a5a4e, 0.8]];
   for (const o of homes) if (o.yard && !flat && R() < 0.8) {

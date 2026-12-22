@@ -319,3 +319,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - `updateStand()`: under the opened roof stand real trees, always the same ones at the same spots, created only within 320 m of the camera. They are solid, like every other tree. Thinner when adaptive resolution is already low.
 - `clearGlades()`: 34 m clearings around rabbits, foxes and mice. Without them the scripted rabbit dives dropped from about 9/10 to 6-7/10; with them 8/10.
 - Cost in the test browser (Lite, no graphics card, noisy): low inside a wood about 50% slower per frame, over a wood 0-10% slower, seen from 400 m slightly faster.
+
+## v123: Lite's ground up close
+- `pathTexture()`: gravel, stones and trodden earth baked once into a tile; Lite village paths use it, with worn pale middles and dark ragged verges. Desert paths are visible again, and desert sand has grit within 90 m.
+- Lite turf tile is 512 px with straighter, denser blades (the old one looked like worms up close).
+- All quality levels: bare earth under every house and porch, so grass no longer grows through the floors.
+- Cost in the test browser (Lite): villages 0-5%, bare desert rock up to about 15% slower.
