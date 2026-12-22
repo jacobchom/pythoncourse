@@ -396,3 +396,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Frame time against v135 (software renderer, fastest of runs): High island ground +0-4%, cliff level; Lite +2-9%.
 - Rabbit test 7-9 of 10; v135 run alongside gave 8 and 8, so it is noise.
 - Cliffs in shade are still very dark: area 5.
+
+### v137: area 2, trees (released)
+- Fakest before: (1) big cartoon leaves in solid sheets, (2) pine boughs like flat paper with hard white slabs of snow, (3) near-black crowns and red trunks at sunset.
+- Now: leaf sprays that fork, with gaps; leaf size about 11 cm on a 14 m tree (was 17-20); pine boughs are bottlebrush twigs that droop, snow lies in broken patches; crowns get far more sky light in the evening and more sun through them; photo bark from v136.
+- Frame time against v135: High island and tropics level; Lite 0-10% slower on ground views (tropics worst), cliffs level.
+- Wind checked with a 6-frame sequence. Still fake: leaf cards seen edge-on make thin straight streaks; trunk joins are visible when the camera is right against the bark.
