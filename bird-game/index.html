@@ -954,7 +954,7 @@ const BARK = {}; // photographed bark, by atlas tile
 async function loadPhotos() {
   const S = LITE ? 512 : 1024, set = PH_SET[settings.biome] || PH_SET.island; if (PHOTO.uPh.value) PHOTO.uPh.value.dispose(); PHOTO.uPhOn.value = 0; let D = null;
   await Promise.all([[0, 'bark_oak'], [2, 'bark_pine']].map(async ([t, n]) => { if (BARK[t]) return; try { const d = await photoPixels(n, 512), m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) m[j] += d[i + j]; BARK[t] = { d, m: m.map(x => x / (d.length / 4)) }; } catch (e) { /* drawn bark instead */ } }));
-  try { const im = await Promise.all(set.flatMap(n => [photoPixels(n, S), photoPixels(n + '_c', S)])); D = new Uint8Array(S * S * 12); for (let l = 0; l < 3; l++) { const a = im[l * 2], b = im[l * 2 + 1], o = l * S * S * 4; for (let i = 0; i < a.length; i += 4) { D[o + i] = a[i]; D[o + i + 1] = a[i + 1]; D[o + i + 2] = a[i + 2]; D[o + i + 3] = b[i]; } PHOTO.uPhA.value[l].set(...PH_AXIS[set[l]]); } PHOTO.uPhOn.value = 1; } catch (e) { console.warn('ground photos not available, using drawn ones'); D = null; }
+  try { const im = await Promise.all(set.flatMap(n => [photoPixels(n, S), photoPixels(n + '_c', S)])); D = new Uint8Array(S * S * 12); for (let l = 0; l < 3; l++) { const a = im[l * 2], b = im[l * 2 + 1], o = l * S * S * 4, cn = set[l] === 'sandstone' ? 2 : 1, lut = Array.from({ length: 256 }, (_, i) => Math.min(255, 127.5 * Math.pow(i / 127.5, cn))); for (let i = 0; i < a.length; i += 4) { D[o + i] = lut[a[i]]; D[o + i + 1] = a[i + 1]; D[o + i + 2] = a[i + 2]; D[o + i + 3] = b[i]; } PHOTO.uPhA.value[l].set(...PH_AXIS[set[l]]); } PHOTO.uPhOn.value = 1; } catch (e) { console.warn('ground photos not available, using drawn ones'); D = null; }
   const t = PHOTO.uPh.value = D ? new THREE.DataArrayTexture(D, S, S, 3) : new THREE.DataArrayTexture(new Uint8Array(12).fill(128), 1, 1, 3); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = D ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = !!D; t.anisotropy = LITE ? 1 : 2; t.needsUpdate = true;
 }
 const PH_GLSL = `uniform mediump sampler2DArray uPh; uniform vec3 uPhA[3]; uniform float uPhOn;
@@ -970,9 +970,9 @@ const CRAG_GLSL = `void crag(inout vec4 a, inout vec3 g, vec2 wa, float ft, floa
   // only the sides that actually face you are looked up: most pixels need one of the three
   vec3 q = vTW / L + o; dX /= L; dY /= L; vec2 e; vec4 t;
   if (ft < .98) {
-    if (wa.x > .06) { t = textureGrad(uCrag, q.zy, dX.zy, dY.zy); e = t.rg * 4. - 2.; float w = wa.x * (1. - ft) * k; a.xy += t.zw * w; g += vec3(0., e.y, e.x) * w * .6; }
-    if (wa.y > .06) { t = textureGrad(uCrag, q.xy + .43, dX.xy, dY.xy); e = t.rg * 4. - 2.; float w = wa.y * (1. - ft) * k; a.xy += t.zw * w; g += vec3(e.x, e.y, 0.) * w * .6; } }
-  if (ft > .02) { t = textureGrad(uCrag, q.xz + .19, dX.xz, dY.xz); e = t.rg * 4. - 2.; float w = ft * k; a.xy += t.zw * w; g += vec3(e.x, 0., e.y) * w * .6; } }
+    if (wa.x > .06) { t = textureGrad(uCrag, q.zy, dX.zy, dY.zy); e = t.rg * 4. - 2.; float w = wa.x * (1. - ft) * k; a.xy += t.zw * w; g += vec3(0., e.y, e.x) * w * .78; }
+    if (wa.y > .06) { t = textureGrad(uCrag, q.xy + .43, dX.xy, dY.xy); e = t.rg * 4. - 2.; float w = wa.y * (1. - ft) * k; a.xy += t.zw * w; g += vec3(e.x, e.y, 0.) * w * .78; } }
+  if (ft > .02) { t = textureGrad(uCrag, q.xz + .19, dX.xz, dY.xz); e = t.rg * 4. - 2.; float w = ft * k; a.xy += t.zw * w; g += vec3(e.x, 0., e.y) * w * .78; } }
 `;
 // broken rock, sculpted once: overlapping chiselled planes at three sizes with fractures between them. Stored as slope (rg), height (b) and cracks (a),
 // so the shader can light it exactly at any distance instead of guessing bumps from pixel differences
@@ -1058,8 +1058,8 @@ function buildTerrain() {
       float slp = 1. - fn.y, hard = smoothstep(.12, .4, slp) * (1. - gw * .5);
       diffuseColor.rgb *= mix(vec3(mix(pm * 1.1, .92, .8 * hard)), mix(vec3(1.), tf, .8 * tfd) * (.7 + .3 * pm), gw); { float tus = smoothstep(.5, 1., a2.g * .75 + a1.g * .25); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.66, .74, .74), vec3(1.14, 1.08, 1.06), tus), gw * (1. - .6 * tfd)); } // from afar: rough tussocks against paler grazed turf
       { float rk = max(rw, smoothstep(.12, .4, slp)); if (rk > .01) { vec2 w = fn.xz / max(fn.x + fn.z, 1e-3);
-        vec4 k = textureLod(uCrag, vTW.zy / 61., fp + 3.07) * w.x + textureLod(uCrag, vTW.xy / 61. + .4, fp + 3.07) * w.y, K2 = textureLod(uCrag, (w.x > w.y ? vTW.zy : vTW.xy) / 247. + .7, fp + 1.05); K2 = mix(vec4(.5, .5, .5, .2), K2, smoothstep(.0, .3, abs(w.x - w.y))); float bed = .8 * sin(vTW.y * .075 + k.b * 2. + a2.g * 2.) + .5 * sin(vTW.y * .19 + 1.3) + .35 * sin(vTW.y * .47);
-        if (uMesa > .5) { float vs = textureLod(map, vec2((w.x > w.y ? vTW.z : vTW.x) / 140., vTW.y / 900. + .2), fp + .5).b * 1.4; k.a = max(k.a, .95 * smoothstep(.78, 1.15, vs + (K2.b - .5) * .3) * smoothstep(.35, .7, slp)); } // dark varnish running down the desert walls
+        float tp = smoothstep(.62, .8, fn.y); vec4 k = vec4(0.); if (tp < .99) k = (textureLod(uCrag, vTW.zy / 61., fp + 3.07) * w.x + textureLod(uCrag, vTW.xy / 61. + .4, fp + 3.07) * w.y) * (1. - tp); if (tp > .01) k += textureLod(uCrag, vTW.xz / 61. + .2, fp + 3.07) * tp; vec4 K2 = textureLod(uCrag, (fn.y > .7 ? vTW.xz : w.x > w.y ? vTW.zy : vTW.xy) / 247. + .7, fp + 1.05); K2 = mix(vec4(.5, .5, .5, .2), K2, max(tp, smoothstep(.0, .3, abs(w.x - w.y)))); float bed = .8 * sin(vTW.y * .075 + k.b * 2. + a2.g * 2.) + .5 * sin(vTW.y * .19 + 1.3) + .35 * sin(vTW.y * .47);
+        if (uMesa > .5) { float vs = textureLod(map, vec2((w.x > w.y ? vTW.z : vTW.x) / 140., vTW.y / 900. + .2), fp + .5).b * 1.4; k.a = max(k.a, .95 * smoothstep(.78, 1.15, vs + (K2.b - .5) * .3) * smoothstep(.45, .75, slp)); } // dark varnish running down the desert walls
         float lit = 1. - .8 * (K2.g - .5) * 2. - .7 * (k.g - .5) * 2.; // faces that lean up catch the sky, overhangs go dark
         vec3 rc = vec3((.62 + .4 * k.b + .35 * K2.b) * clamp(lit, .45, 1.6) * (1. - .4 * k.a) * (1. - .3 * K2.a)) * mix(vec3(1.), mix(vec3(.8, .7, .68), vec3(1.2, 1.22, 1.24), smoothstep(-1.1, 1.2, bed)), uMesa); diffuseColor.rgb *= mix(vec3(1.), rc, rk); } }
       if (uPhOn > .5 && vd < 260.) { float hd = smoothstep(.12, .3, slp) , sn = smoothstep(.45, .6, min(min(vCC.r, vCC.g), vCC.b)), tf = max(gw, sn), L = hd > .5 || rw * (1. - sn) > .5 ? 0. : tf > .5 ? (uMesa > .5 ? 1. : 2.) : uMesa > .5 && vm.r < .4 ? 0. : 1., m = L < .5 ? (hd > .5 ? 6.3 : 4.3) : 5.1; // one scan lookup; its bumps are lit from a fixed side, there is no normal map here
@@ -1088,9 +1088,9 @@ function buildTerrain() {
       vec3 tN = normalize(vTN), tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
       vec2 uvT = vTW.xz / 11.;
       vec3 vCC = vColor; float pth = 0., soil = 0., wood = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
-        float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17;
-        { float f = vRk.x; if (f > .002 && f < .998) { float k = smoothstep(.43, .57, f + (e1 * .3 + e2 * .34 + e3 * .36 - .5) * 1.15); vec3 to = (k > f ? uRockC : uTurfC) * vRk.y * 2.; vCC = mix(vCC, to, (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * (1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)))); } } // turf ends in a ragged edge where the rock begins, not a 30 m smear
-        if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42, .55, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1)); // old snow lying in the hollows, melted back to a clean edge
+        float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17, fe = 0., fd = length(vViewPosition); if (fd < 70.) fe = (tn3(vTW * 6.1 + 2.) * .6 + tn3(vTW * 19.) * .4 - .5) * (1. - smoothstep(25., 70., fd)); er += fe * .5; // edges crumble into grit up close
+        { float f = vRk.x; if (f > .002 && f < .998) { float k = smoothstep(.43, .57, f + (e1 * .3 + e2 * .34 + e3 * .36 - .5) * 1.15 + fe * .85); vec3 to = (k > f ? uRockC : uTurfC) * vRk.y * 2.; vCC = mix(vCC, to, (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * (1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)))); } } // turf ends in a ragged edge where the rock begins, not a 30 m smear
+        if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42, .55, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1 + fe * .45)); // old snow lying in the hollows, melted back to a clean edge
         if (vRk.w > .01) { float k = smoothstep(.36, .66, vRk.w * .62 + (e1 * .36 + e2 * .36 + e3 * .28 - .5) * 1.5 + .05); vCC = max(vCC + uHeaD * vRk.y * 2. * (k * (.42 + .3 * e3) - .4 * vRk.w * k - .14 * vRk.w * (1. - k)) * (1. - smoothstep(.22, .4, min(min(vCC.r, vCC.g), vCC.b))), vCC * .4) * (1. - .16 * k); } // heather grows in cushions with grass between them
         if (uSnow < 300.) { float m0 = min(min(vCC.r, vCC.g), vCC.b), f = smoothstep(.3, .74, m0), k = smoothstep(.42, .6, f + (er - .5) * 1.1); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), k * step(.001, f)); }
         float by = vTW.y - (er - .5) * 3.4, bch = uBeach * (1. - smoothstep(2.1, 2.9, by)) * (1. - smoothstep(.12, .4, 1. - tw.y)) * smoothstep(-5., -1., vTW.y);
@@ -1115,7 +1115,8 @@ function buildTerrain() {
             float keep = step(L == 0 ? .66 : .45, bh), m = smoothstep(1., .82, bd) * keep, rim = smoothstep(1.35, 1., bd) * (1. - m) * keep; st = mix(st * (1. - .35 * rim), mix(vec3(dot(uPathC, vec3(.333))) * 1.5, uPathC * 1.3, uMesa > .5 ? 1. : .45) * (.75 + .6 * fract(bh * 37.)) * (1.12 - .3 * bd), m); }
           pc = mix(pc, st, pn); }
         vCC = mix(vCC, pc, pth * .94); vCC = mix(vCC, vec3(.075, .05, .032) * (.7 + .6 * e3), soil); }
-      vec3 t1 = texture2D(map, uvT).rgb * 1.4, t2 = texture2D(map, uvT * 0.173 + vec2(0.31, 0.67)).rgb * 1.4, t3 = texture2D(map, uvT * 0.029 + vec2(0.13, 0.41)).rgb * 1.4;
+      vec3 dX = dFdx(vTW), dY = dFdy(vTW); float rd = length(vViewPosition), pf0 = uPhOn > .5 ? 1. - smoothstep(60., 100., rd) : 0.; // where the scans lie the painted detail of the same size is not looked up, only its average
+      vec3 t1 = mix(pf0 < .99 ? textureGrad(map, uvT, dX.xz / 11., dY.xz / 11.).rgb : vec3(0.), pf0 > .01 ? textureLod(map, uvT, 12.).rgb : vec3(0.), pf0) * 1.4, t2 = texture2D(map, uvT * 0.173 + vec2(0.31, 0.67)).rgb * 1.4, t3 = texture2D(map, uvT * 0.029 + vec2(0.13, 0.41)).rgb * 1.4;
       // which material is this? read it from the painted colour: green = grass, grey = rock, near white = snow, anything else = soil/sand
       float mx = max(max(vCC.r, vCC.g), vCC.b), mn = min(min(vCC.r, vCC.g), vCC.b);
       float gw = smoothstep(0.006, 0.035, vCC.g - max(vCC.r * 0.95, vCC.b)), rw = (1. - smoothstep(0.03, 0.1, mx - mn)) * (1. - max(pth, soil)), sw = smoothstep(0.5, 0.72, mn);
@@ -1124,8 +1125,8 @@ function buildTerrain() {
       float pm = mix(mix(pat.g, pat.r, gw), pat.b, max(rw, smoothstep(0.25, 0.6, steep)));
       pm = mix(pm, 1. + (pm - 1.) * 0.25, sw);
       vec3 det = vec3(pm);
-      float rockH = 0.; float rd = length(vViewPosition), n1 = 0.5, n2 = 0.5, n4 = 0.5;
-      vec3 rkG = vec3(0.), dX = dFdx(vTW), dY = dFdy(vTW); float ledge = 0.;
+      float rockH = 0.; float n1 = 0.5, n2 = 0.5, n4 = 0.5;
+      vec3 rkG = vec3(0.); float ledge = 0.;
       if (steep > 0.02 || rw > 0.01 || vTW.y > uSnow - 160.) {
         n1 = tn3(vTW * 0.035); n2 = tn3(vTW * 0.11 + 3.); n4 = tn3(vTW * 1.3 + 11.);
         float wk = max(smoothstep(0.12, 0.45, steep), rw * .8) * (1. - sw);
@@ -1147,7 +1148,7 @@ function buildTerrain() {
         det = mix(det, rc, max(smoothstep(0.1, 0.5, steep), rw));
       }
       { // turf: painted blades at two scales and two angles; far away it settles to large soft patches
-        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = texture2D(uTurf, vTW.xz / 2.3).rgb, f2 = texture2D(uTurf, ru / 5.3 + .37, 1.6).rgb, f3 = texture2D(uTurf, ru / 47. + .11, 4.).rgb; f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
+        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = uPhOn > .5 ? textureLod(uTurf, vTW.xz / 2.3, 12.).rgb : texture2D(uTurf, vTW.xz / 2.3).rgb, f2 = texture2D(uTurf, ru / 5.3 + .37, 1.6).rgb, f3 = texture2D(uTurf, ru / 47. + .11, 4.).rgb; f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
         float nr = 1. - smoothstep(12., 70., rd), md = 1. - smoothstep(80., 420., rd); vec3 tf = mix(vec3(1.), f1, .62 * nr) * mix(vec3(1.), f2, .2 + .16 * md) * mix(vec3(1.), f3, .45);
         float turfW = max(gw, uDryT * smoothstep(3.5, 6., vTW.y) * smoothstep(.02, .08, min(vCC.r, vCC.g) - vCC.b)) * (1. - max(pth, soil));
         tf *= mix(1., .72, (1. - smoothstep(10., 45., rd))); // shade under the standing grass
@@ -1155,18 +1156,18 @@ function buildTerrain() {
       if (uPhOn > .5 && rd < 420. && steep < .5) { // the same for flat ground: turf and snow use the third scan, bare earth, sand and paths the second (canyon floors: the sandstone)
         float gn = 1. - smoothstep(25., 100., rd), gf = smoothstep(8., 40., rd) * (1. - smoothstep(160., 420., rd)), k = (1. - smoothstep(.2, .5, steep)) * (1. - rw), tf = max(gw, sw) * (1. - max(max(pth, soil), wood * .7)); float L = tf > .5 ? (uMesa > .5 ? 1. : 2.) : uMesa > .5 && pth < .5 ? 0. : 1.;
         vec2 ru = mat2(.6, -.8, .8, .6) * vTW.xz; vec4 a; if (gf > .01) { a = phG(L, ru, 19., mat2(.6, -.8, .8, .6) * dX.xz, mat2(.6, -.8, .8, .6) * dY.xz); det *= mix(vec3(1.), (.35 + .65 * a.x) * (1. + uPhA[int(L)] * a.w * .7), k * gf * (tf > .5 ? .55 : .7)); }
-        if (gn > .01) { a = phG(L, vec2(vTW.x, -vTW.z), tf > .5 ? 5.7 : 3.7, vec2(dX.x, -dX.z), vec2(dY.x, -dY.z)); float w = k * gn; det *= mix(vec3(1.), (.15 + .85 * a.x) * (1. + uPhA[int(L)] * a.w), w * (gw > .5 && tf > .5 ? .45 : .85)); rkG -= vec3(a.y, 0., a.z) * w * (sw > .5 ? .3 : .42); } }
+        if (gn > .01) { a = phG(L, vec2(vTW.x, -vTW.z), tf > .5 ? 5.7 : 3.7, vec2(dX.x, -dX.z), vec2(dY.x, -dY.z)); float w = k * gn; det *= mix(vec3(1.), (.15 + .85 * a.x) * (1. + uPhA[int(L)] * a.w), w * (gw > .5 && tf > .5 ? .75 : .85)); rkG -= vec3(a.y, 0., a.z) * w * (sw > .5 ? .3 : .42); } }
       diffuseColor.rgb *= det;
       if (uMesa < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .115, .035) * (.7 + .7 * n4), ledge * .6 * smoothstep(.35, .65, n2 * .6 + n1 * .4) * (1. - smoothstep(-120., 40., vTW.y - uSnow)));
       // sand: soft wind ripples and larger dune swells, only on flat sand-coloured ground and fading out with distance
       { float sandw = smoothstep(0.03, 0.12, min(vCC.r, vCC.g) - vCC.b) * (1. - gw) * (1. - rw) * (1. - smoothstep(0.2, 0.5, steep)) * (1. - sw) * (1. - max(pth, soil));
         if (sandw > 0.01) {
-          float ps = n1 * 5. + dot(vTW.xz, vec2(0.83, 0.55)) * 0.55;
+          float ps = n1 * 5. + dot(vTW.xz, vec2(0.83, 0.55)) * 0.55 + tn3(vec3(vTW.xz * .021, 3.)) * 9.; float rpk = smoothstep(.42, .66, tn3(vec3(vTW.xz * .017, 11.)) * .7 + tn3(vec3(vTW.xz * .06, 15.)) * .3);
           float rip = sin(ps * 3.1 + sin(vTW.z * 0.07) * 2.) * 0.5 + 0.5, swell = sin(dot(vTW.xz, vec2(0.6, -0.8)) * 0.045 + n2 * 3.) * 0.5 + 0.5;
-          diffuseColor.rgb *= 1. + sandw * ((rip - 0.5) * 0.16 * (1. - smoothstep(40., 260., rd)) + (swell - 0.5) * 0.12 * (1. - smoothstep(200., 1500., rd)));
+          diffuseColor.rgb *= 1. + sandw * ((rip - 0.5) * 0.15 * rpk * (1. - smoothstep(40., 260., rd)) + (swell - 0.5) * 0.12 * (1. - smoothstep(200., 1500., rd)));
           float nf = 1. - smoothstep(14., 70., rd), flatc = uMesa * smoothstep(.5, .66, tn3(vec3(vTW.xz * .013, 8.)) * .75 + tn3(vec3(vTW.xz * .07, 2.)) * .25); // dried-up clay pans between the drifts
-          vec2 wv = vTW.xz + 1.3 * vec2(tn3(vec3(vTW.xz * .22, 1.)), tn3(vec3(vTW.xz * .22, 5.))); float fr = fract(dot(wv, vec2(.83, .55)) * 2.1), fine = smoothstep(0., .72, fr) * (1. - smoothstep(.72, 1., fr)); // wind ripples a hand's width apart: long back, short lee side
-          float drift = smoothstep(.35, .62, tn3(vec3(vTW.xz * .045, 4.))) * (1. - flatc);
+          vec2 wv = vTW.xz + 1.3 * vec2(tn3(vec3(vTW.xz * .22, 1.)), tn3(vec3(vTW.xz * .22, 5.))) + 6. * tn3(vec3(vTW.xz * .035, 9.)); float fr = fract(dot(wv, vec2(.83, .55)) * 2.1), fine = smoothstep(0., .72, fr) * (1. - smoothstep(.72, 1., fr)); // wind ripples a hand's width apart: long back, short lee side
+          float drift = (.12 + .88 * rpk) * smoothstep(.35, .62, tn3(vec3(vTW.xz * .045, 4.))) * (1. - flatc);
           diffuseColor.rgb *= 1. + sandw * nf * (fine - .42) * .34 * drift;
           diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.86, .74, .62), vec3(1.1, 1.05, 1.), tn3(vec3(vTW.xz * .004, 6.))) * (.88 + .24 * tn3(vec3(vTW.xz * .03, 9.))), uMesa * sandw);
           if (rd < 140. && uMesa > .5) { // drawn cracks and stones, for when the scans are missing

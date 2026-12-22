@@ -402,3 +402,11 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Now: leaf sprays that fork, with gaps; leaf size about 11 cm on a 14 m tree (was 17-20); pine boughs are bottlebrush twigs that droop, snow lies in broken patches; crowns get far more sky light in the evening and more sun through them; photo bark from v136.
 - Frame time against v135: High island and tropics level; Lite 0-10% slower on ground views (tropics worst), cliffs level.
 - Wind checked with a 6-frame sequence. Still fake: leaf cards seen edge-on make thin straight streaks; trunk joins are visible when the camera is right against the bark.
+
+### v138: area 3, ground and cliffs (released)
+- Fakest before: (1) snow, turf and sand edges like melted wax blobs, (2) sand ripples as one sheet of corduroy, (3) smeared, low-contrast rock close up (canyon worst; Lite slopes stretched).
+- Now: edges crumble into grit within 70 m; ripples come in wandering patches; canyon scan has twice the contrast and crag relief is deeper; Lite slopes that face up are mapped from above.
+- Frame time against v135 (fastest-of-5 medians, High): Coral islands ground about +1% (one run of four +13%), fjords ground level and cliff about +5%, desert and island level. Lite level on island, desert and arctic; Lite tropics not re-timed.
+- Correction: v136 and v137 were probably 10-15% slower than v135 on High Coral islands ground, over the limit. Only seen when all maps were timed repeatedly. Fixed here by not looking up painted detail where the scans cover it.
+- Unexplained: one Lite map-switch check reported Green isle after asking for Red canyon; three other runs were right. Possibly a switch asked for while the first load was still finishing.
+- Still fake: Lite canyon walls smear close up; hill outlines are smooth and angular; shaded grass is very dark (area 5).
