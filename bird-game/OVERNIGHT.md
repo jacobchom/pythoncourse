@@ -374,3 +374,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - `growAgave` / `growPear`: solid-coloured plants (uv -2), placed by `buildScrub()` away from the square.
 - Desert paths are packed red earth, so they show in High.
 - Village view in the test browser: Lite level with v132, High about 5-15% slower (+14% triangles). Distant pears are simplified; soft plants use full models only within 50 m (High), 35 m (Medium), 28 m (Lite).
+
+## v134: a centre for every village
+- `buildSquare()` now covers all four maps. Green isle: market cross, stalls, well, carts, benches, pennants. Fjords: fish-drying racks, upturned boats, sledges, barrels. Coral islands: bandstand, thatched stalls, canoes, flags. Trodden ground under the stalls is painted into the village map.
+- `thatch` material now has the straw shader (hay, brush roofs).
+- Village view level with v133 in Lite on all three maps, and in High on the island (one pair of runs).
