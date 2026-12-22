@@ -190,3 +190,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Church: stone gable ends with coping, a cross and an east window. Footings are coursed stone at true scale. Island plaster is less blotchy.
 - House details use their own random sequence (`mulberry32(9001 + n)`), so they do not move trees or animals. Drawing from the shared `rand` did, and made the rabbit test miss.
 - Cost: about 6% more triangles and roughly 10% more frame time looking at the island village (software renderer, noisy). Lite gets the new roofs only.
+
+## v103: lanes, gardens, village trees
+- `buildGrounds`: every house finds the easiest walk to the church (round buildings, along slopes, joining existing paths), plus up to three roads out. Drawn on one 704 m picture (`VP`) that the ground and the grass shaders both read, so grass thins on the path.
+- Vegetable beds with ridges and plants in yards; yards only where the ground behind the house is near level; 14 to 34 garden trees per village on their own random sequence.
