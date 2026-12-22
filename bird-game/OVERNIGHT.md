@@ -291,3 +291,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Lite fields (Green isle):** drawn in the ground shader from the same field map as High: sharp edges, crop rows, tractor lines and a dark painted strip for the hedge. They used to be blurred smudges in the vertex colours. No real hedges or walls in Lite.
 - Trap for later: in the Lite ground shader `vCC` is multiplied in after the map step, so anything painted there must reset `vCC` to white.
 - Speed: Lite village 85 vs 83 ms. Canyon village first looked 11% slower on fastest of three; five more runs each gave 1280 vs 1324 ms, so noise.
+
+## v119: church in Lite, calmer walls, dusk on buildings
+- **Lite church:** gets the full `dressChurch` (windows, buttresses, pinnacles, arched door). About 3,000 triangles.
+- **Walls:** worn patches in plaster and adobe are rarer and fainter; stonework has large-scale variation so it doesn't go flat at a distance.
+- **Dusk:** building materials now read `EVE_U` and lose colour like the ground does; walls facing the sunset were salmon pink.
+- Speed: first four Lite runs looked 20% slower; six interleaved runs gave 122 vs 125 ms fastest and 141 vs 153 median, so noise. High 1360 vs 1450 ms.
+- Always interleave and swap the order when timing: this machine drifts by 20% or more.
