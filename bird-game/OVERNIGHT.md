@@ -237,3 +237,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Wakes** behind the sailing boats: curved foam trails that follow the waves.
 - **Trees** get open-sky light in the shade at every time of day (`uSkyF`), so woods are no longer near black at sunset.
 - Speed: single runs of `vcost.js` vary by up to 40%. Compare the fastest of three. v107, v108 and v109 all come to about 1090 ms.
+
+## v110: woodland floor, sparkling snow
+- **Woodland floor** (`layWoodFloor`, `WOOD_U`): a map of how much canopy hangs over the ground. Under dense trees: fallen leaves, moss, thinner grass, deeper shade. High and Medium; Lite only gets the thinner grass.
+- **Snow sparkle:** crystals within 60 m glint toward the sun and wink as you move. Off at dusk.
+- Speed against v109: same within about 1% (fastest of three, `fcost.js` and `vcost.js`).

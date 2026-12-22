@@ -955,14 +955,14 @@ function buildTerrain() {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed; vTN = objectNormal;');
     sh.uniforms.uCS = CS_U.uCS; Object.assign(sh.uniforms, VP);
-    Object.assign(sh.uniforms, FARM, { uGust: grassU.uGust, uBlow: BLOW_U, uEve: EVE_U, uSkyL: SKYL_U }); sh.fragmentShader = 'uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    Object.assign(sh.uniforms, FARM, { uGust: grassU.uGust, uBlow: BLOW_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U }); sh.fragmentShader = 'uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat tn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(th3(i), th3(i + vec3(1,0,0)), f.x), mix(th3(i + vec3(0,1,0)), th3(i + vec3(1,1,0)), f.x), f.y), mix(mix(th3(i + vec3(0,0,1)), th3(i + vec3(1,0,1)), f.x), mix(th3(i + vec3(0,1,1)), th3(i + vec3(1,1,1)), f.x), f.y), f.z); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
         .replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `
       vec3 tN = normalize(vTN), tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
       vec2 uvT = vTW.xz / 11.;
-      vec3 vCC = vColor; float pth = 0., soil = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
+      vec3 vCC = vColor; float pth = 0., soil = 0., wood = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
         float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17;
         if (uSnow < 300.) { float m0 = min(min(vCC.r, vCC.g), vCC.b), f = smoothstep(.3, .74, m0), k = smoothstep(.42, .6, f + (er - .5) * 1.1); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), k * step(.001, f)); }
         float by = vTW.y - (er - .5) * 3.4, bch = uBeach * (1. - smoothstep(2.1, 2.9, by)) * (1. - smoothstep(.12, .4, 1. - tw.y)) * smoothstep(-5., -1., vTW.y);
@@ -972,6 +972,13 @@ function buildTerrain() {
           vec3 cc = cropCol(fm.x) * (.72 + .45 * fm.w) * (.8 + .22 * e1 + .18 * e2); if (fm.x > 1.5 && fm.x < 2.5) cc = mix(vec3(.12, .08, .05), cc, .72 + .28 * row); else cc *= 1. + row * (fm.x > 4.5 && fm.x < 5.5 ? .13 : fm.x < 1.5 || fm.x > 5.5 ? .1 : .24);
           float tq = abs(fract(fm.y / 20.) * 20. - 10.), tl = fm.x > 4.5 && fm.x < 5.5 ? 0. : smoothstep(.34 + px, .12, abs(tq - .9)) * (1. - smoothstep(.5, 2.4, px)); cc = mix(cc, vec3(.13, .09, .055), tl * .7); // tractor lines
           vCC = mix(vCC, cc, k); } }
+        wood = texture2D(uWood, ((vTW.xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)} + .5) / ${NV.toFixed(1)}).r;
+        if (wood > .03) { // under the trees: last year's leaves, twigs and bare earth
+          float wk = smoothstep(.3, .95, wood + (e2 - .5) * .55 + (e3 - .5) * .35) * (1. - smoothstep(.3, .5, min(min(vCC.r, vCC.g), vCC.b))), pn = 1. - smoothstep(8., 40., length(vViewPosition)); vec3 lit = mix(vec3(.15, .1, .05), vec3(.23, .155, .07), e3); if (uSnow < 300.) lit = mix(vec3(.1, .075, .045), vec3(.15, .105, .06), e3);
+          if (wk > .02 && pn > .01) { vec2 lp = vTW.xz * 9., li = floor(lp); float bd = 9., bh = 0.; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 cl = li + vec2(a, b); float h1 = th3(vec3(cl, 4.7)), h2 = th3(vec3(cl, 2.2)); vec2 dl = lp - cl - .15 - .7 * vec2(h1, h2); float an = h2 * 6.283, ca = cos(an), sa = sin(an); dl = vec2(dl.x * ca - dl.y * sa, dl.x * sa + dl.y * ca); float dd = length(dl * vec2(1.7, 3.4)) + abs(dl.y) * .5; if (dd < bd) { bd = dd; bh = h1; } }
+            vec3 lf = mix(lit * .5, mix(vec3(.3, .16, .055), vec3(.2, .15, .07), fract(bh * 17.)) * (.6 + .8 * fract(bh * 53.)), smoothstep(1., .8, bd)); lit = mix(lit, lf, pn * .85); }
+          lit = mix(lit, vec3(.1, .15, .035) * (.7 + .6 * e2), smoothstep(.42, .62, tn3(vec3(vTW.xz * .11, 3.))) * .7); // moss
+          vCC = mix(vCC, lit, wk * .78 * smoothstep(3., 6., vTW.y)); }
         vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; float vj = (e2 - .5) * .35 + (e3 - .5) * .45; pth = smoothstep(.36, .66, vm.r + vj * min(1., vm.r * 4.)); soil = smoothstep(.35, .6, vm.g + vj * .4 * min(1., vm.g * 4.));
         float pv = length(vViewPosition), pn = 1. - smoothstep(10., 45., pv); vec3 pc = uPathC * (.82 + .3 * tn3(vTW * .9) + .1 * e2);
         if (pth > .02 && pn > .01) { // trodden earth with stones pressed into it: two sizes, each stone its own shade
@@ -1032,9 +1039,12 @@ function buildTerrain() {
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal - mat3(viewMatrix) * rkG); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.36, .43, .54) * uSkyL * (.55 + .45 * normalize(vTN).y); // blue sky fill, so the side away from the sun is shaded, not black
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.36, .43, .54) * uSkyL * (.55 + .45 * normalize(vTN).y); reflectedLight.indirectDiffuse *= 1. - .3 * smoothstep(.2, .9, wood); // blue sky fill, so the side away from the sun is shaded, not black
         { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 5.; } } // lamplight on the ground
-        { float tsm = (1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9) * (1. - 0.55 * csh(vTW.xz)); reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm; }`)
+        { float tsm = (1.0 - texture2D(uTShadow, (vTW.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * 0.9) * (1. - 0.55 * csh(vTW.xz)); reflectedLight.directDiffuse *= tsm; reflectedLight.directSpecular *= tsm;
+          float sv = length(vViewPosition), wh = smoothstep(.5, .7, min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b)) * (1. - uMesa); // snow crystals catching the sun: each grain has its own tilt, so they wink as you move
+          if (wh > .01 && sv < 60. && uEve < .5) { vec3 H = normalize(normalize(cameraPosition - vTW) + inverseTransformDirection(directionalLights[0].direction, viewMatrix)); float g = 0.; for (int L = 0; L < 2; L++) { float sc = L == 0 ? 60. : 24.; vec2 q = vTW.xz * sc, c = floor(q), f = q - c; float h1 = th3(vec3(c, 3.1 + float(L))), h2 = th3(vec3(c, 7.7)); vec3 n = normalize(vec3(h1 - .5, .42, h2 - .5)); g += (.3 + 1.4 * h1 * h2 * 2.) * smoothstep(.975, .997, dot(n, H)) * smoothstep(.36, .05, length(f - .25 - .5 * vec2(h2, h1))) * (L == 0 ? 1. - smoothstep(6., 18., sv) : smoothstep(6., 16., sv) * (1. - smoothstep(35., 60., sv))); }
+            reflectedLight.directSpecular += directLight.color * g * wh * tsm * 1.6; } }`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ed * 0.92); }`);
   };
@@ -1583,6 +1593,13 @@ function woodAt(x, z) { // above 0 inside a wood; about 0.1 is well inside
   if (!B.wood) return -1;
   if (woodThr === null) { const v = [], R = mulberry32(5); for (let i = 0; i < 9000 && v.length < 1500; i++) { const a = (R() - 0.5) * 2 * ISLAND_R, b = (R() - 0.5) * 2 * ISLAND_R, h = terrainH(a, b); if (h > 5 && h < B.wood.top && slopeAt(a, b) < 0.32) v.push(woodRaw(a, b)); } v.sort((a, b) => a - b); woodThr = v[Math.floor(v.length * (1 - B.wood.share))] ?? 9; }
   return woodRaw(x, z) - woodThr;
+}
+// how much canopy hangs over each patch of ground: drives leaf litter, thinner grass and deeper shade in the woods
+const WOOD_U = { value: new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat) };
+function layWoodFloor() {
+  const D = new Float32Array(NV * NV), O = new Uint8Array(NV * NV); for (const e of treeTiles) { if (e.rock || e.small || e.bush) continue; for (let i = 0; i < e.n; i++) { const H = e.M[i * 16 + 5], w = Math.hypot(e.M[i * 16], e.M[i * 16 + 2]); if (H < 3) continue; const r = w * 0.42, u = (e.px[i] + HALF) / STEP, v = (e.pz[i] + HALF) / STEP, a = Math.min(1.1, 3.14 * r * r / (STEP * STEP) * 1.7), i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0; if (i0 < 0 || j0 < 0 || i0 >= NV - 1 || j0 >= NV - 1) continue; const k = j0 * NV + i0; D[k] += a * (1 - fu) * (1 - fv); D[k + 1] += a * fu * (1 - fv); D[k + NV] += a * (1 - fu) * fv; D[k + NV + 1] += a * fu * fv; } }
+  const G = grassU.uGround.value, g = G && G.image.data; for (let k = 0; k < D.length; k++) { const d = Math.min(1, D[k]); O[k] = d * 255; if (g && d > 0.15) g[k * 4 + 3] *= 1 - 0.5 * smooth(0.3, 0.95, d); } if (G) G.needsUpdate = true;
+  WOOD_U.value.dispose(); const t = WOOD_U.value = new THREE.DataTexture(O, NV, NV, THREE.RedFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
 }
 function buildTrees(extra) { // extra: hand-placed plants, each with its own list
   if (!extra) treeTiles.length = 0; _lodKey = '';
@@ -6191,7 +6208,7 @@ const steps = [
   ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); woodThr = null; village = findVillage(); }],
   ['painting land', () => { layFarm(); buildTerrain(); buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
-  ['growing plants', () => buildTrees()],
+  ['growing plants', () => { buildTrees(); layWoodFloor(); }],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
   ['building the village', () => { buildVillage(); buildNest(); buildGrounds(); buildLife(); buildFarmEdges(); }],
   ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); buildLeaves(); buildWeeds(); }],
