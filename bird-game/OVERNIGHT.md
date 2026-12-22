@@ -354,3 +354,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Boulders in shade are grey like the cliffs instead of navy (all quality levels).
 - Lite boulders take their noise from a 64x64 picture (`speckTexture`) instead of computing it.
 - Lite canopy: side views now come in eight directions and are scaled for the slope, so crowns on hillsides are round instead of feather-shaped.
+
+## v130: windows on every wall
+- `dressGable`: framed, shuttered windows in the front and back gable ends (own random sequence, so nothing else moves). Lite also gets shutters on the long sides.
+- Coral islands boards: worn paint now follows each plank instead of rusty blobs.
