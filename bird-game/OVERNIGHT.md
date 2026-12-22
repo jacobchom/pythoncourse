@@ -368,3 +368,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - `dressChurch(dome)`: limewashed mission church with painted foot, tower cornices and pilasters, arched windows and belfry with a bell, carved doorway, buttresses, scrolled gables.
 - `dressAdobe`: painted window frames and doors, timber lintels, windows front and back, colour bands, corner buttresses (`Q`, its own random sequence). High/Medium also get roof spouts and chilli strings. Pots stand on a mud bench instead of floating.
 - Village view in the test browser: Lite about 5% slower than v131, High about 5-8% slower (one run). Buttresses are not solid.
+
+## v133: Red canyon's market square
+- `buildSquare()`: well, five striped stalls, carts, four pole corrals and strings of paper flags that flutter (`flags` shader, `uv.y` = how free that corner is). Own random sequence; none of it is solid.
+- `growAgave` / `growPear`: solid-coloured plants (uv -2), placed by `buildScrub()` away from the square.
+- Desert paths are packed red earth, so they show in High.
+- Village view in the test browser: Lite level with v132, High about 5-15% slower (+14% triangles). Distant pears are simplified; soft plants use full models only within 50 m (High), 35 m (Medium), 28 m (Lite).
