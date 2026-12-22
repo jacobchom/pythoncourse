@@ -213,3 +213,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Gusts:** `grassU.uGust` carries the wind offset; pale waves run over the grass and bend it.
 - **Shade:** more skylight on ground and grass, so woodland floors and shaded slopes are no longer near black.
 - Cost over the fields: about 0 to 15% more frame time in the software renderer (noisy).
+
+## v106: storms, blowing sand and snow, tumbleweeds
+- **Overcast and storm sky:** the cloud deck turns into heavy lumped rain cloud as `over` rises (`uSt`); fair-weather puffs fade out under it (`clear` in `updateCloudFade`).
+- **Rain veils** (`rainVeil`): nine distant slanted curtains, not in Lite. **Lightning** (`strike`): a forked channel to the ground plus a glow in the cloud; thunder delay now follows its distance.
+- **Sea in bad weather:** no land mirror when rough (it showed as bright dashes), greyer shallows, finer foam, more whitecaps.
+- **Ground wind:** streaks of sand (desert) or snow run downwind in the ground shader (`BLOW_U`). **Tumbleweeds** (`buildWeeds`): 16 round the camera on the desert map, 6 in Lite.
+- `reg.js hunt` may print `carry: false` for the bird: prey is eaten after 5 s, about when the test looks.
