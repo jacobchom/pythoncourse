@@ -200,3 +200,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Wings** (`wingBase`, `poseWings`): per-species beat rate, slow downstroke, wrist folds on the upstroke, twist and tip bend. `FOLD` sets the closed wing.
 - **Eye control** (`gaze*`, `eye*`): MediaPipe face tracker in a worker (JS from jsDelivr, model and wasm in `assets/eye/` as base64 text). 12-dot fit plus a head-turn stage (`eyeFit`), one-euro filter, `gazeSteer` writes the same `aim` the mouse uses. Needs the `camera` capability; allowing it reloads the page.
 - Tests with a simulated gaze: 90° turn about 4 s, 8/10 rabbits, 1 crash in 42 wandering flights. Never tested with a real person's eyes.
+
+## v104: clouds, blowing leaves, chimney smoke
+- **Clouds:** live billow detail added in the cloud material as a cloud gets bigger on screen, ragged edges, grey bases, and warm sides and bellies when the sun is low (`uSunHi`). Clouds not sitting on a thermal drift with the wind and wrap round the map.
+- **Leaves** (`buildLeaves`, `updateLeaves`): up to 420 (60 in Lite) shaken off trees within 60 m of the camera; they flutter, land, hop in gusts and settle. Colours per map. They use `Math.random`, not the shared `rand`.
+- **Smoke** (`buildSmoke`): about half the chimneys, animated in the vertex shader, leans with `WIND`. Not on the desert map (no chimneys) or in Lite.
+- Test hook: `__updraft.leafRun(seconds)`.

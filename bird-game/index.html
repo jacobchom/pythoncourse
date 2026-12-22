@@ -1570,7 +1570,7 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
       if (isRock) { col.set(spec.col).multiplyScalar(0.8 + rand() * 0.35); im.setColorAt(i, col); if (t.H > 2.5) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * 0.5, base: t.h, top: t.h + t.H * 0.35, kind: 'rock' }); return; }
       // real canopies are darker than they look and vary tree to tree: olive, blue-green, a few yellowing
       const hv = rand(), v1 = rand(), v2 = rand(), tc = PLANT_TINT[spec.geo]; col.setRGB(...tc); if (spec.geo !== 'cactus') { col.multiplyScalar(0.78 + v1 * 0.5); col.r *= hv < 0.1 ? 1.3 : 0.88 + v2 * 0.26; col.b *= 0.8 + v2 * 0.4; } im.setColorAt(i, col);
-      if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree' });
+      if (t.H > 3) addObstacle({ x: t.x, z: t.z, r: t.H * t.w * (spec.geo === 'cactus' ? 0.12 : spec.geo === 'palm' ? 0.2 : 0.36), base: t.h, top: t.h + t.H * 0.97, kind: 'tree', leafy: spec.geo !== 'cactus' });
     });
     im.castShadow = spec.geo !== 'fern'; im.receiveShadow = true;
     im.computeBoundingSphere();
@@ -1760,6 +1760,31 @@ const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
   vertexShader: 'varying float vT; varying vec3 vN, vV; void main(){ vT = 1. - clamp(position.x / 260., 0., 1.); vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'uniform float uA; varying float vT; varying vec3 vN, vV; void main(){ float soft = pow(abs(dot(normalize(vN), normalize(vV))), 2.); gl_FragColor = vec4(vec3(1., .93, .7) * uA * pow(vT, 2.5) * soft, 1.); }' });
 let villageLamps = null;
+// woodsmoke from the chimneys: every puff lives on the graphics card, rising, spreading and leaning over with the wind
+const SMOKE_U = { uT: { value: 0 }, uW: { value: new THREE.Vector2() }, uFogC2: { value: FOG_COLOR }, uFD: { value: 0 }, uSky: null, uSun: null, uFogA: { value: FOGA }, uFogB: { value: FOGB }, uFogC: { value: FOGC } };
+let smoke = null;
+function buildSmoke(homes) {
+  smoke = null; const R = mulberry32(4242), src = homes.filter(h => h.flue && R() < 0.5); if (!src.length) return;
+  const per = LITE ? 10 : 22, geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1)), o = new Float32Array(src.length * per * 3), k = new Float32Array(src.length * per * 3);
+  src.forEach((h, i) => { const strong = 0.6 + R() * 0.7; for (let j = 0; j < per; j++) { const n = (i * per + j) * 3; o.set(h.flue, n); k[n] = (j + R() * 0.7) / per; k[n + 1] = R(); k[n + 2] = strong; } });
+  geo.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 3)); geo.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 3)); geo.instanceCount = src.length * per;
+  SMOKE_U.uSky = CLOUD_U.sky; SMOKE_U.uSun = CLOUD_U.sun;
+  smoke = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: SMOKE_U,
+    vertexShader: `attribute vec3 aO, aK; uniform float uT; uniform vec2 uW; varying vec2 vU; varying float vA, vR; varying vec3 vRay;
+      void main(){ float a = fract(uT / 13. + aK.x), w = length(uW); vR = aK.y; vU = uv * 2. - 1.;
+        vec3 p = aO; p.y += (1. - exp(-a * 2.2)) * 17. * aK.z / (1. + w * .1); p.xz += uW * pow(a, 1.35) * 8.; // rises fast while hot, then drifts
+        p.x += sin(uT * .5 + aK.x * 11. + aO.x) * a * 1.4; p.z += cos(uT * .4 + aK.x * 9. + aO.z) * a * 1.4;
+        vA = smoothstep(0., .05, a) * pow(1. - a, 1.6) * .5 * aK.z; float s = .7 + a * (6. + 3. * aK.y), an = aK.y * 6.28 + a * 1.5; vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * position.xy;
+        vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += q * s; vRay = p - cameraPosition; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: FOG_GLSL + `uniform vec3 uSky, uSun, uFogC2; uniform float uFD, uT; varying vec2 vU; varying float vA, vR; varying vec3 vRay;
+      void main(){ float r = length(vU), n = csNoise(vU * 2.2 + vR * 40.) * .65 + csNoise(vU * 5. + vR * 17. + uT * .1) * .35, a = smoothstep(1., .15, r + (n - .5) * .9) * vA; if (a < .004) discard;
+        gl_FragColor = vec4(applyFog((uSky * .8 + uSun * (.55 + .5 * n)) * .85, vRay, uFogC2, uFD), a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  smoke.frustumCulled = false; smoke.renderOrder = 2; world.add(smoke);
+}
+function updateSmoke() { if (!smoke) return; smoke.visible = camera.position.distanceToSquared(village) < 2.6e6; SMOKE_U.uT.value = clock; SMOKE_U.uW.value.set(WIND.x, WIND.z); SMOKE_U.uFD.value = scene.fog.density; }
 function buildVillage() {
   _houseN = 0; const homes = village.homes = [];
   const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
@@ -1829,7 +1854,8 @@ function buildVillage() {
       const chim = new THREE.Mesh(box, M(0x7b6a5e)); chim.scale.set(1, 2.6, 1); chim.position.set(w * 0.25, hh + w * 0.2, d * 0.2);
       house.add(walls, roof, chim);
     }
-    homes.push({ x, z, w, d, yaw, h, yard: yard && [yard[0] * w / 8, yard[1] * d / 11] });
+    const fx = 2 * w / 8, fz = -2.2 * d / 11, flue = flat || !mdlH || LITE ? null : [x + fx * Math.cos(yaw) + fz * Math.sin(yaw), h + 0.5 + 9.2 * (hh - 0.5) / 5, z - fx * Math.sin(yaw) + fz * Math.cos(yaw)];
+    homes.push({ x, z, w, d, yaw, h, flue, yard: yard && [yard[0] * w / 8, yard[1] * d / 11] });
     house.position.set(x, h, z); house.rotation.y = yaw;
     house.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(house);
@@ -1872,6 +1898,7 @@ function buildVillage() {
     villageLamps = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 13, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff }));
     villageLamps.visible = false; villageLamps.frustumCulled = false; world.add(villageLamps);
   }
+  buildSmoke(homes);
   if (!B.coast) { mergeStatic(g); world.add(fixed(g)); return; }
   // lighthouse on the nearest coast
   const dir = new THREE.Vector2(village.x, village.z).normalize();
@@ -2048,23 +2075,36 @@ const cloudAtlas = (() => {
   }
   renderer.setRenderTarget(old); renderer.autoClear = ac; mat.dispose(); n3.dispose(); return rt.texture;
 })();
-const cloudMats = [], cloudSprites = [], CLOUD_BRIGHT = 2.6; // clouds are tone mapped like everything else, so they are authored brighter than white
+const cloudMats = [], cloudSprites = [], CLOUD_BRIGHT = 2.05; // clouds are tone mapped like everything else, so they are authored brighter than white
 const CLOUD_MAX = 600;
 const cloudGeo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
 cloudGeo.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_MAX).fill(1), 1));
 cloudGeo.setAttribute('aTile', new THREE.InstancedBufferAttribute(new Float32Array(CLOUD_MAX), 1));
 const cloudMesh = new THREE.InstancedMesh(cloudGeo, new THREE.MeshBasicMaterial({ map: cloudAtlas, transparent: true, depthWrite: false, fog: true }), CLOUD_MAX);
 const SKY_F = { value: new THREE.Color(0.8, 0.9, 1) }; // soft sky light added inside plumage, follows time and weather
-const CLOUD_U = { sky: { value: new THREE.Color(0.36, 0.42, 0.52) }, sun: { value: new THREE.Color(0.78, 0.74, 0.68) } }; // skylight and sunlight on the clouds
+const CLOUD_U = { sky: { value: new THREE.Color(0.36, 0.42, 0.52) }, sun: { value: new THREE.Color(0.78, 0.74, 0.68) }, t: { value: 0 }, hi: { value: 0.5 } }; // skylight and sunlight on the clouds
 cloudMesh.material.onBeforeCompile = sh => {
-  sh.uniforms.uSunD = { value: sunDir }; sh.uniforms.uCSky = CLOUD_U.sky; sh.uniforms.uCSun = CLOUD_U.sun;
-  sh.vertexShader = 'uniform vec3 uSunD; varying vec3 vSunV; attribute float aFade, aTile; varying float vFade, vFlip;\n' + sh.vertexShader
-    .replace('#include <uv_vertex>', '#include <uv_vertex>\n vFlip = step(8.5, aTile); float ti = aTile - 9. * vFlip; vMapUv = (vec2(mix(uv.x, 1. - uv.x, vFlip), uv.y) + vec2(mod(ti, 3.), floor(ti / 3. + .01))) / 3.; vFade = aFade;')
+  sh.uniforms.uSunD = { value: sunDir }; sh.uniforms.uCSky = CLOUD_U.sky; sh.uniforms.uCSun = CLOUD_U.sun; sh.uniforms.uCT = CLOUD_U.t; sh.uniforms.uSunHi = CLOUD_U.hi;
+  sh.vertexShader = 'uniform vec3 uSunD; varying vec3 vSunV; attribute float aFade, aTile; varying float vFade, vFlip; varying vec3 vCl;\n' + sh.vertexShader
+    .replace('#include <uv_vertex>', '#include <uv_vertex>\n vFlip = step(8.5, aTile); float ti = aTile - 9. * vFlip; vCl = vec3(uv, aTile); vMapUv = (vec2(mix(uv.x, 1. - uv.x, vFlip), uv.y) + vec2(mod(ti, 3.), floor(ti / 3. + .01))) / 3.; vFade = aFade;')
     .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.);\n vSunV = (viewMatrix * vec4(uSunD, 0.)).xyz; mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);\n gl_Position = projectionMatrix * mvPosition;');
-  sh.fragmentShader = 'uniform vec3 uCSky, uCSun; varying float vFade, vFlip; varying vec3 vSunV;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec4 cl = texture2D(map, vMapUv); if (vFlip > .5) cl.rg = cl.gr; vec3 sv = normalize(vSunV);
+  sh.fragmentShader = `uniform vec3 uCSky, uCSun; uniform float uCT, uSunHi; varying float vFade, vFlip; varying vec3 vSunV, vCl;
+    float cvh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float cvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(cvh(i), cvh(i + vec2(1., 0.)), f.x), mix(cvh(i + vec2(0., 1.)), cvh(i + vec2(1., 1.)), f.x), f.y); }
+    float bil(vec2 p){ p = mat2(.8, .6, -.6, .8) * p; return 1. - abs(cvn(p) + cvn(mat2(.28, .96, -.96, .28) * p * 1.13 + 7.) - 1.); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 sv = normalize(vSunV); vec2 cp = vCl.xy + vCl.z * 3.1; float fw = fwidth(vCl.x);
+      // live billows: finer lumps appear as the cloud gets bigger on screen, and they slowly churn
+      float k1 = 1. - smoothstep(.02, .05, fw * 14. * .35), k2 = 1. - smoothstep(.03, .09, fw * 30.), k3 = 1. - smoothstep(.03, .09, fw * 70.); vec2 cq = cp + vec2(cvn(cp * 6. + uCT * .02), cvn(cp * 6. + 9. - uCT * .02)) * .06;
+      vec2 so = sv.xy * .012; float b1 = bil(cq * 13. + uCT * .03), b2 = k2 > 0. ? bil(cq * 29. - uCT * .05) : .5, b3 = k3 > 0. ? bil(cq * 63. + uCT * .07) : .5;
+      float lump = (b1 - .5) * .5 * k1 + (b2 - .5) * .3 * k2 + (b3 - .5) * .2 * k3, lit = k2 > 0. ? (b2 - bil((cq + so) * 29. - uCT * .05)) * .5 * k2 + (b1 - bil((cq + so * 2.) * 13. + uCT * .03)) * .5 * k1 : 0.;
+      vec4 cl = texture2D(map, vMapUv + (vec2(b1, b2) - .5) * .003 * k1); if (vFlip > .5) cl.rg = cl.gr;
+      cl.a = clamp((cl.a - (1. - cl.a) * (.6 - lump * 3.4) * step(.001, cl.a)) , 0., 1.); cl.a *= mix(1., smoothstep(0., .55, cl.a + lump * .5), k2); // ragged, wispy rims
+      cl.rgb = clamp(cl.rgb * (1. + lump * .5) + lit * vec3(.75, .75, .2), 0., 1.4);
       float side = smoothstep(-.6, .6, sv.x), key = mix(cl.r, cl.g, side), back = smoothstep(.2, 1., -sv.z); // sun behind the cloud: the face toward us goes grey and the thin rim lights up
       key = mix(key, .32 + .9 * pow(1. - cl.a, 1.2) + key * .3, back * .75);
-      diffuseColor.rgb *= uCSky * cl.b + uCSun * key; diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
+      key = smoothstep(.12, 1.02, key); key *= key * .55 + .5; float under = smoothstep(.2, .62, vCl.y), low = 1. - smoothstep(.06, .42, uSunHi); // a low sun lights the sides and bellies, a high one leaves the base in shade
+      key *= mix(mix(.4, 1., under), 1.05, low);
+      vec3 sc = uCSun / max(uCSun.r, .001); sc = mix(uCSun, pow(sc, vec3(1.9)) * uCSun.r, low); // tone mapping bleaches bright colours, so a low sun is authored deeper
+      diffuseColor.rgb *= uCSky * (.25 + .7 * cl.b * cl.b) * mix(.75, 1., under) + sc * key * mix(1.02, .74, low); diffuseColor.a *= cl.a;`).replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
 };
 cloudMesh.material.customProgramCacheKey = () => 'cloudbb';
 cloudMesh.frustumCulled = false; cloudMesh.count = 0; cloudMesh.renderOrder = 1;
@@ -2086,7 +2126,10 @@ function cloudCluster(x, y, z, size) {
 // then write the batch, sorted far to near so overlapping puffs blend correctly
 const _cm = new THREE.Matrix4(), _cs = new THREE.Vector3(), _cq = new THREE.Quaternion();
 function updateCloudFade() {
-  let mist = 0; const cp = camera.position;
+  const cdt = clamp(clock - (updateCloudFade.t ?? clock), 0, 0.1); updateCloudFade.t = clock;
+  for (const sp of cloudSprites) if (sp.free) { sp.pos.x += WIND.x * 1.6 * cdt; sp.pos.z += WIND.z * 1.6 * cdt; }
+  for (const sp of cloudSprites) if (sp.free) { const c = sp.free, l = Math.hypot(c.x, c.z); if (l > 9800 && c.x * WIND.x + c.z * WIND.z > 0) { const dx = -c.x * 1.98, dz = -c.z * 1.98; for (const q of cloudSprites) if (q.free === c) { q.pos.x += dx; q.pos.z += dz; } } } // off one edge, in at the other
+  let mist = 0; const cp = camera.position; CLOUD_U.t.value = clock; CLOUD_U.hi.value = sunDir.y;
   for (const sp of cloudSprites) {
     const r = sp.s * 0.5, d = sp.d = sp.pos.distanceTo(cp);
     if (d > r * 2.2) { sp.material.opacity = 1; continue; }
@@ -2204,7 +2247,7 @@ function buildThermals() {
   for (let i = 0; i < 80; i++) {
     let bx = 0, bz = 0, bd = -1;
     for (let k = 0; k < 9; k++) { const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 9500, x = Math.cos(a) * r, z = Math.sin(a) * r; let d = 1e9; for (const c of C) d = Math.min(d, Math.hypot(c[0] - x, c[1] - z)); if (d > bd) { bd = d; bx = x; bz = z; } }
-    C.push([bx, bz]); const q = rand(); cloudCluster(bx, 560 + rand() * 260, bz, 120 + q * q * 300);
+    C.push([bx, bz]); const q = rand(), grp = cloudCluster(bx, 560 + rand() * 260, bz, 120 + q * q * 300); for (const sp of grp) sp.free = grp[0].pos; // these ride the wind; clouds over rising air stay put
   }
 }
 // dust motes that spiral up inside thermals so they can be spotted
@@ -2246,6 +2289,37 @@ function updateDrift(dt) {
     driftP[i * 3] = x; driftP[i * 3 + 1] = y; driftP[i * 3 + 2] = z; out[i * 3] = x; out[i * 3 + 1] = y; out[i * 3 + 2] = z;
   }
   drift.geometry.attributes.position.needsUpdate = true;
+}
+// leaves: shaken off the trees around you, fluttering down on the wind, tumbling along the ground and settling
+const LEAF_N = LITE ? 60 : 420, leaves = []; let leafMesh = null, leafSrc = [], leafT = 0;
+const LEAF_COL = { island: [0x6f8f2e, 0x8fa53a, 0xb98f2c, 0xa85a22, 0x5d7a28], tropics: [0x4f8a2c, 0x7ba23a, 0xd8587a, 0xe9a0b4, 0x9aa83a], arctic: [0x5d6b3a, 0x7a6a3c, 0x8a7a4a, 0x4c5a34, 0x9a8450], desert: [0x9a7b42, 0xb89455, 0x7d6a3a, 0xa8844c, 0x8c7440] };
+const leafMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); // light glows through a leaf, so the far side is never black
+leafMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * .7 + diffuseColor.rgb * .55;\n#include <opaque_fragment>'); };
+function buildLeaves() {
+  if (!leafMesh) {
+    const g = new THREE.BufferGeometry(); // a pointed leaf, folded along its midrib so it catches the light as it turns
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0.24, 0.07, -0.08, 0, 0, 0, -0.24, 0.07, -0.08, 0.16, 0.05, 0.26, -0.16, 0.05, 0.26, 0, 0.03, 0.55], 3));
+    g.setIndex([0, 2, 1, 0, 3, 2, 1, 2, 4, 3, 5, 2, 2, 6, 4, 2, 5, 6]); g.computeVertexNormals();
+    leafMesh = new THREE.InstancedMesh(g, leafMat, LEAF_N); leafMesh.frustumCulled = false; leafMesh.setColorAt(0, new THREE.Color()); scene.add(leafMesh);
+    for (let i = 0; i < LEAF_N; i++) leaves.push({ p: new THREE.Vector3(), a: 0, b: 0, c: 0, sp: 0, s: 0, life: 0, rest: 0, f: Math.random() * 6.28 });
+  }
+  const C = LEAF_COL[settings.biome] || LEAF_COL.island, k = new THREE.Color();
+  leaves.forEach((l, i) => { l.life = 0; l.s = 0; leafMesh.setColorAt(i, k.setHex(C[Math.floor(Math.random() * C.length)]).multiplyScalar(0.75 + Math.random() * 0.5)); }); leafMesh.instanceColor.needsUpdate = true;
+}
+const _lfm = new THREE.Matrix4(), _lfq = new THREE.Quaternion(), _lfe = new THREE.Euler(), _lfs = new THREE.Vector3();
+function updateLeaves(dt) {
+  if (!leafMesh) return; const cp = camera.position, wind = wx.p.wind, low = cp.y - Math.max(terrainH(cp.x, cp.z), SEA) < 130; leafMesh.visible = low && qual.level < 4; if (!leafMesh.visible) return;
+  if ((leafT -= dt) <= 0) { leafT = 0.5; leafSrc.length = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const x = cp.x + i * OB_CELL, z = cp.z + j * OB_CELL, L = obstacles.get(Math.floor(x / OB_CELL) + ',' + Math.floor(z / OB_CELL)); if (L) for (const o of L) if (o.leafy && Math.hypot(o.x - cp.x, o.z - cp.z) < 60) leafSrc.push(o); } }
+  const gust = 0.6 + 0.5 * Math.sin(clock * 0.31) + 0.35 * Math.sin(clock * 0.83 + 1), want = Math.min(LEAF_N, leafSrc.length * 26 * (0.6 + 0.5 * wind)), wxv = WIND.x * (0.35 + 0.35 * gust), wzv = WIND.z * (0.35 + 0.35 * gust);
+  let births = 6 + wind * 4;
+  for (let i = 0; i < LEAF_N; i++) { const l = leaves[i];
+    if (l.life <= 0) { if (i < want && births > 0 && Math.random() < 0.08) { births--; const o = leafSrc[Math.floor(Math.random() * leafSrc.length)], a = Math.random() * 6.28, r = o.r * (0.5 + 0.6 * Math.random()), g = terrainH(o.x, o.z); l.p.set(o.x + Math.cos(a) * r, g + (o.top - g) * (0.35 + 0.55 * Math.random()), o.z + Math.sin(a) * r); l.life = 9 + Math.random() * 9; l.rest = 0; l.s = 0; l.sp = 0.7 + Math.random() * 0.6; l.size = 0.26 + Math.random() * 0.26; } else { _lfm.makeScale(0, 0, 0); leafMesh.setMatrixAt(i, _lfm); continue; } }
+    l.life -= dt; l.f += dt * (2 + l.sp * 2.2); const g = Math.max(terrainH(l.p.x, l.p.z), SEA) + 0.04, sway = Math.sin(l.f), high = l.p.y > g + 0.05;
+    if (high) { l.p.x += (wxv * 1.5 + Math.cos(l.a) * sway * 1.1) * dt; l.p.z += (wzv * 1.5 + Math.sin(l.a) * sway * 1.1) * dt; l.p.y += (-0.75 * l.sp - 0.55 * Math.abs(Math.cos(l.f)) + 0.7 * Math.max(0, gust - 0.9) * wind) * dt; l.a += dt * 0.9 * l.sp; l.b = sway * 0.9; l.c += dt * 2.4 * l.sp; if (l.p.y < g) l.p.y = g; }
+    else { const hop = gust * wind > 1.15 && l.p.y > SEA + 0.1; l.p.y = g; if (hop) { l.p.x += wxv * 1.2 * dt; l.p.z += wzv * 1.2 * dt; l.c += dt * 5; l.p.y = Math.max(terrainH(l.p.x, l.p.z), SEA) + 0.05 + 0.12 * Math.abs(Math.sin(l.f * 2)); } else { l.b *= 1 - Math.min(1, dt * 5); l.c = damp(l.c, Math.round(l.c / Math.PI) * Math.PI, 5, dt); } }
+    if (l.p.distanceToSquared(cp) > 7000) l.life = 0;
+    l.s = damp(l.s, l.life < 0.8 ? 0 : 1, 4, dt); _lfm.compose(l.p, _lfq.setFromEuler(_lfe.set(l.b, l.a, l.c)), _lfs.setScalar(l.s * l.size)); leafMesh.setMatrixAt(i, _lfm); }
+  leafMesh.instanceMatrix.needsUpdate = true;
 }
 function updateMotes(dt) {
   const pos = motes.geometry.attributes.position.array;
@@ -5897,7 +5971,7 @@ function frame(now) {
   updateBirdVisual(dt);
   updateFlock(dt);
   if (started) updatePrey(playing() ? dt : 0);
-  updateMotes(dt); updateDrift(dt); updateDebug(dt);
+  updateMotes(dt); updateDrift(dt); updateLeaves(dt); updateSmoke(); updateDebug(dt);
   updateParts(dt);
   if (!started) { orbitYaw += dt * 0.12; lastDrag = clock; }
   recordKC();
@@ -5956,7 +6030,7 @@ const steps = [
   ['growing plants', () => buildTrees()],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
   ['building the village', () => { buildVillage(); buildNest(); buildGrounds(); }],
-  ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); }],
+  ['raising thermals', () => { buildThermals(); buildMotes(); buildDrift(); buildLeaves(); }],
   ['placing rings', () => { buildRings(); buildFlock(); buildMinimap(); }],
   ['releasing animals', () => { buildPrey(); buildPredators(); }],
   ['setting the sky', () => { applyTimeOfDay(settings.tod); applyQuality(); syncMenu(); setWeather('clear', false); }],
@@ -5985,6 +6059,7 @@ function boot() {
   buildWorld(() => {
     $('go').focus();
     window.__updraft = {
+      leafRun(sec) { for (let t = 0; t < sec; t += 0.033) { clock += 0.033; updateLeaves(0.033); } return leaves.filter(l => l.life > 0).length; },
       gaze, eyeSample, eyeFit, eyeCal, readInput, updateHud, updateCamera,
       birdMesh: () => birdMesh, footCam(v) { footCam = v; }, pose(inp, sec) { for (let t = 0; t < sec; t += 1 / 60) { this.sim(1 / 60, inp); clock += 1 / 60; updateBirdVisual(1 / 60); } },
       net, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
