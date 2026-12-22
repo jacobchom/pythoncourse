@@ -242,3 +242,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Woodland floor** (`layWoodFloor`, `WOOD_U`): a map of how much canopy hangs over the ground. Under dense trees: fallen leaves, moss, thinner grass, deeper shade. High and Medium; Lite only gets the thinner grass.
 - **Snow sparkle:** crystals within 60 m glint toward the sun and wink as you move. Off at dusk.
 - Speed against v109: same within about 1% (fastest of three, `fcost.js` and `vcost.js`).
+
+## v111: Red canyon ground
+- **Sand:** hand-width wind ripples on drifts, cracked clay pans, loose stones, slow colour changes across the flats. High and Medium.
+- **Sagebrush** (`buildScrub`) within about 1.7 km of the town, with its own random sequence so animals and trees don't move. Lite gets fewer.
+- **Paths** in the canyon are brown earth, not grey gravel.
+- **Walls:** rain streaks on plaster and stone are fine and faint instead of dark curtains (all quality levels).
+- Speed, canyon village view against v110: about 3% slower (952 vs 924 ms, fastest of three).
