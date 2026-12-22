@@ -483,7 +483,7 @@ function paintIsland(x, z, h, slope, n1, n2, c) {
   if (h < (paintFine ? (slope > 0.32 ? -9 : 0.2) : 3 + n2 * 1.5)) return c.copy(P.sand).lerp(P.wet, clamp(1 - h, 0, 1) * 0.6);
   c.copy(P.g1).lerp(P.g2, clamp(n1 * 0.7 + 0.5, 0, 1));
   c.lerp(P.dry, clamp(n2 * 0.4 + 0.15, 0, 0.5));
-  if (LITE) { const id = farmCell(x, z); if (id) c.lerp(_c2.setRGB(...FARM_RGB[id]), 0.85); } // the full ground shader draws the fields itself, sharp to the row
+  // fields are drawn by the ground shader, sharp to the row
   c.lerp(_c2.copy(P.rock).lerp(P.rock2, n1 * 0.5 + 0.5), clamp(smooth(0.55, 0.95, slope + n2 * 0.12) + smooth(260, 420, h) * 0.6, 0, 1));
   return c.lerp(P.snow, smooth(470, 560, h + n1 * 60) * (1 - smooth(0.9, 1.3, slope)));
 }
@@ -939,7 +939,7 @@ function buildTerrain() {
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     Object.assign(sh.uniforms, VP); sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTW = transformed;');
-    sh.uniforms.uEve = EVE_U; sh.fragmentShader = VP_GLSL + 'uniform float uEve; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
+    sh.uniforms.uEve = EVE_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = VP_GLSL + FARM_GLSL + 'uniform float uEve; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.;
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4; vec3 vCC = vColor; float er = a2.g * .6 + a1.g * .4 - .75;
       if (uSnow < 300.) { float f = smoothstep(.3, .74, min(min(vCC.r, vCC.g), vCC.b)); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), smoothstep(.42, .6, f + er * 1.1) * step(.001, f)); }
       { float st = length(cross(normalize(cross(dFdx(vTW), dFdy(vTW))), vec3(0., 1., 0.))); vCC = mix(vCC, mix(uWetC * .85, uSandC, smoothstep(.5, 1., vTW.y + er)), uBeach * (1. - smoothstep(2., 3., vTW.y - er * 3.)) * smoothstep(-5., -1., vTW.y) * (1. - smoothstep(.4, .65, st))); }
@@ -953,6 +953,9 @@ function buildTerrain() {
       diffuseColor.rgb *= mix(vec3(pm * 1.1), mix(vec3(1.), tf, .8 * tfd) * (.7 + .3 * pm), gw); { vec3 fn = abs(normalize(cross(dFdx(vTW), dFdy(vTW)))); float stp = 1. - fn.y, rk = max(rw, smoothstep(.12, .4, stp)); vec2 w = fn.xz / max(fn.x + fn.z, 1e-3); // rock: one look at the crag picture per side
         vec4 k = texture2D(uCrag, vTW.zy / 61.) * w.x + texture2D(uCrag, vTW.xy / 61. + .4) * w.y; float bed = .8 * sin(vTW.y * .075 + k.b * 2. + a2.g * 2.) + .5 * sin(vTW.y * .19 + 1.3) + .35 * sin(vTW.y * .47);
         vec3 rc = vec3((.45 + 1.05 * k.b) * (1. - .45 * k.a)) * mix(vec3(1.), mix(vec3(.8, .7, .68), vec3(1.2, 1.22, 1.24), smoothstep(-1.1, 1.2, bed)), uMesa); diffuseColor.rgb *= mix(vec3(1.), rc, rk); }
+      { vec4 fm = farm(vTW.xz); if (fm.x > .5) { vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; float open = 1. - smoothstep(.25, .5, max(vm.r, vm.g)), px = fwidth(fm.y), sp = fm.x < 1.5 ? .5 : fm.x < 2.5 ? .8 : fm.x < 3.5 ? .9 : fm.x < 4.5 ? .7 : fm.x < 5.5 ? 7. : .8, row = sin(fm.y / sp * 6.2832) * (1. - smoothstep(sp * .18, sp * .5, px)), tram = (1. - smoothstep(.25, .5, abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9))) * (1. - smoothstep(1., 4., px)) * step(fm.x, 4.5);
+        vec3 cc = cropCol(fm.x) * (.72 + .5 * fm.w) * (1. + .4 * (pm - .7)) * (1. + (fm.x > 2.5 && fm.x < 3.5 ? .4 : .22) * row) * (1. - .3 * tram);
+        diffuseColor.rgb *= vCC; vCC = vec3(1.); diffuseColor.rgb = mix(diffuseColor.rgb, cc, open * smoothstep(1.6, 2.7, fm.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.04, .065, .018) * (.7 + .6 * a1.r), open * .8 * (1. - smoothstep(1.1, 1.9, fm.z))); } } // crops in rows, tractor lines, a dark strip of hedge between
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } } // lamplight on the ground
@@ -1384,6 +1387,16 @@ function buildWater() {
     const inn = HALF * 0.985, far = 90000, sq = r => [[-r, -r], [r, -r], [r, r], [-r, r]].map(a => new THREE.Vector2(...a)), shp = new THREE.Shape(sq(far)); shp.holes.push(new THREE.Path(sq(inn).reverse())); // a square frame: the map is square, and a round hole laid haze over its corners
     const ring = new THREE.Mesh(new THREE.ShapeGeometry(shp).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }));
     ring.material.color = scene.fog.color; ring.position.y = B.outside - 0.6; ring.frustumCulled = false; world.add(fixed(ring));
+    // mesas beyond the map, each range paler than the one before, so the land runs on into the haze
+    const R = mulberry32(9091), P = [], A = [], I = []; for (const [rad, hmax, hz] of [[13600, 430, 0.5], [16800, 700, 0.68], [20200, 980, 0.83]]) { const N = LITE ? 240 : 720, base = P.length / 3; let h = 0.4, run = 0, to = 0.4;
+      for (let i = 0; i <= N; i++) { if (--run < 0) { run = Math.round(N / 720 * (4 + R() * R() * 46)); to = R() < 0.3 ? 0.06 + R() * 0.1 : (0.35 + Math.floor(R() * 4) * 0.18); } h = i > N - 8 ? lerp(h, 0.4, 0.4) : lerp(h, to, LITE ? 0.8 : 0.55); const a = i / N * 6.2832, x = Math.cos(a) * rad, z = Math.sin(a) * rad, t = h * hmax * (0.985 + R() * 0.03), k = 1 - 420 / rad;
+        P.push(x * k, B.outside - 1, z * k, x, B.outside + t * 0.42, z, x * 1.004, B.outside + t, z * 1.004); A.push(0, hz, t * 0.42 / 100, hz, t / 100, hz); if (i) { const b = base + i * 3, q = b - 3; for (const e of [0, 1]) I.push(q + e, q + e + 1, b + e, b + e, q + e + 1, b + e + 1); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I);
+    const far3 = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uF: { value: scene.fog.color } }, vertexShader: 'attribute vec2 aM; varying vec2 vM; void main(){ vM = aM; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform vec3 uF; varying vec2 vM; void main(){ float y = vM.x, b = .5 + .5 * sin(y * 5.1 + sin(y * 1.7) * 1.4); vec3 rock = uF * mix(vec3(.62, .36, .27), vec3(.92, .66, .5), b); gl_FragColor = vec4(mix(rock, uF, clamp(vM.y + .3 * exp(-y * 1.6), 0., 1.)), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); far3.frustumCulled = false; world.add(fixed(far3));
   }
   return mat;
 }

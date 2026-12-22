@@ -285,3 +285,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Outlying islands:** the fade into haze near the edge now depends on distance on the three sea maps, so they no longer turn into white blobs. The ground material has a cache key per map because its shader text now differs.
 - **Waterfalls:** neutral, slightly cool colour at sunset and dusk instead of pink.
 - Speed over open sea against v116: 917 vs 913 ms, fastest of three. No change.
+
+## v118: canyon horizon, Lite fields
+- **Red canyon:** three ranges of hazy mesas (`far3`) stand beyond the map, so the land no longer ends in a flat grey band. Scenery only; 13.6 to 20 km out, past where the bird can fly.
+- **Lite fields (Green isle):** drawn in the ground shader from the same field map as High: sharp edges, crop rows, tractor lines and a dark painted strip for the hedge. They used to be blurred smudges in the vertex colours. No real hedges or walls in Lite.
+- Trap for later: in the Lite ground shader `vCC` is multiplied in after the map step, so anything painted there must reset `vCC` to white.
+- Speed: Lite village 85 vs 83 ms. Canyon village first looked 11% slower on fastest of three; five more runs each gave 1280 vs 1324 ms, so noise.
