@@ -340,3 +340,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## v126: crisp hillsides
 - High/Medium: each ground point now carries how much bare rock (`aRock.x`), its shading (`.y`) and drifted snow (`.z`). The shader turns those into ragged per-pixel edges instead of 30 m smears, on all four maps.
 - Lite: the 24 nearest animals cast soft shadows (same mesh as the trees').
+
+## v127: melting snow, heather, and crisp hillsides in Lite
+- `aRock` = rock, shading, snow, heather per ground point, now in Lite too; `rockUniforms()` holds the colours. Lowland snow patches in the fjords are drawn per pixel (no blue halo); heather grows in cushions.
+- `terrainMix` keeps those weights for `buildGrass()`, so no grass grows through snow and the water still reflects it. Tree shadows on the fjords' snow are blue in Lite.
