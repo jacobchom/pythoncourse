@@ -104,6 +104,7 @@ class Command(BaseCommand):
         ]
         for card in cards:
             card.owner = me
+            card.source = f"Demo card. {card.source}".strip()
             card.save()
         for card in cards[4:]:
             for days_ago in (9, 8, 5):

@@ -77,3 +77,17 @@ All come from the environment.
 - Malware scanning for PDFs. Files are rebuilt and always downloaded, but not scanned
 - PostgreSQL in place of SQLite if many people will use it at once
 - Testing with a screen reader and with real students
+
+## Where each feature lives
+
+| # | Feature | Code | Tests | Known gaps |
+|---|---|---|---|---|
+| 1 | Accounts, subjects, topics, exam dates, demo data | `core/` | `test_core.py` | No password reset. Topics are typed in, not imported from specifications |
+| 2 | Coursework | `coursework/` | `test_coursework.py` | "Live NEA" relies on the student labelling it honestly |
+| 3 | Past papers | `theory/` | `test_theory_cards.py` | Marks are typed in by hand. Links are checked by domain, not opened |
+| 4 | FSRS flashcards | `cards/scheduling.py`, `cards/views.py` | `test_theory_cards.py` | Uses default FSRS settings, not tuned to each student |
+| 5 | Memorise | `cards/memorise.py` | `test_theory_cards.py` | Units must match as typed, so other ways of writing a unit count as wrong |
+| 6 | Dashboard | `core/progress.py`, `core/views.py` | `test_core.py` | Rating cut-offs are a design choice, not an exam board's |
+| 7 | Community | `community/` | `test_community_library.py` | No posting limits. Names and faces in photos are only caught by people |
+| 8 | Library | `library/` | `test_community_library.py` | A fact check is only as good as the reviewer |
+| 9 | AI feedback | `coursework/ai.py` | `test_coursework.py` | Tested with a stand-in service, never a real one |

@@ -19,7 +19,7 @@
 {% if mode == "letters" or mode == "type" %}{% if card.kind == "stat" %}<div class="grid2"><div><label for="value">Value</label><input id="value" name="value" autofocus></div><div><label for="unit">Unit</label><input id="unit" name="unit" autocapitalize="off"></div></div>{% else %}<div><label for="answer">Type it out</label><textarea id="answer" name="answer" rows="4" autofocus spellcheck="false"></textarea></div>{% endif %}{% endif %}
 <button{% if mode == "reveal" %} autofocus{% endif %}>{% if mode == "reveal" %}Show answer{% else %}Check{% endif %}</button></form>
 {% else %}
-<div class="answer diff break">
+<div class="answer diff break" tabindex="-1" autofocus>
 {% if result.stat %}<p><strong>{{ card.answer }}</strong></p><p class="small">You put {{ result.given }}. {% if result.value_ok and result.unit_ok %}<span class="same">Value and unit both right.</span>{% elif result.value_ok %}Right value, wrong unit.{% elif result.unit_ok %}Wrong value{% if card.unit %}, right unit{% endif %}.{% else %}Neither matches.{% endif %}</p>
 {% elif result %}<p>{% for p in result.parts %}{% if p.state == "missing" %}<ins>{{ p.text }}</ins>{% elif p.state == "extra" %}<del>{{ p.text }}</del>{% else %}<span class="{{ p.state }}">{{ p.text }}</span>{% endif %} {% endfor %}</p><p class="small soft">{{ result.score }}% right. Red and underlined is what you missed. Crossed out is what you typed instead.</p>
 {% else %}<p class="pre">{{ card.answer }}</p>{% endif %}
