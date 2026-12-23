@@ -92,7 +92,7 @@ These fixed-spot shots were taken after the first release (v145), as an audit. T
 
 ## Movement, checked with frame sequences
 - Trees: 8 small camera steps round a hedge, 4 round a pine: no popping.
-- Animals, 8 frames each: rabbit, red deer, reindeer, arctic fox and flying mallard cycle cleanly. The red fox was standing still and the pigeon's wings did not advance in the test rig, so those two show nothing either way.
+- Animals, 8 frames each: rabbit, red deer, reindeer, arctic fox and flying mallard cycle cleanly. The red fox and pigeon were shot again on the released build in High and Lite (`report/pass3_movement.jpg`): the fox runs through a full stride and the pigeon through full wingbeats. The first try showed neither because of faults in the test script, not the game.
 - Weather: blizzard snow and a Lite storm sky build up gradually over 8 frames. Water: reflections shift with the waves over 6 frames.
 - Ground does not move, so nothing to check there.
 
@@ -100,10 +100,10 @@ These fixed-spot shots were taken after the first release (v145), as an audit. T
 
 | Map | High ground | High cliff | High from the air | High low over water | Lite ground | Lite cliff | Lite from the air | Lite low over water |
 |---|---|---|---|---|---|---|---|---|
-| Green isle | 1.05 | 0.90 | 0.92 | 1.00 | 0.91 | 0.98 | 1.01 | 0.94 |
-| Frozen fjords | 0.96 | 1.01 | 0.90 | 1.01 | 0.95 | 0.95 | 0.93 | 0.92 |
-| Coral islands | 1.03 | 0.92 | 0.92 | 0.98 | 0.94 | 0.92 | 0.98 | 0.89 |
-| Red canyon | 0.91 | 0.96 | 0.81 | 0.97 | 0.94 | 0.95 | 1.00 | 0.95 |
+| Green isle | 1.03 | 0.90 | 0.92 | 1.00 | 0.92 | 0.98 | 1.01 | 0.94 |
+| Frozen fjords | 0.95 | 1.00 | 0.90 | 1.01 | 0.95 | 0.96 | 0.93 | 0.92 |
+| Coral islands | 1.03 | 0.92 | 0.92 | 0.98 | 0.94 | 0.93 | 0.98 | 0.89 |
+| Red canyon | 0.86 | 0.97 | 0.81 | 0.97 | 0.94 | 0.93 | 1.00 | 0.95 |
 
 Storms, timed for the first time (storm, blizzard or sandstorm):
 
@@ -114,7 +114,7 @@ Storms, timed for the first time (storm, blizzard or sandstorm):
 | Coral islands | 1.02 | 0.91 | 0.95 | 0.91 |
 | Red canyon | 0.95 | 1.00 | 0.95 | 1.02 |
 
-No graphics card, so several percent of noise. The same build against itself read 1.00. Coral islands ground and cliff on High were timed on the final build. The rest were timed during v145 or v146 work, before the last small shader edits; the final edit only skips work.
+No graphics card, so several percent of noise. The same build against itself read 1.00. All ground and cliff columns, High and Lite, were timed on the released v146 build. The from-the-air and low-over-water columns are from v145, and storms are from v146 just before its last small edit, which only skips work.
 
 ## Still fake after pass 3
 1. From high up: smooth hills, flat hard-edged snow patches.

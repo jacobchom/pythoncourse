@@ -485,5 +485,5 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Coral islands ground on High read 1.096 of v135; skipping far-ground work where it does not show brought it to 1.03 (control 1.00).
 - Storms timed for the first time: 0.90-1.06 of v135 on all maps.
 - Failed twice, moved on: near-black grass under trees in Lite on the Coral islands.
-- Movement sequences done for trees, animals, weather and water; red fox was standing and the pigeon did not animate in the test rig.
+- Movement sequences done for trees, animals, weather and water; red fox and pigeon reshot on the released build after fixing the test script, both fine. Ground and cliff timings rerun on the released build: 0.86-1.03.
 - Checks pass, 4 maps clean in High and Lite. Rabbits 8/10, no crash after a catch in either run, so the v145 one looks like chance.
