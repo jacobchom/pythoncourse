@@ -1,0 +1,116 @@
+# @poem key | then: quote | themes | point
+@spring
+I heard a thousand blended notes | nature | Harmony in nature: many voices, no conflict.
+In that sweet mood when pleasant thoughts / Bring sad thoughts to the mind | nature,loss | Beauty causes the sadness, because it shows what people have lost.
+To her fair works did Nature link / The human soul that through me ran | nature,identity | Humans belong to nature, which makes the break from it self-inflicted.
+What man has made of man | power,loss | The vague refrain lets the reader supply the cruelty.
+And 'tis my faith that every flower / Enjoys the air it breathes | nature,hope | He admits this is belief, not proof.
+Have I not reason to lament | loss,nature | The poem ends on a question, so responsibility passes to the reader.
+@england
+An old, mad, blind, despised, and dying King | power | The list strips George III of dignity one adjective at a time.
+mud from a muddy spring | power | Corruption is inherited: the source itself is dirty.
+But leechlike to their fainting country cling | power,conflict | Rulers are parasites feeding on a weak body.
+A people starved and stabbed | power,conflict | Alludes to Peterloo: the state kills by hunger and by blade.
+a glorious Phantom may / Burst | hope,power | Hope arrives only at the end, and 'may' keeps it uncertain.
+@shall
+Shall earth no more inspire thee | nature,loss | Nature speaks first, as someone who has been abandoned.
+Thou lonely dreamer now? | loss,identity | Isolation comes from turning inward.
+In regions dark to thee | loss | The mind is a landscape the dreamer is lost in.
+I know my mighty sway | nature,power | Nature claims power, not just comfort.
+To drive thy griefs away | nature,hope | Nature offers healing, but as a promise only.
+Return and dwell with me | nature,place | An invitation that sounds close to a command.
+@london
+The sky is cloudy, yellowed by the smoke | place,nature | Industry has stained nature itself.
+Monotony of surface & of form | place,identity | The city removes variety, and with it individuality.
+No bird can make a shadow as it flies | nature,place | No sunlight means no shadow: nature is cancelled.
+All hurry on & look upon the ground | place,identity | People move without seeing each other.
+All closed, in multiplied identity | identity,place | A paradox: many people, no selves.
+The world seems one huge prison-house & court | power,place | The city punishes everyone in it without a crime.
+@purley
+Hello, she said, and startled me | identity,people | A friendly greeting still unsettles him, which hints at what he usually meets.
+I was moved in silence / to speak a poem loudly / for racial brotherhood | identity,hope | Silence and loudness meet: faith and poetry share a purpose.
+Where are you from? | identity,migration | A small question that marks him as an outsider.
+What part of Africa is Jamaica? | identity,migration | Ignorance without malice still erases a place.
+Where Ireland is near Lapland | identity,power | He answers ignorance with wit, not anger.
+my father's big banana field | place,people,migration | Memory of home interrupts a grey English journey.
+So sincere she was beautiful | people,hope | He judges her intention over her knowledge.
+@name
+Like Rama I have felt the Wilderness | identity,migration | Myth gives migration epic scale.
+a journey between rough and smooth | migration,identity | Belonging is a passage between two textures, never a finish.
+the Punjabi in my mouth | identity,migration | Language is physical, part of the body.
+became dislodged as milk teeth fell | identity,loss | Losing a language is presented as growing up.
+My mouth toiled to accommodate | identity,migration | The effort of fitting in falls on the migrant.
+a stumble / that filled English mouths | identity,power | English speakers trip on her name, and she carries the result.
+void of history and memory | identity,loss | The new place has no record of who she is.
+@pot
+so big - they said you shouldn't really be moved | power,migration | The museum's excuse for keeping what was taken.
+you could almost be an english pot | identity,migration | 'Almost' is the line that never quite lets migrants in.
+I know half of the story | identity,loss | Museum labels leave out how the object arrived.
+sold to the gentleman in the grey hat | power | Polite detail covers theft.
+finders are keepers you know | power | A playground rule stands in for colonial logic.
+you're not really one of us | identity,migration | The rejection could come from either country.
+growl if you hear me | identity,people | She asks the silent object to speak as she does.
+@wider
+From the backyard of his back-to-back | place,people | Cramped housing sets the limits he looks beyond.
+searched for spaces / in the smoke-filled sky to stack his dreams | hope,place | Dreams need room that the city does not give.
+eyes dry with dust | power,place | Industrial work marks the body.
+he craved the comfort of a wider view | hope | The title names a human need for possibility.
+the curve of past and future generations | people,identity | Ancestry is a shape that connects, not a straight line away.
+timeless in the flux of time | people,place | Place lets the two of them meet across a century.
+@homing
+For years you kept your accent / in a box beneath the bed | identity,loss | Shame turns a voice into a hidden object.
+the lock rusted shut by hours of elocution | identity,power | Class pressure did this through ordinary lessons.
+let years of lost words spill out | identity,loss | Grief for a parent is also grief for a language.
+vowels ferrous as nails | identity,place | Iron imagery ties the accent to industry.
+consonants / you could lick the coal from | place,identity | The dialect still carries the landscape in it.
+I wanted to forge your voice / in my mouth | identity,people | 'Forge' means to make by hand, and it also hints at a copy.
+shout it from the roofs | identity,hope | What was hidden becomes public pride.
+@century
+The school-bell is a call to battle | conflict,power | Ordinary school routine becomes warfare.
+a step into the firing-line | conflict | Going to class takes a soldier's courage.
+cheek still rounded from being fifteen | conflict,identity | The soft detail insists she is a child.
+takes the bullet in the head | conflict | The present tense keeps the attack happening.
+Bullet, she says, you are stupid | conflict,power,hope | She speaks to the weapon and wins by argument.
+You cannot kill a book | power,hope | Ideas outlast violence.
+the right to be ordinary | hope,identity | The prize is not glory but a normal life.
+the schoolgirls are standing up | hope,power | One victim becomes a movement.
+@jeweller
+each day after sunrise | people,place | Routine gives his work dignity.
+like his father before him, and his father too | people,identity | Craft is inheritance.
+the slap of sandalled feet on heat-baked stone | place | Sound and heat make the place vivid.
+neat as soldiers | people,power | Order and discipline in a humble workshop.
+Under deft fingers gold butterflies dance | people,nature | His skill brings metal to life.
+drape his wife in fine-spun gold | power,people,loss | 'He'd' do it if he could: he makes wealth he cannot own.
+a plain gold band, worn thin | power,people | The maker's own wife wears almost nothing of his craft.
+@birds
+I can't hear the barista | identity,place | City noise shuts out a deaf listener.
+Spoons slam, steam rises | place | Harsh sounds make the city an assault.
+I had to turn off my hearing aids | identity,nature | He controls sound, and silence becomes a choice.
+a silence that was not an absence | identity,nature | The poem redefines deafness as a way of listening.
+with birds you're never lonely | nature,hope | Company does not have to be human.
+What books would they write if they had to cut us down? | nature,power | Reverses the relationship between people and trees.
+for any grey tree in London | nature,place,loss | The urban tree is as isolated as the city dweller.
+@paradise
+And if I speak of Paradise | place,hope | Opening with 'And' makes this part of a longer conversation.
+carry it always / on my person | identity,place,hope | Home is something you keep on you, not somewhere you go.
+That way they can't steal it | power,migration | The unnamed 'they' suggests people used to being robbed.
+trace its ridges in your pocket | place,hope | Touch makes an imagined home solid.
+if your stresses are sustained and daily | power,conflict | Pressure is constant, not a single crisis.
+white sands, green hills and fresh fish | place,migration | Simple nouns bring a whole island back.
+like the fresh hope / of morning | hope | It ends in hope that has to be renewed each day.
+@heiress
+drawn to the light | nature,place | The pull of the sea works like the glitter of wealth.
+the mirror of my oceanic small-days | identity,place,migration | Returning home means looking for a younger self.
+a lone / wave of rubbish | nature,loss | The expected treasure is waste.
+car tyres, plastic bottles, styrofoam cups | nature,power | The plain list refuses to make pollution poetic.
+like a tourist | identity,migration | She has become a visitor in her own home.
+the quickening years and fate of our planet | nature,loss | Personal ageing and climate change run on one clock.
+@thirteen
+You will be four minutes from home | place,conflict | Safety is close and it does not help.
+cornered by an officer | power,conflict | 'Cornered' makes him prey.
+You fit the description of a man | identity,power | A child is made into an adult suspect.
+you were all supernovas | identity,hope,loss | Praise given at school returns as a warning.
+the biggest and brightest stars | identity,hope | Potential, seen from before the stop.
+dying stars / on the verge of becoming black holes | identity,loss | The metaphor turns: brightness was already an ending.
+he will see you powerless | power,identity | Being seen correctly still means being seen as weak.
+fear condenses on your lips | conflict | Fear becomes something physical and visible.

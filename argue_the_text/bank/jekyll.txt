@@ -1,0 +1,52 @@
+# quote | who | themes | about | point      (chapter is read from the source text by the build)
+a man of a rugged countenance that was never lighted by a smile | Narrator | repression,reputation | Utterson | The first line introduces a man defined by self-restraint, the Victorian ideal under test.
+He was austere with himself | Narrator | repression | Utterson | Self-denial is presented as normal respectability.
+I incline to Cain's heresy | Utterson | religion,secrecy | Utterson | He chooses not to be his brother's keeper, so looking away becomes a theme.
+blistered and distained | Narrator | duality,setting,secrecy | Hyde | Hyde's door shows decay attached to a respectable house.
+the man trampled calmly over the child's body and left her screaming on the ground | Enfield | violence,evil | Hyde | The adverb 'calmly' is more disturbing than the violence.
+it was like some damned Juggernaut | Enfield | evil,violence | Hyde | 'It', not 'he': Hyde is an unstoppable force without humanity.
+There is something wrong with his appearance; something displeasing, something downright detestable | Enfield | evil,appearance | Hyde | The repeated 'something' shows evil that language cannot pin down.
+the more it looks like Queer Street, the less I ask | Enfield | reputation,secrecy | Enfield | Gentlemen protect reputations by refusing to ask questions.
+Let us make a bargain never to refer to this again | Enfield | secrecy,reputation | Utterson,Enfield | Silence is a social contract, and it protects Hyde.
+If he be Mr. Hyde | Utterson | secrecy | Utterson,Hyde | The pun turns the story into a game of hiding and seeking.
+Satan's signature upon a face | Utterson | evil,religion,appearance | Hyde | Religious language replaces rational explanation.
+Mr. Hyde was pale and dwarfish | Narrator | evil,appearance | Hyde | He is smaller because Jekyll's evil side has been less used.
+gave an impression of deformity without any nameable malformation | Narrator | evil,appearance | Hyde | Evil is sensed, not seen, so it could be in anyone.
+the ghost of some old sin, the cancer of some concealed disgrace | Narrator | secrecy,reputation | Jekyll,Utterson | Hidden shame is a disease that grows because it is hidden.
+a large, well-made, smooth-faced man of fifty | Narrator | duality,appearance | Jekyll | He looks like respectability itself.
+something of a slyish cast perhaps | Narrator | duality,appearance | Jekyll | The narrator plants doubt about Jekyll from his first appearance.
+the moment I choose, I can be rid of Mr. Hyde | Jekyll | duality,secrecy | Jekyll,Hyde | Dramatic irony: his confidence in control is his central mistake.
+with ape-like fury | Narrator | evil,violence,science | Hyde | Animal imagery plays on post-Darwin fears of regression.
+under which the bones were audibly shattered | Narrator | violence | Hyde | The passive voice and sound detail make the murder clinical and horrible.
+like a district of some city in a nightmare | Narrator | setting | London | London reflects the disordered minds inside it.
+A great chocolate-coloured pall lowered over heaven | Narrator | setting,secrecy | London | Fog works as moral concealment, and a 'pall' covers a coffin.
+O God, Utterson, what a lesson I have had! | Jekyll | secrecy,reputation | Jekyll | Remorse here is mixed with relief at escaping exposure.
+I am quite done with him | Jekyll | duality,secrecy | Jekyll,Hyde | A promise he cannot keep, because Hyde is not separate from him.
+I have had a shock | Lanyon | science,secrecy | Lanyon | The rational doctor is destroyed by knowledge.
+If I am the chief of sinners, I am the chief of sufferers also | Jekyll | guilt,religion | Jekyll | He asks for pity while confessing: sin and suffering are balanced like his two selves.
+froze the very blood of the two gentlemen below | Narrator | secrecy,setting | Jekyll,Utterson,Enfield | Terror glimpsed at a window, then silence: they agree not to speak of it.
+that thing was not my master | Poole | duality,evil | Hyde,Poole | A servant sees the truth before the gentlemen will.
+Weeping like a woman or a lost soul | Poole | duality,religion,guilt | Jekyll,Hyde | Hyde suffers too, which complicates him as pure evil.
+Right in the midst there lay the body of a man sorely contorted and still twitching | Narrator | violence,duality | Hyde | Killing Hyde kills Jekyll: the two were never separable.
+transcendental medicine | Lanyon | science | Lanyon,Jekyll | Jekyll's science crosses into the spiritual.
+O God! | Lanyon | science,religion | Lanyon | The scientist's response to the experiment is prayer.
+there stood Henry Jekyll! | Lanyon | duality,science | Jekyll,Hyde | The revelation arrives by letter, after both men are dead: secrecy to the end.
+My life is shaken to its roots | Lanyon | science | Lanyon | Certainty itself is what the transformation kills.
+Such unscientific balderdash | Lanyon | science | Lanyon,Jekyll | Orthodox science mocks Jekyll before it is broken by him.
+a profound duplicity of life | Jekyll | duality,reputation | Jekyll | Jekyll was double long before the potion existed.
+that man is not truly one, but truly two | Jekyll | duality | Jekyll | The thesis of the novella, stated as a law about everyone.
+the thorough and primitive duality of man | Jekyll | duality,science | Jekyll | 'Primitive' connects duality to evolution.
+these polar twins should be continuously struggling | Jekyll | duality | Jekyll | Twins share an origin: opposites that belong together.
+I felt younger, lighter, happier in body | Jekyll | duality,repression | Jekyll,Hyde | Becoming Hyde is a pleasure, a release from repression.
+sold a slave to my original evil | Jekyll | evil,duality | Jekyll,Hyde | Freedom and slavery at once; 'original' suggests the evil was always his.
+Edward Hyde, alone in the ranks of mankind, was pure evil | Jekyll | evil,duality | Hyde | Jekyll labels Hyde pure while he himself stays mixed.
+This, too, was myself | Jekyll | duality | Jekyll,Hyde | The most honest admission in the confession.
+It was Hyde, after all, and Hyde alone, that was guilty | Jekyll | guilt,duality,reputation | Jekyll,Hyde | He switches to the third person to dodge responsibility.
+The pleasures which I made haste to seek in my disguise were, as I have said, undignified | Jekyll | repression,reputation | Jekyll | He stays vague even in confession, still protecting his name.
+I was slowly losing hold of my original and better self | Jekyll | duality,evil | Jekyll | Addiction language: the choice is being taken from him.
+My devil had been long caged, he came out roaring | Jekyll | repression,evil,violence | Hyde,Jekyll | Repression does not remove desire; it makes it more violent.
+I mauled the unresisting body, tasting delight from every blow | Jekyll | violence,evil,guilt | Hyde,Jekyll | The pronoun is 'I': Jekyll owns the murder here.
+the animal within me licking the chops of memory | Jekyll | duality,evil | Jekyll | Even without the potion he enjoys the memory.
+He, I say--I cannot say, I | Jekyll | duality,guilt | Jekyll,Hyde | His grammar breaks down along with his identity.
+That child of Hell had nothing human | Jekyll | evil,religion | Hyde | Demonic language distances Jekyll from what he made.
+I bring the life of that unhappy Henry Jekyll to an end | Jekyll | duality,guilt | Jekyll | The novella ends without justice or a narrator's comfort.

@@ -1,0 +1,68 @@
+# quote | themes | about | point      (speaker and scene are read from the source text by the build)
+Fair is foul, and foul is fair | appearance,supernatural | Witches | The paradox sets up a world where moral categories have swapped places before Macbeth even enters.
+For brave Macbeth--well he deserves that name-- | violence,loyalty | Macbeth | His reputation is built on killing; the state praises the same violence it later fears.
+Which smoked with bloody execution | violence | Macbeth | Violence is admired when it serves the king, so the play asks whether the act or the cause makes it wrong.
+Till he unseam'd him from the nave to the chaps | violence | Macbeth | The tailoring verb makes butchery sound like skilled work.
+What he hath lost noble Macbeth hath won | kingship,fate | Macbeth | Macbeth literally inherits a traitor's title, and with it the traitor's role.
+So foul and fair a day I have not seen | supernatural,fate | Macbeth | His first line echoes the Witches, linking him to them before they meet.
+All hail, Macbeth, that shalt be king hereafter! | supernatural,fate,ambition | Macbeth | The prophecy states an outcome but never instructs him to murder.
+Good sir, why do you start; and seem to fear / Things that do sound so fair? | ambition,guilt | Macbeth | Banquo sees a flinch: evidence that the thought was there already.
+The instruments of darkness tell us truths, / Win us with honest trifles, to betray's / In deepest consequence | supernatural,appearance | Banquo | Banquo hears the same prophecy and spots the trap, so Macbeth had a choice.
+why do I yield to that suggestion / Whose horrid image doth unfix my hair | ambition,guilt | Macbeth | 'Yield' implies temptation he could resist; his body rebels against his own idea.
+If chance will have me king, why, chance may crown me, / Without my stir | fate,ambition | Macbeth | For a moment he considers doing nothing, which proves murder was optional.
+There's no art / To find the mind's construction in the face | appearance,kingship | Duncan | Dramatic irony: Duncan admits he cannot read traitors just before trusting another.
+Stars, hide your fires; / Let not light see my black and deep desires | ambition,appearance,guilt | Macbeth | He wants darkness to hide the desire from himself as well as others.
+yet do I fear thy nature; / It is too full o' the milk of human kindness | gender,ambition | Macbeth,Lady Macbeth | Lady Macbeth treats compassion as a defect.
+That I may pour my spirits in thine ear | gender,ambition,supernatural | Lady Macbeth | Persuasion is imagined as poison, and it aligns her with the Witches.
+unsex me here, / And fill me from the crown to the toe top-full / Of direst cruelty! | gender,supernatural,violence | Lady Macbeth | She must ask to lose her femininity, which suggests cruelty is not natural to her.
+Come to my woman's breasts, / And take my milk for gall | gender,nature | Lady Macbeth | Nurture is turned into poison.
+look like the innocent flower, / But be the serpent under't | appearance,gender | Lady Macbeth,Macbeth | Biblical imagery casts the couple as a second Fall.
+This castle hath a pleasant seat | appearance,kingship | Duncan | Duncan praises the place where he will be killed.
+If it were done when 'tis done, then 'twere well / It were done quickly | ambition,guilt | Macbeth | The euphemism 'it' shows he cannot name the murder.
+He's here in double trust | loyalty,kingship,guilt | Macbeth | He lists his own reasons against the murder, so he acts knowing it is wrong.
+I have no spur / To prick the sides of my intent, but only / Vaulting ambition, which o'erleaps itself / And falls on the other | ambition | Macbeth | He diagnoses his own flaw: ambition is his only motive, and he predicts the fall.
+We will proceed no further in this business | loyalty,gender | Macbeth | A clear refusal, reversed within minutes by his wife's attack on his manhood.
+When you durst do it, then you were a man | gender,ambition | Lady Macbeth,Macbeth | Masculinity is redefined as willingness to kill.
+I dare do all that may become a man; / Who dares do more is none | gender,violence | Macbeth | Macbeth's rival definition of manhood includes moral limits, and he abandons it.
+Have pluck'd my nipple from his boneless gums, / And dash'd the brains out | gender,violence | Lady Macbeth | The most shocking image is hypothetical, designed to shame him.
+But screw your courage to the sticking-place, / And we'll not fail | ambition,gender | Lady Macbeth | Imperative and mechanical image: courage as something you wind up by force.
+False face must hide what the false heart doth know | appearance,guilt | Macbeth | He has adopted his wife's language of deception.
+Is this a dagger which I see before me, / The handle toward my hand? | supernatural,guilt,ambition | Macbeth | The hallucination can be read as temptation or as conscience.
+A dagger of the mind, a false creation, / Proceeding from the heat-oppressed brain? | guilt,supernatural | Macbeth | He suspects his own mind, not witchcraft, is the source.
+I have done the deed | guilt,violence | Macbeth | Monosyllables and the euphemism 'deed' show shock rather than triumph.
+But wherefore could not I pronounce 'Amen'? | guilt,supernatural | Macbeth | He registers at once that he is cut off from God.
+Macbeth does murder sleep | guilt,nature | Macbeth | Killing Duncan destroys his own peace, and the third person splits him from himself.
+Infirm of purpose! / Give me the daggers | gender,guilt | Lady Macbeth | She takes the practical, traditionally male role as he freezes.
+Will all great Neptune's ocean wash this blood / Clean from my hand? | guilt,violence | Macbeth | Hyperbole makes guilt permanent; the answer is no.
+The multitudinous seas incarnadine, / Making the green one red | guilt,nature | Macbeth | His guilt is big enough to stain nature itself.
+A little water clears us of this deed | guilt,gender | Lady Macbeth | Cruel irony: her sleepwalking scene proves this line false.
+There's daggers in men's smiles | appearance,loyalty | Donalbain | Trust has collapsed across Scotland.
+'Tis unnatural, / Even like the deed that's done | nature,kingship | Old Man | Regicide breaks the Great Chain of Being and nature answers.
+Thou hast it now: king, Cawdor, Glamis, all, / As the weird women promised, and, I fear, / Thou play'dst most foully for't | ambition,fate,loyalty | Banquo,Macbeth | Banquo suspects but stays quiet, so his own morality is compromised.
+To be thus is nothing; / But to be safely thus | ambition,kingship | Macbeth | Gaining the crown gives him fear, not satisfaction.
+Upon my head they placed a fruitless crown, / And put a barren sceptre in my gripe | kingship,ambition,fate | Macbeth | Infertility imagery: power without a future.
+Nought's had, all's spent, / Where our desire is got without content | ambition,guilt | Lady Macbeth | She admits in private that ambition has bankrupted them.
+O, full of scorpions is my mind, dear wife! | guilt | Macbeth | The metaphor makes guilt and paranoia physical torment.
+Be innocent of the knowledge, dearest chuck, / Till thou applaud the deed | gender,appearance | Macbeth,Lady Macbeth | Power in the marriage has flipped: he now plans alone.
+never shake / Thy gory locks at me | guilt,supernatural | Macbeth | Guilt makes him betray himself in public.
+Are you a man? | gender | Lady Macbeth | Her old weapon no longer works on him.
+I am in blood / Stepp'd in so far that, should I wade no more, / Returning were as tedious as go o'er | violence,guilt,ambition | Macbeth | He sees that he could stop and chooses not to; 'tedious' shows a numbed conscience.
+By the pricking of my thumbs, / Something wicked this way comes | supernatural | Witches,Macbeth | Even the Witches now call him wicked: 'something', not 'someone'.
+none of woman born / Shall harm Macbeth | supernatural,fate | Macbeth | Equivocation: a truth told to create false confidence.
+from this moment / The very firstlings of my heart shall be / The firstlings of my hand | violence,ambition | Macbeth | He abolishes the gap between impulse and action, the opposite of his Act 1 hesitation.
+Bleed, bleed, poor country! | kingship,violence | Macduff | Scotland is personified as Macbeth's wounded victim.
+All my pretty ones? / Did you say all? | violence,gender | Macduff | Grief breaks his speech into fragments.
+But I must also feel it as a man | gender | Macduff | The play's healthiest version of masculinity includes feeling.
+Out, damned spot! out, I say! | guilt,supernatural | Lady Macbeth | Guilt returns as the stain she said water would clear.
+who would have thought the old man / to have had so much blood in him | guilt,violence | Lady Macbeth | Prose, not verse: control of language has gone with control of mind.
+all the / perfumes of Arabia will not sweeten this little / hand | guilt | Lady Macbeth | Mirrors Macbeth's 'Neptune' image; 'little' makes her pitiable.
+now does he feel his title / Hang loose about him, like a giant's robe / Upon a dwarfish thief | kingship,ambition | Macbeth | Clothing imagery: he has the title but not the stature.
+I have lived long enough | guilt,fate | Macbeth | Ambition ends in weariness, before the prophecy has even failed.
+Canst thou not minister to a mind diseased | guilt | Macbeth,Lady Macbeth | He asks for her and perhaps for himself.
+I have supp'd full with horrors | violence,guilt | Macbeth | Overfed on violence, he can no longer feel fear.
+Life's but a walking shadow, a poor player / That struts and frets his hour upon the stage / And then is heard no more | fate,ambition | Macbeth | The theatrical metaphor empties his whole project of meaning.
+it is a tale / Told by an idiot, full of sound and fury, / Signifying nothing | fate,ambition | Macbeth | Nihilism is the final price of ambition.
+And be these juggling fiends no more believed, / That palter with us in a double sense | supernatural,appearance | Witches,Macbeth | He blames the Witches at last, but the audience remembers Banquo's warning.
+Of all men else I have avoided thee | guilt,violence | Macbeth,Macduff | A flicker of conscience survives to the end.
+Lay on, Macduff | violence,fate | Macbeth | He goes down fighting: a partial return of the soldier from Act 1.
+this dead butcher and his fiend-like queen | kingship,violence,gender | Macbeth,Lady Macbeth | Malcolm's verdict is simple and political; the play has shown us more than this.
