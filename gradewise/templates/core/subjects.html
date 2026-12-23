@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block content %}
+<div class="head"><h1>Subjects</h1><a class="btn" href="{% url 'subject_add' %}">Add a subject</a></div>
+{% if subjects %}<div class="sheet"><ul class="list">{% for s in subjects %}<li><div><a href="{% url 'subject' s.pk %}"><strong>{{ s.name }}</strong></a><br><span class="soft">{{ s.get_level_display }} · {{ s.get_board_display }} · {{ s.topics.all|length }} topic{{ s.topics.all|length|pluralize }}</span></div>{% if s.target_grade %}<span class="mark">target {{ s.target_grade }}</span>{% endif %}</li>{% endfor %}</ul></div>
+{% else %}<div class="empty"><p>No subjects yet. Everything else hangs off these.</p><a class="btn" href="{% url 'subject_add' %}">Add a subject</a></div>{% endif %}
+{% endblock %}

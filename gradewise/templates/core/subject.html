@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ subject }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ subject }}</h1><p>{{ subject.get_level_display }} · {{ subject.get_board_display }}{% if subject.target_grade %} · Target {{ subject.target_grade }}{% endif %}</p></div>
+<div class="row"><a class="btn" href="{% url 'paper_add' %}?subject={{ subject.pk }}">Log a paper</a><a class="btn alt" href="{% url 'subject_edit' subject.pk %}">Edit</a></div></div>
+<div class="cols">
+<section class="sheet"><h2>Topics, weakest first</h2>
+{% if ratings %}{% include "core/ratings.html" %}{% include "core/ratings_how.html" %}
+<details class="how"><summary>Rename or remove topics</summary><ul class="list">{% for t in subject.topics.all %}<li><a href="{% url 'topic_rename' t.pk %}">{{ t }}</a></li>{% endfor %}</ul></details>
+{% else %}<p>No topics yet. Copy the headings from your exam board's specification.</p>{% endif %}
+<details class="add"{% if not ratings or topics_form.errors %} open{% endif %}><summary>Add topics</summary><form method="post" class="fields">{% csrf_token %}{{ topics_form }}<button>Add topics</button></form></details>
+</section>
+<section class="sheet"><h2>Exam dates</h2>
+{% if subject.exams.all %}<ul class="list">{% for e in subject.exams.all %}<li><div><strong>{{ e.name }}</strong><br><span class="soft">{{ e.date|date:"D j M Y" }}{% if e.days_left > 0 %} · {{ e.days_left }} day{{ e.days_left|pluralize }} left{% elif e.days_left == 0 %} · today{% else %} · done{% endif %}</span></div><form method="post" action="{% url 'exam_delete' e.pk %}">{% csrf_token %}<button class="link" aria-label="Remove {{ e.name }}">Remove</button></form></li>{% endfor %}</ul>{% else %}<p>None added.</p>{% endif %}
+<details class="add"{% if exam_form.errors %} open{% endif %}><summary>Add an exam date</summary><form method="post" class="fields">{% csrf_token %}{{ exam_form }}<button>Add date</button></form></details>
+</section>
+</div>
+<p class="small"><br><a href="{% url 'subject_delete' subject.pk %}">Delete this subject</a></p>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% load static %}<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Today{% endblock %} · Gradewise</title>
+<link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'app.css' %}">
+<meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true, "historyCacheSize": 0}'>
+<script src="{% static 'htmx.min.js' %}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% if nav_groups %}
+<div class="shell">
+  <div class="side"><div>
+    <a class="brand" href="{% url 'dashboard' %}"><span>Grade</span>wise</a>
+    <nav aria-label="Main">{% include "partials/nav.html" %}</nav>
+  </div></div>
+  <header class="top">
+    <a class="brand" href="{% url 'dashboard' %}"><span>Grade</span>wise</a>
+    <details><summary>Menu</summary><nav class="menu" aria-label="Main">{% include "partials/nav.html" %}</nav></details>
+  </header>
+  <main id="main">{% include "partials/messages.html" %}{% block content %}{% endblock %}</main>
+</div>
+{% else %}
+<main id="main" class="plain">
+  <p><a class="brand" href="{% url 'login' %}"><span>Grade</span>wise</a></p>
+  {% include "partials/messages.html" %}{% block plain %}{% endblock %}
+</main>
+{% endif %}
+</body>
+</html>

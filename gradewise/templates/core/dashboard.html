@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><h1>Today</h1><p>{% now "l j F" %}</p></div>
+{% if not subjects %}
+<div class="empty"><h2>Start with your subjects</h2><p>Add each subject with its exam board. Then log a past paper, and this page will tell you what to work on.</p><a class="btn" href="{% url 'subject_add' %}">Add a subject</a></div>
+{% else %}
+<div class="cols">
+<div class="stack">
+  <section class="sheet"><h2>What to do</h2>
+  {% if plan %}<ol class="plan">{% for item in plan %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><span class="soft">{{ item.why }}</span></a></li>{% endfor %}</ol>
+  {% else %}<p>Nothing is due. <a href="{% url 'paper_add' %}">Log a past paper</a> to find your next weak spot, or take the day off.</p>{% endif %}
+  </section>
+  <section class="sheet"><h2>Topics, weakest first</h2>
+  {% if ratings %}{% include "core/ratings.html" %}{% else %}<p>No topic has enough evidence yet. Log past paper questions with a topic, or review some cards.</p>{% endif %}
+  {% if unrated %}<p class="soft small">{{ unrated }} topic{{ unrated|pluralize }} without enough evidence to rate.</p>{% endif %}
+  {% include "core/ratings_how.html" %}
+  </section>
+</div>
+<div class="stack">
+  <section class="sheet"><h2>This week</h2>
+  <div class="stats">
+    <div><p class="figure">{{ streak.days }} of {{ streak.goal }}</p><p class="soft">study days</p></div>
+    <div><p class="figure">{{ streak.weeks }}</p><p class="soft">week streak</p></div>
+    <div><p class="figure">{{ queue.total }}</p><p class="soft">cards due</p></div>
+  </div>
+  <details class="how"><summary>How these are worked out</summary><p class="small">A study day is any day you review a card, log a paper or work on coursework. Your streak is how many weeks in a row, Monday to Sunday, reached {{ streak.goal }} days. Rest days don't break it. Cards due is {{ queue.due }} review{{ queue.due|pluralize }} plus {{ queue.new }} new, within your daily limit of {{ user.profile.new_cards_per_day }} new cards.</p></details>
+  </section>
+  <section class="sheet"><h2>Exams</h2>
+  {% if exams %}<ul class="list">{% for e in exams %}<li><div><strong>{{ e.subject }}</strong><br><span class="soft">{{ e.name }}, {{ e.date|date:"j M Y" }}</span></div><span class="mark">{% if e.days_left == 0 %}today{% else %}{{ e.days_left }} day{{ e.days_left|pluralize }}{% endif %}</span></li>{% endfor %}</ul>
+  {% else %}<p>No exam dates yet. <a href="{% url 'subjects' %}">Add them to a subject</a>.</p>{% endif %}
+  </section>
+  <section class="sheet"><h2>Coursework</h2>
+  {% if projects %}<ul class="list">{% for p in projects %}{% with g=p.progress %}<li><div class="stack"><div><a href="{{ p.get_absolute_url }}"><strong>{{ p.title }}</strong></a><br><span class="soft">Due {{ p.deadline|date:"j M" }} · {{ g.done }} of {{ g.total }} steps</span></div><progress value="{{ g.percent }}" max="100" aria-label="{{ p.title }} progress"></progress></div></li>{% endwith %}{% endfor %}</ul>
+  {% else %}<p>Nothing in progress. <a href="{% url 'project_add' %}">Add coursework</a></p>{% endif %}
+  </section>
+</div>
+</div>
+{% endif %}
+{% endblock %}
