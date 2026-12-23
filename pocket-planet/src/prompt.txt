@@ -1,0 +1,25 @@
+Build "Pocket Planet": a 3D planet in the browser that anyone can drag through 4 billion years of history. The audience is people who know nothing about AI. They should get it within 5 seconds, without instructions, and be amazed when they learn an AI made it.
+
+EXPERIENCE
+- Opens straight onto a beautiful, slowly spinning planet. No menu or loading text. The only instruction is "Drag to move time".
+- One big time slider smoothly changes the planet: molten rock > oceans > green land > forests and animals > villages > glowing cities at night > rockets and satellites. Every stage must look clearly different, with no sudden jumps.
+- Drag to spin, scroll or pinch to zoom, and tap the planet to drop a meteor with a satisfying impact.
+- Typing a name creates a unique planet. The same name always gives the same planet.
+- Sound changes with each era, starts after the first touch, and has a mute button.
+- On reaching the final era, show a short reveal: "An AI built this from a written request." Name Claude Opus 5.6 and include a button showing this exact prompt.
+
+RULES
+- One HTML file that works offline on phone and laptop. Three.js is allowed if bundled inside. Create all visuals and sound in code, with no downloaded images, models or audio.
+- No jargon on screen. No claims about other AI models, and no claim that it took one attempt unless true.
+- Put visual quality before extra features: lighting, atmosphere, clouds, water and smooth motion. If it looks like a basic coding tutorial, it is not finished.
+
+DONE ONLY WHEN ALL OF THIS IS SHOWN IN THE CONVERSATION
+1. The file has been opened in a real browser at laptop and phone sizes with zero console errors.
+2. You have taken and looked at screenshots of all 7 eras, a meteor impact and the reveal, at both sizes.
+3. Automated tests pass for the slider, spin, zoom, meteor, mute, name and prompt button, including that the same name gives the same planet and different names give different ones.
+4. It loads and works with the network turned off.
+5. You have done at least 3 rounds of harsh critique from screenshots. Each round names the 3 weakest things, fixes them, and shows before and after.
+6. You have reported the measured frame rate and what device it was measured on, and said clearly what still needs testing on a real phone.
+7. You have given me the finished file and a 30-second script for showing it to someone.
+
+Make design decisions yourself instead of asking me. Stop after 30 turns if it is still not done, and list what is missing.

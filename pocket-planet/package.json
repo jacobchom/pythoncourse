@@ -1,0 +1,1 @@
+{ "name": "pocket-planet", "private": true, "type": "module", "scripts": { "build": "node build.mjs", "test": "node tests/check.mjs" }, "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" } }
