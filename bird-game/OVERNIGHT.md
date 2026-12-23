@@ -428,3 +428,15 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Movement: 8-frame sunset flights in Lite and High show no jumps in light or haze.
 - Frame time against v135 (medians of fastest): Lite level on Green isle, Coral islands; an earlier build of this version was up to +15% there and was fixed. Fjords +7% and desert level were measured on that earlier, slower build. High Coral islands ground +8%, desert about +5%, island level (one run). High fjords not timed for this version.
 - Still fake: Lite close-up slopes are smooth; hills keep hard outlines; noon shade on forest floors is still plain.
+
+### v141: area 6, water and weather (released)
+- Fakest before: (1) in sandstorms and blizzards hills and clouds were flat cut-outs against a clear or dark sky, (2) Lite's storm sky was one blank sheet, (3) a storm sea had almost no whitecaps and a blizzard left the ground green and brown.
+- Now: thick air closes the sky as well as the land (`skyShade` shader, `wx.p.thick`); Lite has moving storm cloud; whitecaps are short bars along the crests with faint wind streaks and wider surf; snow settles on the ground in patches that join up, and rain darkens it (`WET_U`); water about 16% less saturated.
+- Bug fixed: sun glints showed on the sea under full cloud.
+- Movement: 6 storm-sea frames show the crests moving on without jumps. Snow settling and rain wetting were only seen at their end state.
+- Checks: all pass, 4 maps load clean in High and Lite. Rabbits 7/10 (8/10 last time; hunting code untouched).
+- New timing tool `ab2.sh`: old and new side by side in one browser, both page orders, because separate runs swing by 15% or more. Same-build control: Lite 0.91-0.95, High desert 0.99 ground / 1.04 cliff.
+- New / v135, ground and cliff. Lite (before the last shader trims, which only touch High): fjords 0.89/0.93, Green isle 0.90/0.93, Coral islands 0.94/0.93; Lite desert has no side-by-side figure, separate runs +5%/+7%. High: Green isle 1.00/0.97, fjords 1.08/1.09 (two runs averaged: 1.05 and 1.11, 1.12 and 1.07), Coral islands 1.04/0.99 and desert 1.08/1.08 (both before the trims).
+- The trims: crag lookups skipped on slopes where their weight is zero; fjord edge noise skipped away from snow edges. Green isle ground went from 1.11 to 1.00.
+- Not measured: frame time during storms. The whitecaps and Lite storm sky cost extra only then.
+- Still fake: snow does not settle on roofs or rocks; trees and houses do not reflect in water; a sandstorm leaves a sharp sun glint on rivers; close foam is hard-edged.

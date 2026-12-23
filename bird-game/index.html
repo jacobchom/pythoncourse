@@ -426,6 +426,7 @@ function buildFarmEdges() {
   const own = rand; rand = R; try { buildTrees([{ geo: 'hedge', list: hedge }, { geo: 'broad', list: broad }]); } finally { rand = own; }
 }
 const CAP_U = { value: 0 }, EVE_U = { value: 0 }, SKYL_U = { value: new THREE.Color(1, 1, 1) }; // evening: colours drain and lamps show; how much light the open sky gives
+const WET_U = { value: new THREE.Vector2() }; // x: rain-soaked ground, y: fresh snow settled on it
 const BLOW_U = { value: 0 }; // how much loose sand or snow the wind is carrying along the ground
 const swayU = { uTime: { value: 0 }, uSway: { value: 0.012 } }; // shared by tree materials
 // ---------------------------------------------------------------- utilities
@@ -1045,7 +1046,7 @@ function buildTerrain() {
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uPathT = { value: pathTexture() }; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     Object.assign(sh.uniforms, VP, PHOTO); rockUniforms(sh); sh.vertexShader = 'attribute vec4 aRock; varying vec4 vRk; varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRk = aRock; vTW = transformed;');
-    sh.uniforms.uEve = EVE_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = PH_GLSL + VP_GLSL + FARM_GLSL + 'uniform float uEve; uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag, uPathT; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.; // rock, path and turf pictures are only fetched where they show: this shader is half of every frame on a slow machine
+    sh.uniforms.uEve = EVE_U; sh.uniforms.uWet = WET_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = PH_GLSL + VP_GLSL + FARM_GLSL + 'uniform vec2 uWet; uniform float uEve; uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag, uPathT; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.; // rock, path and turf pictures are only fetched where they show: this shader is half of every frame on a slow machine
       vec3 gX = dFdx(vTW), gY = dFdy(vTW), gn = normalize(cross(gX, gY)), fn = abs(gn); float st = length(gn.xz), vd = length(vViewPosition), fp = .5 * log2(max(dot(gX, gX) * dot(gY, gY), 1e-12)) * .5; // fp: log2 of the metres one pixel covers, picks the mip level by hand
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4; vec3 vCC = vColor; float er = a2.g * .6 + a1.g * .4 - .75; if ((vRk.x > .002 && vRk.x < .998) || vRk.z + vRk.w > .01) { float ej = er * .8 + (textureLod(map, uvT * .043 + .7, max(0., log2(vd / 300.))).g * 1.4 - .75) * .9, f = vRk.x, nw = 1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)); // ragged edges between turf, heather, rock and old snow
         if (f > .002 && f < .998) { float k = smoothstep(.42, .58, f + ej); vCC = mix(vCC, (k > f ? uRockC : uTurfC) * vRk.y * 2., (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * nw); }
@@ -1074,6 +1075,7 @@ function buildTerrain() {
       { vec4 fm = farm(vTW.xz); if (fm.x > .5) { float open = 1. - smoothstep(.25, .5, max(vm.r, vm.g)), px = fwidth(fm.y), sp = fm.x < 1.5 ? .5 : fm.x < 2.5 ? .8 : fm.x < 3.5 ? .9 : fm.x < 4.5 ? .7 : fm.x < 5.5 ? 7. : .8, row = sin(fm.y / sp * 6.2832) * (1. - smoothstep(sp * .18, sp * .5, px)), tram = (1. - smoothstep(.25, .5, abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9))) * (1. - smoothstep(1., 4., px)) * step(fm.x, 4.5);
         vec3 cc = cropCol(fm.x) * (.72 + .5 * fm.w) * (1. + .4 * (pm - .7)) * (1. + (fm.x > 2.5 && fm.x < 3.5 ? .4 : .22) * row) * (1. - .3 * tram);
         diffuseColor.rgb *= vCC; vCC = vec3(1.); diffuseColor.rgb = mix(diffuseColor.rgb, cc, open * smoothstep(1.6, 2.7, fm.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.04, .065, .018) * (.7 + .6 * a1.r), open * .8 * (1. - smoothstep(1.1, 1.9, fm.z))); } } // crops in rows, tractor lines, a dark strip of hedge between
+      diffuseColor.rgb *= 1. - .26 * uWet.x * (1. - .6 * slp); if (uWet.y > .01) { float k = .94 * smoothstep(0., .3, uWet.y * (1. - smoothstep(.2, .5, slp)) * 1.45 - .65 - er * .8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), k); vCC = mix(vCC, vec3(1.), k); }
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40. + er * 60.) * (1. - smoothstep(.4, .62, slp))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } else if (min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.directDiffuse *= 1. - .88 * L; reflectedLight.indirectDiffuse *= 1. - .2 * L; } } // lamplight on the ground in the evening, painted shadows by day
@@ -1086,7 +1088,7 @@ function buildTerrain() {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; rockUniforms(sh); sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'attribute vec4 aRock; varying vec4 vRk; varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRk = aRock; vTW = transformed; vTN = objectNormal;');
     sh.uniforms.uCS = CS_U.uCS; Object.assign(sh.uniforms, VP);
-    Object.assign(sh.uniforms, PHOTO, FARM, { uNz3: { value: noise3Texture() }, uGust: grassU.uGust, uBlow: BLOW_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U }); sh.fragmentShader = 'uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + PH_GLSL + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nuniform sampler2D uNz3; float tn3(vec3 x){ vec3 i = floor(x), f = x - i; f = f * f * (3. - 2. * f); vec2 r = textureLod(uNz3, (i.xz + vec2(37., 17.) * i.y + f.xz + .5) / 256., 0.).rg; return mix(r.x, r.y, f.y); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    Object.assign(sh.uniforms, PHOTO, FARM, { uNz3: { value: noise3Texture() }, uGust: grassU.uGust, uBlow: BLOW_U, uWet: WET_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U }); sh.fragmentShader = 'uniform vec2 uWet; uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + PH_GLSL + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nuniform sampler2D uNz3; float tn3(vec3 x){ vec3 i = floor(x), f = x - i; f = f * f * (3. - 2. * f); vec2 r = textureLod(uNz3, (i.xz + vec2(37., 17.) * i.y + f.xz + .5) / 256., 0.).rg; return mix(r.x, r.y, f.y); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
@@ -1094,7 +1096,7 @@ function buildTerrain() {
       vec3 tN = normalize(vTN), tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
       vec2 uvT = vTW.xz / 11.;
       vec3 vCC = vColor; float pth = 0., soil = 0., wood = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
-        float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17, fe = 0., fd = length(vViewPosition); if (fd < 70. && ((vRk.x > .002 && vRk.x < .998) || vRk.z > .01 || uSnow < 300. || (uBeach > .01 && vTW.y < 5.))) fe = (tn3(vTW * 6.1 + 2.) * .6 + tn3(vTW * 19.) * .4 - .5) * (1. - smoothstep(25., 70., fd)); er += fe * .5; // edges crumble into grit up close
+        float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17, fe = 0., fd = length(vViewPosition); if (fd < 70. && ((vRk.x > .002 && vRk.x < .998) || vRk.z > .01 || (uSnow < 300. && min(min(vCC.r, vCC.g), vCC.b) > .28) || (uBeach > .01 && vTW.y < 5.))) fe = (tn3(vTW * 6.1 + 2.) * .6 + tn3(vTW * 19.) * .4 - .5) * (1. - smoothstep(25., 70., fd)); er += fe * .5; // edges crumble into grit up close
         { float f = vRk.x; if (f > .002 && f < .998) { float k = smoothstep(.43, .57, f + (e1 * .3 + e2 * .34 + e3 * .36 - .5) * 1.15 + fe * .85); vec3 to = (k > f ? uRockC : uTurfC) * vRk.y * 2.; vCC = mix(vCC, to, (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * (1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)))); } } // turf ends in a ragged edge where the rock begins, not a 30 m smear
         if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42, .55, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1 + fe * .45)); // old snow lying in the hollows, melted back to a clean edge
         if (vRk.w > .01) { float k = smoothstep(.36, .66, vRk.w * .62 + (e1 * .36 + e2 * .36 + e3 * .28 - .5) * 1.5 + .05); vCC = max(vCC + uHeaD * vRk.y * 2. * (k * (.42 + .3 * e3) - .4 * vRk.w * k - .14 * vRk.w * (1. - k)) * (1. - smoothstep(.22, .4, min(min(vCC.r, vCC.g), vCC.b))), vCC * .4) * (1. - .16 * k); } // heather grows in cushions with grass between them
@@ -1134,7 +1136,8 @@ function buildTerrain() {
       float rockH = 0.; float n1 = 0.5, n2 = 0.5, n4 = 0.5;
       vec3 rkG = vec3(0.); float ledge = 0.;
       if (steep > 0.02 || rw > 0.01 || vTW.y > uSnow - 160.) {
-        n1 = tn3(vTW * 0.035); n2 = tn3(vTW * 0.11 + 3.); n4 = tn3(vTW * 1.3 + 11.);
+        n1 = tn3(vTW * 0.035); n2 = tn3(vTW * 0.11 + 3.); n4 = tn3(vTW * 1.3 + 11.); }
+      if (steep > .1 || rw > .01) { // below that slope every weight in here is zero
         float wk = max(smoothstep(0.12, 0.45, steep), rw * .8) * (1. - sw);
         // crags at three sizes, seen from whichever sides the slope faces. Each size sits at its own offset so they never line up
         vec4 rk = vec4(0.); vec2 wa = tw.xz / max(tw.x + tw.z, 1e-3); wa = smoothstep(.2, .8, wa); wa /= wa.x + wa.y; float ft = smoothstep(.55, .9, tw.y);
@@ -1184,6 +1187,8 @@ function buildTerrain() {
         } }
       // snow above a ragged snow line: sticks to gentle slopes, slides off the steep faces
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn * (1. - .6 * smoothstep(.2, .6, length(rkG))), smoothstep(-40., 90., vTW.y - line) * ledge * .95);
+        float fresh = uWet.y * (1. - smoothstep(.2, .5, steep)); if (fresh > .01) { fresh = smoothstep(.0, .3, fresh * 1.45 - (n1 * .4 + n2 * .35 + n4 * .25) - .15) * .94; sn = max(sn, fresh); vCC = mix(vCC, vec3(1.), fresh); } // new snow settles in patches that join up
+        diffuseColor.rgb *= 1. - .26 * uWet.x * (1. - .6 * steep);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn);
           float loose = max(uMesa * (1. - max(pth, 0.)) * smoothstep(.06, .015, diffuseColor.r - diffuseColor.g - .17), max(sn, sw)) * (1. - smoothstep(.12, .4, steep)) * (1. - smoothstep(90., 420., rd)) * uBlow;
           if (loose > .01) { vec2 q = vTW.xz - uGust.xy * 1.5, l = vec2(dot(q, uGust.zw), dot(q, vec2(-uGust.w, uGust.z))); l.y += sin(l.x * .05 + tn3(vec3(l * .03, 1.)) * 4.) * 2.2; // snakes of sand or snow streaming downwind
@@ -1360,7 +1365,7 @@ function buildGrass() {
             }
             transformed += vec3(wp.x, th - 0.05, wp.y);
           }`);
-      sh.fragmentShader = 'uniform float uEve; uniform vec3 uSkyL;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.34, .41, .48) * uSkyL;'); // open sky lights grass in the shade too
+      sh.uniforms.uWet = WET_U; sh.fragmentShader = 'uniform float uEve; uniform vec3 uSkyL; uniform vec2 uWet;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>', 'diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .25 * uWet.x), vec3(.72, .77, .84), .7 * uWet.y); float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.34, .41, .48) * uSkyL;'); // open sky lights grass in the shade too
     };
     return { lod, lu, mat, base: tuft(lod), chunks: [], key: '' };
   });
@@ -1487,7 +1492,7 @@ function buildWater() {
         ${LITE ? '' : `if(fres>.035){ vec3 nr=normalize(vec3(-g.x*.45,1.,-g.y*.45)), Rl=reflect(-V,nr); float dip=Rl.y; Rl.y=max(Rl.y,.0)+.004; float up=smoothstep(-.02,.03,dip); vec4 L=land(vec3(p.x,0.,p.y),normalize(Rl)); L.a*=mix(.25,1.,up)*(1.-smoothstep(.25,1.,uRough)*(1.-exp(-dist/220.))*.8); L.a*=1.-smoothstep(.3,.62,uRough); skyc=mix(skyc,L.rgb,L.a*.92); sr*=1.-L.a; }`}
         // light travels further through the water at a glancing angle: shallow water shows the sandy bottom
         float path=dm/max(V.y,.16), absorb=exp(-path*.11);
-        vec3 shl=mix(uShallow,vec3(dot(uShallow,vec3(.33)))*vec3(.62,.72,.74),uOver*.75), water=mix(uDeep*(1.-uOver*.35),shl,exp(-path*.035)), seen=uSand*1.05*mix(vec3(1.),uShallow*1.35,.45+.35*(1.-absorb)); water=mix(water,seen,absorb*.8);
+        vec3 shl=mix(uShallow,vec3(dot(uShallow,vec3(.33)))*vec3(.62,.72,.74),uOver*.75), water=mix(uDeep*(1.-uOver*.35),shl,exp(-path*.035)), seen=uSand*1.05*mix(vec3(1.),uShallow*1.35,.45+.35*(1.-absorb)); water=mix(water,seen,absorb*.8); water=mix(water,vec3(dot(water,vec3(.25,.6,.15))),.16);
         float cs=cloudShade(vW), diff=(max(dot(n,uSunDir),0.)*.5+.5)*(.55+.45*cs); vec3 body=water*diff*(1.-uOver*.5)*mix(vec3(1.),vec3(.2,.24,.36),uEve);
         // caustics: rippling light focused on the shallow bottom
         vec2 cp=p+g*3.; float ca=pow(1.-abs(vnoise(cp*.55+vec2(uTime*.21,uTime*.13))*2.-1.),7.)+pow(1.-abs(vnoise(cp*1.1-uTime*.17)*2.-1.),9.)*.6;
@@ -1496,14 +1501,16 @@ function buildWater() {
         body+=uShallow*uSunCol*(1.-uOver)*(1.-.75*uEve)*cs*(clamp(w.z*.5,0.,.3)+max(dot(-g,V.xz),0.)*.55)*(.35+.65*pow(max(dot(-V.xz,uSunDir.xz),0.),2.))*mix(.4,1.,sea);
         vec3 col=mix(body,skyc,clamp(fres,0.,1.));
         // the sun's reflection: tight in still water, a broad glitter path where ripples are rough or far
-        float ro=.012+lost*.9+.03*uRough, pw=1./(ro*ro)*.5, hsn=max(dot(normalize(V+uSunDir),n),0.); col+=uSunCol*pow(hsn,pw*2.)*min(pw*.012,9.)*(.03+fres)*22.*(1.-uOver*.9)*cs*cs*(sr>0.?1.:0.);
+        float ro=.012+lost*.9+.03*uRough, pw=1./(ro*ro)*.5, hsn=max(dot(normalize(V+uSunDir),n),0.); col+=uSunCol*pow(hsn,pw*2.)*min(pw*.012,9.)*(.03+fres)*22.*(1.-uOver)*cs*cs*(sr>0.?1.:0.);
         // surf: lines roll in, break up as the bottom shallows, and leave lace at the edge; whitecaps out at sea in wind
         float lace=vnoise(p*1.7+wd)*.55+vnoise(p*4.3-wd)*.45, big=vnoise(p*.055+3.), ph=sqrt(dm+.05)*8.5+uTime*.85+big*5.+vnoise(p*.21)*1.4, front=fract(ph/6.2832), roll=smoothstep(.0,.08,front)*pow(1.-front,3.2);
-        float surf=roll*smoothstep(3.2,.5,dm)*smoothstep(.25,.6,vnoise(p*.03+uTime*.02)+.15)*smoothstep(.4,.7,lace+roll*.17);
+        float surf=roll*smoothstep(3.2+4.*uRough*uRough,.5,dm)*smoothstep(.25,.6,vnoise(p*.03+uTime*.02)+.15)*smoothstep(.4,.7,lace+roll*.17);
         float edge=smoothstep(.34+.2*sin(uTime*.8+big*9.),.0,dm)*smoothstep(.3,.6,lace); float fl=smoothstep(250.,1100.,dist*sqrt(gz)); // lace finer than a pixel is only noise: far off the foam is a thin smooth line
         surf*=1.-.75*fl; edge=mix(edge,smoothstep(.16,.0,dm)*.3,fl); float foam=(surf*.95+edge*.75)*sea+edge*.12*(1.-sea);
-        float cap=smoothstep(.55-.25*uRough,1.1-.25*uRough,w.z/max(A,.01)*1.1+n1.x*.5)*smoothstep(.3,.95,uRough)*smoothstep(.35,.7,vnoise(p*.05+uTime*.05))*mix(smoothstep(.35,.6,lace),smoothstep(.42,.75,lace*.5+vnoise(p*11.+wd*2.)*.28+vnoise(p*27.-wd*3.)*.22),f3)*sea;
-        foam=clamp(foam+cap*.85,0.,1.); col=mix(col,vec3(.9,.94,.97)*(diff*.55+.42)*(1.-uOver*.35)*(1.-.55*uEve)*mix(vec3(1.),uSunCol,.4),foam*.92);
+        float gale=smoothstep(.45,.95,uRough), crest=0., cap=0.; vec2 wq=vec2(dot(p,vec2(.94,.33)),dot(p,vec2(-.33,.94))); if(gale>.01){ float wob=vnoise(p*.06)*1.6; crest=vnoise(vec2(wq.x*.13-uTime*.32+wob,wq.y*.042))*.72+vnoise(vec2(wq.x*.31-uTime*.6,wq.y*.11+wob))*.28+w.z/max(A,.01)*.3*(1.-farw)+n1.x*.12; } // breaking crests: short bars across the wind
+        cap=smoothstep(.69,.86,crest)*gale*mix(mix(smoothstep(.35,.6,lace),smoothstep(.42,.75,lace*.5+vnoise(p*11.+wd*2.)*.28+vnoise(p*27.-wd*3.)*.22),f3),.34,smoothstep(60.,260.,dist*sqrt(gz)))*sea;
+        if(gale>.01&&dist<700.){ float sk=vnoise(vec2(wq.x*.05-uTime*.05,wq.y*.38+vnoise(wq*.05)*1.5)); foam+=smoothstep(.5,1.,sk)*gale*.13*lace*2.*(1.-smoothstep(250.,700.,dist))*sea; } // the gale drags old foam into long streaks
+        foam=clamp(foam+cap*.78,0.,1.); col=mix(col,vec3(.9,.94,.97)*(diff*.55+.42)*(1.-uOver*.35)*(1.-.55*uEve)*mix(vec3(1.),uSunCol,.4*(1.-uOver)),foam*.92);
         col=applyFog(col, vW-cameraPosition, uFogColor, uFogDensity); col=mix(col,uFogColor,smoothstep(2500.,11000.,dist)*.8); // far water melts into the haze
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
@@ -2706,7 +2713,7 @@ function updateCloudFade() {
   for (let k = 0; k < list.length; k++) {
     const sp = list[k];
     _cm.compose(sp.pos, _cq, _cs.set(sp.s, sp.s, sp.s)); cloudMesh.setMatrixAt(k, _cm); cloudMesh.setColorAt(k, sp.material.color);
-    fade.array[k] = sp.material.opacity * clear * (sp.thin || 1); tile.array[k] = sp.tile;
+    fade.array[k] = sp.material.opacity * clear * (sp.thin || 1) * (1 - 0.97 * (wx.p.thick || 0)); tile.array[k] = sp.tile;
   }
   cloudMesh.count = list.length;
   cloudMesh.instanceMatrix.needsUpdate = true; cloudMesh.instanceColor.needsUpdate = true; fade.needsUpdate = tile.needsUpdate = true;
@@ -2783,7 +2790,7 @@ function updateCirrus(dt, o) {
   m.offset.set((camera.position.x - (updateCirrus.wx = (updateCirrus.wx || 0) + WIND.x * 6 * dt)) * k, -(camera.position.z - (updateCirrus.wz = (updateCirrus.wz || 0) + WIND.z * 6 * dt)) * k);
   m.rotation = 0; CIR_D.value.set(updateCirrus.wx, updateCirrus.wz);
   cirrus.material.color.copy(CLOUD_U.sky.value).multiplyScalar(0.6).add(CLOUD_U.sun.value).multiply(_wc).multiplyScalar(1.8);
-  cirrus.material.opacity = (B === BIOMES.desert ? 0.45 : 0.75) * (1 - o);
+  cirrus.material.opacity = (B === BIOMES.desert ? 0.45 : 0.75) * (1 - o) * (1 - (wx.p.thick || 0));
   CS_U.uCS.value.set(-(updateCirrus.wx || 0) * 0.0006, -(updateCirrus.wz || 0) * 0.0006, (LITE || qual.level > 1 ? 0 : 1) * clamp(1 - o, 0, 1) * smooth(0.03, 0.2, sunDir.y));
   cirrus.visible = o < 0.95;
 }
@@ -4991,7 +4998,16 @@ function pickWeather() {
 }
 const envBase = { sunI: 3.4, hemiI: 1.1, fog: new THREE.Color(), turb: 5, ray: 1.4, exp: 0.55, cloud: new THREE.Color(0xffffff) };
 // grey dome just inside the sky: overcast skies go dull instead of staying postcard blue
-const skyShade = new THREE.Mesh(new THREE.SphereGeometry(15000, 24, 12), new THREE.MeshBasicMaterial({ color: 0x808890, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, fog: false }));
+const skyShade = new THREE.Mesh(new THREE.SphereGeometry(15000, 24, 12), new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false,
+  uniforms: { uC: { value: FOG_COLOR }, uO: { value: 0 }, uK: { value: 0 }, uT: { value: 0 }, uW: { value: new THREE.Vector2() } }, // uK: how far falling snow or flying sand has closed the view
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform vec3 uC; uniform vec2 uW; uniform float uO, uK, uT; varying vec3 vD; float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    void main(){ vec3 d = normalize(vD); float up = max(d.y, 0.), lo = 1. - smoothstep(0., .22, up); vec3 c = uC * mix(1., .86, smoothstep(.05, .7, up) * (1. - uK));
+      ${LITE ? `if (up > .01) { vec2 p = d.xz / (up + .16) * 1.5 + uW; float a = vn(p) * .55 + vn(p * 2.1 + 5.) * .3 + vn(p * 4.7 + 9.) * .15; c *= mix(1., mix(.58, 1.28, smoothstep(.25, .75, a)), (1. - lo) * (1. - .8 * uK) * uO); }` : ''} // sagging lumps of rain cloud
+      gl_FragColor = vec4(c, max(uO * mix(.78, 1., lo), uK));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
 skyShade.renderOrder = -1; scene.add(skyShade);
 const _wc = new THREE.Color(), STORM_GREY = new THREE.Color(0x8b9196), SAND_FOG = new THREE.Color(0xc9a06a), SNOW_FOG = new THREE.Color(0xd6dde6);
 
@@ -4999,9 +5015,9 @@ const _wc = new THREE.Color(), STORM_GREY = new THREE.Color(0x8b9196), SAND_FOG 
 const cloudDeck = (() => {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
-    uniforms: { uSun: { value: sunDir }, uTime: { value: 0 }, uCover: { value: 0.4 }, uSunCol: { value: new THREE.Color(1, 0.96, 0.9) }, uShade: { value: new THREE.Color(0.5, 0.58, 0.72) }, uHaze: { value: FOG_COLOR }, uWind: { value: new THREE.Vector2(1, 0.3) }, uH: { value: 3300 }, uSt: { value: 0 }, uFl: { value: 0 }, uFlD: { value: new THREE.Vector3(1, 0.2, 0) }, uBright: { value: 2.4 } },
+    uniforms: { uSun: { value: sunDir }, uTime: { value: 0 }, uCover: { value: 0.4 }, uSunCol: { value: new THREE.Color(1, 0.96, 0.9) }, uShade: { value: new THREE.Color(0.5, 0.58, 0.72) }, uHaze: { value: FOG_COLOR }, uWind: { value: new THREE.Vector2(1, 0.3) }, uH: { value: 3300 }, uSt: { value: 0 }, uFl: { value: 0 }, uFlD: { value: new THREE.Vector3(1, 0.2, 0) }, uA: { value: 1 }, uBright: { value: 2.4 } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uSun, uSunCol, uShade, uHaze; uniform vec2 uWind; uniform float uTime, uCover, uH, uBright, uSt, uFl; uniform vec3 uFlD; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun, uSunCol, uShade, uHaze; uniform vec2 uWind; uniform float uA, uTime, uCover, uH, uBright, uSt, uFl; uniform vec3 uFlD; varying vec3 vDir;
       float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
       float fbm(vec2 p){ float a = 0.5, s = 0.; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
@@ -5026,7 +5042,7 @@ const cloudDeck = (() => {
         col += vec3(.75, .8, 1.) * uFl * pow(max(dot(d, uFlD), 0.), 6.) * (.4 + n); // lightning inside the cloud
         float fade = smoothstep(0.012, 0.16, d.y);
         col = mix(uHaze * 1.6, col, 0.35 + 0.65 * fade);
-        gl_FragColor = vec4(col * uBright, dens * fade * 0.96);
+        gl_FragColor = vec4(col * uBright, dens * fade * 0.96 * uA);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -5057,7 +5073,7 @@ function updateCloudDeck(o) {
   bolt.visible = wx.flash > 0.62 || (wx.flash > 0.25 && wx.flash < 0.42);
   if (rainVeil) { const k = WEATHER[wx.kind].precip === 'rain' ? smooth(0.35, 0.8, wx.p.wet) * smooth(0.5, 0.8, o) : 0, u = rainVeil.material.uniforms; rainVeil.visible = k > 0.02 && qual.level < 3; u.uK.value = k; u.uT.value = clock; u.uW.value.set(WIND.x, WIND.z); u.uO.value.set(WIND.x * clock * 1.6, WIND.z * clock * 1.6); }
   const cover = clamp(0.14 + 0.7 * wx.p.over + 0.12 * wx.p.wet + (B.cloudCover || 0) * smooth(0, 0.3, wx.p.over), 0, 0.92);
-  cloudDeck.visible = !LITE && qual.level < 2 && cover > 0.2; // clear skies already have the wispy layer; this one rolls in with the weather
+  cloudDeck.material.uniforms.uA.value = 1 - (wx.p.thick || 0); cloudDeck.visible = !LITE && qual.level < 2 && cover > 0.2 && (wx.p.thick || 0) < 0.97; // clear skies already have the wispy layer; this one rolls in with the weather
   if (!cloudDeck.visible) return;
   const u = cloudDeck.material.uniforms;
   cloudDeck.position.copy(camera.position);
@@ -5082,10 +5098,12 @@ function updateWeather(dt) {
   FOG_COLOR.copy(envBase.fog).lerp(tint, clamp(o * 0.7 + (wx.p.fog - 1) * 0.06, 0, 0.85));
   su.turbidity.value = envBase.turb + o * 8; su.rayleigh.value = envBase.ray * (1 - 0.6 * o);
   renderer.toneMappingExposure = envBase.exp * (1 - 0.22 * o);
-  skyShade.material.opacity = o * 0.78 * (wx.kind === 'sandstorm' ? 0.9 : 1); skyShade.material.color.copy(FOG_COLOR).multiplyScalar(0.92); skyShade.visible = o > 0.02; skyShade.position.copy(camera.position);
+  const thick = wx.p.thick = smooth(2.9, 6, wx.p.fog); { const u = skyShade.material.uniforms; u.uO.value = o; u.uK.value = thick * 0.97; u.uW.value.x += WIND.x * dt * 0.002; u.uW.value.y += WIND.z * dt * 0.002; }
+  { const rain = W.precip === 'rain' ? smooth(0.15, 0.7, wx.p.wet) : 0, sn = W.precip === 'snow' ? smooth(0.1, 0.9, wx.p.wet) : 0; WET_U.value.x = lerp(WET_U.value.x, rain, 1 - Math.exp(-dt / (rain ? 8 : 40))); WET_U.value.y = lerp(WET_U.value.y, sn, 1 - Math.exp(-dt / (sn ? 25 : 90))); }
+  skyShade.visible = o > 0.02; skyShade.position.copy(camera.position);
   FOGC[0] -= WIND.x * 2.2 * dt; FOGC[1] -= WIND.z * 2.2 * dt;
   FOGC[2] = clamp((B === BIOMES.desert ? 0.22 : 0.4) + o * 0.45, 0, 0.92); FOGC[3] = 0.5 * (1 - o * 0.75);
-  if (waterMat) { const u = waterMat.uniforms; u.uFogDensity.value = scene.fog.density; u.uOver.value = o; u.uRough.value = clamp(0.15 + wx.p.wind * 0.12 + wx.p.storm * 0.6, 0, 1); }
+  if (waterMat) { const u = waterMat.uniforms; u.uFogDensity.value = scene.fog.density; u.uOver.value = o; u.uRough.value = clamp(0.15 + wx.p.wind * 0.12 + wx.p.storm * 0.6 + (W.precip === 'snow' ? thick * 0.4 : 0), 0, 1); }
   _wc.setRGB(1, 1, 1).multiplyScalar(1 - 0.5 * o);
   updateCloudDeck(o);
   for (const m of cloudMats) m.color.copy(_wc).multiplyScalar(m.userData.base * (1 - 0.09 * o + (1 - o) * ((m.userData.shade || 1) - 1)));
