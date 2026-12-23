@@ -552,8 +552,10 @@ function paintDesert(x, z, h, slope, n1, n2, c) {
   const P = PAL.desert;
   if (h < -0.8) return c.copy(P.bed);
   c.copy(P.sand).lerp(P.sand2, clamp(n1 * 0.8 + 0.5, 0, 1));
+  c.lerp(P.top, 0.5 * smooth(-0.05, 0.4, noise(x * 0.0013 + 31, z * 0.0013 - 8) + 0.45 * noise(x * 0.005 - 12, z * 0.005 + 3))); // red dust and dark gravel plains between the pale sand sheets
   const band = 0.5 + 0.5 * Math.sin(h * 0.22 + n1 * 2.5);
   const rockC = _c2.copy(P.red).lerp(P.red2, band).lerp(P.orange, clamp(n2, 0, 0.6));
+  c.lerp(rockC, 0.62 * smooth(0.1, 0.34, slope + n2 * 0.08)); // red rubble below and between the walls
   c.lerp(rockC, _rockF = smooth(0.35, 0.7, slope + n2 * 0.1));
   c.lerp(P.top, smooth(90, 140, h) * (1 - smooth(0.3, 0.5, slope)) * 0.6);
   return c.lerp(P.green, smooth(9, 2, h) * (0.6 + 0.4 * n2) * smooth(0.75, 0.4, slope)); // green strip along the river, not up the cliffs
@@ -1002,9 +1004,27 @@ function cragTexture() {
   const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return _cragT = t;
 }
 function rockUniforms(sh) { // the colours the ground shader swaps between where turf meets rock, and what heather adds
-  const P = PAL[settings.biome], k = settings.biome, a = (P.g1 || P.sand2 || P.tundra || P.j2).clone(), b = (k === 'desert' ? P.red : k === 'tropics' ? C(0x82796b) : P.rock).clone(), r2 = P.red2 || P.rock2 || P.j1; b.lerp(r2, k === 'tropics' ? 0.25 : 0.5); if (P.g2) a.lerp(P.g2, 0.4); sh.uniforms.uTurfC = { value: a }; sh.uniforms.uRockC = { value: b }; sh.uniforms.uHeaD = { value: new THREE.Vector3(P.heather ? P.heather.r - a.r : 0, P.heather ? P.heather.g - a.g : 0, P.heather ? P.heather.b - a.b : 0) };
+  const P = PAL[settings.biome], k = settings.biome, a = (P.g1 || P.sand2 || P.tundra || P.j2).clone(), b = (k === 'desert' ? P.red : k === 'tropics' ? C(0x82796b) : P.rock).clone(), r2 = P.red2 || P.rock2 || P.j1; b.lerp(r2, k === 'tropics' ? 0.25 : 0.5); if (P.g2) a.lerp(P.g2, 0.4); if (k === 'desert') a.lerp(P.red, 0.5); sh.uniforms.uTurfC = { value: a }; sh.uniforms.uRockC = { value: b }; sh.uniforms.uHeaD = { value: new THREE.Vector3(P.heather ? P.heather.r - a.r : 0, P.heather ? P.heather.g - a.g : 0, P.heather ? P.heather.b - a.b : 0) }; if (k === 'desert') sh.uniforms.uHeaD.value.set(0.18 - a.r, 0.165 - a.g, 0.08 - a.b).multiplyScalar(LITE ? 0.6 : 1); // here the cushions are scrub along the washes
 }
+// where rain runs off the hills, on a 31 m grid. Water is let in from the sea and the map's edge, always rising by the lowest way (priority flood), which gives every cell the neighbour it drains to;
+// adding up the rain in reverse order gives the streams. 0 = dry ground, 1 = the largest valley floors.
+let flowN = 0, flowF = null, flowT = 1;
+function buildFlow() {
+  const k = LITE ? 1 : 2, n = flowN = SEG / k + 1, N = n * n, H = new Float32Array(N), to = new Int32Array(N).fill(-1), ord = new Int32Array(N), A = new Float32Array(N).fill(1), R = mulberry32(4417), mw = B === BIOMES.desert ? 8 : 4; flowT = STEP * k; // mw: bumps too small for the map to show, enough to make streams wander on the flats
+  const hk = new Float32Array(N + 1), hi = new Int32Array(N + 1); let hn = 0, on = 0;
+  const push = (i, v) => { let c = hn++; while (c > 0) { const q = (c - 1) >> 1; if (hk[q] <= v) break; hk[c] = hk[q]; hi[c] = hi[q]; c = q; } hk[c] = v; hi[c] = i; };
+  const pop = () => { const r = hi[0], v = hk[--hn], j = hi[hn]; let c = 0; for (;;) { let q = c * 2 + 1; if (q >= hn) break; if (q + 1 < hn && hk[q + 1] < hk[q]) q++; if (hk[q] >= v) break; hk[c] = hk[q]; hi[c] = hi[q]; c = q; } hk[c] = v; hi[c] = j; return r; };
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const i = z * n + x, h = heights[z * k * NV + x * k]; H[i] = h + (h > 1 ? noise(x * 0.045, z * 0.045) * mw + noise(x * 0.17, z * 0.17) * mw * 0.4 + R() * 1.4 : 0); if (h < 0.5 || !x || !z || x === n - 1 || z === n - 1) { to[i] = i; push(i, H[i]); } }
+  while (hn) { const i = pop(), x = i % n, z = (i / n) | 0; ord[on++] = i; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Z = z + b, j = Z * n + X; if (X < 0 || Z < 0 || X >= n || Z >= n || to[j] >= 0) continue; to[j] = i; H[j] = Math.max(H[j], H[i] + 0.001); push(j, H[j]); } }
+  for (let q = on - 1; q >= 0; q--) { const i = ord[q], t = to[i]; if (t !== i) A[t] += A[i]; }
+  const F = new Float32Array(N); for (let i = 0; i < N; i++) A[i] = smooth(3, 12, Math.log2(A[i])); // from about 1 hectare of catchment up to 4 square km
+  for (let z = 1; z < n - 1; z++) for (let x = 1; x < n - 1; x++) { const i = z * n + x; let m = 0; for (const d of [-1, 1, -n, n]) m = Math.max(m, A[i + d]); F[i] = Math.max(A[i], m * 0.55); }
+  flowF = F;
+}
+function flowAt(x0, z0) { const x = x0 + noise(x0 * 0.012, z0 * 0.012) * 34 + noise(x0 * 0.04, z0 * 0.04 + 9) * 12, z = z0 + noise(x0 * 0.012 + 40, z0 * 0.012) * 34 + noise(x0 * 0.04 + 40, z0 * 0.04) * 12, u = clamp((x + HALF) / flowT, 0, flowN - 1.001), v = clamp((z + HALF) / flowT, 0, flowN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * flowN + i; return lerp(lerp(flowF[o], flowF[o + 1], a), lerp(flowF[o + flowN], flowF[o + flowN + 1], a), b); }
+const FLOWC = { island: C(0x33491d), arctic: C(0x454a2a), tropics: C(0x2a4217) }, WASHC = C(0xe0cba6), SAGEC = C(0x6f6a42);
 function buildTerrain() {
+  buildFlow();
   terrainTiles.length = 0;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3), rkA = new Uint8Array(NV * NV * 4);
@@ -1019,6 +1039,10 @@ function buildTerrain() {
     if (LITE && c.g > c.r * 1.02 && c.g > c.b * 1.2) { // Lite has no far grass or bushes: heath, bracken and grazed turf are laid into the ground instead
       const q = noise(x * 0.0085 + 21, z * 0.0085 - 13) + noise(x * 0.021 - 5, z * 0.021 + 8) * 0.55, dk = smooth(0.08, 0.42, q), pl = smooth(-0.1, -0.45, q);
       c.r *= 1 - 0.32 * dk + 0.14 * pl; c.g *= 1 - 0.28 * dk + 0.09 * pl; c.b *= 1 - 0.2 * dk + 0.08 * pl;
+    }
+    if (h > 2.5) { // valley floors: green and damp, or in the canyon a pale dry wash with scrub along its banks
+      const f = flowAt(x, z);
+      if (f > 0.02) { if (settings.biome === 'desert') { const k = 1 - _rockF; const pt = 0.9 + 0.6 * n2 + 0.3 * n1; c.lerp(SAGEC, (LITE ? 0.75 : 1) * smooth(0.08, 0.36, f) * (1 - 0.8 * smooth(0.5, 0.8, f)) * k * clamp(0.85 * pt, 0.35, 0.9)); c.lerp(WASHC, smooth(0.42, 0.7, f) * k * clamp(0.7 + 0.5 * n2, 0.5, 0.9)); _heathF = smooth(0.08, 0.34, f) * (1 - smooth(0.45, 0.75, f)) * k * clamp(pt, 0.2, 1); } else c.lerp(FLOWC[settings.biome], smooth(0.08, 0.55, f) * (1 - 0.8 * _rockF) * 0.8); }
     }
     if (B.wood && h > 4 && h < B.wood.top && slope < 0.5) { const w = woodAt(x, z); if (w > -0.02) c.lerp(_woodC.setHex(B.wood.floor), smooth(-0.02, 0.05, w) * smooth(0.5, 0.36, slope) * 0.8); } // leaf litter and shade: from far off it knits the crowns into one canopy
     if (h > 12) { // gullies see less sky and hold drifted snow; crests are scoured pale
@@ -1045,9 +1069,9 @@ function buildTerrain() {
   // The detail texture is mixed at three scales to hide tiling.
   if (LITE) mat.onBeforeCompile = sh => { // cheap ground: one texture lookup at two scales, no bump, no triplanar
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uPathT = { value: pathTexture() }; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
-    Object.assign(sh.uniforms, VP, PHOTO); rockUniforms(sh); sh.vertexShader = 'attribute vec4 aRock; varying vec4 vRk; varying vec3 vTW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRk = aRock; vTW = transformed;');
-    sh.uniforms.uEve = EVE_U; sh.uniforms.uWet = WET_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = PH_GLSL + VP_GLSL + FARM_GLSL + 'uniform vec2 uWet; uniform float uEve; uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; uniform sampler2D uTShadow, uTurf, uCrag, uPathT; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.; // rock, path and turf pictures are only fetched where they show: this shader is half of every frame on a slow machine
-      vec3 gX = dFdx(vTW), gY = dFdy(vTW), gn = normalize(cross(gX, gY)), fn = abs(gn); float st = length(gn.xz), vd = length(vViewPosition), fp = .5 * log2(max(dot(gX, gX) * dot(gY, gY), 1e-12)) * .5; // fp: log2 of the metres one pixel covers, picks the mip level by hand
+    Object.assign(sh.uniforms, VP, PHOTO); rockUniforms(sh); sh.vertexShader = 'attribute vec4 aRock; varying vec4 vRk; varying vec3 vTW, vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRk = aRock; vTW = transformed; vTN = normal;');
+    sh.uniforms.uEve = EVE_U; sh.uniforms.uWet = WET_U; Object.assign(sh.uniforms, FARM); sh.fragmentShader = PH_GLSL + VP_GLSL + FARM_GLSL + 'uniform vec2 uWet; uniform float uEve; uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW, vTN; uniform sampler2D uTShadow, uTurf, uCrag, uPathT; uniform float uSnow, uBeach, uMesa; uniform vec3 uSandC, uWetC;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `vec2 uvT = vTW.xz / 11.; // rock, path and turf pictures are only fetched where they show: this shader is half of every frame on a slow machine
+      vec3 gX = dFdx(vTW), gY = dFdy(vTW), gn = normalize(vTN), fn = abs(gn); float st = length(gn.xz), vd = length(vViewPosition), fp = .5 * log2(max(dot(gX, gX) * dot(gY, gY), 1e-12)) * .5; // fp: log2 of the metres one pixel covers, picks the mip level by hand
       vec3 a1 = texture2D(map, uvT).rgb * 1.4, a2 = texture2D(map, uvT * 0.19 + 0.3).rgb * 1.4; vec3 vCC = vColor; float er = a2.g * .6 + a1.g * .4 - .75; if ((vRk.x > .002 && vRk.x < .998) || vRk.z + vRk.w > .01) { float ej = er * .8 + (textureLod(map, uvT * .043 + .7, max(0., log2(vd / 300.))).g * 1.4 - .75) * .9, f = vRk.x, nw = 1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)); // ragged edges between turf, heather, rock and old snow
         if (f > .002 && f < .998) { float k = smoothstep(.42, .58, f + ej); vCC = mix(vCC, (k > f ? uRockC : uTurfC) * vRk.y * 2., (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * nw); }
         if (vRk.w > .01) vCC = max(vCC + uHeaD * vRk.y * 2. * (smoothstep(.36, .66, vRk.w * .62 + ej * 1.3 + .05) * .43 - .14 * vRk.w) * nw, vCC * .4);
@@ -1913,6 +1937,7 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
     }
     if (!list.length) continue;
     if (!spec.list) for (const t of list) if (farmCell(t.x, t.z) || farmCell(t.x + 3, t.z + 3) || farmCell(t.x - 3, t.z - 3)) t.H = 0.001; // farmers clear their fields; shrunk, not removed, so the random sequence stays the same
+    if (B === BIOMES.desert && spec.geo === 'shrub' && !spec.list) { const R = mulberry32(977); for (const t of list) for (let a = R() < 0.6 ? 14 : 0; a > 0; a--) { const x = t.x + (R() - 0.5) * 900, z = t.z + (R() - 0.5) * 900, f = flowAt(x, z), h = terrainH(x, z); if (f > 0.12 && f < 0.6 && h > 2 && slopeAt(x, z) < 0.3 && Math.hypot(x - village.x, z - village.z) > 240) { t.x = x; t.z = z; t.h = h; break; } } } // scrub grows where the water runs
     const tiles = new Map();
     for (const t of list) { const k = Math.floor(t.x / 1200) + ',' + Math.floor(t.z / 1200); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(t); }
     for (const tl of tiles.values()) {

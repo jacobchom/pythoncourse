@@ -447,3 +447,12 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - New / v135 on this build, High ground and cliff: Green isle 1.05/0.88, fjords 1.08/0.98, Coral islands 1.01/0.92, desert 1.00/0.99. Lite desert 0.92/0.92 (control 0.91-0.95).
 - Movement: snow did nothing for 25 s and then covered flat ground at once; it now spreads in patches (High over about 30 s, Lite about 15 s). Rain darkening is gradual. Duck and songbird wingbeats show no jumps.
 - Checks pass, 4 maps clean. Rabbits 7/10 and 8/10 in two runs.
+
+## Realism pass 2 (from v142)
+### v143: areas 1 and 3, ground (released)
+- No new free photos: pass 1's search already covered the sites this session can reach, so area 1 was spent on how the existing scans and colours sit on the land.
+- Fakest three before: canyon flats like blurred beige paint, sand on the red mesas like camouflage, Lite cliffs in flat triangles.
+- Rain run-off is now worked out while the map loads (`buildFlow`) and tints the ground: dry washes with scrub in the canyon, darker damp valleys elsewhere. Desert shrubs moved to the wash banks. No per-frame cost.
+- Lite's ground shader uses the smooth surface direction, so cliffs no longer show triangles.
+- New / v135: Lite 0.91-0.98 on all maps (control 0.91-0.95), High desert 0.92/0.99. High on the other maps not re-timed: their shader did not change. Load times unchanged.
+- Still weak: Lite's scrub is greener than High's; Lite jungle cliffs are a bit soft; valley tint is faint in the fjords.
