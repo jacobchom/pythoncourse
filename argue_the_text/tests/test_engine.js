@@ -26,6 +26,11 @@ r = t('See [[jekyll-1]].', M); assert(!text(r).includes("jekyll")); // wrong tex
 r = t('He says “I am an unfinished inven', M, "", true); assert(!text(r).includes("unfinished"));
 r = t('In "In a London Drawingroom" the light', P); assert(text(r).includes("In a London Drawingroom"));
 
+// Unproven quotations stay out unless switched on, even if the AI guesses an id.
+const one = E.byId["inspector-1"]; one.off = true;
+assert(!E.inScope(I).includes(one) && E.inScope({ ...I, loose: true }).includes(one));
+assert(!text(t("See [[inspector-1]].", I)).includes("inspector-1")); assert.equal(check(one.q, I).status, "unknown"); one.off = false;
+
 // Used and missed quotations.
 const used = E.used('She begs "unsex me here" and fears "the milk of human kindness"', M); assert(used.length >= 2);
 const rest = E.rank(M, { themes: ["guilt"], about: [], talk: "blood" }, used); assert(rest.length && rest.every(q => !used.includes(q.id)));

@@ -33,6 +33,9 @@ The same `site/` folder also runs as a claude.ai artifact, where it uses the vie
 
 The AI's *arguments* are not checked. It can be wrong about interpretation, and its scores are not real grades.
 
+Quotations from the copyright texts are switched off until the student ticks them off against their own
+book on the Quotes page, or chooses "Use them anyway" when setting up.
+
 ## Add a quotation
 
 Add a line to a file in `bank/`, then run:

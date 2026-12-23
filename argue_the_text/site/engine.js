@@ -51,7 +51,7 @@
     }
     // scope: {text:"macbeth"} or {text:"poems", poems:["homing", ...]}
     inScope(scope) {
-      return this.quotes.filter(q => !q.bad && q.text === scope.text && (!q.poem || !scope.poems || scope.poems.includes(q.poem)));
+      return this.quotes.filter(q => !q.bad && (!q.off || scope.loose) && q.text === scope.text && (!q.poem || !scope.poems || scope.poems.includes(q.poem)));
     }
     fullKeys(scope) {
       return scope.text === "poems" ? (scope.poems || Object.keys(this.poems)).filter(k => this.index[k])
