@@ -82,7 +82,8 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 .marker .lbl { position: absolute; left: 14px; top: -8px; font: 500 12px var(--f-data); color: var(--c); text-shadow: 0 1px 4px rgba(0,0,0,.6); white-space: nowrap; }
 .marker.lift { --c: var(--lift); }
 .marker.prey { --c: #ff7a66; }
-.marker.prey .dot { width: 20px; height: 20px; left: -12px; top: -12px; border-radius: 3px; transform: rotate(45deg); }
+.marker.prey .dot { width: 20px; height: 20px; left: -12px; top: -12px; border-radius: 3px; transform: rotate(45deg); background: linear-gradient(315deg, #ffb36688 calc(var(--k, 0) * 100%), transparent 0); }
+.marker.prey.lock { --c: #ffd76a; } .marker.prey.lock .dot { background: #ffd76a55; box-shadow: 0 0 10px #ffd76acc; }
 #rings .hl { color: #ff9d8c; }
 #gazeDot { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; display: none; --p: 0; background: conic-gradient(#ffd76a calc(var(--p) * 360deg), rgba(255,255,255,.55) 0); -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); transition: opacity .2s; }
 #gazeDot.lock { background: #ff5a4a; }
@@ -4176,11 +4177,11 @@ function physicsStep(dt) {
   if (bird.pos.y > 1600) F.y -= (bird.pos.y - 1600) * 0.055 * P.m;
 
   bird.vel.addScaledVector(F, dt / P.m);
-  // strike homing (easy mode): bend the flight path toward the intercept point, at most ~90 deg/s
+  // strike homing (easy mode, after a lock): nudge the flight path toward the intercept point, about 40 deg/s; you still have to aim
   if (input.strike) {
     const v = bird.vel.length(), cur = tmp.copy(bird.vel).divideScalar(v), ang = cur.angleTo(strikeAim);
     if (ang > 1e-4) {
-      const nd = _hd.copy(cur).lerp(strikeAim, Math.min(1, 1.6 * dt / ang)).normalize();
+      const nd = _hd.copy(cur).lerp(strikeAim, Math.min(1, 0.7 * dt / ang)).normalize();
       _hq.setFromUnitVectors(cur, nd); bird.vel.copy(nd).multiplyScalar(v); bird.q.premultiply(_hq);
     }
   }
@@ -5599,10 +5600,25 @@ $('pausebtn').addEventListener('click', () => pause());
 const travel = { yaw: 0, pitch: 0, dir: new THREE.Vector3(0, 0, 1) };
 const _sa = new THREE.Vector3(), strikeAim = new THREE.Vector3();
 // easy mode strike assist: once committed to a target, the falcon leads it like a real one does
+let _lkT = 0; const lockDt = () => { const d = clamp(clock - _lkT, 0, 0.1); _lkT = clock; return d; };
+// it only starts once you mean it: keep the pointer in the prey's diamond for about a second and the diamond fills and locks. Steer away to let go
+const LOCK = { t: 0, need: 1, who: null, on: false, away: 0 };
+function updateLock(dt) {
+  if (settings.control === 'eyes') { LOCK.who = gaze.lock; LOCK.on = !!gaze.lock; LOCK.t = 0; return; } // staring at prey has its own timer
+  const T = LOCK.on || LOCK.t > 0.25 ? LOCK.who : hunt.target;
+  if (T !== LOCK.who) { LOCK.who = T; LOCK.t = 0; LOCK.on = false; }
+  if (!T || !T.alive || T.hidden || settings.assist !== 'easy' || bird.state !== 'flying') { LOCK.t = 0; LOCK.on = false; LOCK.who = null; return; }
+  const m = screenOf(T.pos), dir = usingAim ? aimDir(_aim) : travel.dir, d = T.pos.distanceTo(bird.pos); let off = 1e9;
+  if (m) { const [mx, my] = m; for (const k of [250, d]) { const a = screenOf(tmp.copy(bird.pos).addScaledVector(dir, k)); if (a) off = Math.min(off, Math.hypot(a[0] - mx, a[1] - my)); } }
+  const inside = off < Math.max(24, innerHeight * 0.04) && d < 400;
+  if (LOCK.on) { LOCK.away = off > innerHeight * 0.17 ? LOCK.away + dt : 0; if (LOCK.away > 0.35 || d > 450) { LOCK.on = false; LOCK.t = 0; } }
+  else { LOCK.t = clamp(LOCK.t + (inside ? dt : -dt * 1.5), 0, LOCK.need); if (LOCK.t >= LOCK.need) { LOCK.on = true; LOCK.away = 0; sfx.blip?.(); } }
+  if (LOCK.on || LOCK.t > 0.25) { hunt.target = T; hunt.pickT = Math.max(hunt.pickT, 0.25); } // the diamond doesn't hop to another animal while you are aiming at this one
+}
 function strikeAssist(p, r) {
   input.strike = false;
   const T = hunt.target;
-  if (settings.assist !== 'easy' || !T || bird.state !== 'flying') return { p, r };
+  if (settings.assist !== 'easy' || !T || !LOCK.on || LOCK.who !== T || bird.state !== 'flying') return { p, r };
   const to = _sa.copy(T.pos).sub(bird.pos), d = to.length(), sp = Math.max(bird.vel.length(), 12);
   if (d > 70) return { p, r };
   to.addScaledVector(T.vel, d / sp).normalize();
@@ -5610,7 +5626,7 @@ function strikeAssist(p, r) {
   const he = wrapPi(Math.atan2(to.x, to.z) - travel.yaw);
   input.strike = true; strikeAim.copy(to);
   // physics does the homing; stick inputs only add a matching bank so it looks right
-  return { r: lerp(r, clamp(-he * 2, -1, 1), 0.6), p: p * 0.2 };
+  return { r: lerp(r, clamp(-he * 2, -1, 1), 0.3), p: p * 0.65 };
 }
 function updateTravel() {
   const v = bird.vel, l = v.length();
@@ -5828,7 +5844,7 @@ function readInput(dt) {
   if (usingAim) { const a = autopilot(); r = a.r; p = bird.state === 'flying' ? a.p : walking ? p : 0; }
   else { aim.yaw = travel.yaw; aim.pitch = travel.pitch; }
   // easy mode strike assist: once you are committed to a target, the falcon leads it like a real one does
-  ({ p, r } = strikeAssist(p, r));
+  updateLock(lockDt()); ({ p, r } = strikeAssist(p, r));
   // easy mode: asking to climb when slow makes the bird flap for you
   input.pitch = ramp(input.pitch, clamp(p, -1, 1), dt);
   input.roll = ramp(input.roll, clamp(r, -1, 1), dt);
@@ -6037,7 +6053,7 @@ const TUT = [
   { t: 'Turn', h: { eyes: 'Look to one side and keep looking there. Your bird turns toward it.', mouse: 'Move the mouse sideways. Your bird flies toward the white circle.', keys: 'Press A or D. Let go and your bird levels out.', touch: 'Push the stick left or right.' }, start: s => { s.turn = 0; s.yaw = yawOf(bird.q); }, check: s => { const y = yawOf(bird.q); s.turn += Math.abs(wrapPi(y - s.yaw)); s.yaw = y; return s.turn > 2.4; } },
   { t: 'Gain height', h: { all: 'Fly to the green marker and circle in the rising air. Climb 25 m without flapping: free height, and it rests your Energy.' }, start: s => { s.y0 = null; }, check: s => { if (!lift.inside || bird.flapAmp > 0.3) { s.y0 = null; return false; } if (s.y0 === null) s.y0 = bird.pos.y; return bird.pos.y - s.y0 > 25; } },
   { t: 'Stoop', h: { eyes: 'From high up, look at the bottom edge of the screen to fold your wings and dive. Reach 160 km/h.', mouse: 'Point steeply down and hold right-click or Shift to fold your wings. Reach 160 km/h.', keys: 'Hold S and Shift to fold your wings and dive. Reach 160 km/h.', touch: 'Pull the stick down and hold TUCK. Reach 160 km/h.' }, check: () => bird.airspeed * 3.6 > 160 },
-  { t: 'Hunt', h: { eyes: 'Stare at an animal until the ring fills. Your bird locks on and dives at it. Look away to let go.', all: 'The red diamond marks prey. Get above it, stoop, and fly right through it. Eating fills Food; faster strikes score more.' }, start: s => { s.c0 = hunt.count; }, check: s => hunt.count > s.c0 },
+  { t: 'Hunt', h: { eyes: 'Stare at an animal until the ring fills. Your bird locks on and dives at it. Look away to let go.', all: 'The red diamond marks prey. Hold your pointer in it for a second to lock on, then stoop and fly right through it. Eating fills Food; faster strikes score more.' }, start: s => { s.c0 = hunt.count; }, check: s => hunt.count > s.c0 },
   { t: 'Land', h: { all: 'Glide down to the ground without flapping: the bird brakes itself and lands. Then W walks, Shift runs, and holding Space beats the wings to take off.' }, check: () => bird.state === 'landed' },
 ];
 const tut = { active: false, i: 0, s: {}, doneT: 0 };
@@ -6083,7 +6099,8 @@ function updateHud(dt) {
   const r = rings[ringIdx];
   placeMarker(ringMark, started && r && !courseDone ? r.position : null, r ? `${Math.round(r.position.distanceTo(bird.pos))} m` : '');
   const T = hunt.target;
-  placeMarker(preyMark, started && T && bird.state === 'flying' ? T.pos : null, T ? `${preyName(T.type).toLowerCase()} ${Math.round(T.pos.distanceTo(bird.pos))} m` : '');
+  placeMarker(preyMark, started && T && bird.state === 'flying' ? T.pos : null, T ? `${preyName(T.type).toLowerCase()} ${Math.round(T.pos.distanceTo(bird.pos))} m${LOCK.on ? ' · locked' : ''}` : '');
+  preyMark.el.style.setProperty('--k', LOCK.on ? 1 : (LOCK.t / LOCK.need).toFixed(2)); preyMark.el.classList.toggle('lock', LOCK.on);
   if (bird.state === 'flying') hunt.top = Math.max(hunt.top, bird.airspeed);
   const showLift = started && lift.t && !lift.inside && bird.state === 'flying' && (lift.dist < 900 || (tut.active && tut.i === 3));
   placeMarker(liftMark, showLift ? lift.pos : null, `lift ${Math.round(lift.dist)} m`);
@@ -6267,7 +6284,7 @@ function monitorQuality(rawDt) {
 }
 
 // ---------------------------------------------------------------- settings menu
-const assistText = { easy: 'Easy: no stalls, your bird leads its target in the last 70 m of a strike, bigger catch radius, flare before touchdown, gentler landings, slower predators.', real: 'Realistic: you manage speed, stalls and landings yourself.' };
+const assistText = { easy: 'Easy: no stalls, hold your pointer in the red diamond for a second to lock on, and your bird helps a little in the last 70 m of a strike, bigger catch radius, flare before touchdown, gentler landings, slower predators.', real: 'Realistic: you manage speed, stalls and landings yourself.' };
 function syncMenu() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(settings[seg.dataset.key]) === b.dataset.v))));
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
@@ -6863,12 +6880,12 @@ function boot() {
       falls, leafRun(sec) { for (let t = 0; t < sec; t += 0.033) { clock += 0.033; updateLeaves(0.033); } return leaves.filter(l => l.life > 0).length; },
       gaze, eyeSample, eyeFit, eyeCal, readInput, updateHud, updateCamera,
       birdMesh: () => birdMesh, footCam(v) { footCam = v; }, pose(inp, sec) { for (let t = 0; t < sec; t += 1 / 60) { this.sim(1 / 60, inp); clock += 1 / 60; updateBirdVisual(1 / 60); } },
-      net, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
+      net, LOCK, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
       get B() { return B; }, applySpecies, updatePrey, buildWorld, setWeather, updateWeather, updateRaptors, updateSurvival, toNest,
       sim(sec, inp) {
         const useAim = inp.aim; Object.assign(input, { pitch: 0, roll: 0, flap: false, dive: false }, inp);
         for (let t = 0; t < sec; t += FIXED) {
-          if (inp.hunt) { updatePrey(FIXED); updateTravel(); const a = strikeAssist(inp.pitch || 0, inp.roll || 0); input.pitch = a.p; input.roll = a.r; }
+          if (inp.hunt) { updatePrey(FIXED); updateTravel(); LOCK.who = hunt.target; LOCK.on = !!hunt.target; const a = strikeAssist(inp.pitch || 0, inp.roll || 0); input.pitch = a.p; input.roll = a.r; }
           if (useAim) { updateTravel(); const a = autopilot(); input.roll = a.r; input.pitch = a.p; input.flap = !!inp.flap; }
           physicsStep(FIXED);
         }
