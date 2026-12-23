@@ -507,3 +507,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Ribs and gullies for the whole map are worked out once on the graphics card (4096 x 4096, about 85 MB) when Ultra is switched on. Ground light, colour and snow follow them beyond about 30 to 260 m. The shape of the ground, collisions and outlines have not changed.
 - Woods get a painted roof of crowns under the far trees. No trees were added.
 - The extra ground code is only compiled in Ultra.
+
+### v151: light (Ultra step 4)
+- One half-size pass over the finished picture adds corner shading, coloured light thrown into shade, short contact shadows and the shadows of the real clouds overhead. A second adds sun shafts.
+- Trees and houses now cast shadows about 1 km out, from a second shadow map redrawn when you have moved about 130 m. That redraw may cause a small hitch. It was not timed.
+- three.js copies the leaf cut-off from the visible material onto the shadow one, so far trees cast nothing until it was lowered during that draw.

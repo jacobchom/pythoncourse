@@ -194,3 +194,25 @@ One round each, so expect about 10% of noise.
 High against v147: Coral islands 0.98 ground, 0.99 cliff. Frozen fjords 1.01 ground, and 1.06 then 0.87 cliff on a repeat (average 0.96). Lite: 0.92 to 0.95 on Green isle and Frozen fjords. High on the other two maps was not timed again; its ground code gains one constant.
 
 Still fake: hill outlines are still smooth because only the light changed, big fjord cliffs near you look the same as before, and some low snow patches still have hard edges.
+
+## Step 4: light (v151)
+Three fakest things before:
+1. Nothing beyond about 130 m cast a shadow, so houses and trees floated on the grass.
+2. Dark patches on the ground drifted about with no cloud above them to match.
+3. Looking toward the sun, hills were flat cut-outs with no glow or beams in the air.
+
+After: `report/ultra_light.jpg` (each pair: before, after; two views per map). Clearest in the side-lit villages on Green isle and the fjords, and at sunset in Red canyon. The canyon village changes little because it sits in the shade of a cliff. The mountainside on Coral islands, seen toward the sun, also changes little. My first two tries were too faint to pass.
+The side-lit village view was added during this step, because in the older fixed views the sun is behind the camera and shadows hide behind what casts them.
+Movement: `report/ultra_light_movement.jpg`, low glides on Green isle and Red canyon. No grain, smearing or popping seen. The thin pale streaks in the canyon frames are the game's speed lines and are in v150 too.
+
+| Ultra / High | Wide view | Looking up | Low | From 900 m |
+|---|---|---|---|---|
+| Green isle | 1.33 | 1.13 | 1.38 | 1.33 |
+| Coral islands | 1.09 | 1.42 | 1.08 | 1.29 |
+| Frozen fjords | 1.34 | 1.54 | 1.22 | 1.26 |
+| Red canyon | 1.30 | 0.89 | 1.18 | 1.00 |
+
+One round each, camera still, so the far shadow redraw is not included.
+Green isle against v147: High 0.92 ground, 1.01 cliff. Lite 0.89 and 0.92. The other maps were not timed again in High and Lite, since this step only adds passes that run in Ultra.
+
+Still fake: far shadows are soft blobs, bounced light only comes from what is on screen, and hills still cast a blurry map-wide shadow. Some shade on Green isle in the morning is very dark.
