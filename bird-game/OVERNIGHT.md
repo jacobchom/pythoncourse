@@ -512,3 +512,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - One half-size pass over the finished picture adds corner shading, coloured light thrown into shade, short contact shadows and the shadows of the real clouds overhead. A second adds sun shafts.
 - Trees and houses now cast shadows about 1 km out, from a second shadow map redrawn when you have moved about 130 m. That redraw may cause a small hitch. It was not timed.
 - three.js copies the leaf cut-off from the visible material onto the shadow one, so far trees cast nothing until it was lowered during that draw.
+
+### v152: water (Ultra step 5)
+- Water now mirrors houses, trees, boats and cliffs by tracing the reflected ray through the finished picture. Anything off screen can't be mirrored, so the old hill and treetop reflection stays underneath.
+- Far sand showed up as pale dots, because single ripples were finer than the half-size pass. Ripples now calm down with distance.
+- High timings on Coral islands jumped between runs (cliff 1.06, 1.07, 0.97; ground 0.97, 0.99, 1.11). High draws the same calls and triangles and never runs this code, and it is level with v151, so this is put down to noise.

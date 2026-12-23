@@ -216,3 +216,24 @@ One round each, camera still, so the far shadow redraw is not included.
 Green isle against v147: High 0.92 ground, 1.01 cliff. Lite 0.89 and 0.92. The other maps were not timed again in High and Lite, since this step only adds passes that run in Ultra.
 
 Still fake: far shadows are soft blobs, bounced light only comes from what is on screen, and hills still cast a blurry map-wide shadow. Some shade on Green isle in the morning is very dark.
+
+## Step 5: water (v152)
+Three fakest things before:
+1. Boats, lighthouses and houses had no reflection at all.
+2. Hills and woods reflected as one flat dark shape with no colour or detail.
+3. Canyon water was plain dark green under bright red cliffs.
+
+After: `report/ultra_water.jpg` (each pair: before, after; Green isle, Frozen fjords, Red canyon, Coral islands). The difference is obvious on every map and strongest in the fjords and the canyon. It is weakest from high up and for the boat far out on open sea. In a storm the reflections fade to a faint streak. No village house stands right at the water in these views, so the building shown is the lighthouse; houses use the same code.
+Movement: `report/ultra_water_movement.jpg`, a low glide toward the Green isle shore. Reflections stay attached. No grain, smearing or popping seen in the frames.
+
+| Ultra / High | Low over water | 60 m over water |
+|---|---|---|
+| Green isle | 1.35 | 1.23 |
+| Coral islands | 1.40 | 1.16 |
+| Frozen fjords | 1.14 | 1.25 |
+| Red canyon | 1.28 | 1.42 |
+
+Coral islands and Frozen fjords were timed just before the last ripple tuning, which adds no work.
+Against v147: Lite 0.92 on Coral islands and 0.90 to 0.91 on Frozen fjords. High on Frozen fjords 1.00 ground, 1.01 cliff; Red canyon 0.99 and 1.00. High on Coral islands varied: cliff 1.06, 1.07, 0.97 (average 1.03), ground 0.97, 0.99, 1.11 (average 1.02). High never runs this code and is level with v151, so this is put down to noise.
+
+Still fake: a reflection is cut off where the real thing leaves the screen, the lighthouse top is missing from its reflection in some views, the older dark hill shape can show beneath the new one with a hard edge, and clouds are not mirrored in detail.
