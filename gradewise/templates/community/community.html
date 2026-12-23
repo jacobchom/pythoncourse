@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Community{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Community</h1><p>Practice work from other students. Give one strength and one improvement.</p></div></div>
+<div class="cols"><div class="stack">
+<nav class="tabs" aria-label="Level"><a href="?"{% if not level %} aria-current="true"{% endif %}>All</a><a href="?level=gcse"{% if level == "gcse" %} aria-current="true"{% endif %}>GCSE</a><a href="?level=alevel"{% if level == "alevel" %} aria-current="true"{% endif %}>A-level</a></nav>
+{% if shares %}<div class="sheet"><ul class="list">{% for s in shares %}<li><div><a href="{{ s.get_absolute_url }}"><strong>{{ s }}</strong></a> <span class="soft">by {{ s.author.profile }}</span><br>{{ s.ask }}<br><span class="soft small">{{ s.version.project.subject.get_level_display }} {{ s.version.project.subject }}</span></div></li>{% endfor %}</ul></div>{% else %}<div class="empty"><p>Nobody has shared work here yet. You could be first: open a practice project and choose “Ask for feedback”.</p><a class="btn" href="{% url 'projects' %}">Go to coursework</a></div>{% endif %}
+</div><div class="stack">
+<section class="sheet"><h2>Your shared work</h2>{% if mine %}<ul class="list">{% for s in mine %}<li><a href="{{ s.get_absolute_url }}">{{ s }}</a><span class="tag {{ s.status }}">{{ s.get_status_display }}</span></li>{% endfor %}</ul>{% else %}<p>Open a practice project and choose “Ask for feedback” on a version.</p>{% endif %}</section>
+<section class="sheet stack"><h2>Staying safe</h2><p>Never post names, faces, schools or social accounts. Report anything that worries you. There are no private messages here, so if anyone asks to talk somewhere else, report it.</p></section>
+</div></div>{% endblock %}

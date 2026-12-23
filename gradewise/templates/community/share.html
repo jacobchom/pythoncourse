@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ share }}{% endblock %}
+{% block content %}{% with project=share.version.project %}
+<div class="head"><div><h1>{{ share }}</h1><p>{{ project.subject.get_level_display }} {{ project.subject }} · by {{ share.author.profile }}</p></div>{% if share.status != "visible" %}<span class="tag {{ share.status }}">{{ share.get_status_display }}</span>{% endif %}</div>
+<div class="cols"><div class="stack">
+<p class="note"><strong>{{ share.ask }}</strong></p>
+<div class="pages big">{% include "partials/files.html" with files=share.version.files.all %}</div>
+<div class="row">{% if mine %}{% if share.status == "visible" or share.status == "pending" %}<form method="post" action="{% url 'share_withdraw' share.pk %}">{% csrf_token %}<button class="alt">Stop sharing</button></form>{% endif %}<a href="{{ project.get_absolute_url }}">Open your project</a>{% else %}<a href="{% url 'report' 'share' share.pk %}">Report this work</a><form method="post" action="{% url 'block' share.author.pk %}">{% csrf_token %}<button class="link">Block {{ share.author.profile }}</button></form>{% endif %}</div>
+</div><div class="stack">
+<section class="sheet"><h2>Mark-scheme points</h2><ul class="list">{% for c in project.criteria.all %}<li><span>{{ c }}</span></li>{% endfor %}</ul></section>
+<section class="sheet"><h2>Comments</h2>{% if comments %}<ul class="list">{% for c in comments %}<li><div class="stack"><div class="row between"><strong>{{ c.author.profile }}</strong>{% if c.status == "pending" %}<span class="tag pending">Waiting for a moderator</span>{% elif c.helpful %}<span class="tag green">Marked helpful</span>{% endif %}</div><p class="soft small">On: {{ c.criterion }}</p><p class="pre"><strong>Works:</strong> {{ c.strength }}</p><p class="pre"><strong>Improve:</strong> {{ c.improvement }}</p><div class="row small">{% if mine and c.status == "visible" %}<form method="post" action="{% url 'comment_helpful' c.pk %}">{% csrf_token %}<button class="link">{% if c.helpful %}Undo helpful{% else %}Mark helpful{% endif %}</button></form>{% endif %}{% if c.author == user %}<a href="{% url 'comment_delete' c.pk %}">Delete</a>{% else %}<a href="{% url 'report' 'comment' c.pk %}">Report</a><form method="post" action="{% url 'block' c.author_id %}">{% csrf_token %}<button class="link">Block</button></form>{% endif %}</div></div></li>{% endfor %}</ul>{% else %}<p>No comments yet.</p>{% endif %}</section>
+{% if can_comment %}<section class="sheet"><h2>Give feedback</h2><form method="post" class="fields">{% csrf_token %}{{ form }}<button>Post feedback</button></form></section>{% endif %}
+</div></div>{% endwith %}{% endblock %}

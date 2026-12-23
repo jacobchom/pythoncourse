@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+{% block content %}<div class="narrow stack"><h1>Report “{{ target }}”</h1><p>The other person won't be told who reported them.</p><p class="note warn">If someone is in danger now, call 999. To talk to someone about how you feel, call Childline free on 0800 1111.</p>
+<form method="post" class="fields sheet">{% csrf_token %}{{ form }}<button>Send report</button></form></div>{% endblock %}

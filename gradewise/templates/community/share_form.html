@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Ask for feedback{% endblock %}
+{% block content %}<div class="narrow stack"><h1>Ask for feedback</h1>
+<p>Every signed-in student will be able to see <strong>{{ version }}</strong> and its mark-scheme points.</p>
+<div class="note warn"><strong>Look at each page before you share</strong><p>We remove location data, but we can't spot a name written at the top or a face in a photo. If you see one, cover it and upload a new version.</p></div>
+<div class="pages">{% include "partials/files.html" with files=version.files.all %}</div>
+<form method="post" class="fields sheet">{% csrf_token %}{{ form }}<div class="row"><button>Share this version</button><a class="btn alt" href="{{ version.project.get_absolute_url }}">Cancel</a></div></form></div>{% endblock %}
