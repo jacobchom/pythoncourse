@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ project }}{% endblock %}
+{% block content %}<div id="project">
+{% with g=project.progress %}
+<div class="head"><div><h1>{{ project }}</h1><p>{{ project.subject }} · {% if project.handed_in %}Handed in{% else %}Due {{ project.deadline|date:"D j M Y" }}{% endif %}</p></div>
+<div class="row"><span class="tag {{ project.kind }}">{% if project.is_live %}Live NEA{% else %}Practice{% endif %}</span><a class="btn alt" href="{% url 'project_edit' project.pk %}">Edit</a></div></div>
+<div class="stack">
+{% if project.is_live %}<p class="note">This counts towards your grade, so it stays private: no sharing and no AI feedback. Outside help on live NEA can be treated as malpractice. Ask your teacher, who knows what help is allowed.</p>{% endif %}
+<div class="sheet stack"><div class="row between"><strong>{{ g.done }} of {{ g.total }} steps done</strong><span class="mark">{{ g.percent }}%</span></div><progress value="{{ g.percent }}" max="100" aria-label="Progress"></progress><p class="soft small">Steps are your milestones, mark-scheme points and feedback to-dos. Each counts equally.</p></div>
+{% endwith %}
+{% if project.notes %}<p class="pre">{{ project.notes }}</p>{% endif %}
+<div class="cols">
+<div class="stack">
+<section class="sheet"><h2>Feedback to-dos</h2>
+{% if feedback %}<ul class="ticks">{% for f in feedback %}{% with source=f.get_source_display %}{% if f.comment %}{% include "coursework/tick.html" with kind="feedback" item=f on=f.done text=f.text extra=f.comment.author.profile.pseudonym %}{% else %}{% include "coursework/tick.html" with kind="feedback" item=f on=f.done text=f.text extra=source %}{% endif %}{% endwith %}{% endfor %}</ul>{% else %}<p>Write down what your teacher says. Each comment becomes something to tick off.</p>{% endif %}
+<details class="add"{% if forms.feedback.errors %} open{% endif %}><summary>Add feedback</summary><form method="post" class="fields">{% csrf_token %}<input type="hidden" name="add" value="feedback">{{ forms.feedback }}<button>Add feedback</button></form></details>
+</section>
+<section class="sheet"><h2>Versions</h2>
+{% for v in versions %}<div class="stack{% if not forloop.first %} add{% endif %}"><div class="row between"><h3>Version {{ v.number }} <span class="soft small">{{ v.created|date:"j M, H:i" }}</span></h3>{% if v.share %}<a class="tag {{ v.share.status }}" href="{{ v.share.get_absolute_url }}">{{ v.share.get_status_display }}</a>{% endif %}</div>{% if v.note %}<p class="break">{{ v.note }}</p>{% endif %}
+<div class="pages">{% include "partials/files.html" with files=v.files.all %}</div>
+<div class="row">{% if not project.is_live %}{% if not v.share or v.share.status == "withdrawn" %}<a class="btn alt" href="{% url 'share_new' v.pk %}">Ask for feedback</a>{% endif %}{% endif %}<a class="small" href="{% url 'version_delete' v.pk %}">Delete version {{ v.number }}</a></div>
+{% if ai_enabled and not project.is_live %}<form method="post" action="{% url 'ai_feedback' v.pk %}" class="note stack">{% csrf_token %}<strong>AI feedback</strong><p class="small">AI can be wrong about your subject and your mark scheme. Check anything it says with your notes or teacher.</p><label><input type="checkbox" name="consent" value="yes" required>Send this version to an outside AI company to be read</label><p><button class="alt">Get AI feedback</button></p></form>{% endif %}
+</div>{% empty %}<p>Upload a photo or PDF each time you make real changes, so you can see how it has moved on.</p>{% endfor %}
+<details class="add"{% if forms.version.errors or not versions %} open{% endif %}><summary>Add a version</summary><form method="post" enctype="multipart/form-data" class="fields">{% csrf_token %}<input type="hidden" name="add" value="version">{{ forms.version }}<button>Upload version</button></form></details>
+</section>
+</div>
+<div class="stack">
+<section class="sheet"><h2>Milestones</h2>
+{% if project.milestones.all %}<ul class="ticks">{% for m in project.milestones.all %}{% with when=m.due|date:"j M" %}{% include "coursework/tick.html" with kind="milestone" item=m on=m.done text=m.title extra=when %}{% endwith %}{% endfor %}</ul>{% else %}<p>Split the work into dated steps.</p>{% endif %}
+<details class="add"{% if forms.milestone.errors %} open{% endif %}><summary>Add a milestone</summary><form method="post" class="fields">{% csrf_token %}<input type="hidden" name="add" value="milestone">{{ forms.milestone }}<button>Add milestone</button></form></details>
+</section>
+<section class="sheet"><h2>Mark scheme</h2>
+{% if project.criteria.all %}<ul class="ticks">{% for c in project.criteria.all %}{% include "coursework/tick.html" with kind="criterion" item=c on=c.met text=c.text extra="" %}{% endfor %}</ul>{% else %}<p>Add each point from the official mark scheme, then tick it once your work shows it.</p>{% endif %}
+<details class="add"{% if forms.criterion.errors %} open{% endif %}><summary>Add a mark-scheme point</summary><form method="post" class="fields">{% csrf_token %}<input type="hidden" name="add" value="criterion">{{ forms.criterion }}<button>Add point</button></form></details>
+</section>
+<form method="post" action="{% url 'project_hand_in' project.pk %}">{% csrf_token %}<button class="alt">{% if project.handed_in %}Mark as not handed in{% else %}Mark as handed in{% endif %}</button></form>
+<p class="small"><a href="{% url 'project_delete' project.pk %}">Delete this coursework</a></p>
+</div></div></div></div>{% endblock %}
