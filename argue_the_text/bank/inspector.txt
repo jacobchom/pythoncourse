@@ -12,7 +12,6 @@ community and all that nonsense | Birling | Act 1 | capitalism,responsibility | 
 massiveness, solidity and purposefulness | Stage directions | Act 1 | responsibility,morality | Inspector | His authority is moral presence, not physical size.
 chain of events | Inspector | Act 1 | responsibility,guilt | Inspector,Eva Smith | The metaphor makes every person a link: no one is separate.
 it's my duty to keep labour costs down | Birling | Act 1 | capitalism,class | Birling | 'Duty' is twisted to mean profit.
-She'd had a lot to say - far too much - so she had to go | Birling | Act 1 | class,gender,capitalism | Birling,Eva Smith | Eva is punished for having a voice.
 It's a free country | Birling | Act 1 | capitalism,class | Birling | Freedom means nothing to workers who cannot afford to leave.
 It's better to ask for the earth than to take it | Inspector | Act 1 | class,capitalism | Inspector,Birling | The balanced line reverses the accusation of greed onto Birling.
 But these girls aren't cheap labour - they're people | Sheila | Act 1 | class,generations,capitalism | Sheila,Eva Smith | Sheila sees a human where her father sees a cost.
@@ -23,13 +22,10 @@ except for all last summer, when you never came near me | Sheila | Act 1 | gende
 half shy, half assertive | Stage directions | Act 1 | generations | Eric | He is unstable from the first description.
 well-bred young man-about-town | Stage directions | Act 1 | class,appearance | Gerald | Polish that hides behaviour.
 women of the town | Gerald | Act 2 | gender,class,appearance | Gerald | A euphemism that protects the men who use the bar.
-young and pretty and warm-hearted - and intensely grateful | Gerald | Act 2 | gender,class | Gerald,Eva Smith | His own list gives him away: what he remembers is her looks and her gratitude.
 Girls of that class | Mrs Birling | Act 2 | class | Mrs Birling | A whole class reduced to a type in three words.
 a girl of that sort would ever refuse money | Mrs Birling | Act 2 | class,morality | Mrs Birling,Eva Smith | Eva refused stolen money: her morals are better than theirs.
 elaborate fine feelings | Mrs Birling | Act 2 | class | Mrs Birling | She cannot believe the poor have consciences.
-Go and look for the father of the child. It's his responsibility | Mrs Birling | Act 2 | responsibility,morality | Mrs Birling,Eric | Dramatic irony: she condemns her own son.
 in that state when a chap easily turns nasty | Eric | Act 3 | gender,morality | Eric | The euphemism avoids naming what he did.
-she was pretty and a good sport | Eric | Act 3 | gender,class | Eric,Eva Smith | Even while confessing he speaks of her as an amusement.
 not the kind of father a chap could go to when he's in trouble | Eric | Act 3 | generations,responsibility | Eric,Birling | Birling fails at the private duty he claimed to value.
 your own grandchild | Eric | Act 3 | responsibility,generations | Eric,Mrs Birling | Her cruelty to a stranger turns out to be cruelty to family.
 each of you helped to kill her | Inspector | Act 3 | responsibility,guilt | Inspector,Birlings | Blame is shared, and it is also individual: 'each'.

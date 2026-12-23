@@ -27,7 +27,7 @@ The same `site/` folder also runs as a claude.ai artifact, where it uses the vie
   (In a London Drawingroom, Shall earth no more inspire thee, Lines Written in Early Spring, England in 1819)
   are matched against the complete poem.
 * *An Inspector Calls* and the other poems are in copyright, so the full text is not here. Each short
-  quotation was found word for word on at least two study sites (`sources/crosscheck.json`). That is
+  quotation was found word for word on at least three study sites (`sources/crosscheck.json`). That is
   weaker than checking the book. Speaker and act labels for the play were written by hand.
 * Editions of *Macbeth* differ slightly in spelling and punctuation, so your school copy may too.
 
@@ -44,3 +44,4 @@ python tests/test_server.py
 ```
 
 A quotation from a copyright text also needs its sources in `sources/crosscheck.json`.
+If your book proves one wrong, mark it in the app (Quotes page) and fix the line in `bank/`.

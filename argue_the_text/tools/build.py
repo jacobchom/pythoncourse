@@ -9,7 +9,7 @@ Macbeth and Jekyll quotations are checked a second time against a different edit
 
 Copyright texts (An Inspector Calls, eleven poems): the full text is not stored
 here. Each short quotation must be recorded in sources/crosscheck.json as found,
-word for word, on at least two independent published study sites.
+word for word, on at least three independent published study sites.
 """
 import json
 import re
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, BANK, OUT = ROOT / "sources", ROOT / "bank", ROOT / "site"
-MIN_SOURCES = 2
+MIN_SOURCES = 3
 
 POEMS = {
     "spring": ("Lines Written in Early Spring", "William Wordsworth", True),
@@ -212,11 +212,17 @@ def build():
         print("\n".join(errors))
         sys.exit(f"\nBUILD STOPPED: {len(errors)} quotation problem(s).")
 
-    count = {}
+    # A quotation keeps its id between builds, because people's saved reports refer to it.
+    ids_file = SRC / "ids.json"
+    ids = json.loads(ids_file.read_text(encoding="utf-8")) if ids_file.exists() else {}
     for b in bank:
         k = b.get("poem", b["text"])
-        count[k] = count.get(k, 0) + 1
-        b["id"] = f"{k}-{count[k]}"
+        name = f"{k}: {words(b['q'])}"
+        if name not in ids:
+            ids[name] = max((int(v.rsplit("-", 1)[1]) for v in ids.values() if v.rsplit("-", 1)[0] == k), default=0) + 1
+            ids[name] = f"{k}-{ids[name]}"
+        b["id"] = ids[name]
+    ids_file.write_text(json.dumps(ids, indent=0, ensure_ascii=False) + "\n", encoding="utf-8")
     if len({words(b['q']) + b['text'] for b in bank}) != len(bank):
         sys.exit("BUILD STOPPED: duplicate quotation.")
 

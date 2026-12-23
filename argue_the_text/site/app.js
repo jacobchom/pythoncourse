@@ -13,11 +13,21 @@ let bankF = { find: "", text: "macbeth", theme: "" }, drill = null, drillText = 
 /* ---------- storage: this browser, plus the person's private space on claude.ai ---------- */
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem("att." + k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem("att." + k, JSON.stringify(v)); } catch {} };
-let past = read("past", []), stats = read("stats", {});
+let past = read("past", []), stats = read("stats", {}), book = read("book", {});  // book: what the student found in their own copy
 const remote = (name, v) => { if (db && uid) db.doc(`data/users/${uid}/${name}`).set(JSON.parse(JSON.stringify(v))).catch(() => {}); };
 function saveSession(s) {
   past = [s, ...past.filter(x => x.id !== s.id)].sort((a, b) => b.id - a.id).slice(0, 80);
   write("past", past); remote("s-" + s.id, s);
+}
+// Quotations the student marks as wrong leave the whole app: debates, reports and drills.
+function markBook() { for (const q of E.quotes) q.bad = book[q.id]?.v === "bad"; }
+const inBook = q => q.proof === "full" || book[q.id]?.v === "ok";
+// A saved argument may cite a quotation that has since left the bank.
+function clean(s) {
+  if (!s || s.quoteId && !E.byId[s.quoteId]) return null;
+  const has = i => !!E.byId[i], r = s.report; s.hints = (s.hints || []).filter(has); for (const m of s.msgs) m.used = (m.used || []).filter(has);
+  if (r) { r.used = r.used.filter(has); r.missed = r.missed.filter(m => has(m.id)); for (const i of r.ideas) i.quotes = i.quotes.filter(has); }
+  return s;
 }
 const keep = () => { write("cur", cur); write("draft", draft); write("setup", setup); };
 async function connect() {
@@ -32,10 +42,11 @@ async function connect() {
         for (const x of snap.docs) {
           const v = JSON.parse(JSON.stringify(x.data()));
           if (x.id === "stats") { for (const k in v) if (!stats[k] || (v[k].t || 0) > (stats[k].t || 0)) stats[k] = v[k]; }
-          else if (v.id && !past.some(p => p.id === v.id)) past.push(v);
+          else if (x.id === "book") { for (const k in v) if (!book[k] || v[k].t > book[k].t) book[k] = v[k]; }
+          else if (v.id && clean(v) && !past.some(p => p.id === v.id)) past.push(v);
         }
         past.sort((a, b) => b.id - a.id);
-        db = d; uid = id; write("past", past); write("stats", stats);
+        db = d; uid = id; write("past", past); write("stats", stats); write("book", book); markBook();
         if (location.hash === "#progress") draw();
       }
     } catch {}
@@ -249,7 +260,7 @@ function report(s) {
   ${r.scores ? `<div class="scores">${Object.entries({ argument: "Argument", evidence: "Evidence", analysis: "Analysis", response: "Answering back" }).map(([k, n]) => `<div><b>${r.scores[k]}</b>/10<br>${n}<i><i style="width:${r.scores[k] * 10}%"></i></i></div>`).join("")}</div>` : ""}</div></div>
   <div class="wrap">${err ? `<div class="row note" style="margin-bottom:28px"><span class="err">${esc(err)}</span>${r.full ? "" : `<button data-do="again-report">Ask the examiner again</button>`}</div>` : ""}
   <section><h2>Quotations you could have used</h2><p>You used ${r.used.length} from the bank. These would have helped you most in this argument.</p>
-  <ul class="qlist cols">${r.missed.map(m => `<li><span class="quote">${qh(E.byId[m.id])}</span><br><span class="src">${esc(E.byId[m.id].who)}, ${esc(E.byId[m.id].at)}</span><p>${T(m.why)}</p>${r.theirs.includes(m.id) ? `<p class="small dim">Your opponent used this one against you.</p>` : ""}${s.hints.includes(m.id) ? `<p class="small dim">You saw this one as a hint.</p>` : ""}</li>`).join("")}</ul>
+  <ul class="qlist cols">${r.missed.map(m => `<li><span class="quote">${qh(E.byId[m.id])}</span><br><span class="src">${esc(E.byId[m.id].who)}, ${esc(E.byId[m.id].at)}${inBook(E.byId[m.id]) ? "" : ". Check it in your book."}</span><p>${T(m.why)}</p>${r.theirs.includes(m.id) ? `<p class="small dim">Your opponent used this one against you.</p>` : ""}${s.hints.includes(m.id) ? `<p class="small dim">You saw this one as a hint.</p>` : ""}</li>`).join("")}</ul>
   <div class="row" style="margin-top:14px"><button class="go" data-do="drill-missed">Drill these ${r.missed.length} quotations</button></div></section>
   ${r.ideas.length ? `<section><h2>Best ideas from the argument</h2><p>Worth stealing for an essay, with the quotations that prove them.</p><div class="ideas">${r.ideas.map(i => `<div><h3>${T(i.idea)}</h3><p class="small dim">${i.by === "student" ? "Your idea" : "Your opponent’s idea"}</p><p>${T(i.detail)}</p>${i.quotes.map(q => `<p>${qh(E.byId[q], true)}</p>`).join("")}</div>`).join("")}</div></section>` : ""}
   <section><h2>Quotations you used</h2>${r.used.length || extra.length ? `<ul class="qlist">${r.used.map(i => `<li>${qh(E.byId[i], true)}${s.hints.includes(i) ? ` <span class="small dim">with a hint</span>` : ""}</li>`).join("")}${extra.map(c => `<li><mark>“${esc(c.q)}”</mark> <span class="src">${esc(c.where)}</span></li>`).join("")}</ul>` : `<p>None. An argument without quotations can’t score well for evidence, so that’s the first thing to fix.</p>`}
@@ -311,21 +322,21 @@ function begin(o) {
 
 /* ---------- quote bank and checker ---------- */
 let checkQ = "", checkT = "macbeth";
-const proofText = q => q.proof === "full" ? "Checked against the full text" : `Checked against ${q.proof} study sources`;
+const proofText = q => q.proof === "full" ? "Checked against the full text" : book[q.id]?.v === "ok" ? "Confirmed in your book" : `Checked against ${q.proof} study sources`;
 function bankList() {
   const f = bankF.find.toLowerCase().trim(), n = quoteTools.norm(f);
-  return E.quotes.filter(q => q.text === bankF.text && (!bankF.theme || q.themes.includes(bankF.theme)) &&
+  return E.quotes.filter(q => q.text === bankF.text && (!bankF.theme || (bankF.theme === "?" ? !inBook(q) && !q.bad : q.themes.includes(bankF.theme))) &&
     (!f || (n && q.n.join(" ").includes(n)) || (q.who + " " + q.at + " " + q.about.join(" ") + " " + q.point).toLowerCase().includes(f)));
 }
-const bankRows = l => l.length ? l.map(q => `<li><span class="quote">${qh(q)}</span><br><span class="src">${esc(q.who)}, ${esc(q.at)}. ${proofText(q)}.</span><p>${esc(q.point)}</p><button class="link" data-argue="${q.id}">Argue about this</button></li>`).join("") : `<li>Nothing matches. Try a shorter search or another theme.</li>`;
+const bankRows = l => l.length ? l.map(q => `<li><span class="quote">${qh(q)}</span><br><span class="src">${esc(q.who)}, ${esc(q.at)}. ${proofText(q)}.</span><p>${esc(q.point)}</p>${q.bad ? `<p class="err">You marked this wrong, so the app no longer uses it.</p><button class="link" data-book="${q.id}" data-v="">Undo</button>` : `<div class="row"><button class="link" data-argue="${q.id}">Argue about this</button>${inBook(q) ? q.proof === "full" ? "" : `<button class="link" data-book="${q.id}" data-v="">Undo confirmation</button>` : `<button class="link" data-book="${q.id}" data-v="ok">Matches my book</button><button class="link" data-book="${q.id}" data-v="bad">Wrong in my book</button>`}</div>`}</li>`).join("") : `<li>Nothing matches. Try a shorter search or another theme.</li>`;
 const opts = (o, sel) => o.map(([v, n]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
 const textOpts = sel => opts(Object.entries(TEXTS).map(([k, t]) => [k, t.title]), sel);
 function quotes() {
   const l = bankList();
   main.innerHTML = `<div class="wrap" style="--c:${TEXTS[bankF.text].colour}"><h1>Quotations</h1>
   <form class="check" id="chk"><h2>Is my quotation right?</h2><div class="filters"><label for="cq">Type it as you remember it<input type="text" id="cq" value="${esc(checkQ)}" placeholder="Is this a dagger I see before me"></label><label for="ct">Text<select id="ct">${textOpts(checkT)}</select></label><button class="go" style="align-self:end">Check it</button></div><div id="cr" class="result" role="status"></div></form>
-  <section><h2>Checked quote bank</h2><p class="dim"><i>Macbeth</i>, <i>Jekyll and Hyde</i> and the four oldest poems are checked against complete texts. The others are in copyright, so the app holds short quotations only, each matched word for word on at least two study sites.</p>
-  <div class="filters"><label for="bf">Search<input type="search" id="bf" value="${esc(bankF.find)}" placeholder="A word, character or poem"></label><label for="bt">Text<select id="bt">${textOpts(bankF.text)}</select></label><label for="bh">Theme<select id="bh">${opts([["", "All themes"], ...TEXTS[bankF.text].themes.map(t => [t, themeName(t)])], bankF.theme)}</select></label></div>
+  <section><h2>Checked quote bank</h2><p class="dim"><i>Macbeth</i>, <i>Jekyll and Hyde</i> and the four oldest poems are checked against complete texts. The others are in copyright, so the app holds short quotations only, each matched word for word on at least three study sites. That’s strong evidence, not proof, so tick each one off against your own book. Any you mark wrong disappears from arguments, reports and drills.</p>
+  <div class="filters"><label for="bf">Search<input type="search" id="bf" value="${esc(bankF.find)}" placeholder="A word, character or poem"></label><label for="bt">Text<select id="bt">${textOpts(bankF.text)}</select></label><label for="bh">Theme<select id="bh">${opts([["", "All themes"], ...(["inspector", "poems"].includes(bankF.text) ? [["?", "Not yet checked in my book"]] : []), ...TEXTS[bankF.text].themes.map(t => [t, themeName(t)])], bankF.theme)}</select></label></div>
   <p class="small dim" id="bn" style="margin-top:12px">${l.length} quotations</p><ul class="qlist cols" id="bl">${bankRows(l)}</ul></section></div>`;
 }
 function runCheck() {
@@ -345,7 +356,7 @@ function known() {
 }
 function startDrill(ids, label) {
   if (!ids) {
-    const k = known(); ids = E.quotes.filter(q => q.text === drillText).map(q => [q.id, k[q.id].gap * 3 + (k[q.id].known ? 0 : 1) + Math.random()]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
+    const k = known(); ids = E.inScope({ text: drillText }).map(q => [q.id, k[q.id].gap * 3 + (k[q.id].known ? 0 : 1) + Math.random()]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
     label = TEXTS[drillText].title;
   }
   drill = { ids, i: 0, label, results: [], shown: null, gaps: null };
@@ -386,7 +397,7 @@ function markDrill() {
 }
 let sure = null;
 function progress() {
-  const k = known(), all = E.quotes.filter(q => q.text === progText), T = TEXTS[progText];
+  const k = known(), all = E.inScope({ text: progText }), T = TEXTS[progText];
   const gaps = all.filter(q => k[q.id].gap > 0).sort((a, b) => k[b.id].gap - k[a.id].gap).slice(0, 8), bar = (n, a, b) => `<div class="barrow"><span>${esc(n)}</span><span class="meter"><i style="width:${b ? a / b * 100 : 0}%"></i></span><span class="small">${a} of ${b}</span></div>`;
   main.innerHTML = `<div class="wrap" style="--c:${T.colour}"><h1>${all.filter(q => k[q.id].known).length} of ${all.length} quotations known</h1><p class="dim" style="margin-top:8px">A quotation counts as known once you’ve used it in an argument without a hint, or recalled it in a drill.</p>
   <label class="lab" for="pt" style="display:block;max-width:300px;margin-top:18px">Text<select id="pt">${textOpts(progText)}</select></label>
@@ -414,13 +425,14 @@ const DO = {
   copy: async b => { try { await navigator.clipboard.writeText(reportText(viewing)); b.textContent = "Copied"; } catch { b.textContent = "Copy didn’t work"; } },
   "drill-missed": () => { startDrill(viewing.report.missed.map(m => m.id), "Missed in your argument"); go("#drill"); },
   "drill-go": () => { startDrill(); drillView(); }, "drill-wrong": () => { startDrill(drill.ids.filter((_, i) => !drill.results[i]), "Second try"); drillView(); },
-  "drill-gaps": () => { const k = known(); startDrill(E.quotes.filter(q => q.text === progText && k[q.id].gap > 0).sort((a, b) => k[b.id].gap - k[a.id].gap).slice(0, 8).map(q => q.id), "Your gaps"); go("#drill"); },
+  "drill-gaps": () => { const k = known(); startDrill(E.inScope({ text: progText }).filter(q => k[q.id].gap > 0).sort((a, b) => k[b.id].gap - k[a.id].gap).slice(0, 8).map(q => q.id), "Your gaps"); go("#drill"); },
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.do) DO[d.do](b);
   else if (d.text) { setup.text = d.text; setup.pick = 0; keep(); home(); $(`[data-text=${d.text}]`).focus(); }
   else if (d.argue) { const q = E.byId[d.argue]; if (cur) { say("Finish your current argument first."); return go("#argue"); } viewing = null; Object.assign(setup, { text: q.text, kind: "quote", quote: q.id }); if (q.poem) setup.poems = [q.poem]; keep(); go("#argue"); scrollTo(0, 0); }
+  else if (d.book) { book[d.book] = { v: d.v, t: Date.now() }; write("book", book); remote("book", book); markBook(); const l = bankList(); $("#bl").innerHTML = bankRows(l); $("#bn").textContent = `${l.length} quotation${l.length === 1 ? "" : "s"}`; say(d.v === "ok" ? "Confirmed." : d.v ? "Removed from the app." : "Undone."); }
   else if (d.open) { const s = past.find(x => x.id == d.open); if (cur) { cur = null; } err = ""; viewing = s; go("#argue"); scrollTo(0, 0); }
   else if (d.del) { if (sure != d.del) { sure = +d.del; return progress(); } past = past.filter(x => x.id != d.del); write("past", past); if (db && uid) db.doc(`data/users/${uid}/s-${d.del}`).delete().catch(() => {}); if (viewing?.id == d.del) viewing = null; sure = null; progress(); }
 });
@@ -448,6 +460,7 @@ const start = async kept => {
     E = new QuoteEngine(b, t);
   } catch { main.innerHTML = `<p class="wrap err">The quote bank didn’t load, and the app won’t run without it. Reload the page.</p>`; return; }
   setup = { ...setup, ...read("setup", kept?.setup || {}) }; cur = read("cur", kept?.cur || null); draft = read("draft", kept?.draft || "");
+  cur = clean(cur); past = past.filter(clean); markBook();
   if (!cur) draft = "";
   if (cur && !cur.done && cur.msgs.at(-1)?.who !== "ai") err = "The last reply didn’t arrive.";
   draw(); connect();
