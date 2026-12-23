@@ -493,3 +493,12 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Now two shots: through the falcon's eyes in slow motion (gaze on the prey, talons, hit, catch held), then the same strike from close outside. Chase-view replay keeps its shots; the wing trails that ran ahead of the bird are hidden in both.
 - Checked frame by frame on a pigeon and a rabbit, High and Lite. Not checked: fish, ducks, mice, snakes; motion at real speed. A carried rabbit looks big on the falcon from close up.
 - Ground glide, sunset and time-of-day sequences added to the realism report.
+
+### v148: aiming at prey
+- Asked for: weaker auto-aim, and about a second of holding the pointer in the diamond before it locks. Homing 1.6 -> 0.7 rad/s, stick help halved, and nothing happens without a lock. Steering away for a third of a second lets go.
+
+### v149: Ultra setting and 3D clouds (Ultra steps 1 and 2)
+- Ultra is off by default. It drops to High with a message when frames average over 34 ms after 8 s.
+- Clouds: puffs paint footprint, base and height into a 2048 map; a half-size pass marches through 3D noise, lights it from the sun and steadies it over frames.
+- Lesson: never scale noise coordinates by something that varies across the cloud. It smeared the billows into curtains.
+- High and Lite read up to 8% slower in single timing runs, but High issues the same draw calls and shader programs as v147 and v147 against itself drifts by several percent too.

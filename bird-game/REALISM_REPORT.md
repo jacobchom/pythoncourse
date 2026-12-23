@@ -144,3 +144,32 @@ No graphics card, so several percent of noise. The same build against itself rea
 3. Houses do not reflect in water; Lite has no reflections of land at all.
 4. Near-black grass under trees in Lite on the Coral islands (two tries, little change). Noon shade on Green isle grass is still dark on High.
 5. Lite: blotchy mesa tops, one bare grey slope in the fjords.
+
+# Ultra pass
+A new opt-in setting. Frame times compare whole frames, Ultra against High, in a test browser with no graphics card. Speed on a real graphics card is not known.
+
+## Step 1: Ultra setting (v149)
+Three fakest things it exists to fix: flat picture clouds, bare smooth far hills, and flat light with no contact shadows. The setting itself changes nothing you can see; steps 2 to 5 do.
+Checked: off by default, loads on all 4 maps, switches to and from every other setting, resizes, works in bird's-eye view, and drops to High by itself when frames are slow.
+
+## Step 2: 3D clouds (v149)
+Three fakest things before:
+1. Clouds were flat pictures that turned to face you and faded to mist as you got close.
+2. From above they were cut-outs with no depth.
+3. The sun lit every cloud the same way, so a cloud in front of the sunset was as bright as one behind you.
+
+All three fixed: `report/ultra_clouds.jpg` (each pair: High before, Ultra after; Green isle, Frozen fjords, Red canyon, Coral islands).
+Movement: `report/ultra_clouds_movement.jpg`, 12 frames between pictures, flying at a cloud and gliding under a storm. No ghost trails, flicker or popping. An earlier version showed fine stripes and smeared edges while turning; most of that is gone.
+
+| Ultra / High | Wide view | Looking up | Low | From 900 m |
+|---|---|---|---|---|
+| Green isle | 1.06 | 1.22 | 1.16 | 1.25 |
+| Coral islands | 1.20 | 1.31 | 1.01 | 0.96 |
+| Coral islands, storm | 1.47 | 1.46 | 1.18 | 1.36 |
+| Frozen fjords, blizzard | 1.22 | 1.04 | 1.03 | 1.04 |
+
+Red canyon (1.06 to 1.41) and clear Frozen fjords (0.98 to 1.15) were timed just before the last change to the cloud shapes.
+
+High and Lite against v147: Lite 0.90 to 0.94. High on Coral islands 1.03 ground, 0.98 cliff. High on Green isle varied between runs: ground 0.90, 1.08, 1.03; cliff 1.05, 1.04, 1.08. A direct comparison showed the same draw calls and shaders, and triangles within 0.04%, so this is put down to noise.
+
+Still fake: far clouds can look like popcorn, faint stripes on some mid-distance clouds, and cloud shadows on the ground do not match the clouds above.
