@@ -38,3 +38,34 @@ Not measured: real devices, and frame time during storms.
 6. Owl's face is flat; duck and parakeet colours are too strong.
 
 All movement was judged from frame sequences, not at real speed. Snow settling, rain wetting, and duck and songbird wingbeats were checked for v142: snow used to arrive all at once and now spreads in patches.
+
+# Realism pass 2: v143 and v144
+
+| Area | Version | Fakest before | Now |
+|---|---|---|---|
+| 1 Photo textures | 143 | no new free photos reachable | same scans, better matched to the land |
+| 2 Trees | 144 | whole boughs painted white, leaf streaks, straight black twigs | clumped snow, thinning sprays, crooked twigs |
+| 3 Ground and cliffs | 143 | flat beige canyon floor, camouflage mesas, Lite triangles | dry washes with scrub, darker valleys, smooth Lite cliffs |
+| 4 Birds and animals | 144 | flat owl face, neon duck and parakeet, glittery heads | bowl-shaped owl face with a ruff, natural colours |
+| 5 Lighting and sky | 144 | brush-stroke high cloud | fine combed streaks |
+| 6 Water and weather | 144 | bare roofs and rocks in a blizzard, hard foam, sharp glint in sandstorms | snow settles on everything, finer foam, faint glint |
+
+## Frame time, v144 / v135
+
+| Map | High ground | High cliff | Lite ground | Lite cliff |
+|---|---|---|---|---|
+| Green isle | 1.02 | 0.86 | 0.93 | 1.04 |
+| Frozen fjords | 0.99 | 1.07 | 0.92 | 0.93 |
+| Coral islands | 1.08 | 0.93 | 0.94 | 0.92 |
+| Red canyon | 0.92 | 0.95 | 0.92 | 0.95 |
+
+Same method and same limits as pass 1: no graphics card, several percent of noise, storms not timed.
+
+## Still fake after pass 2
+1. From high up: smooth hills with hard outlines.
+2. Clouds are flat pictures.
+3. Trees and houses do not reflect in water (blocked: drawing the scene twice would break the speed limit).
+4. Lite: distant snow pines are white in tiers, some pines are blue-green.
+5. Trunk joins and dark twigs right in front of the camera.
+
+The leaf thinning was not checked in motion; the snow was.

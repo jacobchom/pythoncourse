@@ -456,3 +456,14 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Lite's ground shader uses the smooth surface direction, so cliffs no longer show triangles.
 - New / v135: Lite 0.91-0.98 on all maps (control 0.91-0.95), High desert 0.92/0.99. High on the other maps not re-timed: their shader did not change. Load times unchanged.
 - Still weak: Lite's scrub is greener than High's; Lite jungle cliffs are a bit soft; valley tint is faint in the fjords.
+
+### v144: areas 2, 4, 5 and 6 (released together to save test time)
+- Trees, fakest before: whole pine boughs painted white, leaf cards drawing long streaks edge-on, straight black twigs. Now: clumped snow on more boughs, edge-on sprays thin out, crooked twigs. Close trunk joins and dark twigs right in front of the camera remain.
+- Birds: barn owl has a shaded bowl face with a ragged ruff; mallard, pigeon and parakeet colours toned to life, head glitter reduced. First owl try made the dish so deep the skull showed through; made shallower. Lite fur was checked again and is fine: the pass 1 note calling it plain was too harsh.
+- Sky: high cloud is fine combed streaks at lower strength, not brush strokes (High only).
+- Weather: snow settles on roofs, rocks, props and trees as well as the ground; rain darkens roofs and rocks; finer lace in close foam; sun glint fades in thick air.
+- Movement: 8 blizzard frames 6 s apart show snow spreading in patches on ground and roofs together. A tree orbit was shot but had no tree close to the camera, so the edge-on thinning was not checked in motion.
+- Checks: all pass, 4 maps clean in High and Lite. Rabbits 8/10.
+- New / v135, ground and cliff. High: Green isle 1.02/0.86, fjords 0.99/1.07, Coral islands 1.08/0.93, desert 0.92/0.95. Lite: 0.93/1.04, 0.92/0.93, 0.94/0.92, 0.92/0.95.
+- Not done: reflections of trees and houses in water (needs the scene drawn a second time, too slow for the 10% limit); true volumetric clouds (same reason).
+- Still weak: a faint sun glint remains in sandstorms; some Lite pines are blue-green, and distant Lite snow pines are solid white in tiers.
