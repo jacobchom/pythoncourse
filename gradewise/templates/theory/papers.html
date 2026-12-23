@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Past papers{% endblock %}
+{% block content %}
+<div class="head"><h1>Past papers</h1><a class="btn" href="{% url 'paper_add' %}{% if chosen %}?subject={{ chosen.pk }}{% endif %}">Log a paper</a></div>
+{% if not subjects %}<div class="empty"><p>Add a subject first, then log the papers you do for it.</p><a class="btn" href="{% url 'subject_add' %}">Add a subject</a></div>{% else %}
+<div class="stack">
+<nav class="tabs" aria-label="Subject">{% for s in subjects %}<a href="?subject={{ s.pk }}"{% if s == chosen %} aria-current="true"{% endif %}>{{ s }}</a>{% endfor %}</nav>
+{% if not papers %}<div class="empty"><p>No {{ chosen }} papers yet. Do one, mark it against the official scheme, then enter your marks question by question.</p><a class="btn" href="{% url 'paper_add' %}?subject={{ chosen.pk }}">Log a paper</a></div>{% else %}
+<div class="cols">
+<div class="stack">
+{% if chart %}<section class="sheet"><h2>Score by paper, %</h2>
+<svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Scores from {{ chart.first.percent }}% on the first paper to {{ chart.last.percent }}% on the latest. Every score is in the list of papers.">
+{% for g in chart.grid %}<line class="gridline" x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/><text x="{{ chart.left|add:-8 }}" y="{{ g.y|add:0 }}" text-anchor="end" dominant-baseline="middle">{{ g.value }}</text>{% endfor %}
+<polyline class="path" points="{{ chart.line }}"/>
+{% for p in chart.points %}<circle class="dot" cx="{{ p.x }}" cy="{{ p.y }}" r="5"/>{% endfor %}
+<text class="value" x="{{ chart.last.x|add:10 }}" y="{{ chart.last.y }}" dominant-baseline="middle">{{ chart.last.percent }}</text>
+<text x="{{ chart.left }}" y="{{ chart.height|add:-6 }}">{{ chart.first.paper.sat_on|date:"j M y" }}</text><text x="{{ chart.right }}" y="{{ chart.height|add:-6 }}" text-anchor="end">{{ chart.last.paper.sat_on|date:"j M y" }}</text>
+{% for p in chart.points %}<g><rect class="hit" x="{{ p.hit_x }}" y="0" width="{{ p.hit_w }}" height="{{ chart.base }}"/><g class="tip"><rect x="200" y="0" width="290" height="26" rx="5"/><text x="345" y="14" text-anchor="middle" dominant-baseline="middle">{{ p.paper|truncatechars:30 }}: {{ p.percent }}%</text></g></g>{% endfor %}
+</svg></section>{% endif %}
+<section class="sheet"><h2>Papers</h2><ul class="list">{% for p in papers %}{% with s=p.score %}<li><div><a href="{{ p.get_absolute_url }}"><strong>{{ p }}</strong></a><br><span class="soft">{{ p.get_board_display }} · done {{ p.sat_on|date:"j M Y" }}</span></div>{% if s.out_of %}<span class="mark">{{ s.got }}/{{ s.out_of }} · {{ s.percent }}%</span>{% else %}<span class="tag">No marks yet</span>{% endif %}</li>{% endwith %}{% endfor %}</ul></section>
+</div>
+<div class="stack">
+<section class="sheet"><h2>Why you lose marks</h2>{% if errors %}<div class="bars">{% for e in errors %}<span>{{ e.label }}</span><progress value="{{ e.marks }}" max="{{ lost_total }}" aria-hidden="true"></progress><span class="mark">{{ e.marks }}</span>{% endfor %}</div><p class="soft small"><br>Marks lost, out of {{ lost_total }} across these papers.</p>{% else %}<p>No lost marks recorded.</p>{% endif %}</section>
+<section class="sheet"><h2>Weakest topics in papers</h2>{% if weakest %}<ul class="list">{% for r in weakest %}<li><span>{{ r.topic }}</span><span class="mark">{{ r.got }}/{{ r.out_of }}</span></li>{% endfor %}</ul>{% else %}<p>Give each question a topic to see this. A topic needs 5 marks to count.</p>{% endif %}</section>
+</div></div>{% endif %}</div>{% endif %}{% endblock %}

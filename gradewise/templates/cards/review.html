@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Review{% endblock %}
+{% block content %}<div class="narrow stack" id="review" aria-live="polite">
+<div class="head"><h1>Review</h1><div class="row"><span class="mark">{{ queue.due }} due, {{ queue.new }} new</span><a class="btn alt" href="{% url 'card_add' %}">Add a card</a></div></div>
+{% if not card %}
+<div class="empty"><h2>{% if queue.held_back %}That's today's limit{% else %}All done{% endif %}</h2>
+<p>{% if queue.held_back %}{{ queue.held_back }} new card{{ queue.held_back|pluralize }} waiting for tomorrow. <a href="{% url 'account' %}">Change your daily limit</a> if you have time for more.{% elif queue.next %}Your next card is due {{ queue.next.due|date:"D j M, H:i" }}.{% else %}You don't have any cards here yet. Make some from marks you've lost.{% endif %}</p>
+<div class="row"><a class="btn" href="{% url 'papers' %}">Go to past papers</a><a class="btn alt" href="{% url 'cards' %}">See all cards</a></div></div>
+{% else %}
+<div class="card">
+<div class="row between small"><span class="soft">{{ card.subject }}{% if card.topic %} · {{ card.topic }}{% endif %}</span><span class="tag">{% if card.reps %}{{ card.get_kind_display }}{% else %}New {{ card.get_kind_display|lower }}{% endif %}</span></div>
+{% if not answered and modes|length > 1 %}<nav class="tabs small" aria-label="How to practise">{% for m, label in modes %}<a href="?mode={{ m }}{% if only %}&amp;only=memorise{% endif %}"{% if m == mode %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}
+<p class="prompt pre">{{ card.front }}</p>
+{% if not answered %}
+<form method="post" action="{% url 'review_check' card.pk %}" hx-post="{% url 'review_check' card.pk %}" hx-target="#review" hx-select="#review" hx-swap="outerHTML" class="fields" autocomplete="off">{% csrf_token %}
+<input type="hidden" name="mode" value="{{ mode }}">{% if only %}<input type="hidden" name="only" value="1">{% endif %}{% if single %}<input type="hidden" name="single" value="1">{% endif %}
+{% if blanks %}<p class="gaps">{% for b in blanks %}{% if b.blank %}<input name="blank-{{ b.index }}" size="{{ b.size }}" aria-label="Missing word {{ b.index|add:1 }}" autocapitalize="off" spellcheck="false">{% else %}{{ b.word }}{% endif %} {% endfor %}</p>{% endif %}
+{% if letters %}<p class="answer pre">{{ letters }}</p>{% endif %}
+{% if mode == "letters" or mode == "type" %}{% if card.kind == "stat" %}<div class="grid2"><div><label for="value">Value</label><input id="value" name="value" autofocus></div><div><label for="unit">Unit</label><input id="unit" name="unit" autocapitalize="off"></div></div>{% else %}<div><label for="answer">Type it out</label><textarea id="answer" name="answer" rows="4" autofocus spellcheck="false"></textarea></div>{% endif %}{% endif %}
+<button{% if mode == "reveal" %} autofocus{% endif %}>{% if mode == "reveal" %}Show answer{% else %}Check{% endif %}</button></form>
+{% else %}
+<div class="answer diff break">
+{% if result.stat %}<p><strong>{{ card.answer }}</strong></p><p class="small">You put {{ result.given }}. {% if result.value_ok and result.unit_ok %}<span class="same">Value and unit both right.</span>{% elif result.value_ok %}Right value, wrong unit.{% elif result.unit_ok %}Wrong value{% if card.unit %}, right unit{% endif %}.{% else %}Neither matches.{% endif %}</p>
+{% elif result %}<p>{% for p in result.parts %}{% if p.state == "missing" %}<ins>{{ p.text }}</ins>{% elif p.state == "extra" %}<del>{{ p.text }}</del>{% else %}<span class="{{ p.state }}">{{ p.text }}</span>{% endif %} {% endfor %}</p><p class="small soft">{{ result.score }}% right. Red and underlined is what you missed. Crossed out is what you typed instead.</p>
+{% else %}<p class="pre">{{ card.answer }}</p>{% endif %}
+{% if card.kind == "stat" and card.back %}<p class="small pre">{{ card.back }}</p>{% endif %}
+{% if card.source %}<p class="small soft">{{ card.source }}</p>{% endif %}</div>
+<form method="post" action="{% url 'review_rate' card.pk %}" hx-post="{% url 'review_rate' card.pk %}" hx-target="#review" hx-select="#review" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="reps" value="{{ card.reps }}">{% if only %}<input type="hidden" name="only" value="1">{% endif %}{% if single %}<input type="hidden" name="single" value="1">{% endif %}
+<fieldset><legend class="small soft">How well did you know it? The time is when you'll see it next.</legend><div class="ratings">{% for r in ratings %}<button name="rating" value="{{ r.rating }}" class="{% if result.suggested == r.rating %}suggest{% endif %}">{{ r.label }}<small>{{ r.wait }}</small></button>{% endfor %}</div></fieldset></form>
+{% endif %}</div>
+<p class="small"><a href="{% url 'card_edit' card.pk %}">Edit this card</a> · <a href="{% url 'cards' %}">All cards</a></p>
+{% endif %}</div>{% endblock %}

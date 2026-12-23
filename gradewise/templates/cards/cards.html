@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}All cards{% endblock %}
+{% block content %}
+<div class="head"><h1>All cards</h1><div class="row"><a class="btn" href="{% url 'review' %}">Review</a><a class="btn alt" href="{% url 'card_add' %}">Add a card</a></div></div>
+<div class="stack">
+<form class="filters" role="search"><div><label for="q">Search</label><input id="q" name="q" value="{{ query }}"></div><div><label for="subject">Subject</label><select id="subject" name="subject"><option value="">All subjects</option>{% for s in subjects %}<option value="{{ s.pk }}"{% if subject == s.pk|stringformat:"s" %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div><button class="alt">Search</button></form>
+{% if page.object_list %}<div class="sheet stack">{% include "cards/list.html" %}</div>{% else %}<div class="empty"><p>{% if query or subject %}No cards match that.{% else %}No cards yet. The best ones come from marks you've lost on past papers.{% endif %}</p><a class="btn" href="{% url 'card_add' %}">Add a card</a></div>{% endif %}
+</div>{% endblock %}

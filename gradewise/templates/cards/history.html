@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Card history{% endblock %}
+{% block content %}<div class="narrow stack"><h1>Card history</h1>
+<div class="sheet stack"><p class="prompt break">{{ card.front }}</p><p class="break">{{ card.answer }}</p>
+{% if recall is not None %}<p><strong>{{ recall }}%</strong> chance you'd remember this now, by the scheduler's estimate. Next due {{ card.due|date:"j M Y, H:i" }}.</p>{% endif %}</div>
+<section class="sheet"><h2>Reviews</h2>{% if logs %}<ul class="list">{% for l in logs %}<li><span>{{ l.reviewed_at|date:"j M Y, H:i" }}<br><span class="soft small">then due {{ l.next_due|date:"j M Y, H:i" }}</span></span><span class="tag">{{ l.get_rating_display }}</span></li>{% endfor %}</ul>{% else %}<p>Not reviewed yet.</p>{% endif %}</section>
+<p><a class="btn alt" href="{% url 'card_edit' card.pk %}">Edit card</a></p></div>{% endblock %}

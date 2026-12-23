@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}<div class="narrow stack"><h1>{{ title }}</h1>
+{% if question %}<div class="note"><strong>Question {{ question.number }}: {{ question.marks }}/{{ question.out_of }}</strong> · {{ question.get_error_display }}<p>Write one prompt you could answer in a sentence. If this lost several marks, make several cards.</p></div>{% endif %}
+<form method="post" class="fields sheet">{% csrf_token %}{{ form }}<div class="row"><button>Save card</button>{% if not question and not editing %}<button class="alt" name="another" value="1">Save and add another</button>{% endif %}</div></form>
+</div>{% endblock %}
