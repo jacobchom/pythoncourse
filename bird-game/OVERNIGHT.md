@@ -517,3 +517,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Water now mirrors houses, trees, boats and cliffs by tracing the reflected ray through the finished picture. Anything off screen can't be mirrored, so the old hill and treetop reflection stays underneath.
 - Far sand showed up as pale dots, because single ripples were finer than the half-size pass. Ripples now calm down with distance.
 - High timings on Coral islands jumped between runs (cliff 1.06, 1.07, 0.97; ground 0.97, 0.99, 1.11). High draws the same calls and triangles and never runs this code, and it is level with v151, so this is put down to noise.
+
+### v153: striped clouds fixed (Ultra)
+- The rays' random starting offset was shorter than the long stride used in clear air, so rows of pixels met a cloud in step and drew bands. The offset now covers the stride, and a ray steps back when it first hits a cloud.
+- Worst view timed (Coral islands, storm, looking up): 1.72 and 1.82 times High, against 1.60 and 1.61 before the fix.
+- `shots/` holds seven posed stills taken in Ultra at 2560x1440.
