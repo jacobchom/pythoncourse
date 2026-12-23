@@ -3,6 +3,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 
+from core.limits import Limited, hit_user
 from coursework.models import Feedback, Project
 
 from .models import HIDDEN, PENDING, VISIBLE, WITHDRAWN, Block, Comment, Report, Share
@@ -56,6 +57,7 @@ def share_version(user, version, ask):
         raise PermissionDenied("A moderator hid this version, so it can't be shared again.")
     if share.pk and share.status != WITHDRAWN:
         raise ValidationError("This version is already shared.")
+    hit_user("share", user)
     share.ask, share.status = ask, _first_status(user)
     share.save()
     return share
@@ -80,6 +82,7 @@ def add_comment(user, share, form):
     if share.author.pk == user.pk:
         raise PermissionDenied("You can't comment on your own work.")
     _check_can_post(user)
+    hit_user("comment", user)
     comment = form.save(commit=False)
     comment.share, comment.author, comment.status = share, user, _first_status(user)
     comment.save()
@@ -128,10 +131,16 @@ def moderate(moderator, target, approve):
 
 @transaction.atomic
 def report(user, target, reason, details):
+    """Reports are never refused. Past the daily limit they stop hiding things without a moderator."""
+    try:
+        hit_user("report", user)
+        may_hide = True
+    except Limited:
+        may_hide = False
     kind = type(target).__name__.lower()
     Report.objects.get_or_create(
         reporter=user, resolved=False, **{kind: target}, defaults={"reason": reason, "details": details})
-    if isinstance(target, (Share, Comment)) and target.status == VISIBLE:
+    if may_hide and isinstance(target, (Share, Comment)) and target.status == VISIBLE:
         people = target.reports.filter(resolved=False).values("reporter").distinct().count()
         if reason in Report.URGENT or people >= REPORTS_TO_HIDE:
             target.status = PENDING  # out of sight until a moderator decides

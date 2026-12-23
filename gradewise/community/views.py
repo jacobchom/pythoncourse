@@ -88,10 +88,14 @@ def share(request, pk):
     mine = share.author == request.user
     form = CommentForm(request.POST or None, share=share)
     if request.method == "POST" and form.is_valid():
-        comment = services.add_comment(request.user, share, form)
-        messages.success(request, "Comment posted." if comment.status == VISIBLE else
-                         "Thanks. A moderator will check your comment before it appears.")
-        return redirect(share)
+        try:
+            comment = services.add_comment(request.user, share, form)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, "Comment posted." if comment.status == VISIBLE else
+                             "Thanks. A moderator will check your comment before it appears.")
+            return redirect(share)
     return render(request, "community/share.html", {
         "share": share, "mine": mine, "form": form, "comments": services.visible_comments(request.user, share),
         "can_comment": not mine and share.status == VISIBLE and not request.user.profile.suspended})

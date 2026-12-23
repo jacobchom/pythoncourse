@@ -95,3 +95,14 @@ class StudyDay(models.Model):
     @classmethod
     def record(cls, user):
         cls.objects.get_or_create(user=user, date=timezone.localdate())
+
+
+class Attempt(models.Model):
+    """One counted try at something limited. See core/limits.py. Rows are deleted after a day."""
+
+    action = models.CharField(max_length=30)
+    key = models.CharField(max_length=64)
+    created = models.DateTimeField(db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["action", "key", "created"], name="attempt_lookup")]

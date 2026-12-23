@@ -7,7 +7,7 @@ Anki now offers in place of SM-2). Pages work without JavaScript; HTMX only avoi
 
 | App | Models | Notes |
 |---|---|---|
-| core | `Profile`, `Subject`, `Topic`, `Exam`, `StudyDay` | `Profile` holds the pseudonym, limits and the moderator, reviewer, trusted and suspended flags |
+| core | `Profile`, `Subject`, `Topic`, `Exam`, `StudyDay`, `Attempt` | `Profile` holds the pseudonym, limits and the moderator, reviewer, trusted and suspended flags |
 | coursework | `Project`, `Milestone`, `Criterion`, `Version`, `VersionFile`, `Feedback` | A `Feedback` row is both the comment and its to-do |
 | theory | `Paper`, `Question` | Marks, topic and error type sit on the question |
 | cards | `Card`, `ReviewLog` | One table for flashcards, quotes, facts and stats, so there is one queue |
@@ -51,6 +51,17 @@ Anki now offers in place of SM-2). Pages work without JavaScript; HTMX only avoi
 - **FSRS fuzz is off**, so the interval printed on a button is exactly what you get.
 - **Reports**: a safety or personal-information report hides a share or comment at once. Others hide it after two
   reporters. Library resources stay up until a moderator decides, because a reviewer has already read them.
+- **Limits** are in `core/limits.py` and counted in the database, so they hold across server processes.
+  - Wrong passwords: 5 per account from one address in 15 minutes, 20 per account from anywhere in an hour,
+    60 from one address in 15 minutes. The right password is refused too while a limit is on. The admin sign-in
+    counts the same way. Someone who knows a username could lock it for up to an hour; usernames are never shown.
+  - Password checks when already signed in (change password, delete account): 5 wrong in 15 minutes.
+  - New accounts: 40 an hour from one address, so a class can join together.
+  - Per person: 5 shares, 30 comments (10 an hour), 5 library submissions and 10 error flags a day.
+    Deleting a post doesn't give the turn back.
+  - Reports are never refused. After 10 in a day they still reach moderators but stop hiding things by themselves.
+  - Usernames and addresses are stored only as keyed hashes, and deleted after a day once anything new is counted.
+    They are left out of the data export because nobody can read them back.
 - **Hidden posts** remove the author's trusted status, so later posts are held again.
 - **Past paper links** must be https and on an exam board's domain. Papers are never stored.
 - **No email address is collected.** That means no self-service password reset yet (see README).

@@ -3,6 +3,7 @@ from django.db import transaction
 
 from cards.models import Card
 from community.services import blocked_ids
+from core.limits import hit_user
 
 from .models import Resource, Review
 
@@ -23,6 +24,7 @@ def submit(user, resource):
         raise ValidationError("This has already been submitted.")
     if gaps := resource.missing():
         raise ValidationError(f"Before you submit, add {' and '.join(gaps)}.")
+    hit_user("submit", user)
     resource.status = Resource.PENDING
     resource.save()
 

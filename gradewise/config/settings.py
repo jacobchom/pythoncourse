@@ -15,6 +15,9 @@ SECRET_KEY = os.environ.get("GRADEWISE_SECRET_KEY") or (
 ALLOWED_HOSTS = [h for h in os.environ.get("GRADEWISE_HOSTS", "").split(",") if h]
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS]
 
+# How many of our own proxies sit in front of the app. Needed to tell visitors apart for sign-in limits.
+TRUSTED_PROXIES = int(os.environ.get("GRADEWISE_PROXIES") or 0)
+
 # Optional AI feedback: hidden unless both are set.
 AI_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 AI_MODEL = os.environ.get("GRADEWISE_AI_MODEL", "")

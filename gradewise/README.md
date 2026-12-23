@@ -52,6 +52,7 @@ All come from the environment.
 | `GRADEWISE_DEBUG` | `1` for development only |
 | `GRADEWISE_SECRET_KEY` | A long random string. Required on a real server |
 | `GRADEWISE_HOSTS` | Comma-separated domains |
+| `GRADEWISE_PROXIES` | How many of your own proxies are in front of the app, usually `1`. Leave unset if none. If this is too low, all visitors share one sign-in limit. If it is too high, visitors can fake their address |
 | `GRADEWISE_DB`, `GRADEWISE_UPLOADS`, `GRADEWISE_STATIC_ROOT` | Where data lives |
 | `ANTHROPIC_API_KEY` and `GRADEWISE_AI_MODEL` | Both switch on AI feedback. Also run `pip install -r requirements-ai.txt` |
 
@@ -70,7 +71,9 @@ All come from the environment.
 
 **Technical.**
 
-- Limits on sign-in attempts, sign-ups and posting. There are none yet
+- Set `GRADEWISE_PROXIES` to match your server, or the sign-in limits won't work properly. The limits slow
+  attackers down but don't stop a flood of traffic, which needs your web host's protection. There is no CAPTCHA
+- A limit on AI feedback requests and on total upload space. There are none yet
 - A way to reset passwords. No email address is collected, so a forgotten password needs an administrator
 - HTTPS, a real web server and static file hosting
 - Backups that also honour deletion requests
@@ -88,6 +91,6 @@ All come from the environment.
 | 4 | FSRS flashcards | `cards/scheduling.py`, `cards/views.py` | `test_theory_cards.py` | Uses default FSRS settings, not tuned to each student |
 | 5 | Memorise | `cards/memorise.py` | `test_theory_cards.py` | Units must match as typed, so other ways of writing a unit count as wrong |
 | 6 | Dashboard | `core/progress.py`, `core/views.py` | `test_core.py` | Rating cut-offs are a design choice, not an exam board's |
-| 7 | Community | `community/` | `test_community_library.py` | No posting limits. Names and faces in photos are only caught by people |
+| 7 | Community | `community/` | `test_community_library.py` | Names and faces in photos are only caught by people |
 | 8 | Library | `library/` | `test_community_library.py` | A fact check is only as good as the reviewer |
 | 9 | AI feedback | `coursework/ai.py` | `test_coursework.py` | Tested with a stand-in service, never a real one |

@@ -5,10 +5,11 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import progress
+from . import limits, progress
 from .export import build_export
 from .forms import ExamForm, ProfileForm, SignUpForm, SubjectForm, TopicsForm
 from .models import Exam, Subject, Topic
+from .signin import check_password
 
 
 def confirm_delete(request, obj, back, detail=""):
@@ -26,8 +27,13 @@ def signup(request):
         return redirect("dashboard")
     form = SignUpForm(request.POST or None)
     if form.is_valid():
-        login(request, form.save())
-        return redirect("dashboard")
+        try:
+            limits.hit(("signup", limits.address(request)))
+        except limits.Limited as error:
+            form.add_error(None, error)
+        else:
+            login(request, form.save())
+            return redirect("dashboard")
     return render(request, "registration/signup.html", {"form": form})
 
 
@@ -143,11 +149,15 @@ def account_export(request):
 def account_delete(request):
     error = ""
     if request.method == "POST":
-        if request.user.check_password(request.POST.get("password", "")):
+        try:
+            correct = check_password(request.user, request.POST.get("password", ""))
+            error = "That password isn't right, so nothing was deleted."
+        except limits.Limited as limited:
+            correct, error = False, " ".join(limited.messages)
+        if correct:
             user = request.user
             logout(request)
             user.delete()
             messages.success(request, "Your account and everything in it has been deleted.")
             return redirect("login")
-        error = "That password isn't right, so nothing was deleted."
     return render(request, "core/account_delete.html", {"error": error})

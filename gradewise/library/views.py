@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from cards.forms import CONTENT_FIELDS, CONTENT_WIDGETS, CardContentForm
+from core.limits import Limited, hit_user
 from core.models import BOARDS, LEVELS
 from core.views import confirm_delete
 
@@ -177,8 +178,13 @@ def resource_flag(request, pk):
     resource = get_object_or_404(services.public(request.user), pk=pk)
     form = FlagForm(request.POST, instance=ErrorFlag(resource=resource, user=request.user))
     if form.is_valid():
-        form.save()
-        messages.success(request, "Thanks. A reviewer will check it.")
+        try:
+            hit_user("flag", request.user)
+        except Limited as error:
+            messages.error(request, " ".join(error.messages))
+        else:
+            form.save()
+            messages.success(request, "Thanks. A reviewer will check it.")
     else:
         messages.error(request, "Say what's wrong so a reviewer can check it.")
     return redirect(resource)
