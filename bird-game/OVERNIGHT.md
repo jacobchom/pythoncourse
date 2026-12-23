@@ -467,3 +467,15 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - New / v135, ground and cliff. High: Green isle 1.02/0.86, fjords 0.99/1.07, Coral islands 1.08/0.93, desert 0.92/0.95. Lite: 0.93/1.04, 0.92/0.93, 0.94/0.92, 0.92/0.95.
 - Not done: reflections of trees and houses in water (needs the scene drawn a second time, too slow for the 10% limit); true volumetric clouds (same reason).
 - Still weak: a faint sun glint remains in sandstorms; some Lite pines are blue-green, and distant Lite snow pines are solid white in tiers.
+
+## Realism pass 3 (from v144)
+### v145: all six areas (released together to save test time)
+- 1 Textures: no usable new free photos (see assets/tex/SOURCES.md). Blocked; the generated colouring was improved instead: open ground seen from the air has drier and lusher patches, and on High specks of scrub.
+- 2 Trees: far Lite snow pines have broken snow instead of white tiers; Lite pines and leaves are no longer blue-green. First tint turned the fjord pines brown, so it is off there. Leaf thinning checked in 8 small camera steps round a hedge and 4 round a pine: no popping seen in the stills.
+- 3 Ground: shaded grass and ground get more sky light by day; canyon sand thins over red soil instead of ending in camouflage scraps.
+- 4 Animals: grizzled coats on fox and deer, duller fox, grey pigeon, olive mallard bill, dark flight feathers against paler coverts on eagle and osprey. Only colours changed, so movement was not shot again.
+- 5 Sky: noon blue less saturated, high cloud sparser and softer.
+- 6 Water: woods now reflect on High (tree heights stored with the water depth). First version made low water views 12-18% slower than v135; now 0.98-1.01. No sun glint in sandstorms. Houses still do not reflect.
+- Checks pass, 4 maps clean in High and Lite. Rabbits 8/10 in both runs; in the second run one bird crashed after its catch (one case, cause not looked into).
+- Still weak: noon shade on Green isle grass is dark; hard flat snow edges from the air; a bare grey slope in the Lite fjords; Lite mesa tops still blotchy.
+- Not measured: storm frame times.

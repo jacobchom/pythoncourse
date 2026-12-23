@@ -15,3 +15,5 @@ All are CC0 1.0 (public domain dedication). Repacked by `scripts/pack-textures.p
 
 Leaves are still generated: the leaf photos found (EZ-Tree) are MIT-licensed, not CC0.
 No CC0 photo of lawn-type grass or loose sand was found, so blades and wind ripples are still drawn by the game.
+
+Third search (pass 3): the ambientCG, Poly Haven, ShareTextures, OpenGameArt and 3DTextures sites are blocked from this session. Twelve npm searches turned up one new pack, `@netforge/asset-library-files` 0.2.0, whose bark and grass pictures are 128 px and retro in style, so none were used.

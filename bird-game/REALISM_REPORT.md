@@ -69,3 +69,33 @@ Same method and same limits as pass 1: no graphics card, several percent of nois
 5. Trunk joins and dark twigs right in front of the camera.
 
 The leaf thinning was not checked in motion; the snow was.
+
+
+# Realism pass 3: v145
+
+| Area | Looked fake before | Now |
+|---|---|---|
+| 1 Photo textures | no new free photos reachable (blocked) | generated ground colour broken into dry and lush patches from the air |
+| 2 Trees | Lite snow pines white in tiers, blue-green pines | broken snow, natural greens |
+| 3 Ground and cliffs | near-black shaded grass, camouflage sand edges | lighter shade, sand thins out over red soil |
+| 4 Birds and animals | even orange coats, one-brown eagle wings, yellow duck bill | grizzled coats, dark flight feathers, duller colours |
+| 5 Lighting and sky | over-blue noon sky, heavy repeated streaks | softer blue, sparser streaks |
+| 6 Water and weather | bare reflections, glint in sandstorms | woods mirrored on High, no glint |
+
+## Frame time, v145 / v135
+
+| Map | High ground | High cliff | High from the air | High low over water | Lite ground | Lite cliff | Lite from the air | Lite low over water |
+|---|---|---|---|---|---|---|---|---|
+| Green isle | 1.02 | 0.91 | 0.92 | 1.00 | 0.91 | 0.98 | 1.01 | 0.94 |
+| Frozen fjords | 0.96 | 1.01 | 0.90 | 1.01 | 0.95 | 0.95 | 0.93 | 0.92 |
+| Coral islands | 1.06 | 0.91 | 0.92 | 0.98 | 0.94 | 0.92 | 0.98 | 0.89 |
+| Red canyon | 0.91 | 0.96 | 0.81 | 0.97 | 0.94 | 0.95 | 1.00 | 0.95 |
+
+No graphics card, several percent of noise, storms not timed. The ground and cliff columns were timed just before the final speed-up of the water shader.
+
+## Still fake after pass 3
+1. From high up: smooth hills, flat hard-edged snow patches.
+2. Clouds are flat pictures.
+3. Houses do not reflect in water; Lite has no reflections of land at all.
+4. Lite: blotchy mesa tops, one bare grey slope in the fjords.
+5. Noon shade on Green isle grass is still dark.
