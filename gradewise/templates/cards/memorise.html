@@ -2,6 +2,6 @@
 {% block title %}Memorise{% endblock %}
 {% block content %}
 <div class="head"><div><h1>Memorise</h1><p>Quotes, facts and numbers you need word for word.</p></div><div class="row">{% if queue.card %}<a class="btn" href="{% url 'review' %}?only=memorise">Practise {{ queue.total }} due</a>{% endif %}<a class="btn alt" href="{% url 'card_add' %}?kind={{ kind|default:'quote' }}">Add</a></div></div>
-<div class="stack"><nav class="tabs" aria-label="Type"><a href="?"{% if not kind %} aria-current="true"{% endif %}>All</a>{% for k, label in kinds %}<a href="?kind={{ k }}"{% if k == kind %} aria-current="true"{% endif %}>{{ label }}s</a>{% endfor %}</nav>
+<div class="stack"><nav class="tabs" aria-label="Type"><a href="?"{% if not kind %} aria-current="true"{% endif %}>All</a>{% for k, label in kinds %}<a href="?kind={{ k }}"{% if k == kind %} aria-current="true"{% endif %}>{% if k == "stat" %}Numbers and stats{% else %}{{ label }}s{% endif %}</a>{% endfor %}</nav>
 {% if page.object_list %}<div class="sheet stack">{% include "cards/list.html" %}</div>{% else %}<div class="empty"><p>Nothing here yet. Add a quote, fact or number, then practise it by filling blanks, using first letters or typing it from memory.</p><a class="btn" href="{% url 'card_add' %}?kind={{ kind|default:'quote' }}">Add one</a></div>{% endif %}</div>
 {% endblock %}

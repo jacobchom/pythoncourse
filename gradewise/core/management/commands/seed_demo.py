@@ -133,6 +133,15 @@ class Command(BaseCommand):
             strength="Demo comment: the layout is easy to follow.",
             improvement="Demo comment: quote two figures from your results in the conclusion.")
         sync_todo(comment)
+        friend = users["demo_friend"]
+        subject = Subject.objects.create(owner=friend, name="Geography (demo)", level="gcse", board="aqa")
+        waiting = Project.objects.create(
+            owner=friend, subject=subject, title="Demo post waiting for a moderator", kind="practice",
+            deadline=timezone.localdate() + timedelta(days=20))
+        Criterion.objects.create(project=waiting, text="Demo point: describes the pattern")
+        Share.objects.create(
+            version=save_version(waiting, {"note": "", "files": [demo_page("Demo fieldwork page")]}),
+            ask="Have I described the pattern clearly?")
 
     def library(self, users):
         author = users["demo_friend"]

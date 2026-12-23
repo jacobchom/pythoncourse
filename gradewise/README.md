@@ -1,0 +1,79 @@
+# Gradewise
+
+A GCSE and A-level progress tracker: coursework, past papers, FSRS flashcards, memorising, a moderated
+community and a fact-checked library. How it works and why is in [SPEC.md](SPEC.md).
+
+**It is ready to try on your own computer. It is not ready for other students** until the list at the bottom is done.
+
+## Run it
+
+You need Python 3.12 or newer. From this folder, on macOS or Linux:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+export GRADEWISE_DEBUG=1
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+On Windows PowerShell, use `.venv\Scripts\Activate.ps1` and `$env:GRADEWISE_DEBUG = "1"` instead.
+
+Open <http://127.0.0.1:8000>. Leave out `seed_demo` to start empty.
+
+## Demo logins
+
+The password for all of them is `demo-only-password`.
+
+| Username | Shows |
+|---|---|
+| `demo_student` | Papers, cards and coursework already filled in |
+| `demo_friend` | A second student, and the author of the demo decks |
+| `demo_moderator` | The moderation queue |
+| `demo_reviewer` | The fact-check queue |
+
+Everything named "demo" is placeholder data. The marks and exam dates are made up.
+
+To appoint real moderators and reviewers, run `python manage.py createsuperuser`, open `/admin/` and edit a profile.
+
+## Test it
+
+```bash
+python manage.py test
+```
+
+## Settings
+
+All come from the environment.
+
+| Name | Use |
+|---|---|
+| `GRADEWISE_DEBUG` | `1` for development only |
+| `GRADEWISE_SECRET_KEY` | A long random string. Required on a real server |
+| `GRADEWISE_HOSTS` | Comma-separated domains |
+| `GRADEWISE_DB`, `GRADEWISE_UPLOADS`, `GRADEWISE_STATIC_ROOT` | Where data lives |
+| `ANTHROPIC_API_KEY` and `GRADEWISE_AI_MODEL` | Both switch on AI feedback. Also run `pip install -r requirements-ai.txt` |
+
+## Before real students use it
+
+**People and law.** This site takes uploads and comments from under-18s. Get proper advice, because this list isn't it.
+
+- An adult who is legally responsible for the site
+- Online Safety Act: an illegal-content risk assessment and a children's access and risk assessment
+- UK GDPR and the ICO Children's Code: a data protection impact assessment, a privacy notice children can
+  understand, and a retention policy. "I am 13 or over" is a tick box, not an age check
+- Trained adult moderators who check the queue every day, with a plan for passing on safeguarding concerns
+- Reviewers who really know their subject. The site records a fact check, but it can't make one good
+- Current JCQ and exam board rules on NEA, checked by a teacher
+- For AI feedback: the provider's rules on under-18s, and consent that covers sending work to it
+
+**Technical.**
+
+- Limits on sign-in attempts, sign-ups and posting. There are none yet
+- A way to reset passwords. No email address is collected, so a forgotten password needs an administrator
+- HTTPS, a real web server and static file hosting
+- Backups that also honour deletion requests
+- Malware scanning for PDFs. Files are rebuilt and always downloaded, but not scanned
+- PostgreSQL in place of SQLite if many people will use it at once
+- Testing with a screen reader and with real students

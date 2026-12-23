@@ -49,7 +49,8 @@ Anki now offers in place of SM-2). Pages work without JavaScript; HTMX only avoi
 - **Predicted grades**: none are calculated. Boundaries change every series.
 - **Learn-ahead**: with nothing else due, learning cards due within 20 minutes are shown, as Anki does.
 - **FSRS fuzz is off**, so the interval printed on a button is exactly what you get.
-- **Reports**: a safety or personal-information report hides the post at once. Others hide it after two reporters.
+- **Reports**: a safety or personal-information report hides a share or comment at once. Others hide it after two
+  reporters. Library resources stay up until a moderator decides, because a reviewer has already read them.
 - **Hidden posts** remove the author's trusted status, so later posts are held again.
 - **Past paper links** must be https and on an exam board's domain. Papers are never stored.
 - **No email address is collected.** That means no self-service password reset yet (see README).

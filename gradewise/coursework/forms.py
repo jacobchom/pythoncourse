@@ -18,6 +18,8 @@ class ProjectForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["subject"].queryset = user.subjects.all()
+        if not self.instance.pk:
+            self.initial["subject"] = user.subjects.first()
         self.fields["kind"].choices = Project.KINDS  # no blank option
 
     def clean_kind(self):

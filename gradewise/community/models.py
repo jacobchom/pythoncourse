@@ -6,7 +6,7 @@ from coursework.models import Criterion, Version
 
 PENDING, VISIBLE, HIDDEN, WITHDRAWN = "pending", "visible", "hidden", "withdrawn"
 STATUSES = [
-    (PENDING, "Waiting for a moderator"), (VISIBLE, "Visible"),
+    (PENDING, "Waiting for a moderator"), (VISIBLE, "Shared"),
     (HIDDEN, "Hidden by a moderator"), (WITHDRAWN, "Withdrawn"),
 ]
 

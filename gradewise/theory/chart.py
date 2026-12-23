@@ -1,5 +1,5 @@
 """Works out where a score trend's marks go. The template draws them as plain SVG."""
-WIDTH, HEIGHT, LEFT, RIGHT, TOP, BOTTOM = 640, 220, 44, 48, 16, 30
+WIDTH, HEIGHT, LEFT, RIGHT, TOP, BOTTOM = 640, 230, 58, 52, 20, 38
 
 
 def trend(papers):

@@ -41,6 +41,7 @@ a:hover { color: var(--pen-dark); }
 .top { display: none; }
 main { padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 68rem; width: 100%; }
 .narrow { max-width: 38rem; }
+.plain > p:first-child { margin-bottom: 1.5rem; }
 .plain { max-width: 30rem; margin: 0 auto; padding-top: 3rem; }
 @media (max-width: 800px) {
   .shell { display: block; }
@@ -65,6 +66,9 @@ main { padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 68rem; width: 100%;
 @media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 .sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--round); padding: 1.25rem; }
 .sheet > h2 { margin-bottom: .75rem; }
+.sheet.stack > h2 { margin-bottom: 0; }
+.list + .soft { margin-top: .75rem; }
+.list .row { margin-top: .4rem; }
 .soft { color: var(--soft); }
 .small { font-size: .9rem; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -91,13 +95,14 @@ main { padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 68rem; width: 100%;
 .plan strong { font-size: 1.1rem; }
 .plan a:hover strong { text-decoration: underline; }
 .plan li:first-child strong { background: linear-gradient(transparent 55%, var(--marker) 55% 92%, transparent 92%); justify-self: start; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
 
 /* Status */
 .tag { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; font-weight: 650; padding: .15rem .55rem; border-radius: 6px; background: var(--page); color: var(--ink); white-space: nowrap; }
 .tag.green, .tag.approved, .tag.visible { background: var(--green-wash); color: var(--green); }
 .tag.amber, .tag.pending { background: var(--amber-wash); color: var(--amber); }
 .tag.red, .tag.rejected, .tag.hidden { background: var(--red-wash); color: var(--red); }
+.tag.practice { background: var(--line); }
 .tag.live { background: var(--ink); color: #fff; }
 progress { appearance: none; width: 100%; height: .6rem; border: 0; border-radius: 99px; background: var(--line); display: block; overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--line); }
@@ -147,6 +152,10 @@ fieldset label { font-weight: 500; display: block; padding: .3rem 0; }
 .tabs a { padding: .5rem .85rem; border-radius: 8px; text-decoration: none; border: 1.5px solid var(--line); background: var(--sheet); color: var(--ink); }
 .tabs a[aria-current] { border-color: var(--pen); background: var(--pen-wash); color: var(--pen-dark); font-weight: 700; }
 
+/* Only show the fields the chosen type uses */
+form:not(:has(#id_kind option[value=stat]:checked)) > div:has(> #id_value, > #id_unit),
+form:has(#id_kind option[value=deck]:checked) > div:has(> #id_body) { display: none; }
+
 /* Tick lists */
 .tick { display: grid; grid-template-columns: 2.75rem 1fr auto; align-items: center; border-top: 1px solid var(--line); padding: .4rem 0; }
 .tick:first-child { border-top: 0; }
@@ -177,7 +186,7 @@ fieldset label { font-weight: 500; display: block; padding: .3rem 0; }
 .ratings .suggest small { color: #fff; }
 .ratings .suggest:hover { background: var(--pen-dark); }
 .gaps { font-size: 1.2rem; line-height: 2.6; }
-.gaps input:not([type=hidden]) { display: inline-block; width: auto; max-width: 100%; min-height: 0; padding: .1rem .4rem; border-width: 0 0 2px; border-radius: 0; background: var(--page); }
+.gaps input:not([type=hidden]) { line-height: 1.4; display: inline-block; width: auto; max-width: 100%; min-height: 0; padding: .1rem .4rem; border-width: 0 0 2px; border-radius: 0; background: var(--page); }
 .diff .same { color: var(--green); font-weight: 650; }
 .diff ins { color: var(--red); font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; }
 .diff del { color: var(--soft); }
@@ -195,6 +204,6 @@ fieldset label { font-weight: 500; display: block; padding: .3rem 0; }
 .chart g:hover > .tip, .chart a:focus > .tip { opacity: 1; }
 .chart .tip rect { fill: var(--ink); }
 .chart .tip text { fill: #fff; }
-@media (max-width: 500px) { .chart text { font-size: 20px; } .chart .value { font-size: 22px; } }
+@media (max-width: 500px) { .chart text { font-size: 24px; } .chart .value { font-size: 26px; } }
 .bars { display: grid; grid-template-columns: auto minmax(4rem, 1fr) auto; gap: .6rem .9rem; align-items: center; }
 @media (prefers-reduced-motion: no-preference) { .btn, button, .chart .tip { transition: background .12s, opacity .12s; } }

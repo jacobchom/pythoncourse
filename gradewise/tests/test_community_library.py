@@ -41,6 +41,8 @@ class CommunityTests(AppTest):
         self.client.force_login(self.ben)
         self.assertEqual(self.client.get(share.get_absolute_url()).status_code, 404)
         self.assertEqual(self.client.get(self.file_url).status_code, 404)
+        self.client.force_login(self.mod)
+        self.assertEqual(self.client.get(self.file_url).status_code, 200)  # has to see it to judge it
         self.moderate("share", share.pk)
         self.client.force_login(self.ben)
         self.assertEqual(self.client.get(self.file_url).status_code, 200)
