@@ -1075,7 +1075,7 @@ function buildTerrain() {
       { vec4 fm = farm(vTW.xz); if (fm.x > .5) { float open = 1. - smoothstep(.25, .5, max(vm.r, vm.g)), px = fwidth(fm.y), sp = fm.x < 1.5 ? .5 : fm.x < 2.5 ? .8 : fm.x < 3.5 ? .9 : fm.x < 4.5 ? .7 : fm.x < 5.5 ? 7. : .8, row = sin(fm.y / sp * 6.2832) * (1. - smoothstep(sp * .18, sp * .5, px)), tram = (1. - smoothstep(.25, .5, abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9))) * (1. - smoothstep(1., 4., px)) * step(fm.x, 4.5);
         vec3 cc = cropCol(fm.x) * (.72 + .5 * fm.w) * (1. + .4 * (pm - .7)) * (1. + (fm.x > 2.5 && fm.x < 3.5 ? .4 : .22) * row) * (1. - .3 * tram);
         diffuseColor.rgb *= vCC; vCC = vec3(1.); diffuseColor.rgb = mix(diffuseColor.rgb, cc, open * smoothstep(1.6, 2.7, fm.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.04, .065, .018) * (.7 + .6 * a1.r), open * .8 * (1. - smoothstep(1.1, 1.9, fm.z))); } } // crops in rows, tractor lines, a dark strip of hedge between
-      diffuseColor.rgb *= 1. - .26 * uWet.x * (1. - .6 * slp); if (uWet.y > .01) { float k = .94 * smoothstep(0., .3, uWet.y * (1. - smoothstep(.2, .5, slp)) * 1.45 - .65 - er * .8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), k); vCC = mix(vCC, vec3(1.), k); }
+      diffuseColor.rgb *= 1. - .26 * uWet.x * (1. - .6 * slp); if (uWet.y > .01) { float k = .94 * smoothstep(0., .3, uWet.y * (1. - smoothstep(.2, .5, slp)) * 1.55 - clamp(.5 + er * 1.7, 0., 1.) - .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), k); vCC = mix(vCC, vec3(1.), k); }
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9), smoothstep(0., 90., vTW.y - uSnow - sin(vTW.x * .004 + vTW.z * .003) * 40. + er * 60.) * (1. - smoothstep(.4, .62, slp))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec2 lu = (vTW.xz - uVO.xy) * uVO.z; if (uEve > .01 && min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .02) * vec3(1., .5, .17) * L * uEve * 2.4; } else if (min(lu.x, lu.y) > 0. && max(lu.x, lu.y) < 1.) { float L = textureLod(uVM, lu, 0.).b; reflectedLight.directDiffuse *= 1. - .88 * L; reflectedLight.indirectDiffuse *= 1. - .2 * L; } } // lamplight on the ground in the evening, painted shadows by day
@@ -1156,12 +1156,13 @@ function buildTerrain() {
             if (pn > .01) { ph = phT(rkG, 0., vTW, tw, 5.3, .55 * pk * pn, dX, dY); rc *= mix(vec3(1.), (.12 + .88 * ph.x) * (1. + uPhA[0] * ph.y), pk * pn); } } }
         det = mix(det, rc, max(smoothstep(0.1, 0.5, steep), rw));
       }
-      { // turf: painted blades at two scales and two angles; far away it settles to large soft patches
-        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = uPhOn > .5 ? textureLod(uTurf, vTW.xz / 2.3, 12.).rgb : texture2D(uTurf, vTW.xz / 2.3).rgb, f2 = texture2D(uTurf, ru / 5.3 + .37, 1.6).rgb, f3 = texture2D(uTurf, ru / 47. + .11, 4.).rgb; f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
+      float turfW = max(gw, uDryT * smoothstep(3.5, 6., vTW.y) * smoothstep(.02, .08, min(vCC.r, vCC.g) - vCC.b)) * (1. - max(pth, soil)); turfW *= 1. - smoothstep(.18, .45, steep);
+      if (turfW > .004) { // turf: painted blades at two scales and two angles; far away it settles to large soft patches
+        vec2 ru = mat2(.8, .6, -.6, .8) * vTW.xz; vec3 f1 = uPhOn > .5 ? textureLod(uTurf, vTW.xz / 2.3, 12.).rgb : textureGrad(uTurf, vTW.xz / 2.3, dX.xz / 2.3, dY.xz / 2.3).rgb; float tl = .25 * log2(max(dot(dX.xz, dX.xz) * dot(dY.xz, dY.xz), 1e-14)) + log2(float(textureSize(uTurf, 0).x)); vec3 f2 = textureLod(uTurf, ru / 5.3 + .37, max(0., tl - .8)).rgb, f3 = textureLod(uTurf, ru / 47. + .11, max(0., tl - 1.55)).rgb; // mip level worked out once by hand: cheaper than gradients, and safe inside a branch
+         f1 *= f1 * 4.; f2 *= f2 * 4.; f3 *= f3 * 4.; const vec3 LW = vec3(.35, .5, .15); f1 = mix(vec3(dot(f1, LW)), f1, .45); f2 = mix(vec3(dot(f2, LW)), f2, .45); f3 = mix(vec3(dot(f3, LW)), f3, .5);
         float nr = 1. - smoothstep(12., 70., rd), md = 1. - smoothstep(80., 420., rd); vec3 tf = mix(vec3(1.), f1, .62 * nr) * mix(vec3(1.), f2, .2 + .16 * md) * mix(vec3(1.), f3, .45);
-        float turfW = max(gw, uDryT * smoothstep(3.5, 6., vTW.y) * smoothstep(.02, .08, min(vCC.r, vCC.g) - vCC.b)) * (1. - max(pth, soil));
         tf *= mix(1., .72, (1. - smoothstep(10., 45., rd))); // shade under the standing grass
-        det = mix(det * (0.82 + 0.2 * t3.r), tf * (.76 + .28 * t3.r), turfW * (1. - smoothstep(.18, .45, steep))); }
+        det = mix(det * (0.82 + 0.2 * t3.r), tf * (.76 + .28 * t3.r), turfW); }
       if (uPhOn > .5 && rd < 420. && steep < .5) { // the same for flat ground: turf and snow use the third scan, bare earth, sand and paths the second (canyon floors: the sandstone)
         float gn = 1. - smoothstep(25., 100., rd), gf = smoothstep(8., 40., rd) * (1. - smoothstep(160., 420., rd)), k = (1. - smoothstep(.2, .5, steep)) * (1. - rw), tf = max(gw, sw) * (1. - max(max(pth, soil), wood * .7)); float L = tf > .5 ? (uMesa > .5 ? 1. : 2.) : uMesa > .5 && pth < .5 ? 0. : 1.;
         vec2 ru = mat2(.6, -.8, .8, .6) * vTW.xz; vec4 a; if (gf > .01) { a = phG(L, ru, 19., mat2(.6, -.8, .8, .6) * dX.xz, mat2(.6, -.8, .8, .6) * dY.xz); det *= mix(vec3(1.), (.35 + .65 * a.x) * (1. + uPhA[int(L)] * a.w * .7), k * gf * (tf > .5 ? .55 : .7)); }
@@ -1187,7 +1188,7 @@ function buildTerrain() {
         } }
       // snow above a ragged snow line: sticks to gentle slopes, slides off the steep faces
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn * (1. - .6 * smoothstep(.2, .6, length(rkG))), smoothstep(-40., 90., vTW.y - line) * ledge * .95);
-        float fresh = uWet.y * (1. - smoothstep(.2, .5, steep)); if (fresh > .01) { fresh = smoothstep(.0, .3, fresh * 1.45 - (n1 * .4 + n2 * .35 + n4 * .25) - .15) * .94; sn = max(sn, fresh); vCC = mix(vCC, vec3(1.), fresh); } // new snow settles in patches that join up
+        float fresh = uWet.y * (1. - smoothstep(.2, .5, steep)); if (fresh > .01) { float nz = tn3(vTW * vec3(.045, .0, .045) + 21.) * .45 + tn3(vTW * .21 + 9.) * .3 + tn3(vTW * 1.3 + 4.) * .25; fresh = smoothstep(.0, .22, fresh * 1.55 - clamp((nz - .5) * 2.1 + .5, 0., 1.) - .06) * .94; sn = max(sn, fresh); vCC = mix(vCC, vec3(1.), fresh); } // new snow settles in patches that join up
         diffuseColor.rgb *= 1. - .26 * uWet.x * (1. - .6 * steep);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn);
           float loose = max(uMesa * (1. - max(pth, 0.)) * smoothstep(.06, .015, diffuseColor.r - diffuseColor.g - .17), max(sn, sw)) * (1. - smoothstep(.12, .4, steep)) * (1. - smoothstep(90., 420., rd)) * uBlow;

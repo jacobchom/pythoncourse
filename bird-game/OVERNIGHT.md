@@ -440,3 +440,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - The trims: crag lookups skipped on slopes where their weight is zero; fjord edge noise skipped away from snow edges. Green isle ground went from 1.11 to 1.00.
 - Not measured: frame time during storms. The whitecaps and Lite storm sky cost extra only then.
 - Still fake: snow does not settle on roofs or rocks; trees and houses do not reflect in water; a sandstorm leaves a sharp sun glint on rivers; close foam is hard-edged.
+
+### v142: speed and snow fixes after pass 1 (released)
+- Correction: v141 was over the limit on High fjords ground (+10.7% in the longest run); I had averaged it down to +8%.
+- Turf pictures are now looked up only where turf shows, with the mip level worked out by hand. A first try with gradients fixed the fjords but made Coral islands ground +18%.
+- New / v135 on this build, High ground and cliff: Green isle 1.05/0.88, fjords 1.08/0.98, Coral islands 1.01/0.92, desert 1.00/0.99. Lite desert 0.92/0.92 (control 0.91-0.95).
+- Movement: snow did nothing for 25 s and then covered flat ground at once; it now spreads in patches (High over about 30 s, Lite about 15 s). Rain darkening is gradual. Duck and songbird wingbeats show no jumps.
+- Checks pass, 4 maps clean. Rabbits 7/10 and 8/10 in two runs.
