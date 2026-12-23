@@ -502,3 +502,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Clouds: puffs paint footprint, base and height into a 2048 map; a half-size pass marches through 3D noise, lights it from the sun and steadies it over frames.
 - Lesson: never scale noise coordinates by something that varies across the cloud. It smeared the billows into curtains.
 - High and Lite read up to 8% slower in single timing runs, but High issues the same draw calls and shader programs as v147 and v147 against itself drifts by several percent too.
+
+### v150: distant hills (Ultra step 3)
+- Ribs and gullies for the whole map are worked out once on the graphics card (4096 x 4096, about 85 MB) when Ultra is switched on. Ground light, colour and snow follow them beyond about 30 to 260 m. The shape of the ground, collisions and outlines have not changed.
+- Woods get a painted roof of crowns under the far trees. No trees were added.
+- The extra ground code is only compiled in Ultra.

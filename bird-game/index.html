@@ -1024,6 +1024,30 @@ function buildFlow() {
 }
 function flowAt(x0, z0) { const x = x0 + noise(x0 * 0.012, z0 * 0.012) * 34 + noise(x0 * 0.04, z0 * 0.04 + 9) * 12, z = z0 + noise(x0 * 0.012 + 40, z0 * 0.012) * 34 + noise(x0 * 0.04 + 40, z0 * 0.04) * 12, u = clamp((x + HALF) / flowT, 0, flowN - 1.001), v = clamp((z + HALF) / flowT, 0, flowN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * flowN + i; return lerp(lerp(flowF[o], flowF[o + 1], a), lerp(flowF[o + flowN], flowF[o + flowN + 1], a), b); }
 const FLOWC = { island: C(0x33491d), arctic: C(0x454a2a), tropics: C(0x2a4217) }, WASHC = C(0xe0cba6), SAGEC = C(0x6f6a42);
+// Ultra: rain has cut every slope into ribs and gullies, finer than the 16 m ground grid can hold. Worked out once per map on the graphics card
+// and kept as a picture of the whole map: rg = which way the ground faces, b = 0 gully .. 1 rib
+const RELIEF = { mat: null, done: false, on: false, rt: null, u: { value: null }, crown: { value: null } };
+function bakeRelief() {
+  const S = 4096, hd = heights.slice(), ht = new THREE.DataTexture(hd, NV, NV, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
+  if (!RELIEF.rt) RELIEF.rt = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
+  const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tH: { value: ht } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler2D; varying vec2 vU; uniform sampler2D tH;
+    vec3 base(vec2 g){ vec2 f = fract(g); ivec2 i = ivec2(floor(g)); vec4 wx = vec4((1.-f.x)*(1.-f.x)*(1.-f.x), 4.-6.*f.x*f.x+3.*f.x*f.x*f.x, 1.+3.*f.x+3.*f.x*f.x-3.*f.x*f.x*f.x, f.x*f.x*f.x)/6., wy = vec4((1.-f.y)*(1.-f.y)*(1.-f.y), 4.-6.*f.y*f.y+3.*f.y*f.y*f.y, 1.+3.*f.y+3.*f.y*f.y-3.*f.y*f.y*f.y, f.y*f.y*f.y)/6.;
+      vec4 dx = vec4(-(1.-f.x)*(1.-f.x), 3.*f.x*f.x-4.*f.x, 1.+2.*f.x-3.*f.x*f.x, f.x*f.x)*.5, dy = vec4(-(1.-f.y)*(1.-f.y), 3.*f.y*f.y-4.*f.y, 1.+2.*f.y-3.*f.y*f.y, f.y*f.y)*.5; vec3 r = vec3(0.);
+      for (int b = 0; b < 4; b++) for (int a = 0; a < 4; a++) { float h = texelFetch(tH, clamp(i + ivec2(a - 1, b - 1), ivec2(0), ivec2(${SEG})), 0).r; r += h * vec3(wx[a] * wy[b], dx[a] * wy[b], wx[a] * dy[b]); } return vec3(r.x, r.yz / ${STEP.toFixed(5)}); }
+    vec2 h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+    vec3 gul(vec2 p, vec2 d){ vec2 i = floor(p), f = p - i; vec3 s = vec3(0.); float w = 0.; for (int b = -1; b <= 2; b++) for (int a = -1; a <= 2; a++) { vec2 o = vec2(a, b), q = f - o + (h2(i + o) - .5) * .8; float e = exp(-dot(q, q) * 2.), k = dot(q, d) * 6.2832; s += vec3(cos(k), -sin(k) * d) * e; w += e; } return s / w; } // stripes that run downhill, blended cell by cell
+    void main(){ vec2 g = vU * ${SEG.toFixed(1)}; vec3 B = base(g); vec2 G = B.yz; float sl = length(G), am = smoothstep(.05, .32, sl) * smoothstep(1.5, 8., B.x); vec2 p = vU * ${WORLD.toFixed(1)}, D = vec2(0.); float H = 0.;
+      if (am > .001) { float fr = 1. / 210., a = 1.; vec2 gg = G / max(sl, .02); for (int o = 0; o < 5; o++) { vec2 d = vec2(gg.y, -gg.x) + vec2(D.y, -D.x) * 1.1; d /= max(length(d), .3); vec3 e = gul(p * fr + float(o) * 17.3, d); H += e.x * a; D += e.yz * a * .4; a *= .56; fr *= 1.93; } 
+        // turned back into a slope in metres per metre: each size is about a twelfth as deep as it is wide
+        H /= 2.1; }
+      vec2 n = G + D * am * (.35 + .75 * smoothstep(.1, .9, sl)) * 1.25; vec3 N = normalize(vec3(-n.x, 1., -n.y)); gl_FragColor = vec4(N.xz * .5 + .5, .5 + .5 * clamp(H * 1.9, -1., 1.) * am, 1.); }` });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(); q.frustumCulled = false; sc.add(q); const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; RELIEF.rt.scissorTest = true;
+  for (let i = 0; i < 16; i++) { RELIEF.rt.scissor.set((i % 4) * S / 4, (i >> 2) * S / 4, S / 4, S / 4); if (i === 15) RELIEF.rt.texture.generateMipmaps = true; renderer.setRenderTarget(RELIEF.rt); renderer.render(sc, camera); renderer.getContext().flush(); } // in 16 pieces, so no single draw is long
+  renderer.setRenderTarget(old); renderer.autoClear = ac; RELIEF.rt.texture.generateMipmaps = true; m.dispose(); ht.dispose(); q.geometry.dispose(); RELIEF.u.value = RELIEF.rt.texture; RELIEF.crown.value = crownTexture(); RELIEF.done = true;
+}
+function ultraGround() { // Ultra's extra ground code is only compiled in while Ultra is on
+  const m = RELIEF.mat; if (!m || building && !world.children.length) return; if (qual.ultra && !RELIEF.done) bakeRelief(); const d = { ...m.defines }; if (qual.ultra === ('ULTRA' in d)) return; if (qual.ultra) d.ULTRA = ''; else delete d.ULTRA; m.defines = d; m.needsUpdate = true;
+}
 function buildTerrain() {
   buildFlow();
   terrainTiles.length = 0;
@@ -1116,19 +1140,48 @@ function buildTerrain() {
     sh.uniforms.uTShadow = TS_U.uTShadow; sh.uniforms.uCrag = { value: cragTexture() }; sh.uniforms.uMesa = { value: B === BIOMES.desert ? 1 : 0 }; sh.uniforms.uTime = swayU.uTime; rockUniforms(sh); sh.uniforms.uBeach = { value: B === BIOMES.desert ? 0 : 1 }; { const P = PAL[settings.biome]; sh.uniforms.uSandC = { value: P.sand || P.gravel }; sh.uniforms.uWetC = { value: P.wet || (P.gravel || P.sand).clone().multiplyScalar(0.62) }; } sh.uniforms.uTurf = { value: makeTurf() }; sh.uniforms.uDryT = { value: B === BIOMES.desert ? 0 : 0.85 }; sh.uniforms.uSnow = { value: B.snowLine ?? 1e5 };
     sh.vertexShader = 'attribute vec4 aRock; varying vec4 vRk; varying vec3 vTW; varying vec3 vTN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRk = aRock; vTW = transformed; vTN = objectNormal;');
     sh.uniforms.uCS = CS_U.uCS; Object.assign(sh.uniforms, VP);
-    Object.assign(sh.uniforms, PHOTO, FARM, { uNz3: { value: noise3Texture() }, uGust: grassU.uGust, uBlow: BLOW_U, uWet: WET_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U }); sh.fragmentShader = 'uniform vec2 uWet; uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + PH_GLSL + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nuniform sampler2D uNz3; float tn3(vec3 x){ vec3 i = floor(x), f = x - i; f = f * f * (3. - 2. * f); vec2 r = textureLod(uNz3, (i.xz + vec2(37., 17.) * i.y + f.xz + .5) / 256., 0.).rg; return mix(r.x, r.y, f.y); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
+    Object.assign(sh.uniforms, PHOTO, FARM, { uNz3: { value: noise3Texture() }, uGust: grassU.uGust, uBlow: BLOW_U, uWet: WET_U, uEve: EVE_U, uSkyL: SKYL_U, uWood: WOOD_U, uRelief: RELIEF.u, uCrown: RELIEF.crown }); sh.fragmentShader = '#ifdef ULTRA\nuniform sampler2D uRelief, uCrown;\n#endif\nuniform vec2 uWet; uniform sampler2D uWood; uniform vec4 uGust; uniform float uBlow, uEve; uniform vec3 uSkyL;\n' + VP_GLSL + FARM_GLSL + CSH_GLSL + 'uniform vec3 uTurfC, uRockC, uHeaD; varying vec4 vRk; varying vec3 vTW; varying vec3 vTN; uniform sampler2D uTShadow, uTurf, uCrag; uniform float uSnow, uDryT, uBeach, uTime, uMesa; uniform vec3 uSandC, uWetC;\n' + PH_GLSL + CRAG_GLSL + 'float th3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nuniform sampler2D uNz3; float tn3(vec3 x){ vec3 i = floor(x), f = x - i; f = f * f * (3. - 2. * f); vec2 r = textureLod(uNz3, (i.xz + vec2(37., 17.) * i.y + f.xz + .5) / 256., 0.).rg; return mix(r.x, r.y, f.y); }\nvec2 tpBumpUv(){ vec3 a = abs(vTN); return (a.y > .62 ? vTW.xz : a.x > a.z ? vTW.zy : vTW.xy) / 14.; }\n'
       + sh.fragmentShader
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv', 'tpUv'))
         .replace('vec2 dHdxy_fwd() {', 'vec2 dHdxy_fwd() { vec2 tpUv = tpBumpUv();')
         .replace('#include <color_fragment>', 'diffuseColor.rgb *= vCC;').replace('#include <map_fragment>', `
-      vec3 tN = normalize(vTN), tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
+      vec3 tN = normalize(vTN);
+      #ifdef ULTRA
+      vec4 rl = texture2D(uRelief, vTW.xz / ${WORLD.toFixed(1)} + .5); float rlD = length(vViewPosition), rlw = smoothstep(30., 260., rlD) * smoothstep(1., 6., vTW.y), canopy = 0.; { vec3 rn = vec3(rl.r * 2. - 1., 0., rl.g * 2. - 1.); rn.y = sqrt(max(.02, 1. - dot(rn, rn))); tN = normalize(mix(tN, rn, rlw)); }
+      #endif
+      vec3 tw = pow(abs(tN), vec3(4.)); tw /= tw.x + tw.y + tw.z;
       vec2 uvT = vTW.xz / 11.;
       vec3 vCC = vColor; float pth = 0., soil = 0., wood = 0.; { // edges drawn per pixel instead of per 16 m of ground: ragged snow patches, and a beach that follows the waterline
         float e1 = tn3(vTW * .09), e2 = tn3(vTW * .37 + 5.), e3 = tn3(vTW * 1.9), er = e1 * .5 + e2 * .33 + e3 * .17, fe = 0., fd = length(vViewPosition); if (fd < 70. && ((vRk.x > .002 && vRk.x < .998) || vRk.z > .01 || (uSnow < 300. && min(min(vCC.r, vCC.g), vCC.b) > .28) || (uBeach > .01 && vTW.y < 5.))) fe = (tn3(vTW * 6.1 + 2.) * .6 + tn3(vTW * 19.) * .4 - .5) * (1. - smoothstep(25., 70., fd)); er += fe * .5; // edges crumble into grit up close
+        #ifdef ULTRA
+        float melt = (rl.b - .5) * 1.9 * rlw; er = mix(er, .5 + (e1 - .5) * .9 + (e2 - .5) * .35 + (e3 - .5) * .12, rlw) - melt * .8; // snow lies longest in the gullies; the ribs between them blow clear
+        #endif
         { float f = vRk.x; if (f > .002 && f < .998) { float k = uMesa > .5 ? smoothstep(.18, .82, f + (e1 * .5 + e2 * .3 + e3 * .2 - .5) * .75 + fe * .3) : smoothstep(.43, .57, f + (e1 * .3 + e2 * .34 + e3 * .36 - .5) * 1.15 + fe * .85); vec3 to = (k > f ? uRockC : uTurfC) * vRk.y * 2.; vCC = mix(vCC, to, (k > f ? (k - f) / (1. - f) : (f - k) / f) * .9 * smoothstep(0., .22, min(f, 1. - f)) * (1. - smoothstep(.3, .45, min(min(vCC.r, vCC.g), vCC.b)))); } } // turf ends in a ragged edge where the rock begins, not a 30 m smear
-        if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42, .55, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1 + fe * .45)); // old snow lying in the hollows, melted back to a clean edge
+        float oe = 0.;
+        #ifdef ULTRA
+        oe = rlw * .1;
+        #endif
+        if (vRk.z > .01) vCC = mix(vCC, vec3(.8, .84, .9), smoothstep(.42 - oe, .55 + oe, vRk.z + (e1 * .4 + e2 * .33 + e3 * .27 - .5) * 1.1 
+        #ifdef ULTRA
+        * (1. - .5 * rlw)
+        #endif
+        + fe * .45 
+        #ifdef ULTRA
+        - melt
+        #endif
+        )); // old snow lying in the hollows, melted back to a clean edge
         if (vRk.w > .01) { float k = smoothstep(.36, .66, vRk.w * .62 + (e1 * .36 + e2 * .36 + e3 * .28 - .5) * 1.5 + .05); vCC = max(vCC + uHeaD * vRk.y * 2. * (k * (.42 + .3 * e3) - .4 * vRk.w * k - .14 * vRk.w * (1. - k)) * (1. - smoothstep(.22, .4, min(min(vCC.r, vCC.g), vCC.b))), vCC * .4) * (1. - .16 * k); } // heather grows in cushions with grass between them
-        if (uSnow < 300.) { float m0 = min(min(vCC.r, vCC.g), vCC.b), f = smoothstep(.3, .74, m0), k = smoothstep(.42, .6, f + (er - .5) * 1.1); vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), k * step(.001, f)); }
+        if (uSnow < 300.) { float m0 = min(min(vCC.r, vCC.g), vCC.b), f = smoothstep(.3, .74, m0), k = smoothstep(.42, .6, f + (er - .5) * 1.1);
+          #ifdef ULTRA
+          k = mix(k, smoothstep(.4, .74, f * .9 + (er - .5) * 1.5 + (e3 - .5) * .3), rlw); // thins out to bare ground instead of ending like cut paper
+          #endif
+          vCC = mix(vCC * mix(1., .5, f), max(vCC, vec3(.8, .84, .9)), k * step(.001, f)); }
+        #ifdef ULTRA
+        { float sn = smoothstep(.45, .6, min(min(vCC.r, vCC.g), vCC.b)), g = rl.b - .5, st = 1. - tN.y; // gullies are damp and dark, ribs dry and worn to the soil
+          if (uMesa > .5) { float ta = smoothstep(.02, .08, st) * (1. - smoothstep(.3, .5, st)) * rlw, rb = smoothstep(.45, .62, e2 * .55 + e3 * .45); vCC = mix(vCC, mix(vec3(.3, .115, .065), vec3(.52, .27, .16), rb) * (.75 + .5 * e1), ta * smoothstep(-.35, .15, g + (e1 - .5) * .5) * .85); } // rubble fallen from the walls lies in fans at their feet
+          vCC *= mix(vec3(1.), mix(vec3(.4, .52, .46), vec3(1.32, 1.22, 1.1), smoothstep(-.3, .3, g)), rlw * (1. - sn) * .85);
+          vCC = mix(vCC, uRockC * (uSnow < 300. ? vec3(1.) : vec3(1.02, .95, .86)) * (.6 + .6 * e2), rlw * (1. - sn) * (1. - uMesa) * smoothstep(.13, .26, st + g * .14 + (e2 - .5) * .14) * .8); vCC = mix(vCC, vCC * vec3(.66, .78, .98), sn * rlw * smoothstep(.1, -.35, g)); }
+        #endif
         float by = vTW.y - (er - .5) * 3.4, bch = uBeach * (1. - smoothstep(2.1, 2.9, by)) * (1. - smoothstep(.12, .4, 1. - tw.y)) * smoothstep(-5., -1., vTW.y);
         float run = .55 + .28 * sin(uTime * .8 + e1 * 9.), wetk = 1. - smoothstep(run, run + .5, vTW.y + (e2 - .5) * .4), wrack = smoothstep(.16, .0, abs(vTW.y - 1.25 - (e1 - .5) * 1.2)) * smoothstep(.5, .75, e3 * .6 + e2 * .4);
         vCC = mix(vCC, mix(uSandC, uWetC * .8, wetk * .8) * (.9 + .2 * e2) * (1. - .45 * wrack), bch);
@@ -1143,6 +1196,11 @@ function buildTerrain() {
             vec3 lf = mix(lit * .5, mix(vec3(.3, .16, .055), vec3(.2, .15, .07), fract(bh * 17.)) * (.6 + .8 * fract(bh * 53.)), smoothstep(1., .8, bd)); lit = mix(lit, lf, pn * .85); }
           lit = mix(lit, vec3(.1, .15, .035) * (.7 + .6 * e2), smoothstep(.42, .62, tn3(vec3(vTW.xz * .11, 3.))) * .7); // moss
           vCC = mix(vCC, lit, wk * .78 * smoothstep(3., 6., vTW.y)); }
+        #ifdef ULTRA
+        if (wood > .02 && rlD > 300.) { vec4 cr = texture2D(uCrown, vTW.xz / 118. + vec2(e1, e2) * .03), c2 = texture2D(uCrown, vTW.xz / 71. + .4); float hc = max(cr.a, c2.a * .92); vec4 cc = cr.a > c2.a * .92 ? cr : c2;
+          canopy = smoothstep(.12, .34, wood * (.75 + .5 * hc) + (e1 - .5) * .3) * smoothstep(300., 750., rlD) * smoothstep(3., 6., vTW.y) * (1. - uMesa);
+          vCC = mix(vCC, ${settings.biome === 'arctic' ? 'vec3(.045, .06, .045)' : settings.biome === 'tropics' ? 'vec3(.05, .088, .024)' : 'vec3(.05, .082, .026)'} * (.35 + 1.0 * hc) * mix(vec3(.8, .92, 1.05), vec3(1.25, 1.12, .75), cc.b), canopy); tN = normalize(tN + vec3(.5 - cc.r, 0., .5 - cc.g) * 1.7 * canopy); tw = vec3(0., 1., 0.); } // the roof of the wood between the crowns that stand out of it
+        #endif
         vec2 vm = texture2D(uVM, (vTW.xz - uVO.xy) * uVO.z).rg; float vj = (e2 - .5) * .35 + (e3 - .5) * .45; pth = smoothstep(.36, .66, vm.r + vj * min(1., vm.r * 4.)); soil = smoothstep(.35, .6, vm.g + vj * .4 * min(1., vm.g * 4.));
         float pv = length(vViewPosition), pn = 1. - smoothstep(10., 45., pv); vec3 pc = uPathC; if (pth > .001) pc *= .82 + .3 * tn3(vTW * .9) + .1 * e2;
         if (pth > .02 && pn > .01) { // trodden earth with stones pressed into it: two sizes, each stone its own shade
@@ -1221,6 +1279,10 @@ function buildTerrain() {
         } }
       // snow above a ragged snow line: sticks to gentle slopes, slides off the steep faces
       { float line = uSnow + (n1 - .5) * 150. + (n2 - .5) * 50.; float sn = smoothstep(0., 70., vTW.y - line) * (1. - smoothstep(.45, .8, steep)); sn = max(sn * (1. - .6 * smoothstep(.2, .6, length(rkG))), smoothstep(-40., 90., vTW.y - line) * ledge * .95);
+        #ifdef ULTRA
+        { float sl = 1. - tN.y, lo = vTW.y - line + 130., gu = rl.b + (n2 - .5) * .34 + (n4 - .5) * .14 + (n1 - .5) * .2, hi = smoothstep(0., 330., lo); // the higher, the more the snow spreads out of the gullies
+          float thr = mix(.4, .66, hi) - .24 * smoothstep(.25, .6, sl) + .3 * ledge; float cl = smoothstep(thr + .05, thr - .09, gu) * smoothstep(0., 90., lo) * (1. - smoothstep(.72, .93, sl)) * mix(1., .55 + .45 * smoothstep(.45, .7, n4), smoothstep(.5, .7, sl)); sn = max(sn * (1. - .8 * rlw * smoothstep(.62, .82, gu) * smoothstep(.06, .2, sl)), rlw * cl * .96); } // couloirs hold snow far down the faces, ribs stand bare
+        #endif
         float fresh = uWet.y * (1. - smoothstep(.2, .5, steep)); if (fresh > .01) { float nz = tn3(vTW * vec3(.045, .0, .045) + 21.) * .45 + tn3(vTW * .21 + 9.) * .3 + tn3(vTW * 1.3 + 4.) * .25; fresh = smoothstep(.0, .22, fresh * 1.55 - clamp((nz - .5) * 2.1 + .5, 0., 1.) - .06) * .94; sn = max(sn, fresh); vCC = mix(vCC, vec3(1.), fresh); } // new snow settles in patches that join up
         diffuseColor.rgb *= 1. - .26 * uWet.x * (1. - .6 * steep);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .9) * (.9 + .16 * n4), sn);
@@ -1228,6 +1290,9 @@ function buildTerrain() {
           if (loose > .01) { vec2 q = vTW.xz - uGust.xy * 1.5, l = vec2(dot(q, uGust.zw), dot(q, vec2(-uGust.w, uGust.z))); l.y += sin(l.x * .05 + tn3(vec3(l * .03, 1.)) * 4.) * 2.2; // snakes of sand or snow streaming downwind
             float st = tn3(vec3(l.x * .1, l.y * .75, 3.)) * .6 + tn3(vec3(l.x * .3, l.y * 2.3, 8.)) * .4, pt = tn3(vec3(l * vec2(.018, .035), 5.)); if (uMesa < .5) diffuseColor.rgb *= 1. - vec3(.2, .15, .08) * loose * (1. - smoothstep(.4, .75, st) * smoothstep(.3, .6, pt)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 1.35 + .03, vec3(.85, .89, .95), step(uMesa, .5)), smoothstep(.5, .78, st) * smoothstep(.38, .66, pt) * loose * .62); } }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef ULTRA
+        normal = normalize(mix(normal, mat3(viewMatrix) * tN, max(rlw, canopy))); diffuseColor.rgb *= mix(1., .55 + .45 * smoothstep(.0, .5, rl.b), rlw); // gullies see less sky
+        #endif
         normal = normalize(normal - mat3(viewMatrix) * rkG); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.86, .98, 1.2), uEve * .38);`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.36, .43, .54) * uSkyL * (.55 + .45 * normalize(vTN).y); reflectedLight.indirectDiffuse *= 1. - .3 * smoothstep(.2, .9, wood); // blue sky fill, so the side away from the sun is shaded, not black
@@ -1239,6 +1304,7 @@ function buildTerrain() {
         .replace('#include <fog_fragment>', `#include <fog_fragment>
         { float ed = smoothstep(${(HALF * 0.7).toFixed(1)}, ${(HALF * 0.97).toFixed(1)}, max(abs(vTW.x), abs(vTW.z)))${B.outside > 0 ? '' : ' * smoothstep(2500., 11000., length(vTW.xz - cameraPosition.xz)) * .87'}; gl_FragColor.rgb = mix(gl_FragColor.rgb, fogShown(), ed * 0.92); }`);
   };
+  RELIEF.mat = LITE ? null : mat; RELIEF.done = false;
   mat.customProgramCacheKey = () => 'ground' + LITE + settings.biome; // the shader text differs per map
   // the ground is cut into tiles that share one vertex buffer, so the camera only draws the tiles it can see.
   // Each tile has three index lists (every vertex, every 2nd, every 4th) in one buffer; far tiles draw a shorter range.
@@ -5408,7 +5474,7 @@ function buildVC() {
       for (int i = 0; i < 4; i++) { vec2 e = vec2(i % 2, i / 2), u = o + e * uPx; float dd = texture2D(tD, u).g, k = abs(dd - d) / (min(d, dd) * .12 + 1.), q = (mix(1. - f.x, f.x, e.x) * mix(1. - f.y, f.y, e.y) + .001) / (1. + k * k * 40.); s += texture2D(tC, u) * q; w += q; }
       gl_FragColor = s / w; }` });
 }
-function setUltra() { if (!qual.ultra) { if (post.rt && post.rt.depthTexture) sizePost(); return; } if (!VC.ready) buildVC(); if (post.rt) sizePost(); VC.frame = 0; }
+function setUltra() { ultraGround(); if (!qual.ultra) { if (post.rt && post.rt.depthTexture) sizePost(); return; } if (!VC.ready) buildVC(); if (post.rt) sizePost(); VC.frame = 0; }
 function volumetricClouds() {
   const v = post.rt, w = Math.ceil(v.width / 2), h = Math.ceil(v.height / 2);
   if (!VC.c || VC.c.width !== w || VC.c.height !== h) { for (const k of ['c', 'a', 'b']) if (VC[k]) VC[k].dispose(); VC.c = new THREE.WebGLMultipleRenderTargets(w, h, 2, { type: THREE.HalfFloatType, depthBuffer: false }); VC.a = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false }); VC.b = VC.a.clone(); for (const t of VC.c.texture) { t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; } VC.c.texture[1].minFilter = VC.c.texture[1].magFilter = THREE.NearestFilter; VC.frame = 0; }

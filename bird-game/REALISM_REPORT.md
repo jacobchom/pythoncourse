@@ -173,3 +173,24 @@ Red canyon (1.06 to 1.41) and clear Frozen fjords (0.98 to 1.15) were timed just
 High and Lite against v147: Lite 0.90 to 0.94. High on Coral islands 1.03 ground, 0.98 cliff. High on Green isle varied between runs: ground 0.90, 1.08, 1.03; cliff 1.05, 1.04, 1.08. A direct comparison showed the same draw calls and shaders, and triangles within 0.04%, so this is put down to noise.
 
 Still fake: far clouds can look like popcorn, faint stripes on some mid-distance clouds, and cloud shadows on the ground do not match the clouds above.
+
+## Step 3: distant hills (v150)
+Three fakest things before:
+1. Slopes were smooth as cloth: no gullies, no ribs.
+2. Snow lay in flat white sheets with cut-paper edges, whatever the slope was doing.
+3. Far woods were dots on a lawn, and canyon walls met the sand with no fallen rock.
+
+After: `report/ultra_hills.jpg` (each pair: before, after; one map per row). Gullies run downhill and branch, snow fills them and leaves the ribs bare, woods close into a canopy, rubble lies under the canyon walls. Clearest from the air. The low Green isle view and the close canyon view change least.
+Movement: `report/ultra_hills_movement.jpg`, low glides on Green isle and Coral islands. No popping or shimmer seen in the frames. The point where the canopy fades in (300 to 750 m) was not filmed up close.
+
+| Ultra / High | Wide view | Looking up | Low | From 900 m |
+|---|---|---|---|---|
+| Green isle | 1.32 | 1.18 | 1.05 | 1.11 |
+| Coral islands | 1.14 | 1.83 | 1.19 | 1.36 |
+| Frozen fjords | 1.33 | 1.06 | 0.92 | 1.14 |
+| Red canyon | 1.36 | 1.30 | 0.91 | 1.44 |
+
+One round each, so expect about 10% of noise.
+High against v147: Coral islands 0.98 ground, 0.99 cliff. Frozen fjords 1.01 ground, and 1.06 then 0.87 cliff on a repeat (average 0.96). Lite: 0.92 to 0.95 on Green isle and Frozen fjords. High on the other two maps was not timed again; its ground code gains one constant.
+
+Still fake: hill outlines are still smooth because only the light changed, big fjord cliffs near you look the same as before, and some low snow patches still have hard edges.
