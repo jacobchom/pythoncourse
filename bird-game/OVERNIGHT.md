@@ -479,3 +479,11 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Checks pass, 4 maps clean in High and Lite. Rabbits 8/10 in both runs; in the second run one bird crashed after its catch (one case, cause not looked into).
 - Still weak: noon shade on Green isle grass is dark; hard flat snow edges from the air; a bare grey slope in the Lite fjords; Lite mesa tops still blotchy.
 - Not measured: storm frame times.
+
+### v146: audit of v145
+- Shot all six areas from the same fixed spots on 4 maps in High and Lite, v144 against v145 (`report/pass3_*.jpg` holds v144 against v146). It caught a mistake: the extra shade light washed out snow, flattened volcano and canyon rock and spoiled sunsets on High. Now it reaches grass only, and only with the sun high.
+- Coral islands ground on High read 1.096 of v135; skipping far-ground work where it does not show brought it to 1.03 (control 1.00).
+- Storms timed for the first time: 0.90-1.06 of v135 on all maps.
+- Failed twice, moved on: near-black grass under trees in Lite on the Coral islands.
+- Movement sequences done for trees, animals, weather and water; red fox was standing and the pigeon did not animate in the test rig.
+- Checks pass, 4 maps clean in High and Lite. Rabbits 8/10, no crash after a catch in either run, so the v145 one looks like chance.

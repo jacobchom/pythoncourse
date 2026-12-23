@@ -71,31 +71,54 @@ Same method and same limits as pass 1: no graphics card, several percent of nois
 The leaf thinning was not checked in motion; the snow was.
 
 
-# Realism pass 3: v145
+# Realism pass 3: v145 and v146
 
-| Area | Looked fake before | Now |
+Before (v144, left of each pair) and after (v146, right) from the same fixed spots on all 4 maps: `report/pass3_high.jpg` and `report/pass3_lite.jpg`. Rows: ground close up, trees, cliff, animal, sunset, shore, storm. Columns: Green isle, Frozen fjords, Red canyon, Coral islands.
+
+The honest summary: side by side, most pairs differ only a little. The clearest gains are Lite's tree colours, tree reflections on High, softer noon skies and the animals' coats.
+
+These fixed-spot shots were taken after the first release (v145), as an audit. They showed that v145's extra shade light washed out snow, flattened dark rock and spoiled sunsets on High; v146 fixes that.
+
+## The three fakest things per area, and what happened
+
+| Area | Fakest three before | Result |
 |---|---|---|
-| 1 Photo textures | no new free photos reachable (blocked) | generated ground colour broken into dry and lush patches from the air |
-| 2 Trees | Lite snow pines white in tiers, blue-green pines | broken snow, natural greens |
-| 3 Ground and cliffs | near-black shaded grass, camouflage sand edges | lighter shade, sand thins out over red soil |
-| 4 Birds and animals | even orange coats, one-brown eagle wings, yellow duck bill | grizzled coats, dark flight feathers, duller colours |
-| 5 Lighting and sky | over-blue noon sky, heavy repeated streaks | softer blue, sparser streaks |
-| 6 Water and weather | bare reflections, glint in sandstorms | woods mirrored on High, no glint |
+| 1 Photo textures | no photo for leaves; none for lawn grass; none for loose sand | **Blocked**: the main CC0 sites are unreachable and 12 npm searches found nothing usable. Generated ground colour improved from the air instead |
+| 2 Trees | Lite far snow pines white in tiers; Lite pines blue-green; possible leaf flicker | broken snow; natural greens; no popping in the frames checked |
+| 3 Ground and cliffs | near-black shaded grass on High; canyon sand edge like camouflage; one-colour ground from the air | slightly lighter; soft edge; dry and lush patches with scrub |
+| 4 Birds and animals | even orange coats; one-brown eagle and osprey wings; yellow duck bill | grizzled coats; dark flight feathers; olive bill |
+| 5 Lighting | over-blue noon sky; repeated high-cloud streaks; dark noon shade | softer blue; sparser streaks; shade only a little better |
+| 6 Water and weather | woods missing from reflections; sun glint in sandstorms; houses missing from reflections | woods mirrored on High; glint gone; houses **blocked** (needs the scene drawn twice) |
 
-## Frame time, v145 / v135
+## Movement, checked with frame sequences
+- Trees: 8 small camera steps round a hedge, 4 round a pine: no popping.
+- Animals, 8 frames each: rabbit, red deer, reindeer, arctic fox and flying mallard cycle cleanly. The red fox was standing still and the pigeon's wings did not advance in the test rig, so those two show nothing either way.
+- Weather: blizzard snow and a Lite storm sky build up gradually over 8 frames. Water: reflections shift with the waves over 6 frames.
+- Ground does not move, so nothing to check there.
+
+## Frame time, new / v135 (1.00 = same speed)
 
 | Map | High ground | High cliff | High from the air | High low over water | Lite ground | Lite cliff | Lite from the air | Lite low over water |
 |---|---|---|---|---|---|---|---|---|
-| Green isle | 1.02 | 0.91 | 0.92 | 1.00 | 0.91 | 0.98 | 1.01 | 0.94 |
+| Green isle | 1.05 | 0.90 | 0.92 | 1.00 | 0.91 | 0.98 | 1.01 | 0.94 |
 | Frozen fjords | 0.96 | 1.01 | 0.90 | 1.01 | 0.95 | 0.95 | 0.93 | 0.92 |
-| Coral islands | 1.06 | 0.91 | 0.92 | 0.98 | 0.94 | 0.92 | 0.98 | 0.89 |
+| Coral islands | 1.03 | 0.92 | 0.92 | 0.98 | 0.94 | 0.92 | 0.98 | 0.89 |
 | Red canyon | 0.91 | 0.96 | 0.81 | 0.97 | 0.94 | 0.95 | 1.00 | 0.95 |
 
-No graphics card, several percent of noise, storms not timed. The ground and cliff columns were timed just before the final speed-up of the water shader.
+Storms, timed for the first time (storm, blizzard or sandstorm):
+
+| Map | High village | High shore | Lite village | Lite shore |
+|---|---|---|---|---|
+| Green isle | 1.06 | 0.97 | 0.95 | 0.98 |
+| Frozen fjords | 0.97 | 0.90 | 0.96 | 0.96 |
+| Coral islands | 1.02 | 0.91 | 0.95 | 0.91 |
+| Red canyon | 0.95 | 1.00 | 0.95 | 1.02 |
+
+No graphics card, so several percent of noise. The same build against itself read 1.00. Coral islands ground and cliff on High were timed on the final build. The rest were timed during v145 or v146 work, before the last small shader edits; the final edit only skips work.
 
 ## Still fake after pass 3
 1. From high up: smooth hills, flat hard-edged snow patches.
 2. Clouds are flat pictures.
 3. Houses do not reflect in water; Lite has no reflections of land at all.
-4. Lite: blotchy mesa tops, one bare grey slope in the fjords.
-5. Noon shade on Green isle grass is still dark.
+4. Near-black grass under trees in Lite on the Coral islands (two tries, little change). Noon shade on Green isle grass is still dark on High.
+5. Lite: blotchy mesa tops, one bare grey slope in the fjords.
