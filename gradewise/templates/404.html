@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}<div class="narrow stack"><h1>Page not found</h1><p>It may have been deleted, or it might not be yours to see.</p><p><a class="btn" href="{% url 'dashboard' %}">Back to today</a></p></div>{% endblock %}
+{% block plain %}<div class="stack"><h1>Page not found</h1><p>It may have been deleted, or it might not be yours to see.</p><p><a class="btn" href="{% url 'login' %}">Sign in</a></p></div>{% endblock %}

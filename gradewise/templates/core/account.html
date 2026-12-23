@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block content %}<div class="narrow stack">
+<h1>Account</h1>
+<section class="sheet"><h2>Settings</h2><form method="post" class="fields">{% csrf_token %}{{ form }}<button>Save settings</button></form></section>
+<section class="sheet stack"><h2>Name and password</h2><p>Other students see you as <strong>{{ user.profile }}</strong>.</p><p><a class="btn alt" href="{% url 'password_change' %}">Change password</a></p></section>
+{% if blocks %}<section class="sheet"><h2>Blocked</h2><ul class="list">{% for b in blocks %}<li><span>{{ b.blocked.profile }}</span><form method="post" action="{% url 'unblock' b.blocked_id %}">{% csrf_token %}<button class="link">Unblock</button></form></li>{% endfor %}</ul></section>{% endif %}
+<section class="sheet stack"><h2>Your data</h2><p>Download everything you've added, including your uploads.</p><div class="row"><a class="btn alt" href="{% url 'account_export' %}">Download my data</a><a class="btn alt" href="{% url 'account_delete' %}">Delete my account</a></div></section>
+</div>{% endblock %}

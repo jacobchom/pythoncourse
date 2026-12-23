@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Delete account{% endblock %}
+{% block content %}<div class="narrow stack"><h1>Delete your account?</h1>
+<p>This permanently deletes your subjects, papers, cards, coursework, uploads, comments and library resources. Cards that others copied from your decks stay with them.</p>
+{% if error %}<p class="note error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="fields sheet">{% csrf_token %}<div><label for="password">Your password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><div class="row"><button class="bad">Delete everything</button><a class="btn alt" href="{% url 'account' %}">Keep my account</a></div></form>
+</div>{% endblock %}

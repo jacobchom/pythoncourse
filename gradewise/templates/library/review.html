@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Check {{ resource }}{% endblock %}
+{% block content %}<div class="head"><div><h1>{{ resource }}</h1><p>{{ resource.get_level_display }} {{ resource.subject }} · {{ resource.get_board_display }} · by {{ resource.author.profile }}</p></div></div>
+<div class="cols"><div class="stack"><p>{{ resource.summary }}</p>{% include "library/content.html" with editing=False %}</section></div>
+<section class="sheet"><h2>Your check</h2><form method="post" class="fields">{% csrf_token %}<input type="hidden" name="revision" value="{{ resource.revision }}"><p class="small">Check every fact, number and quote against a source you opened yourself. Readers will see what you write here.</p>{{ form }}<div class="row"><button name="decision" value="approve">Approve</button><button class="alt" name="decision" value="reject">Send back</button></div></form></section></div>{% endblock %}

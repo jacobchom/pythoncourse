@@ -1,0 +1,1 @@
+{% for f in files %}{% if f.is_image %}<a href="{% url 'file' f.pk %}"><img src="{% url 'file' f.pk %}" alt="Page {{ forloop.counter }} of this work" loading="lazy"></a>{% else %}<a class="pdf" href="{% url 'file' f.pk %}">Download PDF<br>{{ f.size|filesizeformat }}</a>{% endif %}{% endfor %}

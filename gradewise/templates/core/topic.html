@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Edit topic{% endblock %}
+{% block content %}<div class="narrow stack"><h1>Edit topic</h1>
+<form method="post" class="fields sheet">{% csrf_token %}<div><label for="name">Name</label><input id="name" name="name" value="{{ topic.name }}" maxlength="100" required></div><button>Save</button></form>
+<form method="post" action="{% url 'topic_delete' topic.pk %}" class="stack">{% csrf_token %}<p class="soft">Removing a topic keeps its marks and cards.</p><p><button class="alt">Remove topic</button></p></form>
+</div>{% endblock %}

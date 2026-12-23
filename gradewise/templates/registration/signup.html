@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Make an account{% endblock %}
+{% block plain %}<div class="stack">
+<h1>Track every GCSE and A-level in one place</h1>
+<p class="soft">Coursework, past papers and the things you need to remember.</p>
+<form method="post" class="fields sheet">{% csrf_token %}{{ form }}<button>Make my account</button></form>
+<p>Already have one? <a href="{% url 'login' %}">Sign in</a></p>
+</div>{% endblock %}

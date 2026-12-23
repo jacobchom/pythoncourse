@@ -1,0 +1,5 @@
+{% for title, items in nav_groups %}<p class="navtitle">{{ title }}</p>
+<ul class="navlist">{% for item in items %}<li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>{% endfor %}</ul>
+{% endfor %}<p class="navtitle">{{ user.profile }}</p>
+<ul class="navlist"><li><a href="{% url 'account' %}"{% if request.path == '/account/' %} aria-current="page"{% endif %}>Account</a></li></ul>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="alt">Sign out</button></form>

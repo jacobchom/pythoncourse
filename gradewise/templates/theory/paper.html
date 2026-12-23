@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ paper }}{% endblock %}
+{% block content %}
+{% with s=paper.score %}<div class="head"><div><h1>{{ paper }}</h1><p>{{ paper.subject }} · {{ paper.get_board_display }} · done {{ paper.sat_on|date:"j M Y" }}{% if paper.url %} · <a href="{{ paper.url }}" rel="noopener noreferrer" target="_blank">Open on the exam board's site</a>{% endif %}</p></div>
+<div class="row">{% if s.out_of %}<span class="figure mark">{{ s.got }}/{{ s.out_of }}</span>{% endif %}<a class="btn alt" href="{% url 'paper_edit' paper.pk %}">Edit</a></div></div>{% endwith %}
+<div class="cols">
+<section class="sheet"><h2>Questions</h2>
+{% if questions %}<ul class="list">{% for q in questions %}<li class="top-align"><div><strong>Question {{ q.number }}</strong>{% if q.topic %} <span class="soft">{{ q.topic }}</span>{% endif %}{% if q.error %}<br>{{ q.get_error_display }}{% endif %}{% if q.note %}<p class="soft pre">{{ q.note }}</p>{% endif %}<div class="row">{% if q.lost %}<a class="btn {% if q.cards.all %}alt{% endif %}" href="{% url 'card_from_question' q.pk %}">{% if q.cards.all %}Make another card{% else %}Make a card{% endif %}</a>{% endif %}{% if q.cards.all %}<span class="tag green">{{ q.cards.all|length }} card{{ q.cards.all|length|pluralize }} made</span>{% endif %}<a class="small" href="{% url 'question_edit' q.pk %}">Edit</a><a class="small" href="{% url 'question_delete' q.pk %}">Delete</a></div></div><span class="mark">{{ q.marks }}/{{ q.out_of }}</span></li>{% endfor %}</ul>
+{% else %}<p>Mark the paper with the official scheme, then add each question. Only the ones where you lost marks need a reason.</p>{% endif %}</section>
+<section class="sheet" id="add"><h2>Add a question</h2><form method="post" class="fields">{% csrf_token %}{{ form }}<button>Add question</button></form></section>
+</div>
+<p class="small"><br><a href="{% url 'paper_delete' paper.pk %}">Delete this paper</a></p>
+{% endblock %}

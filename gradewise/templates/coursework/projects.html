@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Coursework{% endblock %}
+{% block content %}
+<div class="head"><h1>Coursework</h1><a class="btn" href="{% url 'project_add' %}">Add coursework</a></div>
+{% if projects %}<div class="sheet"><ul class="list">{% for p in projects %}{% with g=p.progress %}<li><div class="stack"><div class="row between"><div><a href="{{ p.get_absolute_url }}"><strong>{{ p.title }}</strong></a><br><span class="soft">{{ p.subject }} · {% if p.handed_in %}Handed in{% else %}Due {{ p.deadline|date:"j M Y" }}{% endif %}</span></div><div class="row"><span class="tag {{ p.kind }}">{% if p.is_live %}Live NEA{% else %}Practice{% endif %}</span><span class="mark">{{ g.done }}/{{ g.total }} steps</span></div></div><progress value="{{ g.percent }}" max="100" aria-label="{{ p.title }} progress"></progress></div></li>{% endwith %}{% endfor %}</ul></div>
+{% else %}<div class="empty"><p>Track a piece of coursework from first draft to hand-in, with your mark scheme as the checklist.</p><a class="btn" href="{% url 'project_add' %}">Add coursework</a></div>{% endif %}
+{% endblock %}

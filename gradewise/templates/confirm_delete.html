@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Delete{% endblock %}
+{% block content %}<div class="narrow stack">
+<h1>Delete “{{ object }}”?</h1>
+<p>{{ detail }} You can't undo this.</p>
+<form method="post" class="row">{% csrf_token %}<button class="bad">Delete</button><a class="btn alt" href="{{ back }}">Keep it</a></form>
+</div>{% endblock %}

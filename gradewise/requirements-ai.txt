@@ -1,0 +1,3 @@
+# Only needed if you switch on the optional AI feedback.
+-r requirements.txt
+anthropic>=2,<3
