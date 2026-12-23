@@ -81,20 +81,42 @@ These fixed-spot shots were taken after the first release (v145), as an audit. T
 
 ## The three fakest things per area, and what happened
 
-| Area | Fakest three before | Result |
-|---|---|---|
-| 1 Photo textures | no photo for leaves; none for lawn grass; none for loose sand | **Blocked**: the main CC0 sites are unreachable and 12 npm searches found nothing usable. Generated ground colour improved from the air instead |
-| 2 Trees | Lite far snow pines white in tiers; Lite pines blue-green; possible leaf flicker | broken snow; natural greens; no popping in the frames checked |
-| 3 Ground and cliffs | near-black shaded grass on High; canyon sand edge like camouflage; one-colour ground from the air | slightly lighter; soft edge; dry and lush patches with scrub |
-| 4 Birds and animals | even orange coats; one-brown eagle and osprey wings; yellow duck bill | grizzled coats; dark flight feathers; olive bill |
-| 5 Lighting | over-blue noon sky; repeated high-cloud streaks; dark noon shade | softer blue; sparser streaks; shade only a little better |
-| 6 Water and weather | woods missing from reflections; sun glint in sandstorms; houses missing from reflections | woods mirrored on High; glint gone; houses **blocked** (needs the scene drawn twice) |
+**1. Photo textures**
+1. Leaves have no photo: **blocked**, the main CC0 sites are unreachable and 12 npm searches found nothing usable.
+2. Lawn grass has no photo: **blocked**, same reason. Generated ground colour improved from the air instead.
+3. Loose sand has no photo: **blocked**, same reason.
+
+**2. Trees**
+1. Lite's far snow pines were white in tiers: now broken snow.
+2. Lite's pines were blue-green: now natural greens.
+3. Leaves might flicker as they thin out edge-on: no popping in the frames checked.
+
+**3. Ground and cliffs**
+1. Near-black shaded grass on High: slightly lighter, still dark.
+2. Canyon sand edge looked like camouflage: now a soft edge.
+3. One-colour ground from the air: now dry and lush patches with scrub.
+
+**4. Birds and animals**
+1. Even orange fox and deer coats: now grizzled.
+2. Eagle and osprey wings all one brown: now dark flight feathers.
+3. Yellow duck bill: now olive.
+
+**5. Lighting**
+1. Over-blue noon sky: now softer.
+2. Repeated high-cloud streaks: now sparser.
+3. Dark noon shade: only a little better.
+
+**6. Water and weather**
+1. Woods missing from reflections: now mirrored on High.
+2. Sun glint on water in sandstorms: gone.
+3. Houses missing from reflections: **blocked**, needs the scene drawn twice.
 
 ## Movement, checked with frame sequences
 - Trees: 8 small camera steps round a hedge, 4 round a pine: no popping.
 - Animals, 8 frames each: rabbit, red deer, reindeer, arctic fox and flying mallard cycle cleanly. The red fox and pigeon were shot again on the released build in High and Lite (`report/pass3_movement.jpg`): the fox runs through a full stride and the pigeon through full wingbeats. The first try showed neither because of faults in the test script, not the game.
 - Weather: blizzard snow and a Lite storm sky build up gradually over 8 frames. Water: reflections shift with the waves over 6 frames.
-- Ground does not move, so nothing to check there.
+- Ground, all 4 maps, High and Lite (`report/pass3_glide_high.jpg`, `pass3_glide_lite.jpg`, rows 1-8): the camera glides 6 small steps just above the ground and 6 steps higher up. Patches, scrub and rock stay fixed to the land, with no popping or shimmer seen in stills.
+- Lighting, same files, rows 9-12: 6 sunset frames with the world running. The light is steady; clouds barely move in that time. The sun does not travel in this game, so the four times of day were switched live instead (`report/pass3_times_of_day.jpg`): sky, land and haze change together on every map.
 
 ## Frame time, new / v135 (1.00 = same speed)
 

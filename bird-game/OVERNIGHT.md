@@ -487,3 +487,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Failed twice, moved on: near-black grass under trees in Lite on the Coral islands.
 - Movement sequences done for trees, animals, weather and water; red fox and pigeon reshot on the released build after fixing the test script, both fine. Ground and cliff timings rerun on the released build: 0.86-1.03.
 - Checks pass, 4 maps clean in High and Lite. Rabbits 8/10, no crash after a catch in either run, so the v145 one looks like chance.
+
+### v147: kill replay for bird's-eye view
+- Bug: the replay started without leaving the bird's-eye drawing mode, so the outside shots had no falcon in them.
+- Now two shots: through the falcon's eyes in slow motion (gaze on the prey, talons, hit, catch held), then the same strike from close outside. Chase-view replay keeps its shots; the wing trails that ran ahead of the bird are hidden in both.
+- Checked frame by frame on a pigeon and a rabbit, High and Lite. Not checked: fish, ducks, mice, snakes; motion at real speed. A carried rabbit looks big on the falcon from close up.
+- Ground glide, sunset and time-of-day sequences added to the realism report.
