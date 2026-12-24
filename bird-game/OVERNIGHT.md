@@ -553,3 +553,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## Hero mode, step 6 (version 159)
 - The islands use the same cart as the other maps, not a boat on a trolley: a boat uphill through a village looked silly on paper and the wagon already fits.
 - The cart's lantern has no real light: one light made every surface on screen dearer and an Escort fight 26% slower than free flight.
+
+## Hero mode, step 7 (version 160)
+- All hero traffic goes through each player's shared state, with a short log of numbered moments repeated for 1.5 seconds, because the connection only lets editors send one-off messages.
+- The shooter's page decides what a shot hits; the target's page applies the damage, with limits on amount, rate and range.
+- Online matches are always 4 against 4. Room names hold the mode and map, so people on different maps never meet.

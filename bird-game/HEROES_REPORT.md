@@ -99,3 +99,21 @@ Frame sequences: [Ironclaw](report/hero5_frames_ironclaw.jpg), [Longshot](report
 **Win rates**, same 240 matches: Bastille 42%, Hush 40%, Ironclaw 58%, Longshot 54%, Patch 60%, Redline 46% (give or take 4). Not balanced yet: that is step 9.
 
 **Still weak:** few carts get all the way (typically 50 to 80%), and equal distances are common, so many matches turn on the last metre. The lantern no longer lights the ground at sunset.
+
+## Step 7: online matches (version 160)
+**Built:** "Play online" joins a match on the same mode and map, or starts one at once with computer players that give up their seats as people arrive. A room word lets friends find each other. One player's page is the referee for computer players, objective, clock and seats; if it goes quiet or hides its tab, another page takes over from the last known state. If the connection drops, the match goes on alone with computer players.
+
+![A teammate's dome, sent from another page](report/hero7_online.jpg)
+
+**Tests, with a stand-in for the real connection** (delay, jitter and the real 4 KB message limit): five simulated players in separate pages, on Green isle (Team knockout, 60 ms), Frozen fjords (Escort, 200 ms) and Red canyon (Control, 120 ms). Each run: two join, two more join mid-match, the referee crashes, the next referee closes the tab, a newcomer arrives, the match ends, the next one starts.
+- Pages agree on where a bird is to about 0.6 to 1.5 m (worst 7 m once settled). Who is alive always matched. Knockout counts differed once, for a few seconds after a referee crash, then matched.
+- Hits, healing drone, shield, grapple, mark, push, dome, knockout credit and score: 19 checks, all pass. Forged shots and forged knockouts are ignored.
+- Largest message 2.0 KB of 4 KB, none refused.
+
+**Rejected first:** old referees left their computer players frozen, up to 300 m from where others saw them; people joining a running match got a computer player's hero instead of their own. Both fixed.
+
+**Frame time:** Control fight against free flight, Green isle High 0.95x; Team knockout, Coral islands Lite 0.92x. Free flight against version 154: Coral islands High 0.99x and 1.02x, Red canyon Lite 1.00x and 1.00x. All 14 usual checks pass.
+
+**Win rates:** unchanged by this step.
+
+**Still weak, and only real players can confirm:** two real people have never played each other. The real connection's delay, its limits under eight players, and whether hits feel fair are unknown. There is no server, so a determined cheat can still claim up to about one knockout's worth of damage a second. Players must be able to open the page: it is private until its owner shares it.
