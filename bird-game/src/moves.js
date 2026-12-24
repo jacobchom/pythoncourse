@@ -1,4 +1,13 @@
 // ---------------------------------------------------------------- movement abilities, zoom, speed scale
+// charges: a move holds several uses. Each use spends one, they come back one at a time, and you are locked out only when all are gone
+const mkCh = (max, cd) => ({ n: max, max, cd, t: 0, gap: 0 });
+const useCh = c => { if (c.n < 1 || c.gap > 0) return false; if (c.n === c.max) c.t = c.cd; c.n--; c.gap = 0.35; return true; }; // the gap stops one press spending two
+const tickCh = (c, dt) => { c.gap = Math.max(0, c.gap - dt); if (c.n >= c.max) return false; c.t -= dt; if (c.t > 0) return false; c.n++; c.t = c.n < c.max ? c.t + c.cd : 0; return true; };
+const fillCh = c => { c.n = c.max; c.t = c.gap = 0; return c; };
+const MOVES = {
+  falcon: { id: 'burst', name: 'Power burst', max: 3, cd: 7 }, eagle: { id: 'beat', name: 'Heavy wingbeats', max: 3, cd: 5 }, harpy: { id: 'beat', name: 'Lunging wingbeats', max: 3, cd: 5 }, vulture: { id: 'beat', name: 'Lifting wingbeats', max: 3, cd: 5 },
+  osprey: { id: 'hoverdash', name: 'Hover dash', max: 3, cd: 5 }, owl: { id: 'swoop', name: 'Ghost swoop', max: 3, cd: 6 }
+};
 const SKILLS = {
   falcon: { id: 'burst', name: 'Power burst', hold: false, cd: 7 },
   eagle: { id: 'beat', name: 'Heavy wingbeats', hold: false, cd: 5 },
