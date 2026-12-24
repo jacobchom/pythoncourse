@@ -75,3 +75,5 @@ body.hero.hfly #abil { left: 28px; right: auto; transform: none; bottom: calc(14
 #ht_roll { left: calc(172px + env(safe-area-inset-left, 0px)); bottom: calc(14px + var(--b)); } #ht_skill { left: calc(232px + env(safe-area-inset-left, 0px)); bottom: calc(45px + var(--b)); } body.hero:not(.hfly) #ht_roll, body.hero:not(.hfly) #ht_skill { display: none !important; }
 @media (pointer: coarse) { body.hero.hfly #abil { display: none; } }
 @media (max-width: 480px) { #ht_roll { left: calc(48px + env(safe-area-inset-left, 0px)); bottom: calc(256px + var(--b)); } #ht_skill { left: calc(108px + env(safe-area-inset-left, 0px)); bottom: calc(256px + var(--b)); } }
+.hname { margin: 0 0 10px; font: 700 26px/1.1 var(--f-body); letter-spacing: -.01em; }
+@media (max-height: 520px) { .hname { font-size: 19px; margin-bottom: 6px; } }

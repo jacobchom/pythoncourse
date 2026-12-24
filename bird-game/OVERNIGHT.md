@@ -578,3 +578,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Stronger brake, tighter turns and a faster hover in matches only (`HFL.brk`, `HFL.turn`, `HFL.hov` in `src/heroes_fly.js`). Free flight itself is unchanged.
 - Open: how hard it feels against Normal computer players needs a real person.
 - Eye control: a wink now dodges in matches too (it no longer does nothing), and raised eyebrows can flap.
+
+## Version 166: closing the last gaps of the hero goal
+- Balance re-run on the version 165 build: 2,520 matches, every hero 46 to 54% in every mode, none stuck.
+- Wingbeat, shoulder feathers and armour surface fixed. The armour's plain outlines are left as they are: they read as armour at play distance, and more geometry on eight birds costs frame time.
+- Blocked: the 23% win rate of a flown bird. The simulated pilot is too crude to tune against; tuning to it could make the game too easy for a person.
+- The hero shooter is now called Birdwatch in the menus. The next goal is in BIRDWATCH_GOAL.md and BIRDWATCH_DESIGN.md.

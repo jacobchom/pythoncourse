@@ -251,6 +251,33 @@ Hard 47 to 53% (300 matches), Easy 47 to 53% (480 matches, on the same match-ups
 
 **Weak.** A simple simulated pilot using this flight won 23% of 216 Normal matches, against 50% for the same bird flown as a computer player, and did about three quarters of the damage. Much of that is the pilot, which plays badly, but this way of flying is harder to fight with than hovering. Computer players still hover.
 
+## Balance re-run, wingbeat and armour (version 166)
+
+**Balance on version 165's build:** 2,520 Normal matches between computer players, 840 in each mode, on all four maps. None got stuck.
+
+| Hero | All | Knockout | Control | Escort |
+|---|---|---|---|---|
+| Bastille | 50% | 53% | 48% | 50% |
+| Ironclaw | 50% | 47% | 52% | 50% |
+| Redline | 51% | 52% | 53% | 50% |
+| Longshot | 49% | 48% | 47% | 50% |
+| Hush | 52% | 53% | 54% | 50% |
+| Patch | 48% | 47% | 46% | 50% |
+
+Computer players still hover. They do not fly the way a person now does, so this says nothing about a person's own win rate.
+
+**Wings:** the hand used to straighten before the arm reached the top of a beat, so the wing went up like a stiff board. It now stays folded and hanging until the top and is flung open on the way down. This is in Free flight too.
+
+**Feathers:** the small feathers on the shoulder of every bird were painted in the wrong order, which hid their rounded tips and left a brick pattern. They now overlap properly.
+
+**Armour:** the dashed, stitched-looking lines are gone. Plates are painted metal with fine scratches, worn edges and separate rivets.
+
+![Before (left) and after (right); bottom row: two moments near the top of a beat, before then after](report/hero_wings_armour.jpg)
+
+**Checks:** all 14 usual checks pass. A 4v4 fight took 0.87x (Lite, Green isle) and 1.03x (High, Red canyon) of Free flight's frame time. Free flight in Lite is 0.98x and 0.99x of step 0.
+
+**Still weak:** armour plates are still simple shapes; the surface is better, the outline is not. The flown bird's 23% (above) needs a real person to judge.
+
 ## What only real players on a real computer can confirm
 - Real frame rate, on any quality. Everything here was measured without a graphics card.
 - Whether guns, hits, sounds and the aim help feel good. Simulated matches show it is fair and finishes, not that it is fun.
