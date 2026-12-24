@@ -19,7 +19,7 @@ const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: M
 const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
 const rollQ = new THREE.Quaternion(), tiltQ = new THREE.Quaternion(), _prevP = new THREE.Vector3(), _ringN = new THREE.Vector3(), _coneV = new THREE.Vector3();
-const mulSpeed = () => { if (HM.on) return 1; if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return Math.min((m >= 1.01 ? m : 1) * (ab.boost || 1), 2000); };
+const mulSpeed = () => { if (HM.on || TR.st !== 'off') return 1; if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return Math.min((m >= 1.01 ? m : 1) * (ab.boost || 1), 2000); };
 function edge(name, now) { const was = ab.prev[name]; ab.prev[name] = !!now; return !!now && !was; }
 // expanding shock rings (burst, supersonic flight) and the vapour cone
 const ringPool = [];
