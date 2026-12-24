@@ -90,17 +90,31 @@ function startSkill(sk) {
   }
 }
 // ---- hover dash and ghost swoop: a short dart with its own speed curve
-// free way ahead along d, in metres, so a dash stops short of a wall, a slope or the arena's edge
+// free way ahead along d, in metres, so a dash stops short of a wall, a slope or the arena's edge. Leaves what is in the way in _wayN.
+// Only what you are heading into counts: a bird hovering against a rock or inside a treetop can still leave
+const _wayN = new THREE.Vector3(), _wayP = new THREE.Vector3();
 function dartRoom(d, L) {
-  const p = bird.pos;
-  if (HM.on) { const r = HM.me.H.r, C = HM.C; let q = Math.min(L, hmBlock(p, d, L + r + 1) - r - 0.5); const r0 = Math.hypot(p.x - C.x, p.z - C.z), r1 = Math.hypot(p.x + d.x * q - C.x, p.z + d.z * q - C.z), lim = HM.R + 5; if (r1 > lim && r1 > r0) q *= clamp((lim - r0) / (r1 - r0), 0, 1); return q; }
+  const p = bird.pos; _wayN.set(0, 0, 0);
+  if (HM.on) {
+    const r = HM.me.H.r, C = HM.C; let s = 0, b = hmBlock(p, d, L + r + 1); while (b < 0.05 && HB.kind === 'tree' && s < 6) { s++; b = hmBlock(_wayP.copy(p).addScaledVector(d, s), d, L + r + 1); } // leaves are soft, only the trunk stops a bird
+    if (b < L + r + 1) _wayN.copy(HB.n); let q = Math.min(L, s + b - r - 0.5); const r0 = Math.hypot(p.x - C.x, p.z - C.z), r1 = Math.hypot(p.x + d.x * q - C.x, p.z + d.z * q - C.z), lim = HM.R + 5; if (r1 > lim && r1 > r0) q *= clamp((lim - r0) / (r1 - r0), 0, 1); return q;
+  }
   const cl = Math.min(0.8, 0.7 * (p.y - Math.max(terrainH(p.x, p.z), SEA))), lc = LAND.length ? Math.min(1, 0.7 * landD(p.x, p.y, p.z)) : 0;
-  for (let s = 1; s <= L + 1; s++) { const x = p.x + d.x * s, y = p.y + d.y * s, z = p.z + d.z * s; let hit = y - Math.max(terrainH(x, z), SEA) < cl || LAND.length && landD(x, y, z) < lc; if (!hit) nearObstacles(x, z, o => { if (y < o.top + 0.4 && y > o.base && Math.hypot(x - o.x, z - o.z) < o.r + 0.4) hit = true; }); if (hit) return s - 1.5; }
+  for (let s = 1; s <= L + 1; s++) {
+    const x = p.x + d.x * s, y = p.y + d.y * s, z = p.z + d.z * s, g = terrainH(x, z); let hit = false;
+    if (y - Math.max(g, SEA) < cl) { hit = true; if (g < SEA) _wayN.set(0, 1, 0); else terrainNormal(x, z, _wayN); } else if (LAND.length && landD(x, y, z) < lc) { hit = true; landN(x, y, z, _wayN); }
+    else nearObstacles(x, z, o => { const ox = x - o.x, oz = z - o.z, q = Math.hypot(ox, oz); if (y < o.top + 0.4 && y > o.base && q < o.r + 0.4 && ox * d.x + oz * d.z < 0) { hit = true; _wayN.set(ox, 0, oz).normalize(); } });
+    if (hit) return s - 1.5;
+  }
   return L;
 }
 function startDart(hov, d) {
   const S = ab.skill, D = ab.dart, mul = mulSpeed(), L = hov ? 12 : 16 * mul; if (S.ch.n < 1) { mvDry('mv'); return false; } if (S.ch.gap > 0) return false;
-  D.d.copy(d); let room = dartRoom(D.d, L); if (!hov && room < 9 * mul && D.d.y < 0) { D.d.setY(0.02).normalize(); room = dartRoom(D.d, L); } // aimed at the ground close by: skim along it if (room < 2.5) { mvDry('mv'); return false; } useCh(S.ch); mvUsed(); // no room: nothing is spent
+  D.d.copy(d); let room = dartRoom(D.d, L);
+  for (let i = 0; i < 2 && room < 0.7 * L; i++) { // a slope or a wall met at an angle: go along it instead of stopping
+    const k = D.d.dot(_wayN); if (k > -0.05 || k < -0.8) break; _dartD.copy(D.d); D.d.addScaledVector(_wayN, 0.12 - k).normalize(); const q = dartRoom(D.d, L); if (q < room + 1) { D.d.copy(_dartD); break; } room = q;
+  }
+  if (room < 2.5) { mvDry('mv'); return false; } useCh(S.ch); mvUsed(); // no room: nothing is spent
   const v0 = bird.vel.length(), T = hov ? 0.35 : 0.45, avg = hov ? L / T / mul : Math.max(L / T / mul, v0 + 10); // a dash is 12 m whatever the speed scale says
   D.hov = hov; D.T = D.t = T * Math.min(1, room / (avg * mul * T)); D.end = hov ? 2 : Math.max(v0, SPEC.vGlide) + 4; D.pk = Math.max(D.end, (avg - D.end / 3) * 1.5); D.last = 0; D.c.copy(hov || v0 < 2 ? D.d : _coneV.copy(bird.vel).normalize());
   ab.kick = Math.max(ab.kick, 0.45); if (hov) { sfx.fx('roll'); spawnRing(_ringN.copy(bird.pos).addScaledVector(D.d, -0.8), D.d, 0.8, 0.45, 0xbfe6ff); fxPuff(bird.pos, 0xdff1ff, 6, 4, 1, 0.45); } else fxPuff(bird.pos, 0x8fa6c8, 5, 2, 0.9, 0.8); // the swoop makes no sound
@@ -113,14 +127,14 @@ function dartStep(dt) {
   if (!D.hov && v > 1) { const a = D.c.angleTo(D.d); if (a > 1e-3) { _ringN.copy(D.c); if (a > 3) _ringN.add(_coneV.set(0, 0.1, 0)); D.c.lerpVectors(_ringN, D.d, Math.min(1, 10 * dt / a)).normalize(); } _rollV.copy(bird.vel).divideScalar(v); bird.q.premultiply(_dartQ.setFromUnitVectors(_rollV, D.c)); } // the body turns with the path, so the wings don't stall
   bird.vel.copy(D.c).multiplyScalar(s); D.last = s;
 }
-const _dartQ = new THREE.Quaternion(), _rollV = new THREE.Vector3();
+const _dartQ = new THREE.Quaternion(), _dartD = new THREE.Vector3(), _rollV = new THREE.Vector3();
 // ---- taps: a dash needs a direction pressed and let go again while already hovering, so flying into a hover with W held, sliding and turning never dash
 const TAP = { down: {}, q: null, qt: 0, sp: false, f: { on: false, rest: false, t: 0, pk: 0, x: 0, y: 0 } };
 const mvHov = () => ab.skill.on && ab.hover > 0.3 && skillOf().id === 'hover' && bird.state === 'flying' && playing() && !HS.on;
 const mvGlide = () => ab.skill.on && ab.silent > 0.15 && skillOf().id === 'silent' && bird.state === 'flying' && playing() && !HS.on;
 const mvDir = c => { const K = HM.on ? hkeys : { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD' }; return c === K.fwd || c === 'ArrowUp' ? [1, 0] : c === K.back || c === 'ArrowDown' ? [-1, 0] : c === K.left || c === 'ArrowLeft' ? [0, -1] : c === K.right || c === 'ArrowRight' ? [0, 1] : null; };
-addEventListener('keydown', e => { if (e.repeat) return; if (mvDir(e.code) && mvHov()) TAP.down[e.code] = performance.now(); if (e.code === (HM.on ? hkeys.up : 'Space') && mvGlide()) TAP.sp = true; }, true);
-addEventListener('keyup', e => { const t = TAP.down[e.code]; if (t === undefined) return; if (performance.now() - t < 260 && mvHov()) { let f = 0, r = 0; for (const c in TAP.down) { const d = mvDir(c); if (d) { f += d[0]; r += d[1]; } delete TAP.down[c]; } if (f || r) { TAP.q = [f, r]; TAP.qt = clock; } } else delete TAP.down[e.code]; }, true); // two keys tapped together: one slanting dash
+addEventListener('keydown', e => { if (e.repeat) return; if (mvDir(e.code) && mvHov()) TAP.down[e.code] = e.timeStamp; if (e.code === (HM.on ? hkeys.up : 'Space') && mvGlide()) TAP.sp = true; }, true);
+addEventListener('keyup', e => { const t = TAP.down[e.code]; if (t === undefined) return; if (e.timeStamp - t < 260 && mvHov()) { let f = 0, r = 0; for (const c in TAP.down) { const d = mvDir(c); if (d) { f += d[0]; r += d[1]; } delete TAP.down[c]; } if (f || r) { TAP.q = [f, r]; TAP.qt = clock; } } else delete TAP.down[e.code]; }, true); // two keys tapped together: one slanting dash. Timed by when the keys moved, not by when a slow frame got to them
 function flick(dt) { // the same with the stick on a phone: a quick push that is let go at once
   const F = TAP.f, m = Math.hypot(touchState.x, touchState.y); if (!mvHov()) { F.on = F.rest = false; return; }
   if (!F.on && F.rest && m > 0.25) { F.on = true; F.t = F.pk = 0; } if (F.on) { F.t += dt; if (m > F.pk) { F.pk = m; F.x = touchState.x; F.y = touchState.y; } if (m <= 0.25) { F.on = false; if (F.t < 0.4 && F.pk > 0.6) { TAP.q = [F.y, F.x]; TAP.qt = clock; } } } F.rest = m <= 0.25;
