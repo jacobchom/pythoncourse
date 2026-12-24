@@ -535,3 +535,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Hero birds are drawn 1.5 to 2 times life size so they can be seen and hit.
 - Source lives in `src/heroes_*`; `python3 scripts/build-heroes.py` puts it into `index.html`.
 - Timing noise on High in the test browser is large: version 154 timed against itself read 1.12x on one view.
+
+## Hero mode, steps 2 and 3 (version 156, released together)
+- Released as one version: the armour could only be judged properly in a real fight, and that needed the computer players.
+- **Unfair side found and fixed:** the first team won only 28% of 120 even matches, because its shots landed after the other team had moved. Each step now runs in phases (think, move, shoot) in alternating order. Result: 101 of 200.
+- Enemies in plain view get a small arrow and a faint coloured rim; without them they vanished against the hills.
+- Computer players see only what is in clear line of sight and forget you after 5 seconds.

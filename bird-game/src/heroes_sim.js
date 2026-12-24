@@ -336,12 +336,17 @@ function hmStep(dt) {
   HM.t += dt; const M = HM.mode;
   M?.pre?.(dt);
   HM.barriers = HM.barriers.filter(b => b.dome && (b.t += dt) < b.life); for (const u of HM.units) if (u.alive && u.barOn) addShield(u);
-  for (const u of HM.units) {
+  // everybody thinks, then everybody moves, then everybody shoots, in alternating order: nobody gains from being first in the list
+  const L = HM.units.slice(); if (HM.flip = !HM.flip) L.reverse(); const act = [];
+  for (const u of L) {
     if (!u.own) { u.remote?.(u, dt); continue; }
     if (!u.alive) { u.deadT += dt; u.vel.y -= 14 * dt; u.vel.multiplyScalar(Math.exp(-0.6 * dt)); u.pos.addScaledVector(u.vel, dt); const f = hmFloor(u.pos.x, u.pos.y, u.pos.z) + 0.3; if (u.pos.y < f) { u.pos.y = f; u.vel.multiplyScalar(0.4); u.vel.y = 0; } u.respawnT -= dt; if (u.respawnT <= 0 && !HM.over) spawnUnit(u); continue; }
     if (u.bot) botThink(u, dt); if (u.drive) u.drive(u, dt);
     if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = false; }
-    stepAbilities(u, dt); moveUnit(u, dt); fireGun(u, dt);
+    act.push(u); }
+  for (const u of act) if (u.alive) stepAbilities(u, dt);
+  for (const u of act) if (u.alive) moveUnit(u, dt);
+  for (const u of act) { if (!u.alive) continue; fireGun(u, dt);
     if (u.rampT > 0) for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + 0.8 && (u.ramHit.get(t.id) || -9) < HM.t - 1.1) { u.ramHit.set(t.id, HM.t); hurt(t, 48, u, { kind: 'ram' }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 20, 7, _hs.z * 20); hmEv('ram', { u, t }); }
   }
   // birds do not pass through each other
@@ -355,4 +360,3 @@ function hmStep(dt) {
 function addShield(u) { const n = aimVec(u, HV()); HM.barriers.push({ u, team: u.team, n, w: 3.3, h: 2.5, hp: u.barHp, pos: u.pos.clone().addScaledVector(n, 2.1 * u.H.scale * 0.72).add(HV(0, 0.15, 0)) }); }
 function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
 HM.canFight = () => true;
-function botThink() {} function botReset() {}
