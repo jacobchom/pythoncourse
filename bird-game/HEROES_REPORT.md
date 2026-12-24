@@ -234,6 +234,23 @@ Hard 47 to 53% (300 matches), Easy 47 to 53% (480 matches, on the same match-ups
 
 **Still weak:** single modes on Hard, as above.
 
+## Free flight's controls in matches (version 165)
+
+**Built.** Your bird in a match now runs through the same physics step, keys and moves as Free flight: Space flaps, Shift or the right mouse button tucks, W A S D steer, Q and E roll, X brakes, V is the bird's own move, G is the bird's-eye view, Z zooms. It lands when slow, walks, and takes off by flapping. The harpy eagle and the vulture use the eagle's flight and heavy wingbeats. Fighting moved to the left mouse button (fire), 1 and 2 (abilities), 3 (ultimate), R (reload) and C (talon strike). Every key can be changed, and "Hover" under Controls brings the old flying back.
+
+**Different from Free flight on purpose**, because an arena is 330 m across and not 18 km:
+
+- The brake stops you in about a second and then holds a hover, where A and D slide sideways. With Free flight's brake the birds were still not hovering after 12 seconds.
+- Turns are tighter: a U-turn at full speed takes about 3 seconds instead of 7.
+- Shots miss you only during the first 0.4 seconds of a roll, and rolls have a longer pause between them.
+- Hitting a wall pushes you off it instead of crashing you.
+
+![Flap, roll, tuck and hover on two heroes](report/hero_flight.jpg)
+
+**Tested** with real key presses: 41 of 41 checks (flap, look and key steering, tuck, both rolls, brake, hover and own move on all six heroes, landing, walking, take-off, zoom, shooting, three minutes of flying into the village on three heroes, leaving to Free flight). The lesson, menus, phone layout and simulated eye control also pass. All 14 usual checks pass, two simulated online players can fight, and joining and referee changes still work. **Frame time:** Control fight, Red canyon Lite 0.98x free flight; free flight, Green isle Lite 1.00x of version 154. Escort fight, Frozen fjords High 0.95x free flight.
+
+**Weak.** A simple simulated pilot using this flight won 23% of 216 Normal matches, against 50% for the same bird flown as a computer player, and did about three quarters of the damage. Much of that is the pilot, which plays badly, but this way of flying is harder to fight with than hovering. Computer players still hover.
+
 ## What only real players on a real computer can confirm
 - Real frame rate, on any quality. Everything here was measured without a graphics card.
 - Whether guns, hits, sounds and the aim help feel good. Simulated matches show it is fair and finishes, not that it is fun.

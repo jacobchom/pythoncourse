@@ -572,3 +572,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Aim help is on by default and can be switched off.
 - Eye control in hero matches: eyes aim, buttons fire. Winks do nothing there, so a blink never wastes an ability.
 - Version 164: per-mode damage and healing nudges (HTUNE) make every hero 46 to 54% in every mode on Normal. This closes the logged Hush in Escort problem.
+
+## Version 165: Free flight's controls in hero matches
+- Asked for by the player. Decisions: the player flies with the real physics, computer players keep the simpler movement; "Hover" stays as an option; keys are saved under a new name, so changed hero keys go back to the new defaults once.
+- Stronger brake, tighter turns and a faster hover in matches only (`HFL.brk`, `HFL.turn`, `HFL.hov` in `src/heroes_fly.js`). Free flight itself is unchanged.
+- Open: how hard it feels against Normal computer players needs a real person.
+- Eye control: a wink now dodges in matches too (it no longer does nothing), and raised eyebrows can flap.

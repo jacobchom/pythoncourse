@@ -124,6 +124,7 @@ const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }
+  if (src && foes(src, t) && t.own && hfDodge(t)) { hmEv('ping', { u: t }); if (clock > (HFL.said || 0)) { HFL.said = clock + 1; HUD.say('Dodged!', 0.9); sfx.fx('dodge'); } return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
   if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o); // muffled: worked out once, on the shooter's page
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
@@ -297,6 +298,7 @@ function moveUnit(u, dt) {
   charge(u, dt * 4.5);
   if (u.dragT > 0 && u.dragBy) { u.dragT -= dt; const b = u.dragBy; aimVec(b, _mf); _mw.copy(b.pos).addScaledVector(_mf, 4.2); _ms.subVectors(_mw, u.pos); const L = _ms.length(); if (L < 1.2 || !b.alive) u.dragT = 0; u.vel.copy(_ms).multiplyScalar(Math.min(1, 46 / Math.max(L * 6, 1)) * 6); if (u.dragT <= 0) { u.dragBy = null; u.vel.multiplyScalar(0.25); } }
   else if (u.dash) stepDash(u, dt);
+  else if (u.fly) { u.dragT = 0; flyUnit(u, dt); hmEdge(u, dt); return; }
   else {
     aimVec(u, _mf); hmRight(u, _ms); const f = turn * c.f, s = turn * c.s, v = turn * c.v;
     _mw.set(0, 0, 0).addScaledVector(_mf, f).addScaledVector(_ms, s); _mw.y += v * 0.85; const wl = _mw.length(); if (wl > 1) _mw.divideScalar(wl);
@@ -309,9 +311,12 @@ function moveUnit(u, dt) {
     _ms.subVectors(_mw, u.vel); const L = _ms.length(), q = Math.min(L, acc * (want ? 1 : 0.85) * dt * (0.45 + 0.55 * Math.min(1, L / 6))); if (L > 1e-4) u.vel.addScaledVector(_ms, q / L); u.thrust = want ? 1 : 0;
     u.idle = want || c.fire ? 0 : u.idle + dt;
   }
-  // soft walls: the arena edge and the ceiling push back
+  if (u.fly) { HFL.state = 'flying'; const v = u.vel, l = v.length(); if (l > 2) HFL.q.slerp(headingQuat(Math.atan2(v.x, v.z), Math.asin(clamp(v.y / l, -1, 1))), 1 - Math.exp(-12 * dt)); bird.ext = 1; HFL.out.copy(v); } // thrown or dashing: carry on from there
+  hmEdge(u, dt); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt);
+}
+// soft walls: the arena edge and the ceiling push back
+function hmEdge(u, dt) {
   { const x = u.pos.x - HM.C.x, z = u.pos.z - HM.C.z, r = Math.hypot(x, z), o = r - HM.R; if (o > 0) { const k = Math.min(o, 40) * 2.2 * dt; u.vel.x -= x / r * k; u.vel.z -= z / r * k; const out = (u.vel.x * x + u.vel.z * z) / r; if (o > 25 && out > 0) { u.vel.x -= x / r * out; u.vel.z -= z / r * out; } } u.out = o > 0; const top = HM.C.y + HM.ceil - u.pos.y; if (top < 0) u.vel.y = Math.min(u.vel.y, 0) + top * 0.6 * dt; }
-  u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt);
 }
 function hitScenery(u, dt) {
   const p = u.pos, R = u.H.r * 0.72, wasPerched = u.perched; u.perched = false;
@@ -365,5 +370,5 @@ function hmStep(dt) {
   M?.step?.(dt);
 }
 function addShield(u) { const n = aimVec(u, HV()); HM.barriers.push({ u, team: u.team, n, w: 3.3, h: 2.5, hp: u.barHp, pos: u.pos.clone().addScaledVector(n, 2.1 * u.H.scale * 0.72).add(HV(0, 0.15, 0)) }); }
-function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
+function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.flyOk = 0; u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
 HM.canFight = () => true;
