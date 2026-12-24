@@ -29,7 +29,7 @@ const HEROES = {
     a1: { id: 'hover', name: 'Hover aim', hold: true, cd: 0, text: 'Hold to hang still and look down the scope. The rifle charges to full power.' },
     a2: { id: 'mine', name: 'Drift mine', cd: 10, text: 'Leave a floating mine that bursts when an enemy comes near.' },
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
-  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 280, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
+  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 290, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
     gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 112, hps: 145, range: 38, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
     a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 24, text: 'Leave a drone that heals up to two hurt teammates near it for 8 seconds.' },
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
@@ -111,7 +111,7 @@ function newUnit(hero, team, o = {}) {
 function resetUnit(u) {
   const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, held: false, beamT: 0, markUlt: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
   Object.assign(u, { mvS: null, quietT: 0 }); if (u.mv && u.mv.kind === H.kind) fillCh(u.mv); else { const M = MOVES[H.kind]; u.mv = mkCh(M.max, M.cd); u.mv.kind = H.kind; } // the same object is kept from life to life: ab.skill.ch may point at it
-  u.ch1 = H.a1.max > 1 ? mkCh(H.a1.max, H.a1.cd) : null; u.hits.clear(); u.vel.set(0, 0, 0);
+  u.ch1 = H.a1.max > 1 ? mkCh(H.a1.max, H.a1.cd) : null; u.hits.clear(); u.vel.set(0, 0, 0); skReset(u);
 }
 const maxHp = u => u.H.hp + u.H.armor + u.H.shield, curHp = u => u.hp + u.armor + u.shield + u.extraArmor;
 const eyeOf = (u, out) => out.set(u.pos.x, u.pos.y + 0.32 * u.H.scale, u.pos.z);
@@ -121,14 +121,14 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.97, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.93, patch: 1.1 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.875, redline: 1.145, hush: 0.955, patch: 1.05 } };
+const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.97, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.89, patch: 1.15 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.86, redline: 1.17, hush: 0.92, patch: 1.1 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }
   if (src && foes(src, t) && t.own && hfDodge(t)) { hmEv('ping', { u: t }); if (clock > (HFL.said || 0)) { HFL.said = clock + 1; HUD.say('Dodged!', 0.9); sfx.fx('dodge'); } return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
-  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o); // muffled: worked out once, on the shooter's page
+  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o) * skHit(src, t, o); // muffled: worked out once, on the shooter's page
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;
@@ -336,7 +336,7 @@ function moveUnit(u, dt) {
     const bo = c.boost && (f > 0.1 || s || v) && u.stam > 0.02 && u.slowT <= 0 && u.scope < 0.3; u.boosting = bo; u.stam = clamp(u.stam + (bo && u.burnT <= 0 ? -dt / 3.6 : u.boostRest > 0.6 ? dt / 4.2 : 0), 0, 1); u.boostRest = bo ? 0 : (u.boostRest || 0) + dt; if (u.stam <= 0.02) u.stam = 0;
     let sp = H.spd * (bo ? H.boost : 1) * u.hasteK * (u.slowT > 0 ? u.slowK : 1) * (u.barOn ? 0.72 : 1) * (1 - 0.72 * u.scope) * (f < -0.1 ? 0.85 : 1) * (HM.mode?.speedK?.(u) || 1);
     const dv = f > 0 ? -_mf.y * f : 0; sp *= dv < 0 ? 1 + dv * 0.3 : 1; sp += dv > 0 ? H.dive * dv : 0;
-    if (u.rush > 0 && wl > 0.05 && rushOn(u, dt)) { sp = Math.max(sp, u.rushV); u.boosting = true; }
+    sp = skSp(u, dt, sp); if (u.rush > 0 && wl > 0.05 && rushOn(u, dt)) { sp = Math.max(sp, u.rushV); u.boosting = true; }
     _mw.multiplyScalar(sp); let mv = !!u.mvS; if (mv) { sp = stepMv(u, dt, sp); u.boosting = true; } const now = u.vel.length(), want = wl > 0.05 || mv; let acc = H.acc * (bo ? 1.25 : 1);
     if (want && now > sp + 1 && _mw.lengthSq() > 0.01) { // carrying speed out of a dive or a burst: turn it quickly, lose it slowly
       const keep = Math.max(sp, now - 11 * dt); _mw.normalize().multiplyScalar(keep); acc *= 1.5; }
@@ -392,6 +392,7 @@ function hmStep(dt) {
     if (u.bot) botThink(u, dt); if (u.drive) u.drive(u, dt);
     if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = u.cmd.a1 = u.cmd.a2 = u.cmd.ult = u.cmd.melee = false; }
     act.push(u); }
+  skStep(dt);
   for (const u of act) if (u.alive) stepAbilities(u, dt);
   for (const u of act) if (u.alive) moveUnit(u, dt);
   for (const u of act) { if (!u.alive) continue; fireGun(u, dt);
