@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put the hero mode and landform sources (src/heroes*, src/land.js) into index.html between their markers. Run after editing any of them."""
+"""Put the hero mode and landform sources (src/heroes*, src/land.js, src/land_data.js) into index.html between their markers. Run after editing any of them."""
 import pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 page = root / 'index.html'
@@ -14,7 +14,7 @@ JS = ['heroes_sim.js', 'heroes_fly.js', 'heroes_bots.js', 'heroes_nav.js', 'hero
 put('/* <heroes-css> */', '/* </heroes-css> */', read('heroes.css'))
 put('<!-- <heroes-html> -->', '<!-- </heroes-html> -->', read('heroes.html'))
 put('// <moves>', '// </moves>', read('moves.js'))
-put('// <land>', '// </land>', read('land.js'))
+put('// <land>', '// </land>', read('land_data.js').strip('\n') + '\n' + read('land.js'))
 put('// <heroes>', '// </heroes>', '\n'.join(read(n).strip('\n') for n in JS if (root / 'src' / n).exists()))
 page.write_text(s)
 print('heroes built in,', len(s) // 1024, 'KB')

@@ -519,7 +519,7 @@ function buildFarmEdges() {
       if (ring && prev) for (let e = 0; e < 3; e++) V.push(...prev[e], ...prev[e + 1], ...ring[e], ...prev[e + 1], ...ring[e + 1], ...ring[e]); if (ring && !prev || !ring && prev) { const r = ring || prev; V.push(...r[0], ...r[1], ...r[2], ...r[0], ...r[2], ...r[3]); } prev = ring; }
   }
   if (V.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.computeVertexNormals(); const mt = new THREE.MeshStandardMaterial({ color: 0x8b867b, roughness: 0.97, side: THREE.DoubleSide }); mt.onBeforeCompile = buildShader('ston', 'drystone'); mt.customProgramCacheKey = () => 'blddry'; const m = new THREE.Mesh(g, mt); m.position.set(village.x, 0, village.z); m.castShadow = m.receiveShadow = true; world.add(fixed(m)); }
-  const own = rand; rand = R; try { buildTrees([{ geo: 'hedge', list: hedge }, { geo: 'broad', list: broad }]); } finally { rand = own; }
+  const own = rand; rand = R; try { buildTrees([{ geo: 'hedge', list: hedge, edge: true }, { geo: 'broad', list: broad, edge: true }]); } finally { rand = own; }
 }
 const CAP_U = { value: 0 }, EVE_U = { value: 0 }, SKYL_U = { value: new THREE.Color(1, 1, 1) }; // evening: colours drain and lamps show; how much light the open sky gives
 const WET_U = { value: new THREE.Vector2() }; // x: rain-soaked ground, y: fresh snow settled on it
@@ -816,6 +816,7 @@ function crags(x, z, L, seed) {
   return m - 0.42;
 }
 function terrainH(x, z) {
+  if (FINE.on) { const q = fineH(x, z); if (q === q) return q; } // round the village every quality stands on the same, finer ground
   const fx = (x + HALF) / STEP, fz = (z + HALF) / STEP;
   if (fx < 0 || fz < 0 || fx >= SEG || fz >= SEG) return B.outside;
   const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
@@ -1123,7 +1124,7 @@ function findVillage() {
   }
   if (!best) for (let i = 0; i < 4000 && !best; i++) { const x = (rand() - 0.5) * 3000, z = (rand() - 0.5) * 3000, h = terrainH(x, z); if (h > 4 && h < 150) best = new THREE.Vector3(x, h, z); }
   // Lite's coarser ground scores the sites differently: use the spot the other qualities pick, so everyone online shares the same places
-  const at = LITE && { island: [-1061.5, -849.2], arctic: [-693.5, 1755.2], desert: [1816.2, -819.3], tropics: [-202.4, -706.6] }[Object.keys(BIOMES).find(k => BIOMES[k] === B)];
+  const at = LITE && LAND_BAKED[settings.biome].v;
   if (at) return new THREE.Vector3(at[0], terrainH(at[0], at[1]), at[1]);
   return best || new THREE.Vector3(0, Math.max(terrainH(0, 0), 0), 0);
 }
@@ -1217,7 +1218,7 @@ function updateTerrainLod(cam) {
   const d1 = LITE ? 1300 : soft ? 1400 : 2000, d2 = LITE ? 3200 : soft ? 3600 : 5000;
   for (const t of terrainTiles) {
     const d = Math.hypot(t.c.x - cam.x, t.c.z - cam.z) - t.half, lvl = d < d1 ? 0 : d < d2 ? 1 : 2;
-    if (lvl !== t.lvl) { t.lvl = lvl; t.g.setDrawRange(t.ranges[lvl][0], t.ranges[lvl][1]); }
+    if (lvl !== t.lvl) { t.lvl = lvl; if (t.fine) t.fine.visible = lvl === 0; t.g.setDrawRange(t.ranges[lvl][0], t.ranges[lvl][1]); }
   }
 }
 const _woodC = new THREE.Color(); const SNOW_C = new THREE.Color(0.78, 0.82, 0.88);
@@ -1330,11 +1331,8 @@ function buildTerrain() {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(NV * NV * 3), col = new Float32Array(NV * NV * 3), rkA = new Uint8Array(NV * NV * 4);
   const c = new THREE.Color(), avg = blurHeights(LITE ? 3 : 6); paintFine = true;
-  for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) {
-    const i = iz * NV + ix, x = -HALF + ix * STEP, z = -HALF + iz * STEP, h = heights[i];
-    pos[i * 3] = x; pos[i * 3 + 1] = h; pos[i * 3 + 2] = z;
-    const hl = heights[iz * NV + Math.max(ix - 1, 0)], hr = heights[iz * NV + Math.min(ix + 1, SEG)], hd = heights[Math.max(iz - 1, 0) * NV + ix], hu = heights[Math.min(iz + 1, SEG) * NV + ix];
-    const slope = Math.hypot(hr - hl, hu - hd) / (2 * STEP);
+  // colour of one point of ground, and four bytes for the shader. mean = the height around it
+  const ink = (x, z, h, slope, mean, c, rk) => {
     const n1 = noise(x * 0.004, z * 0.004), n2 = noise(x * 0.02 + 50, z * 0.02);
     _rockF = _heathF = _snowF = 0; B.paint(x, z, h, slope, n1, n2, c); let shd = 1;
     if (LITE && c.g > c.r * 1.02 && c.g > c.b * 1.2) { // Lite has no far grass or bushes: heath, bracken and grazed turf are laid into the ground instead
@@ -1347,11 +1345,18 @@ function buildTerrain() {
     }
     if (B.wood && h > 4 && h < B.wood.top && slope < 0.5) { const w = woodAt(x, z); if (w > -0.02) c.lerp(_woodC.setHex(B.wood.floor), smooth(-0.02, 0.05, w) * smooth(0.5, 0.36, slope) * 0.8); } // leaf litter and shade: from far off it knits the crowns into one canopy
     if (h > 12) { // gullies see less sky and hold drifted snow; crests are scoured pale
-      const hollow = (avg[i] - h) / 30;
+      const hollow = (mean - h) / 30;
       if (B.snowLine && hollow > 0.1 && slope < 1.25) { const d = smooth(0.1, 0.5, hollow) * smooth(B.snowLine - 190, B.snowLine - 40, h) * smooth(1.25, 0.8, slope) * 0.85; _snowF = Math.max(_snowF, d); }
       c.multiplyScalar(shd = hollow > 0 ? 1 - 0.5 * smooth(0, 1.1, hollow) : 1 + 0.3 * smooth(0, 1, -hollow));
     }
-    if (rkA) { rkA[i * 4] = _rockF * 255; rkA[i * 4 + 1] = shd * 127; rkA[i * 4 + 2] = _snowF * 255; rkA[i * 4 + 3] = _heathF * 255; }
+    rk[0] = _rockF * 255; rk[1] = shd * 127; rk[2] = _snowF * 255; rk[3] = _heathF * 255;
+  }, rk4 = [0, 0, 0, 0];
+  for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) {
+    const i = iz * NV + ix, x = -HALF + ix * STEP, z = -HALF + iz * STEP, h = heights[i];
+    pos[i * 3] = x; pos[i * 3 + 1] = h; pos[i * 3 + 2] = z;
+    const hl = heights[iz * NV + Math.max(ix - 1, 0)], hr = heights[iz * NV + Math.min(ix + 1, SEG)], hd = heights[Math.max(iz - 1, 0) * NV + ix], hu = heights[Math.min(iz + 1, SEG) * NV + ix];
+    const slope = Math.hypot(hr - hl, hu - hd) / (2 * STEP);
+    ink(x, z, h, slope, avg[i], c, rk4); for (let q = 0; q < 4; q++) rkA[i * 4 + q] = rk4[q];
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   const idx = new Uint32Array(SEG * SEG * 6); let k = 0;
@@ -1360,7 +1365,7 @@ function buildTerrain() {
     idx[k++] = a; idx[k++] = cc; idx[k++] = b; idx[k++] = b; idx[k++] = cc; idx[k++] = d;
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  paintFine = false; geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
   const detail = makeDetailAtlas();
@@ -1615,12 +1620,12 @@ function buildTerrain() {
     for (const st of [1, 2, 4]) {
       const L = [];
       for (let iz = z0; iz < z1; iz += st) for (let ix = x0; ix < x1; ix += st) {
-        const ix2 = Math.min(ix + st, x1), iz2 = Math.min(iz + st, z1), a = iz * NV + ix, b = iz * NV + ix2, cc = iz2 * NV + ix, d = iz2 * NV + ix2;
+        if (st === 1 && fineCell(ix, iz)) continue; const ix2 = Math.min(ix + st, x1), iz2 = Math.min(iz + st, z1), a = iz * NV + ix, b = iz * NV + ix2, cc = iz2 * NV + ix, d = iz2 * NV + ix2;
         L.push(a, cc, b, b, cc, d);
       }
       for (let edge = 0; edge < 4; edge++) {
         const len = edge < 2 ? x1 - x0 : z1 - z0;
-        for (let k = 0; k < len; k += st) {
+        for (let k = 0; k < len; k += st) { if (st === 1 && fineCell(edge < 2 ? x0 + k : edge === 2 ? x0 : x1 - 1, edge < 2 ? edge ? z1 - 1 : z0 : z0 + k)) continue;
           const k2 = Math.min(k + st, len), t0 = sp.top(edge, k), t1 = sp.top(edge, k2), b0 = sp.bot(edge, k), b1 = sp.bot(edge, k2);
           // wind the skirt so it faces away from the tile
           const ex = (edge < 2 ? 1 : 0), ez = (edge < 2 ? 0 : 1), nx = -ez * 0 + 0, o = OUT[edge];
@@ -1640,14 +1645,14 @@ function buildTerrain() {
     tg.boundingBox = new THREE.Box3(new THREE.Vector3(cx - hx, hmin - 4, cz - hz), new THREE.Vector3(cx + hx, hmax + 4, cz + hz));
     tg.setDrawRange(ranges[0][0], ranges[0][1]);
     const mesh = new THREE.Mesh(tg, mat); mesh.receiveShadow = true; world.add(fixed(mesh));
-    terrainTiles.push({ g: tg, ranges, c: tg.boundingSphere.center, half: Math.max(hx, hz), lvl: 0 });
+    const fine = fineMesh(sp, mat, ink, { n: nrmA.array, c: col, r: rkA, avg }); terrainTiles.push({ g: tg, ranges, c: tg.boundingSphere.center, half: Math.max(hx, hz), lvl: 0, fine }); if (fine) world.add(fixed(fine));
   }
-  terrainCol = col; terrainMix = rkA; TS_U.ready = true; updateTerrainShadow();
+  paintFine = false; terrainCol = col; terrainMix = rkA; TS_U.ready = true; updateTerrainShadow();
 }
 
 // ---------------------------------------------------------------- grass: GPU tufts on a grid that follows the camera, placed on the terrain in the shader
 let terrainCol = null, grass = null;
-const grassU = { uCS: CS_U.uCS, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uGround: { value: null }, uBird: { value: new THREE.Vector3() }, uLenMul: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uFlower: { value: 0 }, uGust: { value: new THREE.Vector4(0, 0, 1, 0) } };
+const grassU = { uCS: CS_U.uCS, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uTShadow: TS_U.uTShadow, uOrigin: { value: new THREE.Vector2() }, uSpacing: { value: 1 }, uHeights: { value: null }, uFine: FINE.tex, uFineB: FINE.box, uGround: { value: null }, uBird: { value: new THREE.Vector3() }, uLenMul: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uFlower: { value: 0 }, uGust: { value: new THREE.Vector4(0, 0, 1, 0) } };
 function buildGrass() {
   // height texture (exact grid heights) and ground colour + grass density texture
   const ht = new THREE.DataTexture(heights, NV, NV, THREE.RedFormat, THREE.FloatType); ht.needsUpdate = true;
@@ -1683,7 +1688,7 @@ function buildGrass() {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, grassU, swayU, lu, VP, FARM, { uEve: EVE_U, uSkyL: SKYL_U });
-      sh.uniforms.uEv2 = EVE_U; sh.vertexShader = VP_GLSL + FARM_GLSL + `uniform float uEv2; uniform vec4 uGust; uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uCon, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow; uniform vec3 uSunD, uSunCol, uBird, uTint;
+      sh.uniforms.uEv2 = EVE_U; sh.vertexShader = VP_GLSL + FARM_GLSL + `uniform float uEv2; uniform vec4 uGust; uniform vec2 uOrigin; uniform float uSpacing, uIn, uOut, uWS, uHS, uPush, uCon, uTime, uSway, uFlower, uLenMul; uniform sampler2D uHeights, uGround, uTShadow, uFine; uniform vec4 uFineB; uniform vec3 uSunD, uSunCol, uBird, uTint;
         uniform vec3 uCS; float csh_h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
         float csh_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(csh_h(i), csh_h(i + vec2(1., 0.)), f.x), mix(csh_h(i + vec2(0., 1.)), csh_h(i + vec2(1., 1.)), f.x), f.y); }
         float csh(vec2 w){ vec2 p = w * 0.0006 + uCS.xy; float n = csh_n(p) * 0.65 + csh_n(p * 2.7 + 5.3) * 0.35; return smoothstep(0.5, 0.66, n) * uCS.z; }
@@ -1691,6 +1696,7 @@ function buildGrass() {
         float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + vec2(1., 1.)), f.x), f.y); }
         float tH(vec2 xz){
+          vec2 g = (xz - uFineB.xy) * uFineB.z; if (min(g.x, g.y) >= 0. && max(g.x, g.y) < uFineB.w) { ivec2 i = ivec2(g); vec2 t = g - vec2(i); float a = texelFetch(uFine, i + ivec2(1, 0), 0).r, b = texelFetch(uFine, i + ivec2(0, 1), 0).r, c = texelFetch(uFine, i, 0).r, d = texelFetch(uFine, i + 1, 0).r; if (abs(a - b) + abs(c - d) > 5.5) return -2000.; return t.x + t.y <= 1. ? c + (a - c) * t.x + (b - c) * t.y : d + (b - d) * (1. - t.x) + (a - d) * (1. - t.y); } // the finer ground round the village; nothing grows on its walls
           vec2 f = (xz + ${HALF.toFixed(1)}) / ${STEP.toFixed(4)}; ivec2 i = clamp(ivec2(floor(f)), ivec2(0), ivec2(${SEG - 1})); vec2 t = clamp(f - vec2(i), 0., 1.);
           float h00 = texelFetch(uHeights, i, 0).r, h10 = texelFetch(uHeights, i + ivec2(1, 0), 0).r, h01 = texelFetch(uHeights, i + ivec2(0, 1), 0).r, h11 = texelFetch(uHeights, i + ivec2(1, 1), 0).r;
           return t.x + t.y <= 1. ? h00 + (h10 - h00) * t.x + (h01 - h00) * t.y : h11 + (h01 - h11) * (1. - t.x) + (h10 - h11) * (1. - t.y);
@@ -1710,7 +1716,7 @@ function buildGrass() {
             fm = farm(wp); if (fm.x > .5 && fm.z > 1.8) { float rw = .5 + .5 * sin(fm.y / .8 * 6.2832); ht = fm.x > 2.5 && fm.x < 3.5 ? 0. : (fm.x > 1.5 && fm.x < 2.5 ? step(r3, .15 + .85 * rw) : step(r3, .96)) * ring * (1. - smoothstep(.2, .55, max(vm.r, vm.g))); if (abs(abs(fract(fm.y / 20.) * 20. - 10.) - .9) < .3 && (fm.x < 4.5 || fm.x > 5.5)) ht = 0.; } else fm.x = 0.; }
           // everything below only runs for tufts that exist: most cells on rock, sand and sea stop here
           if (ht > 0.001) {
-            th = tH(wp);
+            th = tH(wp); if (th < -1000.) ht = 0.;
             // patches of lawn, meadow and tall grass: large and small noise decide the length class
             float ln = vn(wp * 0.017) * 0.6 + vn(wp * 0.085) * 0.4;
             cls = smoothstep(0.34, 0.78, ln);
@@ -2281,10 +2287,11 @@ function buildCanopy() {
 function buildTrees(extra) { // extra: hand-placed plants, each with its own list
   CAP_U.value = B === BIOMES.arctic ? 2 : B === BIOMES.desert ? 0 : 1; // boulders carry moss, snow or nothing
   if (!extra) treeTiles.length = 0; _lodKey = '';
-  const K = plantKit();
+  const K = plantKit(), own = !extra;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color(), leanQ = new THREE.Quaternion(), leanE = new THREE.Euler();
   const SIZE = { pine: [11, 9], broad: [9, 9], birch: [11, 7], poplar: [14, 8], fern: [0.7, 0.7], snowpine: [9, 8], cactus: [5, 5], shrub: [1.6, 1.6], palm: [10, 7], rock: [2, 5.5] };
-  for (const spec of extra || B.plants) {
+  for (const spec of extra || (LITE && LAND_BAKED[settings.biome].t.hedge ? [...B.plants, { geo: 'hedge', list: arenaPlants('hedge') }] : B.plants)) {
+    if (own) FINE.on = PLACING; // where plants go is decided on the ground without the walls' relief, so the random sequence never moves
     const list = spec.list || [];
     if (LITE && spec.geo === 'fern') continue; // Lite skips the forest-floor plants
     const N = spec.list ? 0 : Math.round(spec.n * AREA * (LITE ? (spec.geo === 'rock' ? 0.5 : 0.65) : spec.forest && spec.geo !== 'fern' ? 1.9 : 1)); // and thins forests and boulders: fewer triangles for weak GPUs
@@ -2304,6 +2311,10 @@ function buildTrees(extra) { // extra: hand-placed plants, each with its own lis
     if (spec.list && !spec.land && LAND.length) for (const t of list) if (inLand(t.x, t.z)) t.H = 0.001;
     if (!spec.list) for (const t of list) if (inLand(t.x, t.z) || farmCell(t.x, t.z) || farmCell(t.x + 3, t.z + 3) || farmCell(t.x - 3, t.z - 3)) t.H = 0.001; // farmers clear their fields; shrunk, not removed, so the random sequence stays the same
     if (B === BIOMES.desert && spec.geo === 'shrub' && !spec.list) { const R = mulberry32(977); for (const t of list) for (let a = R() < 0.6 ? 14 : 0; a > 0; a--) { const x = t.x + (R() - 0.5) * 900, z = t.z + (R() - 0.5) * 900, f = flowAt(x, z), h = terrainH(x, z); if (f > 0.12 && f < 0.6 && h > 2 && slopeAt(x, z) < 0.3 && Math.hypot(x - village.x, z - village.z) > 240) { t.x = x; t.z = z; t.h = h; break; } } } // scrub grows where the water runs
+    if (own) { FINE.on = 2; const near = t => Math.hypot(t.x - village.x, t.z - village.z);
+      if (LITE && !spec.list) { for (let i = list.length; i--;) if (solidPlant(spec.geo, list[i].H) && near(list[i]) < ARENA_IN) list.splice(i, 1); list.push(...arenaPlants(spec.geo)); } // inside the arena: High's own trees and boulders
+      for (const t of list) if (near(t) < 1150) { t.h = terrainH(t.x, t.z); if (onCut(t.x, t.z)) t.H = 0.001; } }
+    if (window.__bake && (own || spec.edge)) window.__bake.push([spec.geo, list]);
     const tiles = new Map();
     for (const t of list) { const k = Math.floor(t.x / 1200) + ',' + Math.floor(t.z / 1200); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(t); }
     for (const tl of tiles.values()) {
@@ -2413,7 +2424,7 @@ function dressAdobe(g) {
 const _gbM = Object.fromEntries([['wall', 0.93, 0xe6dac4], ['roof', 0.8, 0x9a5a42], ['trim', 0.9, 0xb5aa98], ['beam', 0.9, 0x5a4530], ['paint', 0.75, 0xe4dfd2], ['glass', 0.1, 0x1d2733], ['ston', 0.95, 0x8d857a], ['clay', 0.9, 0x9a5a40]].map(([n, r, c]) => [n, new THREE.MeshStandardMaterial({ name: n, roughness: r, color: c })]));
 const _gabG = (() => { const o = new THREE.Shape(); o.moveTo(-4, 0); o.lineTo(4, 0); o.lineTo(4, 0.5); o.lineTo(0, 3.25); o.lineTo(-4, 0.5); o.closePath(); return new THREE.ExtrudeGeometry(o, { depth: 0.16, bevelEnabled: false }); })();
 let _houseN = 0; const _winPl = new THREE.PlaneGeometry(1, 1);
-function dressGable(g, noYard) {
+function dressGable(g, noYard, yardAt) {
   const rand = mulberry32(9001 + _houseN++); // its own sequence, so house details never shift where trees and animals go
   const isl = B === BIOMES.island, arc = B === BIOMES.arctic, tro = B === BIOMES.tropics, sd = rand() < 0.5 ? -1 : 1, T = isl ? 'beam' : 'paint';
   const add = (m, x, y, z, a, b, c, geo = _barGeo) => { const q = new THREE.Mesh(geo, _gbM[m]); q.position.set(x, y, z); q.scale.set(a, b, c); g.add(q); return q; };
@@ -2442,7 +2453,7 @@ function dressGable(g, noYard) {
     if (tro) { add('beam', 0, 0.18, 6.8, 8.6, 0.16, 2.6); for (let i = 0; i < 5; i++) add('paint', -4.1 + i * 2.05, 1.0, 7.95, 0.14, 3.8, 0.14); add('roof', 0, 3.1, 6.95, 9, 0.24, 3.3).rotation.x = 0.24; for (const k of [-2.9, 2.9]) for (const y of [0.6, 1.05]) add('paint', k, y, 7.95, 2.4, 0.09, 0.09); }
     else if (rand() < 0.65) { for (const k of [-1, 1]) { add(T, k * 1.15, 1.25, 6.95, 0.15, 2.7, 0.15); add('roof', k * 0.72, 2.95, 6.35, 1.65, 0.14, 1.9).rotation.z = -k * 0.52; } add(T, 0, 2.5, 6.95, 2.5, 0.14, 0.14); }
     if (rand() < 0.6) { add('wall', sd * 5.1, 0.7, -0.1, 2.2, 2.6, 4); add('roof', sd * 5.25, 2.12, -0.1, 2.85, 0.16, 4.5).rotation.z = -sd * 0.22; }
-    if (rand() < 0.8 && !noYard) { const X = 5.5 + rand() * 2, z1 = -6.2, z2 = -13 - rand() * 4, zm = (z1 + z2) / 2; g.userData.yard = [X, z2];
+    if (yardAt) { const X = yardAt[0], z1 = -6.2, z2 = yardAt[1], zm = (z1 + z2) / 2; g.userData.yard = [X, z2];
       for (const [x, z, a, c] of [[-X, zm, 0, z1 - z2], [X, zm, 0, z1 - z2], [-X / 2 - 0.6, z2, X - 1.2, 0], [X / 2 + 0.6, z2, X - 1.2, 0]]) if (isl) add('ston', x, -0.35, z, a || 0.4, 2.7, c || 0.4); else { const m = arc ? 'paint' : 'beam'; for (const y of [0.4, 0.95]) add(m, x, y, z, a || 0.08, 0.13, c || 0.08); for (const e of [-0.5, 0, 0.5]) add(m, x + a * e, 0.2, z + c * e, 0.14, 2, 0.14); } }
     return; }
   for (const e of [-1, 1]) if (e > 0 || rand() < 0.6) { add('glass', 0, 6.35, e * 5.5, 0.75, 0.85, 0.08); add('paint', 0, 6.35, e * 5.56, 0.06, 0.85, 0.05); add('paint', 0, 6.35, e * 5.56, 0.75, 0.05, 0.05); for (const k of [-1, 1]) { add('paint', k * 0.43, 6.35, e * 5.55, 0.12, 1.05, 0.1); add('paint', 0, 6.35 + k * 0.48, e * 5.55, 0.98, 0.12, 0.12); } }
@@ -2501,7 +2512,7 @@ function dressChurch(g, dome) {
 }
 // clone a loaded model, replacing its materials: `over` maps a material name (wall, roof, ...) to a colour, everything else keeps its authored look
 function instModel(src, over = {}) {
-  const g = src.clone(true); if (over.roof !== undefined) dressGable(g, over.noYard); if (over.adobe) dressAdobe(g); if (over.church) dressChurch(g, B.dome); else if (!LITE) dressWindows(g, over); // one church, so Lite gets it whole
+  const g = src.clone(true); if (over.roof !== undefined) dressGable(g, over.noYard, over.yardAt); if (over.adobe) dressAdobe(g); if (over.church) dressChurch(g, B.dome); else if (!LITE) dressWindows(g, over); // one church, so Lite gets it whole
   g.traverse(o => {
     if (!o.isMesh) return;
     const om = o.material, name = om.name || '', col = o.userData.col ?? over[name], key = name + '|' + (col ?? om.color.getHex()) + (over.church ? 'c' : '') + BIOME_KEYS.indexOf(settings.biome);
@@ -2692,7 +2703,7 @@ function updateLife(dt) {
     im.instanceMatrix.needsUpdate = true; }
 }
 function buildVillage() {
-  _houseN = _adobeN = 0; const homes = village.homes = [];
+  _houseN = _adobeN = 0; const homes = village.homes = [], bk = LITE && LAND_BAKED[settings.biome], used = LITE ? unpackN(bk.hs) : [], yards = LITE ? unpackN(bk.y) : []; let drawn = 0; village.drawn = LITE ? () => used[used.length - 1] : () => drawn; if (window.__bake) { const r0 = rand; rand = () => { drawn++; return r0(); }; } // how many random numbers High has used after each house: Lite dresses its houses more simply and skips ahead to match
   const wallCols = B.village.walls, roofCols = B.village.roofs, flat = !roofCols;
   const g = new THREE.Group();
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -2745,7 +2756,7 @@ function buildVillage() {
     if (mdlH) {
       const roofHex = flat ? undefined : roofCols[Math.floor(rand() * roofCols.length)];
       const back = [-6, 0, 6].map(q => terrainH(x + q * Math.cos(yaw) - (d / 2 + 7) * Math.sin(yaw), z - q * Math.sin(yaw) - (d / 2 + 7) * Math.cos(yaw)) - h), noYard = Math.max(...back) > 0.9 || Math.min(...back) < -1.6; // yards only where the ground behind is close to level
-      const m = instModel(mdlH, { noYard, adobe: flat, wall: wallCols[Math.floor(rand() * wallCols.length)], ...(roofHex !== undefined ? { roof: roofHex } : {}) });
+      const m = instModel(mdlH, { noYard, yardAt: yards[homes.length * 2] && [yards[homes.length * 2] / 20, yards[homes.length * 2 + 1] / 20], adobe: flat, wall: wallCols[Math.floor(rand() * wallCols.length)], ...(roofHex !== undefined ? { roof: roofHex } : {}) });
       m.scale.set(w / 8, (hh - 0.5) / 5, d / (flat ? 10 : 11)); m.position.y = 0.5; house.add(m); yard = m.userData.yard;
     }
     else if (flat) { const par = new THREE.Mesh(box, M(0xb98a5c)); par.scale.set(w + 0.4, 0.6, d + 0.4); par.position.y = hh; house.add(walls, par);
@@ -2766,7 +2777,7 @@ function buildVillage() {
     house.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(house);
     { const lx = w / 2 + 0.7, lz = d * 0.28, cy = Math.cos(yaw), sy = Math.sin(yaw); { const lx = w * 0.12 + 0.6, lz = d / 2 + (B === BIOMES.tropics ? 2.9 : 0.55); lampPts.push(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), h + 2.7, z - lx * Math.sin(yaw) + lz * Math.cos(yaw)); } } // a lamp beside the house
-    addObstacle({ x, z, r: Math.max(w, d) * 0.55, base: hMin, top: h + hh + (flat ? 0.6 : w * 0.45), kind: 'roof' });
+    addObstacle({ x, z, r: Math.max(w, d) * 0.55, base: hMin, top: h + hh + (flat ? 0.6 : w * 0.45), kind: 'roof' }); if (LITE) seekRand(0, used[homes.length - 1]); else homes[homes.length - 1].drawn = drawn;
   }
   // church (or domed tower) at the centre
   const ch = village.y = Math.min(terrainH(village.x - 8, village.z - 8), terrainH(village.x + 8, village.z + 8), terrainH(village.x, village.z));
@@ -2944,12 +2955,14 @@ function buildGrounds() {
     let near = false; for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) if (use[c + j * N + k] > 0) near = true; if (near) continue;
     made.push([wx, wz]); const kd = kinds[Math.floor(R() * kinds.length)]; (lists[kd] ||= []).push({ x: wx, z: wz, h, H: kd === 'palm' ? 8 + R() * 4 : kd === 'birch' ? 9 + R() * 4 : 6 + R() * 4.5, rot: R() * 6.2832, w: 0.9 + R() * 0.35 });
   }
+  if (LITE) { for (const k in lists) delete lists[k]; for (const k of new Set(kinds)) lists[k] = arenaPlants('v_' + k); } else village.trees = lists; // Lite draws fewer vegetables, which would shift the trees: it takes High's
   rand = R; try { buildTrees(Object.entries(lists).map(([geo, list]) => ({ geo, list }))); } finally { rand = own; } // drawn with their own sequence so nothing else moves
 }
 
 // home nest: a rock stack near the village. Perch on it to rest, warm up and heal; you respawn here.
 const nest = new THREE.Vector3();
 function buildNest() {
+  if (LITE) seekRand(0, village.drawn()); else village.skip = village.drawn();
   let best = null, bestS = -Infinity;
   for (let i = 0; i < 1500; i++) {
     const a = rand() * 6.283, r = 160 + rand() * 260, x = village.x + Math.cos(a) * r, z = village.z + Math.sin(a) * r, h = terrainH(x, z);
@@ -3192,14 +3205,15 @@ function updateCirrus(dt, o) {
 const thermals = [];
 const WIND = new THREE.Vector3(3.2, 0, 1.2), WIND_BASE = WIND.clone();
 function buildThermals() {
-  let tries = 0;
+  let tries = 0; const lift = LITE && new Set(unpackN(LAND_BAKED[settings.biome].th)); FINE.on = PLACING; // Lite's far hills are a little different: it takes the spots High took
   while (thermals.length < Math.round(B.thermals * 2.8) && tries++ < 12000) {
     const a = rand() * Math.PI * 2, r = 200 + rand() * ISLAND_R * 0.85, x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainH(x, z);
-    if (h < 8 || h > 420) continue;
+    if (lift ? !lift.has(tries) : h < 8 || h > 420) continue;
     if (thermals.some(t => Math.hypot(t.x - x, t.z - z) < 450)) continue;
     const top = Math.max(520 + rand() * 260, h + 260);
-    thermals.push({ x, z, ground: h, top, R: 55 + rand() * 40, w: lerp(B.thermalW[0], B.thermalW[1], rand()) });
+    thermals.push({ x, z, ground: h, top, R: 55 + rand() * 40, w: lerp(B.thermalW[0], B.thermalW[1], rand()), try: tries });
   }
+  FINE.on = 2;
   // one guaranteed thermal close to the village
   const vx = village.x + 160, vz = village.z + 120;
   thermals.unshift({ x: vx, z: vz, ground: Math.max(terrainH(vx, vz), 0), top: 620, R: 70, w: 4.2 });
@@ -4713,7 +4727,7 @@ function buildRings() {
     const a = a0 + 0.25 + i / N * Math.PI * 2 * 0.92;
     const r = 2400 + Math.sin(i * 1.7) * 900;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const g = Math.max(terrainH(x, z), 0);
+    const g = LITE ? unpackN(LAND_BAKED[settings.biome].r)[i] / 10 : Math.max(terrainH(x, z), 0);
     pts.push(new THREE.Vector3(x, g + 40 + (i % 3) * 25, z));
   }
   const geo = new THREE.TorusGeometry(8, 0.55, 12, 48);
@@ -7476,13 +7490,13 @@ function seedBiome() {
   ISLAND_R = B.radius; WIND_BASE.set(B.wind[0], 0, B.wind[1]); WIND.copy(WIND_BASE);
 }
 // Landforms change how many plants fit, and so how far the random sequence has run. Villages, lift, rings and animals each pick it up where it stood before there were
-// landforms, so they are where they always were. [after the plants, the village, the lift, the rings]
+// landforms, so they are where they always were. Lite starts the village, lift and rings from High's place too, so both build the same ones. [after the plants, the village, the lift, the rings]
 const SEQ = { island: [[3868871, 3872270, 3888517, 3888637], [505065, 508419, 524212, 524332]], desert: [[1424709, 1428495, 1449702, 1449822], [338974, 342286, 363110, 363230]], arctic: [[1838796, 1842197, 1853473, 1853593], [310493, 313867, 324716, 324836]], tropics: [[2429332, 2432787, 2446489, 2446609], [314652, 318018, 331361, 331481]] };
-function seekRand(i) { const n = SEQ[settings.biome]?.[LITE ? 1 : 0][i]; if (n) rand = mulberry32((B.randSeed ?? 20261121 + B.seed) + Math.imul(n, 0x6D2B79F5) | 0); }
+function seekRand(i, more = 0) { const n = SEQ[settings.biome]?.[LITE && i > 2 ? 1 : 0][i] + more; if (n) rand = mulberry32((B.randSeed ?? 20261121 + B.seed) + Math.imul(n, 0x6D2B79F5) | 0); }
 const steps = [
   ['unpacking photo textures', () => loadPhotos()],
-  ['shaping terrain', () => { clearWorld(); seedBiome(); buildHeights(); carveLand(); woodThr = null; village = findVillage(); shapeLand(); }],
-  ['painting land', () => { layFarm(); buildTerrain(); buildGrass(); }],
+  ['shaping terrain', () => { clearWorld(); seedBiome(); FINE.on = 0; buildHeights(); carveLand(); woodThr = null; village = findVillage(); shapeLand(); FINE.on = PLACING; woodAt(0, 0); }],
+  ['painting land', () => { layFarm(); FINE.on = 2; buildTerrain(); buildGrass(); }],
   ['filling water', () => { waterMat = buildWater(); }],
   ['growing plants', () => { buildTrees(); buildLand(); layWoodFloor(); buildCanopy(); buildTreeShadows(); }],
   ['loading models', () => loadModels(['house_gable', 'house_flat', 'church_gable', 'church_dome', 'lighthouse'])],
@@ -7517,7 +7531,7 @@ function boot() {
     $('go').focus();
     window.__updraft = { HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
       HM, HFL, HEROES, HTUNE, HUD, HP, HSET, setWave(n) { HWAVE = n; }, hmEnter, hmLeave, hmStep, hmTick, spawnUnit, knockout, hurt, AR, hmBlock, hmFloor,
-      LAND, landD, landTop, landRay, footH, nearTrees: (x, z, r) => { let n = 0; nearObstacles(x, z, o => { if ((o.leafy || o.kind === "tree") && Math.hypot(o.x - x, o.z - z) < r) n++; }); return n; },
+      LAND, FINE, packN, landD, landTop, landRay, footH, nearTrees: (x, z, r) => { let n = 0; nearObstacles(x, z, o => { if ((o.leafy || o.kind === "tree") && Math.hypot(o.x - x, o.z - z) < r) n++; }); return n; },
       weeds: () => weeds, boats: () => boats, lines: () => lineAt,
       strike() { const d = strike(); wx.flash = 1; bolt.visible = true; return d; },
       farm: { cell: farmCell, count: () => FARM.uFT.value.image.data.filter((v, i) => i % 4 === 0 && v).length },
