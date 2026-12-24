@@ -30,7 +30,7 @@ function navPath(a, b) {
 }
 // where a computer player should fly right now on the way to its goal
 function navAim(u) {
-  const b = u.bot, g = b.goal, d = u.pos.distanceTo(g); { const q = landD(g.x, g.y, g.z), r = u.H.r + 1.2; if (q < r) { landN(g.x, g.y, g.z, _nw); g.addScaledVector(_nw, Math.min(r - q, 14)); } } if (d < 7) { b.way = null; return g; }
+  const b = u.bot, g = b.goal, d = u.pos.distanceTo(g); { const q = landD(g.x, g.y, g.z), r = u.H.r + 1.2; if (q < r) { landN(g.x, g.y, g.z, _nw); g.addScaledVector(_nw, Math.min(r - q, 14)); } } if (d < 7) { b.way = null; return g; } { const q = skWay(u); if (q) return q; }
   b.navT = (b.navT || 0) - 0.13; if (b.navT <= 0) { b.navT = 0.65 + HM.rnd() * 0.4; b.way = navClear(u.pos, g) ? null : navPath(u.pos, g); if (b.way) while (b.way.length > 1 && navClear(u.pos, b.way[1])) b.way.shift(); }
   if (b.way) { while (b.way.length && b.way[0].distanceTo(u.pos) < 8 + u.vel.length() * 0.3) b.way.shift(); if (b.way.length) return b.way[0]; } return g;
 }
