@@ -5,32 +5,32 @@ const HTEAMS = [{ name: 'Azure', css: '#58b4ff', col: 0x3fa4ff }, { name: 'Ember
 // range in metres, times in seconds, damage in health points. fall = [full damage up to, least damage from, least share]
 const HEROES = {
   bastille: { name: 'Bastille', bird: 'Golden eagle', kind: 'eagle', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 200, shield: 0, spd: 15.5, boost: 1.5, acc: 30, dive: 12, wave: 1, line: 'Walks the wall forward so nobody else has to.',
-    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 56, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
+    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 52, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
     a1: { id: 'barrier', name: 'Feather-steel shield', hold: true, cd: 0.6, hp: 800, regen: 95, text: 'Hold to raise a shield ahead of the wings. It blocks enemy fire.' },
     a2: { id: 'slam', name: 'Dive slam', cd: 9, text: 'Crash down where you aim. Hurts and throws everyone near the impact.' },
     ult: { id: 'dome', name: 'Iron Sky', cost: 1500, text: 'A dome that no enemy shot can enter, for 9 seconds.' }, pass: { name: 'Heavy frame', text: 'Knocked back half as far.' } },
   redline: { name: 'Redline', bird: 'Peregrine falcon', kind: 'falcon', role: 'damage', scale: 1.5, r: 0.98, hp: 215, armor: 0, shield: 0, spd: 21, boost: 1.55, acc: 44, dive: 22, wave: 1, line: 'If you can read the paint, she has already passed you.',
-    gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 7.4, rate: 13, mag: 42, reload: 1.25, range: 140, fall: [28, 70, 0.4], spread: 0.017, kick: 0.25 },
+    gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 10.2, rate: 13, mag: 42, reload: 1.25, range: 160, fall: [42, 95, 0.4], spread: 0.017, kick: 0.25 },
     a1: { id: 'burner', name: 'Afterburner', cd: 7, max: 2, text: 'A hard shove forward and 2.2 seconds of extra speed. Holds two uses.' },
     a2: { id: 'stoop', name: 'Stoop strike', cd: 8, text: 'Dive along your aim. The faster you are going, the harder it hits.' },
     ult: { id: 'sonic', name: 'Sound Barrier', cost: 1650, text: 'One supersonic pass that hits everyone along its line.' }, pass: { name: 'Slipstream', text: 'Wing guns do up to 20% more at speed.' } },
   hush: { name: 'Hush', bird: 'Barn owl', kind: 'owl', role: 'support', scale: 1.6, r: 1.0, hp: 200, armor: 0, shield: 25, spd: 18, boost: 1.45, acc: 38, dive: 12, wave: 1, line: 'You will not hear help coming. Neither will they.',
-    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 24, heal: 32, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
+    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 21, heal: 27, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
     a1: { id: 'cloak', name: 'Silent cloak', cd: 15, text: 'Fade from sight and fly faster for 8 seconds. Shooting ends it.' },
     a2: { id: 'slow', name: 'Hush field', cd: 9, weak: 0.7, text: 'Throw a field. Enemies inside fly slower and hit softer.' },
     ult: { id: 'watch', name: 'Night Watch', cost: 1500, text: 'Heals and speeds up every teammate near you for 6 seconds.' }, pass: { name: 'Soft feathers', text: 'Shield starts to recharge sooner.' } },
   ironclaw: { name: 'Ironclaw', bird: 'Harpy eagle', kind: 'harpy', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 150, shield: 0, spd: 16.5, boost: 1.5, acc: 34, dive: 12, wave: 2, line: 'Comes in close and does not leave.',
-    gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 5.3, rate: 1.7, mag: 7, reload: 1.6, range: 60, fall: [11, 30, 0.25], spread: 0.06, kick: 0.9 },
+    gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 6, rate: 1.7, mag: 7, reload: 1.6, range: 75, fall: [18, 45, 0.25], spread: 0.045, kick: 0.9 },
     a1: { id: 'grapple', name: 'Grapple talon', cd: 8, text: 'Fire a claw on a cable. It drags the first enemy it hits to you.' },
     a2: { id: 'plate', name: 'Lock plates', cd: 11, text: 'Take 45% less damage and gain 75 armour for 3.5 seconds.' },
     ult: { id: 'rampage', name: 'Rampage', cost: 1500, text: 'For 7 seconds: faster, tougher, and ramming throws enemies aside.' }, pass: { name: 'Trophy hunter', text: 'Knocking someone out restores 60 armour.' } },
   longshot: { name: 'Longshot', bird: 'Osprey', kind: 'osprey', role: 'damage', scale: 1.65, r: 1.02, hp: 225, armor: 0, shield: 0, spd: 18, boost: 1.45, acc: 36, dive: 14, wave: 2, line: 'Patience, then one clean line.',
-    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 37, full: 130, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
+    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 31, full: 107, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
     a1: { id: 'hover', name: 'Hover aim', hold: true, cd: 0, text: 'Hold to hang still and look down the scope. The rifle charges to full power.' },
     a2: { id: 'mine', name: 'Drift mine', cd: 10, text: 'Leave a floating mine that bursts when an enemy comes near.' },
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
   patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 255, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
-    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 88, hps: 88, range: 24, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
+    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 112, hps: 145, range: 38, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
     a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 24, text: 'Leave a drone that heals up to two hurt teammates near it for 8 seconds.' },
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
     ult: { id: 'wind', name: 'Second Wind', cost: 1650, text: 'Brings fallen teammates near you back into the fight.' }, pass: { name: 'Scavenger', text: 'Heals 40 when anyone goes down nearby.' } }
@@ -121,7 +121,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 0.982, redline: 1.018, hush: 0.944, patch: 1.056 }, control: { bastille: 0.968, ironclaw: 1.027, longshot: 1.025, redline: 0.975, hush: 1.018, patch: 0.984 }, escort: { bastille: 0.966, ironclaw: 1.036, longshot: 0.989, redline: 1.011, hush: 1.026, patch: 0.978 } };
+const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.94, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.935, patch: 1.08 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.885, redline: 1.13, hush: 0.955, patch: 1.05 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;

@@ -7737,32 +7737,32 @@ const HTEAMS = [{ name: 'Azure', css: '#58b4ff', col: 0x3fa4ff }, { name: 'Ember
 // range in metres, times in seconds, damage in health points. fall = [full damage up to, least damage from, least share]
 const HEROES = {
   bastille: { name: 'Bastille', bird: 'Golden eagle', kind: 'eagle', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 200, shield: 0, spd: 15.5, boost: 1.5, acc: 30, dive: 12, wave: 1, line: 'Walks the wall forward so nobody else has to.',
-    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 56, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
+    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 52, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
     a1: { id: 'barrier', name: 'Feather-steel shield', hold: true, cd: 0.6, hp: 800, regen: 95, text: 'Hold to raise a shield ahead of the wings. It blocks enemy fire.' },
     a2: { id: 'slam', name: 'Dive slam', cd: 9, text: 'Crash down where you aim. Hurts and throws everyone near the impact.' },
     ult: { id: 'dome', name: 'Iron Sky', cost: 1500, text: 'A dome that no enemy shot can enter, for 9 seconds.' }, pass: { name: 'Heavy frame', text: 'Knocked back half as far.' } },
   redline: { name: 'Redline', bird: 'Peregrine falcon', kind: 'falcon', role: 'damage', scale: 1.5, r: 0.98, hp: 215, armor: 0, shield: 0, spd: 21, boost: 1.55, acc: 44, dive: 22, wave: 1, line: 'If you can read the paint, she has already passed you.',
-    gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 7.4, rate: 13, mag: 42, reload: 1.25, range: 140, fall: [28, 70, 0.4], spread: 0.017, kick: 0.25 },
+    gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 10.2, rate: 13, mag: 42, reload: 1.25, range: 160, fall: [42, 95, 0.4], spread: 0.017, kick: 0.25 },
     a1: { id: 'burner', name: 'Afterburner', cd: 7, max: 2, text: 'A hard shove forward and 2.2 seconds of extra speed. Holds two uses.' },
     a2: { id: 'stoop', name: 'Stoop strike', cd: 8, text: 'Dive along your aim. The faster you are going, the harder it hits.' },
     ult: { id: 'sonic', name: 'Sound Barrier', cost: 1650, text: 'One supersonic pass that hits everyone along its line.' }, pass: { name: 'Slipstream', text: 'Wing guns do up to 20% more at speed.' } },
   hush: { name: 'Hush', bird: 'Barn owl', kind: 'owl', role: 'support', scale: 1.6, r: 1.0, hp: 200, armor: 0, shield: 25, spd: 18, boost: 1.45, acc: 38, dive: 12, wave: 1, line: 'You will not hear help coming. Neither will they.',
-    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 24, heal: 32, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
+    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 21, heal: 27, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
     a1: { id: 'cloak', name: 'Silent cloak', cd: 15, text: 'Fade from sight and fly faster for 8 seconds. Shooting ends it.' },
     a2: { id: 'slow', name: 'Hush field', cd: 9, weak: 0.7, text: 'Throw a field. Enemies inside fly slower and hit softer.' },
     ult: { id: 'watch', name: 'Night Watch', cost: 1500, text: 'Heals and speeds up every teammate near you for 6 seconds.' }, pass: { name: 'Soft feathers', text: 'Shield starts to recharge sooner.' } },
   ironclaw: { name: 'Ironclaw', bird: 'Harpy eagle', kind: 'harpy', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 150, shield: 0, spd: 16.5, boost: 1.5, acc: 34, dive: 12, wave: 2, line: 'Comes in close and does not leave.',
-    gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 5.3, rate: 1.7, mag: 7, reload: 1.6, range: 60, fall: [11, 30, 0.25], spread: 0.06, kick: 0.9 },
+    gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 6, rate: 1.7, mag: 7, reload: 1.6, range: 75, fall: [18, 45, 0.25], spread: 0.045, kick: 0.9 },
     a1: { id: 'grapple', name: 'Grapple talon', cd: 8, text: 'Fire a claw on a cable. It drags the first enemy it hits to you.' },
     a2: { id: 'plate', name: 'Lock plates', cd: 11, text: 'Take 45% less damage and gain 75 armour for 3.5 seconds.' },
     ult: { id: 'rampage', name: 'Rampage', cost: 1500, text: 'For 7 seconds: faster, tougher, and ramming throws enemies aside.' }, pass: { name: 'Trophy hunter', text: 'Knocking someone out restores 60 armour.' } },
   longshot: { name: 'Longshot', bird: 'Osprey', kind: 'osprey', role: 'damage', scale: 1.65, r: 1.02, hp: 225, armor: 0, shield: 0, spd: 18, boost: 1.45, acc: 36, dive: 14, wave: 2, line: 'Patience, then one clean line.',
-    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 37, full: 130, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
+    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 31, full: 107, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
     a1: { id: 'hover', name: 'Hover aim', hold: true, cd: 0, text: 'Hold to hang still and look down the scope. The rifle charges to full power.' },
     a2: { id: 'mine', name: 'Drift mine', cd: 10, text: 'Leave a floating mine that bursts when an enemy comes near.' },
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
   patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 255, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
-    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 88, hps: 88, range: 24, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
+    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 112, hps: 145, range: 38, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
     a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 24, text: 'Leave a drone that heals up to two hurt teammates near it for 8 seconds.' },
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
     ult: { id: 'wind', name: 'Second Wind', cost: 1650, text: 'Brings fallen teammates near you back into the fight.' }, pass: { name: 'Scavenger', text: 'Heals 40 when anyone goes down nearby.' } }
@@ -7853,7 +7853,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 0.982, redline: 1.018, hush: 0.944, patch: 1.056 }, control: { bastille: 0.968, ironclaw: 1.027, longshot: 1.025, redline: 0.975, hush: 1.018, patch: 0.984 }, escort: { bastille: 0.966, ironclaw: 1.036, longshot: 0.989, redline: 1.011, hush: 1.026, patch: 0.978 } };
+const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.94, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.935, patch: 1.08 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.885, redline: 1.13, hush: 0.955, patch: 1.05 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
@@ -8249,8 +8249,8 @@ const BLVL = {
   hard: { turn: 7, err: 0.022, react: 0.18, duty: 1, think: 0.18, skill: 0.95, lead: 1, dodge: 1 }
 };
 // how much steadier (<1) or shakier (>1) a computer player's aim is with each gun, so that no hero is the strong one at some level only
-const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.2, patch: 0.61, bastille: 2.02, ironclaw: 0.64 } };
-const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
+const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.2, patch: 0.61, bastille: 1.75, ironclaw: 0.8 } };
+const BRANGE = { bastille: [9, 17], redline: [14, 32], hush: [18, 32], ironclaw: [5, 13], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
 function botReset(u) { Object.assign(u.bot, { tgt: null, heal: null, seeT: 0, think: HM.rnd() * 0.3, goal: null, retreat: false, last: null, lastT: -9, strafe: HM.rnd() < 0.5 ? -1 : 1, strafeT: 0, steerT: 0, dir: HV(), ex: 0, ey: 0, exv: 0, eyv: 0, gate: 0, hold: 0, spot: null, spotT: 0, ang: HM.rnd() * 6.28, hovT: 0, free: 1, mvd: null, abT: 1, stuck: 0, lastP: u.pos.clone() }); }
@@ -8269,7 +8269,8 @@ function botDecide(u) {
   b.near = 3; if (HM.t > b.strafeT) { b.strafeT = HM.t + 1.8 + R() * 3.2; b.strafe = R() < 0.4 * L.dodge ? -b.strafe : b.strafe; b.ang += b.strafe * (0.25 + R() * 0.5) * L.dodge; b.rise = R(); }
   if (u.hero === 'patch' || u.hero === 'hush' && (!b.tgt || HM.mode?.id === 'escort') || b.heal) { // supports keep near the friend who needs them, or the nearest tank
     let a = b.heal, d0 = 1e9; if (!a) for (const t of HM.units) if (t !== u && t.alive && t.team === u.team) { const d = t.pos.distanceTo(u.pos) + (t.H.role === 'tank' ? -25 : 0) + (t.H.role === 'support' ? 25 : 0); if (d < d0) { d0 = d; a = t; } }
-    if (a) { const onG = obj && a.pos.distanceTo(obj.p) < obj.r * 1.6, far = u.hero === 'patch' ? 13 : onG ? Math.min(24, obj.r * 0.9) : 24, away = best ? _hb1.subVectors(a.pos, best.pos).setY(0) : _hb1.subVectors(u.pos, a.pos).setY(0); if (away.lengthSq() < 1) away.set(Math.sin(b.ang), 0, Math.cos(b.ang)); away.normalize(); const c = Math.cos(b.ang * 0.4), s = Math.sin(b.ang * 0.4); G.set(a.pos.x + (away.x * c - away.z * s) * far * 0.8, a.pos.y + 3 + 2 * (b.rise || 0), a.pos.z + (away.z * c + away.x * s) * far * 0.8); if (onG) { _hb1.subVectors(G, obj.p); const l = Math.hypot(_hb1.x, _hb1.z), k = obj.r * 0.8; if (l > k) { G.x = obj.p.x + _hb1.x / l * k; G.z = obj.p.z + _hb1.z / l * k; } } if (!obj || a.pos.distanceTo(obj.p) < obj.r + 45 || a === b.heal) { b.fast = u.pos.distanceTo(G) > 24; return; } } }
+    if (a) { const onG = obj && a.pos.distanceTo(obj.p) < obj.r * 1.6, far = u.hero === 'patch' ? 10 : onG ? Math.min(24, obj.r * 0.9) : 24, away = best ? _hb1.subVectors(a.pos, best.pos).setY(0) : _hb1.subVectors(u.pos, a.pos).setY(0); if (away.lengthSq() < 1) away.set(Math.sin(b.ang), 0, Math.cos(b.ang)); away.normalize(); const c = Math.cos(b.ang * 0.4), s = Math.sin(b.ang * 0.4); { const ld = clamp(a.pos.distanceTo(u.pos) / 28, 0.5, 1.6); G.set(a.pos.x + a.vel.x * ld + (away.x * c - away.z * s) * far * 0.8, a.pos.y + clamp(a.vel.y * ld, -8, 8) + 3 + 2 * (b.rise || 0), a.pos.z + a.vel.z * ld + (away.z * c + away.x * s) * far * 0.8); } // where the friend will be, not where it was
+      if (onG) { _hb1.subVectors(G, obj.p); const l = Math.hypot(_hb1.x, _hb1.z), k = obj.r * 0.8; if (l > k) { G.x = obj.p.x + _hb1.x / l * k; G.z = obj.p.z + _hb1.z / l * k; } } if (!obj || a.pos.distanceTo(obj.p) < obj.r + 45 || a === b.heal) { b.fast = u.pos.distanceTo(G) > 24; return; } } }
   const far = u.hero === 'longshot' && !(obj && HM.units.filter(q => q !== u && q.alive && q.team === u.team && q.pos.distanceTo(obj.p) < obj.r * 1.4).length < 3); // the rifle stands off only while others hold the ground
   if (best) { const d = best.pos.distanceTo(u.pos), want = clamp(d, r0, r1), hold = obj && best.pos.distanceTo(obj.p) > obj.r + 30 && !far; const a0 = Math.atan2(u.pos.x - best.pos.x, u.pos.z - best.pos.z) + b.strafe * clamp(u.vel.length() * 1.25 / Math.max(want, 6), 0.35, 1.5), // a bird cannot stop, so it circles its target: always aiming for the next point round the ring
       hgt = u.hero === 'redline' ? 7 : u.hero === 'longshot' ? 14 : u.H.role === 'tank' ? 2 : 5;
@@ -8325,7 +8326,8 @@ function botThink(u, dt) {
   if (T) { const lead = g.speed ? T.pos.distanceTo(u.pos) / g.speed * L.lead : 0, k = L.err * ste * (T === b.heal ? 0.6 : 1) * (1 + 0.5 * smooth(8, 26, _hb2.subVectors(T.vel, u.vel).length())); b.exv += ((R() - 0.5) * 60 * k - b.ex * 14 - b.exv * 4) * dt * 1.6; b.eyv += ((R() - 0.5) * 60 * k - b.ey * 14 - b.eyv * 4) * dt * 1.6; if (HM.t > (b.ert || 0)) { b.ert = HM.t + 0.25 + R() * 0.5; b.ox = (R() + R() - 1) * k * 1.5; b.oy = (R() + R() - 1) * k * 1.2; } b.ex = damp(b.ex, b.ox, 5, dt); b.ey = damp(b.ey, b.oy, 5, dt);
     _hb1.copy(T.pos).addScaledVector(T.vel, lead).sub(eyeOf(u, _hb3)); if (g.id === 'cannon' && T !== b.heal) _hb1.y -= 0.3; dist = _hb1.length(); }
   else { const p = HM.t - b.lastT < 3 && b.last ? b.last : null; if (p) _hb1.subVectors(p, u.pos); else _hb1.copy(b.dir).setY(b.dir.y * 0.5); if (_hb1.lengthSq() < 0.01) aimVec(u, _hb1); }
-  const wy = Math.atan2(_hb1.x, _hb1.z) + (T ? b.ex : 0), wp = Math.atan2(_hb1.y, Math.hypot(_hb1.x, _hb1.z)) + (T ? b.ey : 0), dy = wrapPi(wy - c.yaw), dp = wp - c.pitch, mt = L.turn * dt, k = 1 - Math.exp(-(6 + 5 * L.skill) * dt); c.yaw = wrapPi(c.yaw + clamp(dy * k * 1.4, -mt, mt)); c.pitch = clamp(c.pitch + clamp(dp * k * 1.4, -mt, mt), -1.4, 1.4); off = Math.hypot(dy * Math.cos(c.pitch), dp);
+  const wy = Math.atan2(_hb1.x, _hb1.z) + (T ? b.ex : 0), wp = Math.atan2(_hb1.y, Math.hypot(_hb1.x, _hb1.z)) + (T ? b.ey : 0), ff = T && b.ffT === T ? dt * (0.5 + 0.4 * L.skill) : 0, ry = ff ? clamp(wrapPi(wy - b.ffy) / dt, -3, 3) * ff : 0, rp = ff ? clamp((wp - b.ffp) / dt, -2, 2) * ff : 0, dy = wrapPi(wy - c.yaw - ry), dp = wp - c.pitch - rp, // follows a crossing target instead of trailing behind it
+     mt = L.turn * dt, k = 1 - Math.exp(-(6 + 5 * L.skill) * dt); b.ffT = T; b.ffy = wy; b.ffp = wp; c.yaw = wrapPi(c.yaw + clamp(ry + dy * k * 1.4, -mt, mt)); c.pitch = clamp(c.pitch + clamp(rp + dp * k * 1.4, -mt, mt), -1.4, 1.4); off = Math.hypot(dy * Math.cos(c.pitch), dp);
   { const cp = Math.cos(c.pitch); c.aimPt = c.aimPt || HV(); c.aimPt.set(Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp).multiplyScalar(Math.max(dist, 6)).add(eyeOf(u, _hb3)); }
   // ----- flying: the same stick and keys as a person, through the same physics. It cannot stop, so it glides, circles, brakes into tight turns and beats its wings to climb
   c.f = c.s = c.v = 0; c.boost = false; botFly(u, dt, T);
