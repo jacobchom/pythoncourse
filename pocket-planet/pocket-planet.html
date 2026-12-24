@@ -46,7 +46,7 @@ body:not(.moved) #knob{animation:nudge 2.6s cubic-bezier(.4,0,.2,1) 1.2s infinit
 #reveal.on{opacity:1;pointer-events:auto}
 #reveal::before{content:"";position:absolute;inset:-30% -22% -30% -40%;z-index:-1;background:radial-gradient(closest-side,#060914f2 45%,#06091400);pointer-events:none}
 #reveal h1{font-size:clamp(30px,3.7vw,50px);line-height:1.06;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
-#reveal p{margin:18px 0 24px;font-size:18px;color:var(--soft);max-width:26em;text-wrap:pretty}
+#reveal p{margin:18px 0 24px;font-size:18px;color:var(--soft);max-width:20em;text-wrap:pretty}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .btn{min-height:50px;padding:0 24px;border-radius:25px;font-weight:650;background:#fff;color:#10142a}.btn:hover{background:#e3e9ff}.btn.b{background:#ffffff22;color:#fff}.btn.b:hover{background:#ffffff38}
 dialog{margin:auto;width:min(720px,calc(100vw - 28px));max-height:min(84vh,84dvh);border:0;border-radius:26px;background:#f6f4ee;color:#1b1e2b;padding:0;overflow:hidden}
@@ -4906,9 +4906,13 @@ void main(){ vec3 d=normalize(vL); vec4 n=texture(uNoise,d*.9), m=texture(uNoise
     f: COMMON + G`
 varying vec3 vL,vW; uniform vec3 uRing;
 void main(){ float r=length(vL.xz); float n=texture(uNoise,vec3(r*3.1,.5,.5)).r, m=texture(uNoise,vec3(r*11.,.2,.7)).r;
-  float a=smoothstep(1.5,1.56,r)*smoothstep(2.12,2.04,r)*(.10+.90*smoothstep(.36,.64,n*.55+m*.45))*(1.-.85*smoothstep(.02,.0,abs(r-1.86)));
+  // broad bands, fine grooves, and two dark gaps you can see space through
+  float wide=.5+.5*sin(r*31.+n*5.), fine=.5+.5*sin(r*170.+m*6.);
+  float gap=smoothstep(.0,.014,abs(r-1.70)-.012)*smoothstep(.0,.014,abs(r-1.90)-.022);
+  float a=smoothstep(1.5,1.55,r)*smoothstep(2.12,2.05,r)*gap*(.16+.62*wide)*(.55+.45*fine);
   float b=dot(vW,uSun); float d=length(vW-uSun*b); float sh=b<0.?smoothstep(.96,1.04,d):1.;
-  gl_FragColor=vec4(uRing*(.05+sh*.85)*(.35+1.1*m),a*.8*smoothstep(.5,1.1,uT)); }`
+  vec3 tone=mix(uRing*vec3(.50,.36,.30),uRing,smoothstep(.15,.85,wide*.7+fine*.3));
+  gl_FragColor=vec4(tone*(.04+sh*.95),a*smoothstep(.5,1.1,uT)); }`
   };
   var sky = {
     v: G`varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
@@ -6023,7 +6027,7 @@ void main(){ vec3 c=texture2D(uTex,vU).rgb+texture2D(uBloom,vU).rgb*.16; c*=uExp
       birds: mv(M.bird, W2.flocks.flatMap((e, i) => Array.from({ length: 9 }, (_, j) => ({ ...e, j, k: (i * 0.31 + j * 0.13) % 1 }))), () => [2.2, 4.8], { WINGS: 1 }, worldGroup, true, () => [0.93, 0.9, 0.86]),
       planes: mv(M.plane, W2.planes, (e, i) => [4.5 + i * 0.05, 99], {}, worldGroup, false),
       sats: mv(M.sat, W2.sats, (e, i) => [5.25 + i * 0.04, 99], { FREE: 1 }, spaceGroup, false),
-      station: mv(M.station, [{ n: V3(0.25, 1, 0.12).normalize(), a: V3(1, -0.25, 0).normalize(), r: 1.74, sp: 0.1, ph: 2.55, k: 0.4 }], () => [5.35, 99], { FREE: 1 }, spaceGroup, false),
+      station: mv(M.station, [{ n: V3(0.25, 1, 0.12).normalize(), a: V3(1, -0.25, 0).normalize(), r: 1.36, sp: 0.1, ph: 2.55, k: 0.4 }], () => [5.35, 99], { FREE: 1 }, spaceGroup, false),
       rockets: mv(M.rocket, [0, 1, 2].map((i) => ({ i, ph: i / 3, k: i / 3 })), () => [5.2, 99], { FREE: 1 }, worldGroup, false)
     };
     movers.station.list[0].b = movers.station.list[0].n.clone().cross(movers.station.list[0].a);
@@ -6348,7 +6352,7 @@ void main(){ vec3 c=texture2D(uTex,vU).rgb+texture2D(uBloom,vU).rgb*.16; c*=uExp
     state.zoom += (state.zoomT - state.zoom) * (1 - Math.exp(-dt * 9));
     const wide = W / H, t = Math.tan(camera.fov * Math.PI / 360), base = 1 / (t * Math.min(0.66, wide * 0.86)), z = state.zoom, d = 1 + (base - 1) / z, k = smooth(1.15, 2.6, z) * 0.82;
     const open = $("reveal").classList.contains("on") ? 1 : 0, big = W > 820, e = 1 - Math.exp(-dt * 3);
-    shiftX += ((big ? open * -0.17 : 0) - shiftX) * e;
+    shiftX += ((big ? open * -0.2 : 0) - shiftX) * e;
     shiftY += ((big ? 0.115 : 0.075 + open * 0.06) * (1 - k * 0.8) - shiftY) * (state.frames < 3 ? 1 : e);
     camera.position.set(0, k * 0.75, Math.max(d, 1.42 + k * 0.1));
     const s = shake * shake * 0.018;

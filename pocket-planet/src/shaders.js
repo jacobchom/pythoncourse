@@ -432,9 +432,13 @@ export const ring = {
   f: COMMON + G`
 varying vec3 vL,vW; uniform vec3 uRing;
 void main(){ float r=length(vL.xz); float n=texture(uNoise,vec3(r*3.1,.5,.5)).r, m=texture(uNoise,vec3(r*11.,.2,.7)).r;
-  float a=smoothstep(1.5,1.56,r)*smoothstep(2.12,2.04,r)*(.10+.90*smoothstep(.36,.64,n*.55+m*.45))*(1.-.85*smoothstep(.02,.0,abs(r-1.86)));
+  // broad bands, fine grooves, and two dark gaps you can see space through
+  float wide=.5+.5*sin(r*31.+n*5.), fine=.5+.5*sin(r*170.+m*6.);
+  float gap=smoothstep(.0,.014,abs(r-1.70)-.012)*smoothstep(.0,.014,abs(r-1.90)-.022);
+  float a=smoothstep(1.5,1.55,r)*smoothstep(2.12,2.05,r)*gap*(.16+.62*wide)*(.55+.45*fine);
   float b=dot(vW,uSun); float d=length(vW-uSun*b); float sh=b<0.?smoothstep(.96,1.04,d):1.;
-  gl_FragColor=vec4(uRing*(.05+sh*.85)*(.35+1.1*m),a*.8*smoothstep(.5,1.1,uT)); }`,
+  vec3 tone=mix(uRing*vec3(.50,.36,.30),uRing,smoothstep(.15,.85,wide*.7+fine*.3));
+  gl_FragColor=vec4(tone*(.04+sh*.95),a*smoothstep(.5,1.1,uT)); }`,
 };
 
 export const sky = {

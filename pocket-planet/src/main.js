@@ -77,7 +77,7 @@ function grow(name) {
     birds: mv(M.bird, W.flocks.flatMap((e, i) => Array.from({ length: 9 }, (_, j) => ({ ...e, j, k: (i * .31 + j * .13) % 1 }))), () => [2.2, 4.8], { WINGS: 1 }, worldGroup, true, () => [.93, .9, .86]),
     planes: mv(M.plane, W.planes, (e, i) => [4.5 + i * .05, 99], {}, worldGroup, false),
     sats: mv(M.sat, W.sats, (e, i) => [5.25 + i * .04, 99], { FREE: 1 }, spaceGroup, false),
-    station: mv(M.station, [{ n: V3(.25, 1, .12).normalize(), a: V3(1, -.25, 0).normalize(), r: 1.74, sp: .1, ph: 2.55, k: .4 }], () => [5.35, 99], { FREE: 1 }, spaceGroup, false),
+    station: mv(M.station, [{ n: V3(.25, 1, .12).normalize(), a: V3(1, -.25, 0).normalize(), r: 1.36, sp: .1, ph: 2.55, k: .4 }], () => [5.35, 99], { FREE: 1 }, spaceGroup, false),
     rockets: mv(M.rocket, [0, 1, 2].map(i => ({ i, ph: i / 3, k: i / 3 })), () => [5.2, 99], { FREE: 1 }, worldGroup, false),
   };
   movers.station.list[0].b = movers.station.list[0].n.clone().cross(movers.station.list[0].a);
@@ -181,7 +181,7 @@ function draw(m, to) { quad.material = m; renderer.setRenderTarget(to); renderer
 let shiftX = 0, shiftY = 0;
 function look(dt) {
   state.zoom += (state.zoomT - state.zoom) * (1 - Math.exp(-dt * 9)); const wide = W / H, t = Math.tan(camera.fov * Math.PI / 360), base = 1 / (t * Math.min(.66, wide * .86)), z = state.zoom, d = 1.0 + (base - 1.0) / z, k = smooth(1.15, 2.6, z) * .82;
-  const open = $('reveal').classList.contains('on') ? 1 : 0, big = W > 820, e = 1 - Math.exp(-dt * 3); shiftX += ((big ? open * -.17 : 0) - shiftX) * e; shiftY += ((big ? .115 : .075 + open * .06) * (1 - k * .8) - shiftY) * (state.frames < 3 ? 1 : e);
+  const open = $('reveal').classList.contains('on') ? 1 : 0, big = W > 820, e = 1 - Math.exp(-dt * 3); shiftX += ((big ? open * -.20 : 0) - shiftX) * e; shiftY += ((big ? .115 : .075 + open * .06) * (1 - k * .8) - shiftY) * (state.frames < 3 ? 1 : e);
   camera.position.set(0, k * .75, Math.max(d, 1.42 + k * .1)); const s = shake * shake * .018; camera.position.x += Math.sin(U.uTime.value * 71) * s; camera.position.y += Math.cos(U.uTime.value * 83) * s; shake = Math.max(0, shake - dt * 1.7);
   camera.lookAt(0, k * .80, 0); camera.setViewOffset(W, H, shiftX * W, shiftY * H, W, H); camera.updateMatrixWorld(); U.uFade.value = 1 - smooth(1.7, 2.9, z) * .75;
 }
