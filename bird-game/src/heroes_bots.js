@@ -12,7 +12,7 @@ const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
 function botReset(u) { Object.assign(u.bot, { tgt: null, heal: null, seeT: 0, think: HM.rnd() * 0.3, goal: null, retreat: false, last: null, lastT: -9, strafe: 1, strafeT: 0, steerT: 0, dir: HV(), ex: 0, ey: 0, exv: 0, eyv: 0, gate: 0, hold: 0, spot: null, spotT: 0, ang: HM.rnd() * 6.28, abT: 1, stuck: 0, lastP: u.pos.clone() }); }
 const _hb1 = HV(), _hb2 = HV(), _hb3 = HV(), _hb4 = HV(), _hbd = HV();
 const frac = u => (u.hp + u.armor) / (u.H.hp + u.H.armor);
-function botSees(u, t) { const d = t.pos.distanceTo(u.pos); if (d > ((t.quietT > 0 || t === HM.me && t.fly && ab.silent > 0.5) && t.shotT > 1 ? 60 : 190) || cloaked(t) && d > 6) return false; if (u.markUlt > HM.t) return true; if (u.bot.tgt !== t && d > 30 && u.hurtT > 1.5) { aimVec(u, _hb1); if (_hb2.subVectors(t.pos, u.pos).dot(_hb1) / d < -0.1) return false; } return hmSees(eyeOf(u, _hb3), t.pos); }
+function botSees(u, t) { const d = t.pos.distanceTo(u.pos); if (d > ((t.quietT > 0 || t === HM.me && t.fly && ab.silent > 0.5) && t.shotT > 1 ? 60 : 190) || cloaked(t) && d > 6 || t.amb && d > 45) return false; if (u.markUlt > HM.t) return true; if (u.bot.tgt !== t && d > 30 && u.hurtT > 1.5) { aimVec(u, _hb1); if (_hb2.subVectors(t.pos, u.pos).dot(_hb1) / d < -0.1) return false; } return hmSees(eyeOf(u, _hb3), t.pos); }
 function botDecide(u) {
   const b = u.bot, L = b.L, M = HM.mode, R = HM.rnd, [r0, r1] = BRANGE[u.hero]; let best = null, bs = 1e9, seen = 0, close = 0;
   for (const t of HM.units) { if (!t.alive || !foes(t, u) || !botSees(u, t)) continue; seen++; const d = t.pos.distanceTo(u.pos); if (d < 20) close++; const shared = HM.units.some(a => a !== u && a.team === u.team && a.bot && a.bot.tgt === t); const s = d * (d > r1 * 1.5 ? 1.2 : 0.7) + frac(t) * 26 + (t === b.tgt ? -9 : 0) + (shared ? -7 * L.skill : 0) + (t.H.role === 'support' ? -6 * L.skill : 0) + (t.H.role === 'tank' ? 8 : 0) + (t.lastBy === u ? -3 : 0) + (t.barOn ? 14 : 0); if (s < bs) { bs = s; best = t; } }
@@ -63,7 +63,7 @@ function botMove(u, t, d) {
 }
 function botThink(u, dt) {
   const b = u.bot, L = b.L, c = u.cmd, R = HM.rnd, H = u.H, g = H.gun; if (!b.dir) botReset(u);
-  b.think -= dt; if (b.think <= 0) { b.think += L.think * (0.8 + R() * 0.4); botDecide(u); } if (b.tgt && !b.tgt.alive) b.tgt = null; if (b.heal && !b.heal.alive) b.heal = null; if (!b.goal) botDecide(u);
+  b.think -= dt; if (b.think <= 0) { b.think += L.think * (0.8 + R() * 0.4); botDecide(u); skMind(u); } if (b.tgt && !b.tgt.alive) b.tgt = null; if (b.heal && !b.heal.alive) b.heal = null; if (!b.goal) botDecide(u);
   b.steerT -= dt; if (b.steerT <= 0) { b.steerT = 0.13; botSteer(u); }
   // ----- who to point at
   const ste = BAIM[b.lvl]?.[u.hero] ?? 1, T = b.heal && !(b.tgt && u.hero === 'hush' && frac(b.heal) > 0.8) ? b.heal : u.hero === 'patch' && b.tgt && b.tgt.pos.distanceTo(u.pos) > g.range ? null : b.tgt; b.seeT = b.tgt || b.heal ? b.seeT + dt : 0; let off = 9, dist = 40;
@@ -74,7 +74,7 @@ function botThink(u, dt) {
   { const cp = Math.cos(c.pitch); c.aimPt = c.aimPt || HV(); c.aimPt.set(Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp).multiplyScalar(Math.max(dist, 6)).add(eyeOf(u, _hb3)); }
   // ----- flying
   const go = clamp((b.dist - b.near * 0.5) / 5, 0, 1); _hb2.copy(b.dir).multiplyScalar(go); if (T && b.tgt && !b.retreat) { hmRight(u, _hb3); _hb2.addScaledVector(_hb3, b.strafe * 0.4 * L.dodge); } const fl = u.pos.y - u.groundY; if (fl < 3.2 && b.goal.y - u.groundY > 2) _hb2.y += 0.5;
-  { const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), cp = Math.max(0.25, Math.cos(c.pitch)); c.s = clamp(-_hb2.x * cy + _hb2.z * sy, -1, 1); c.f = clamp((_hb2.x * sy + _hb2.z * cy) / cp, -1, 1); c.v = clamp((_hb2.y - c.f * Math.sin(c.pitch)) / 0.85, -1, 1); } c.boost = b.fast && u.stam > (u.boosting ? 0.05 : 0.45);
+  { const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), cp = Math.max(0.25, Math.cos(c.pitch)); c.s = clamp(-_hb2.x * cy + _hb2.z * sy, -1, 1); c.f = clamp((_hb2.x * sy + _hb2.z * cy) / cp, -1, 1); c.v = clamp((_hb2.y - c.f * Math.sin(c.pitch)) / 0.85, -1, 1); } c.boost = b.fast && u.stam > (u.boosting ? 0.05 : 0.45); skHold(u, T, dt);
   // ----- shooting, with a human pause before the first shot and breaks in long bursts
   const inR = dist < (g.type === 'proj' ? g.speed * g.life * 0.8 : g.range) && (!g.fall || dist < g.fall[1] * 1.1 || g.type === 'charge'), tol = (T ? T.H.r * (g.id === 'scatter' ? 1.8 : g.id === 'cannon' ? 1.6 : 1.15) / Math.max(dist, 2) : 0) + 0.02; b.gate -= dt; if (b.gate < -0.9 - 1.1 * L.duty) b.gate = (1 - L.duty) * (0.5 + R() * 0.8);
   let fire = !!T && b.seeT > L.react * ste && off < tol * (g.id === 'beam' ? 3 : 1.25) && inR && b.gate <= 0; if (fire && T === b.tgt && (b.losT = (b.losT || 0) - dt) <= 0) { b.losT = 0.2; b.los = hmSees(eyeOf(u, _hb3), T.pos) && !(T.barOn && L.skill > 0.8 && T.barHp > 300 && u.H.role !== 'tank' && HM.units.some(q => q.alive && foes(q, u) && q !== T && q.pos.distanceTo(u.pos) < 40)); } if (T === b.tgt && b.los === false) fire = false; if (u.cloakT > 0.4 && b.retreat) fire = false;
