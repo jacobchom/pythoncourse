@@ -2,7 +2,12 @@
 // The rules run inside hmStep for every bird this page flies (skStep), and once a frame in Free flight (skFrame). Drawing, sounds and the cues are at the end.
 const SKL = { on: true, V: 46, key: '', L: [], F: { slip: 0, ln: 0, dir: 0 }, nav: { key: '' }, spots: new Map() }; // on = false switches the whole file off, for comparing balance
 // metres from the village and height above the sea: [x, z, y, radius]. Checked by script: the tube is clear of rock, ground, trees and cover all the way
-const LANES = { island: [], desert: [], arctic: [], tropics: [] };
+const LANES = {
+  island: [{ n: 'Ravine wind', p: [[-498,-215,11.4,8.4],[-478,-140,9,8.3],[-439,-76,11.4,8.0],[-408,-26,9,8.0],[-412,50,10.6,8.3],[-425,130,11.4,8.5],[-400,205,11.6,8.3],[-364,275,11.4,8.3],[-322,323,10.6,8.5]] }, { n: 'Cave wind', p: [[392,-215,62.6,8.5],[381,-173,65.7,8.5],[368,-152,62.4,4.2],[400,-87,58,4.2],[382,-29,71.6,4.9],[405,12,76.9,5.0],[396,85,91.4,5.0],[393,125,93.6,8.5],[395,165,89.5,8.5]] }],
+  desert: [{ n: 'Cave wind', p: [[-444,-299,61.6,8.2],[-447,-257,65.8,8.0],[-446,-220,45.1,7.4],[-433,-165,41.3,7.4],[-447,-108,45,7.5],[-424,-57,43.1,6.4],[-435,14,40.6,6.4],[-439,50,45.6,8.5],[-440,88,38,8.5]] }, { n: 'Slot canyon wind', p: [[369,-296,20.1,8.1],[352,-229,21.5,8.1],[346,-172,13,8.2],[378,-115,13.3,8.4],[425,-60,16.1,8.5],[482,0,12.5,8.5],[530,46,9,8.5]] }],
+  arctic: [{ n: 'Ice cave wind', p: [[-449,-232,170.1,8.1],[-451,-202,134.6,8.1],[-445,-160,86.9,6.1],[-417,-96,47.1,6.1],[-434,-49,32.7,6.3],[-413,15,38.3,6.3],[-434,65,48.7,6.6],[-435,101,60.8,8.3],[-439,131,59.6,8.3]] }, { n: 'Gorge wind', p: [[-430,170,9,8.3],[-335,225,9,8.3],[-262,277,9,8.3],[-190,330,9,8.3],[-120,372,9,8.3],[-50,410,9,8.3],[20,440,9,8.3],[90,465,9,8.3]] }],
+  tropics: [{ n: 'Cave wind', p: [[-442,-188,83.8,8.0],[-441,-150,58.3,8.0],[-440,-126,40.3,7.9],[-424,-94,23.8,7.8],[-418,-79,13.2,4.2],[-434,-33,10.3,4.2],[-432,-27,12.3,4.2],[-426,15,35.1,4.2],[-406,37,61,4.8],[-420,58,62.4,7.4],[-426,91,80.7,8.0],[-435,117,90.6,8.0],[-431,158,113.5,8.5]] }, { n: 'Gorge wind', p: [[370,412,17.4,8.3],[310,350,11.1,8.3],[240,326,9.6,8.5],[165,310,9.5,8.3],[95,322,9,8.3],[30,345,9,8.3],[-30,388,9,8.3],[-85,430,9,8.3]] }]
+};
 function laneList() {
   if (SKL.key === biomeBuilt) return SKL.L; SKL.key = biomeBuilt; SKL.L = []; if (SKL.mesh) { scene.remove(SKL.mesh); SKL.mesh.geometry.dispose(); SKL.mesh = null; } const [ox, oz] = LAND_AT[biomeBuilt] || [0, 0];
   for (const o of LANES[biomeBuilt] || []) { const c = new THREE.CatmullRomCurve3(o.p.map(([x, z, y]) => HV(x + ox, y, z + oz))), n = Math.ceil(c.getLength() / 4), len = c.getLength(), P = [], T = [], R = []; let b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
