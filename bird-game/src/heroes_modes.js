@@ -1,5 +1,5 @@
 // ================================================================ HERO MODE: arenas and the rules of each match
-const HMODES = {}; let HWAVE = 1; // raised when the second three heroes join
+const HMODES = {}; let HWAVE = 2; // raised when the second three heroes join
 // two bases on opposite sides of the village, as even as the land allows, and three objective spots on the line midway between them
 function arenaSetup(R = 300) {
   HM.C.set(village.x, village.y, village.z); HM.R = R; HM.ceil = 130; AR.extra = []; const C = HM.C, key = biomeBuilt; let A = arenaSetup.memo[key];

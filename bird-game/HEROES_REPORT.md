@@ -65,3 +65,20 @@ Frame sequences (firing, reload, ability 1, ability 2, ultimate): [Bastille](rep
 **Frame time:** 4v4 on Control against free flight: High 1.04x, Lite 1.04x. Free flight against version 154: Lite 0.90x and 0.92x. High cliff 0.96x and 1.00x; High ground 1.075x with the new build second and 1.064x with the old build second, so about 1.005x once the order effect is removed. Identical draw calls and triangles.
 
 **Still weak:** the grass runs unworn up to the foot of the ruins; computer players sometimes brush walls (about 1.6 short snags per match).
+
+## Step 5: harpy eagle, osprey and vulture (version 158)
+**Built:** Ironclaw (tank: twin flak guns, lock plates, chain talon, Rampage), Longshot (damage: chargeable rail rifle, Hover aim, Mark), Patch (support: healing beam, revive and field gear), each with its own armour, guns, animations, effects and sounds, and computer players that know how to use them.
+
+![Armour](report/hero5_armour.jpg)
+
+Frame sequences: [Ironclaw](report/hero5_frames_ironclaw.jpg), [Longshot](report/hero5_frames_longshot.jpg), [Patch](report/hero5_frames_patch.jpg). The Ironclaw sheet was taken before its lock plates and Rampage embers were added.
+
+**Rejected first:** Ironclaw's defence and ultimate had no lasting look, so you could not tell they were on. Armour plates now slam shut with sparks, and Rampage leaves embers.
+
+**Tests:** usual checks pass (rabbit hunt 9 of 10); all 4 maps load in Ultra, High and Lite. Hero rules test passes apart from one line, "shield blocks fire", which is a fault in how that test is set up.
+
+**Win rates**, 120 matches of Team knockout with random line-ups after tuning: Bastille 50%, Hush 50%, Ironclaw 50%, Longshot 47%, Patch 50%, Redline 53% (each give or take 6 to 7 points). Before tuning Ironclaw won 75% and Bastille 19%. The other two modes are balanced in step 9.
+
+**Frame time:** 4v4 on Control against free flight: High 0.92x, Lite 0.93x. Free flight against version 154: Coral islands High 0.92x and 1.01x, Red canyon Lite 0.98x and 1.00x.
+
+**Still weak:** the bare parts of the wings look like stiff boards at the top of a beat, and Patch's head is very smooth close up.

@@ -4,7 +4,7 @@ const BLVL = {
   normal: { turn: 4.4, err: 0.046, react: 0.34, duty: 0.8, think: 0.28, skill: 0.6, lead: 0.8, dodge: 0.7 },
   hard: { turn: 7, err: 0.022, react: 0.18, duty: 1, think: 0.18, skill: 0.95, lead: 1, dodge: 1 }
 };
-const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [45, 95], patch: [10, 18] }; // how close each hero likes to fight
+const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
 function botReset(u) { Object.assign(u.bot, { tgt: null, heal: null, seeT: 0, think: HM.rnd() * 0.3, goal: null, retreat: false, last: null, lastT: -9, strafe: 1, strafeT: 0, steerT: 0, dir: HV(), ex: 0, ey: 0, exv: 0, eyv: 0, gate: 0, hold: 0, spot: null, spotT: 0, ang: HM.rnd() * 6.28, abT: 1, stuck: 0, lastP: u.pos.clone() }); }
