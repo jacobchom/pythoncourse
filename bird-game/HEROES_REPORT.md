@@ -16,6 +16,8 @@ These are three frames each in a noisy test, so differences under about 10% mean
 
 **Pictures:** `report/hero0_water_movement.jpg` (moving camera over a fjord).
 
+**Win rates:** not applicable, no matches yet.
+
 **Still weak:** the change to far hill outlines is hard to notice. Real speed on a real graphics card is unknown.
 
 ## Step 1: combat core and practice range (version 155)
@@ -27,7 +29,7 @@ These are three frames each in a noisy test, so differences under about 10% mean
 
 **Free-flight speed against version 154:** Lite 0.92x and 0.94x. High 1.17x and 1.05x, but version 154 timed against itself read 1.12x and 0.95x, so no difference can be measured.
 
-**Win rates:** not applicable yet.
+**Win rates:** not applicable yet. **Fight frame time:** not measured, as there was no 4v4 fight before step 3.
 
 **Still weak:** heroes have no armour or guns to look at yet (step 2). How aiming feels can only be judged by a person.
 
@@ -37,6 +39,8 @@ These are three frames each in a noisy test, so differences under about 10% mean
 ![Armour](report/hero2_armour.jpg)
 
 Frame sequences (firing, reload, ability 1, ability 2, ultimate): [Bastille](report/hero2_frames_bastille.jpg), [Redline](report/hero2_frames_redline.jpg), [Hush](report/hero2_frames_hush.jpg). First version was rejected: wide bright rims and tube-like wing sleeves looked like plastic.
+
+**Tests, frame time and win rates:** steps 2 and 3 were released together as version 156, so the results under step 3 cover this step too. It had no timing of its own.
 
 **Still weak:** the birds' body feathers are flatter than the armour on top of them, and the falcon's folded chest plate is plain.
 
@@ -63,6 +67,8 @@ Frame sequences (firing, reload, ability 1, ability 2, ultimate): [Bastille](rep
 **Tests:** 80 even matches: 43 to 37, average 2.6 rounds and 8.5 minutes, none unfinished. Usual checks pass; all 4 maps load in Ultra, High and Lite.
 
 **Frame time:** 4v4 on Control against free flight: High 1.04x, Lite 1.04x. Free flight against version 154: Lite 0.90x and 0.92x. High cliff 0.96x and 1.00x; High ground 1.075x with the new build second and 1.064x with the old build second, so about 1.005x once the order effect is removed. Identical draw calls and triangles.
+
+**Win rates:** per-hero rates were not measured in this step; both teams had even line-ups. See step 9.
 
 **Still weak:** the grass runs unworn up to the foot of the ruins; computer players sometimes brush walls (about 1.6 short snags per match).
 
@@ -155,6 +161,8 @@ Mode columns show the 600-match and the 300-match batch; single modes are much n
 **What changed:** Hush's computer player hung back outside the cart's circle, so its team pushed one bird short and lost 96% of Escort matches against Patch; it now stays inside. Knockout fights gather in the village, not at sniping range: the average match fell from about 7 minutes to under 4. Hush's field now also makes enemies hit softer. Redline, Longshot and Patch are a little sturdier; Patch's drone and sweep heal less; Longshot loses power sooner with distance. Computer players' aim is evened out per hero on Easy and Hard.
 
 **Frame time:** Control fight, Red canyon High 1.13x free flight; Team knockout, Green isle Lite 0.95x. Free flight, Red canyon High against version 154: 0.96x and 0.97x. All 14 usual checks pass.
+
+**Pictures:** none; this step changed numbers, not looks.
 
 **Still weak:** Patch is still the better support in Escort. These are computer players: real people aim, hide and team up differently, so the numbers will shift, and only real matches can show how.
 
