@@ -54,8 +54,7 @@ body.cine .hud, body.cine #fps, body.cine .marker, body.cine .plabel, body.cine 
 #board div { display: flex; justify-content: space-between; gap: 22px; padding: 2px 0; } #board div.me { color: var(--gold); }
 #abil { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; display: flex; gap: 16px; font: 12px var(--f-data); color: var(--ink-dim); white-space: nowrap; }
 #abil kbd { font-family: var(--f-data); font-size: 11px; color: var(--ink); border: 1px solid var(--glass-edge); border-radius: 4px; padding: 0 5px; margin-right: 3px; }
-#abil .sk { position: relative; } #abil .sk i { position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: rgba(255,255,255,.15); } #abil .sk i b { display: block; height: 100%; width: 100%; background: var(--gold); }
-#abil .sk.cd { opacity: .5; } #abil .sk.on { color: var(--gold); }
+#abil .sk .chp { margin-left: 7px; vertical-align: -1px; } #abil .sk.none { color: #ff9a8a; } #abil .sk.on { color: var(--gold); }
 #scope { inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 33%, rgba(0,0,0,.55) 50%, rgba(0,0,0,.93) 66%); }
 #scope::before, #scope::after { content: ''; position: absolute; background: rgba(255,255,255,.6); }
 #scope::before { left: 50%; top: calc(50% - 24px); width: 1px; height: 48px; } #scope::after { top: 50%; left: calc(50% - 24px); height: 1px; width: 48px; }
@@ -262,6 +261,13 @@ body.hero.hfly #abil { left: 28px; right: auto; transform: none; bottom: calc(14
 @media (max-width: 480px) { #ht_roll { left: calc(48px + env(safe-area-inset-left, 0px)); bottom: calc(256px + var(--b)); } #ht_skill { left: calc(108px + env(safe-area-inset-left, 0px)); bottom: calc(256px + var(--b)); } }
 .hname { margin: 0 0 10px; font: 700 26px/1.1 var(--f-body); letter-spacing: -.01em; }
 @media (max-height: 520px) { .hname { font-size: 19px; margin-bottom: 6px; } }
+/* charges: a row of pips, the next one fills like a clock */
+.chp { display: inline-flex; gap: 4px; text-decoration: none; pointer-events: none; } .chp:empty { display: none; }
+.chp i { position: static; display: block; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); background: conic-gradient(#fff var(--f, 0%), rgba(8,14,22,.55) 0); } .chp i.f { background: var(--gold); border-color: var(--gold); }
+.none > .chp i { border-color: #ff8a7a; background: conic-gradient(#ff8a7a var(--f, 0%), rgba(8,14,22,.55) 0); }
+.ha .chp { position: absolute; top: 5px; left: 0; right: 0; justify-content: center; } .ha.none { border-color: #ff8a7a; }
+.tbtn .chp { position: absolute; bottom: 8px; left: 0; right: 0; justify-content: center; gap: 3px; } .tbtn .chp i, #htouch .chp i { width: 8px; height: 8px; } .tbtn.none { color: rgba(255,255,255,.5); border-color: #ff8a7a; }
+#htouch .chp { position: absolute; bottom: 5px; left: 0; right: 0; justify-content: center; gap: 3px; } #htouch .chp:not(:empty) ~ b { top: 12px; } #htouch :has(> .chp:not(:empty)) svg { transform: translateY(-5px); width: 25px; } #htouch .none svg { opacity: .35; } #htouch .none { border-color: #ff8a7a; }
 /* </heroes-css> */
 </style>
 
@@ -305,7 +311,7 @@ body.hero.hfly #abil { left: 28px; right: auto; transform: none; bottom: calc(14
 <div id="coach" class="hud panel" hidden><div class="n" id="coachn">1</div><div class="t" id="coacht"></div><div class="h" id="coachh"></div></div>
 <button id="pausebtn" type="button" aria-label="Pause">II</button>
 <div id="board" class="hud panel" hidden></div>
-<div id="abil" class="hud panel"><span class="sk" id="abSkill"><kbd>V</kbd><span id="abName"></span><i><b id="abFill"></b></i></span><span><kbd>Q</kbd><kbd>E</kbd>roll</span><span><kbd>X</kbd>brake</span><span><kbd>G</kbd>view</span><span><kbd>Z</kbd>zoom</span></div>
+<div id="abil" class="hud panel"><span class="sk" id="abSkill"><kbd>V</kbd><span id="abName"></span><u class="chp" id="abPip"></u></span><span class="sk"><kbd>Q</kbd><kbd>E</kbd>roll<u class="chp" id="abRollP"></u></span><span><kbd>X</kbd>brake</span><span><kbd>G</kbd>view</span><span><kbd>Z</kbd>zoom</span></div>
 <div id="keys" class="hud panel"></div>
 
 <div id="touch">
@@ -4250,14 +4256,12 @@ const MOVES = {
   osprey: { id: 'hoverdash', name: 'Hover dash', max: 3, cd: 5 }, owl: { id: 'swoop', name: 'Ghost swoop', max: 3, cd: 6 }
 };
 const SKILLS = {
-  falcon: { id: 'burst', name: 'Power burst', hold: false, cd: 7 },
-  eagle: { id: 'beat', name: 'Heavy wingbeats', hold: false, cd: 5 },
-  osprey: { id: 'hover', name: 'Hover (hold)', hold: true, cd: 0 },
-  owl: { id: 'silent', name: 'Silent glide (hold)', hold: true, cd: 0 }
+  falcon: { id: 'burst', hold: false }, eagle: { id: 'beat', hold: false },
+  osprey: { id: 'hover', hold: true }, owl: { id: 'silent', hold: true } // held for as long as you like; the charges pay for the dash or swoop
 };
 const skillOf = () => SKILLS[SPEC.kind] || SKILLS.falcon;
 const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: Math.LN2 / 1 };
-const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
+const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, phase: 0, beatT: 0, beats: 0, uses: 0, on: false, mute: false, ch: null, key: '' }, dart: { t: 0, T: 1, hov: false, pk: 0, end: 0, last: 0, d: new THREE.Vector3(), c: new THREE.Vector3() }, dry: { mv: 0, roll: 0, t: -9 }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
 const rollQ = new THREE.Quaternion(), tiltQ = new THREE.Quaternion(), _prevP = new THREE.Vector3(), _ringN = new THREE.Vector3(), _coneV = new THREE.Vector3();
 const mulSpeed = () => { if (HM.on) return 1; if (typeof net !== 'undefined' && net.players && net.players.size) return 1; const m = Number(settings.speedMul); return Math.min((m >= 1.01 ? m : 1) * (ab.boost || 1), 2000); };
@@ -4284,27 +4288,93 @@ function fxPuff(pos, color, n, spd, size, life = 0.7) {
     parts.push({ m, v, life: life * (0.6 + Math.random() * 0.4), spin: new THREE.Vector3(Math.random() * 6, Math.random() * 6, 0), feather: false, grav: 0, drag: 2.2 });
   }
 }
+// ---- charges of the person's own bird
+const mvKind = () => HM.on && HM.me ? HM.me.H.kind : SPEC.kind; // Ironclaw and Patch fly as eagles, but have their own moves
+// the charge objects that belong to the bird being flown now. In a match the move's charges are the unit's own (u.mv)
+function mvSync() {
+  const S = ab.skill, u = HM.on ? HM.me : null, k = mvKind(), M = MOVES[k] || MOVES.falcon, key = (u ? u.id + 'm' : 'f') + k;
+  if (u) { if (!u.mv || u.mv.kind && u.mv.kind !== k) u.mv = Object.assign(mkCh(M.max, M.cd), { kind: k }); S.ch = u.mv; } else if (S.key !== key) S.ch = mkCh(M.max, M.cd);
+  if (S.key !== key) { S.key = key; ab.roll.ch = mkCh(u ? 2 : 1, rollLen() + (u ? 1.8 : 0.6)); mvStop(); }
+}
+const rollLen = () => clamp(0.62 / Math.sqrt(SPEC.roll), 0.5, 0.95);
+function mvStop() { ab.skill.t = ab.dart.t = 0; ab.skill.mute = false; TAP.q = null; TAP.sp = false; TAP.f.on = TAP.f.rest = false; for (const k in TAP.down) delete TAP.down[k]; }
+function mvFresh() { mvSync(); mvStop(); ab.roll.t = 0; fillCh(ab.skill.ch); fillCh(ab.roll.ch); } // came back to life: everything refilled, nothing half done
+function mvTick(dt) {
+  mvSync(); const S = ab.skill, Rl = ab.roll, u = HM.on ? HM.me : null; if (u && HM.noCd) for (const c of [S.ch, Rl.ch]) c.t = Math.min(c.t, 0.4);
+  if (tickCh(S.ch, dt)) { mvSnd('back'); if (u) hmEv('charge', { u, slot: 'mv' }); } if (tickCh(Rl.ch, dt) && Rl.ch.max > 1) mvSnd('roll');
+}
+// time that passes while you cannot steer: dashing, dragged, down. Nothing half done may freeze and carry on later
+function mvIdle(dt) { ab.brake = ab.hover = 0; ab.silent = damp(ab.silent, 0, 3, dt); ab.skill.on = false; ab.skill.t = Math.max(0, ab.skill.t - dt); ab.roll.t = Math.max(0, ab.roll.t - dt); ab.dart.t = 0; TAP.q = null; TAP.sp = false; }
+function mvUsed() { ab.skill.uses++; if (HM.on) hmEv('move', { u: HM.me, id: MOVES[mvKind()].id }); }
+function mvDry(slot) { if (clock - ab.dry.t < 0.25 && clock >= ab.dry.t) return; ab.dry.t = clock; ab.dry[slot]++; mvSnd('dry'); } // nothing left: the button shakes and clicks
+function mvSnd(k) { // a charge is back, or there was none
+  const K = settings.sound && sfx.kit(); if (!K) return; const t0 = K.ctx.currentTime;
+  for (const [f, d, g, at] of { back: [[740, 0.09, 0.05, 0], [1110, 0.14, 0.045, 0.07]], roll: [[620, 0.07, 0.022, 0]], dry: [[150, 0.07, 0.09, 0], [120, 0.08, 0.08, 0.08]] }[k]) { const o = K.ctx.createOscillator(), a = K.ctx.createGain(), t = t0 + at; o.type = k === 'dry' ? 'triangle' : 'sine'; o.frequency.value = f; a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a).connect(K.master); o.start(t); o.stop(t + d + 0.02); }
+}
+const mvAim = out => HM.on ? aimVec(HM.me, out) : input.strike ? out.copy(strikeAim) : usingAim ? aimDir(out) : out.copy(fwd); // where you are pointing
+// Patch's beats carry friends: a push up and a little speed for teammates within 14 m. Each page moves only its own birds; the others do it when they hear of the move
+function mvLift(u) {
+  let n = 0; for (const t of HM.units) { if (t === u || !t.alive || !t.own || t.team !== u.team || t.perched || t.dash || t.pos.distanceToSquared(u.pos) > 196) continue; n++;
+    { const k = t.fly ? 7 : 13; t.vel.y = Math.max(t.vel.y, Math.min(t.vel.y + k, k + 3)); } if (t.hasteT <= 0 || t.hasteK <= 1.15) { t.hasteT = Math.max(t.hasteT, 1.5); t.hasteK = 1.15; } } // birds that fly by hovering stop themselves sooner, so they get a harder push. Never cuts a stronger haste short
+  return n;
+}
 function doRoll(dir) {
-  const Rl = ab.roll;
-  if (bird.state !== 'flying' || Rl.t > 0 || clock < Rl.cd) return;
-  Rl.T = clamp(0.62 / Math.sqrt(SPEC.roll), 0.5, 0.95); Rl.t = Rl.T; Rl.dir = dir; Rl.cd = clock + Rl.T + (HM.on ? 1.8 : 0.6);
+  const Rl = ab.roll; if (bird.state !== 'flying' || Rl.t > 0) return; mvSync(); if (!useCh(Rl.ch)) { if (Rl.ch.n < 1 && HM.on) mvDry('roll'); return; }
+  Rl.T = rollLen(); Rl.t = Rl.T; Rl.dir = dir; ab.dart.t = 0;
   axes(); bird.vel.addScaledVector(right, dir * 13); // a real sidestep: 13 m/s out of a bite, a ram or a tree trunk
   fxPuff(bird.pos, 0xdff1ff, 8, 5, 1.1, 0.6);
   sfx.fx('roll'); ab.kick = Math.max(ab.kick, 0.35);
 }
 function startSkill(sk) {
-  const S = ab.skill; S.cd = clock + sk.cd; axes();
+  const S = ab.skill; if (!useCh(S.ch)) { if (S.ch.n < 1) mvDry('mv'); return; } axes(); mvUsed();
   if (sk.id === 'burst') {
     S.T = 1.0; S.t = S.T; const d = bird.vel.lengthSq() > 4 ? _coneV.copy(bird.vel).normalize() : _coneV.copy(fwd);
-    bird.vel.addScaledVector(d, 12);
+    bird.vel.addScaledVector(d, HM.on ? 12 * clamp((80 - bird.vel.length()) / 25, 0, 1) : 12);
     spawnRing(_ringN.copy(bird.pos).addScaledVector(d, -1.5), d, 1.5, 0.8, 0xffe2a8);
     fxPuff(bird.pos, 0xffd9a0, 10, 8, 1.3, 0.7); sfx.fx('boost'); shake = Math.max(shake, 0.3); ab.kick = 1;
-  } else if (sk.id === 'beat') {
-    S.T = 1.35; S.t = S.T; S.phase = Math.PI / 2; S.beatT = 0; ab.kick = 0.5;
+  } else if (sk.id === 'beat') { // pressed again during the beats: three more follow, so no charge is wasted
+    if (S.t <= 0) { S.t = 0; S.phase = Math.PI / 2; S.beatT = S.beats = 0; } S.t += 1.35; S.T = S.t; ab.kick = 0.5; if (HM.on && mvKind() === 'vulture') mvLift(HM.me);
   }
 }
+// ---- hover dash and ghost swoop: a short dart with its own speed curve
+// free way ahead along d, in metres, so a dash stops short of a wall, a slope or the arena's edge
+function dartRoom(d, L) {
+  const p = bird.pos;
+  if (HM.on) { const r = HM.me.H.r, C = HM.C; let q = Math.min(L, hmBlock(p, d, L + r + 1) - r - 0.5); const r0 = Math.hypot(p.x - C.x, p.z - C.z), r1 = Math.hypot(p.x + d.x * q - C.x, p.z + d.z * q - C.z), lim = HM.R + 5; if (r1 > lim && r1 > r0) q *= clamp((lim - r0) / (r1 - r0), 0, 1); return q; }
+  const cl = Math.min(0.8, 0.7 * (p.y - Math.max(terrainH(p.x, p.z), SEA))), lc = LAND.length ? Math.min(1, 0.7 * landD(p.x, p.y, p.z)) : 0;
+  for (let s = 1; s <= L + 1; s++) { const x = p.x + d.x * s, y = p.y + d.y * s, z = p.z + d.z * s; let hit = y - Math.max(terrainH(x, z), SEA) < cl || LAND.length && landD(x, y, z) < lc; if (!hit) nearObstacles(x, z, o => { if (y < o.top + 0.4 && y > o.base && Math.hypot(x - o.x, z - o.z) < o.r + 0.4) hit = true; }); if (hit) return s - 1.5; }
+  return L;
+}
+function startDart(hov, d) {
+  const S = ab.skill, D = ab.dart, mul = mulSpeed(), L = hov ? 12 : 16 * mul; if (S.ch.n < 1) { mvDry('mv'); return false; } if (S.ch.gap > 0) return false;
+  D.d.copy(d); let room = dartRoom(D.d, L); if (!hov && room < 9 * mul && D.d.y < 0) { D.d.setY(0.02).normalize(); room = dartRoom(D.d, L); } // aimed at the ground close by: skim along it if (room < 2.5) { mvDry('mv'); return false; } useCh(S.ch); mvUsed(); // no room: nothing is spent
+  const v0 = bird.vel.length(), T = hov ? 0.35 : 0.45, avg = hov ? L / T / mul : Math.max(L / T / mul, v0 + 10); // a dash is 12 m whatever the speed scale says
+  D.hov = hov; D.T = D.t = T * Math.min(1, room / (avg * mul * T)); D.end = hov ? 2 : Math.max(v0, SPEC.vGlide) + 4; D.pk = Math.max(D.end, (avg - D.end / 3) * 1.5); D.last = 0; D.c.copy(hov || v0 < 2 ? D.d : _coneV.copy(bird.vel).normalize());
+  ab.kick = Math.max(ab.kick, 0.45); if (hov) { sfx.fx('roll'); spawnRing(_ringN.copy(bird.pos).addScaledVector(D.d, -0.8), D.d, 0.8, 0.45, 0xbfe6ff); fxPuff(bird.pos, 0xdff1ff, 6, 4, 1, 0.45); } else fxPuff(bird.pos, 0x8fa6c8, 5, 2, 0.9, 0.8); // the swoop makes no sound
+  return true;
+}
+// one physics step of a dart, called by physicsStep: it sets the speed itself, so it ends where it should at any frame rate
+function dartStep(dt) {
+  const D = ab.dart, v = bird.vel.length(); if (D.last && bird.vel.dot(D.c) < D.last * 0.55) { D.t = 0; return; } // hit something: let the bounce stand
+  const k = 1 - D.t / D.T, s = lerp(D.pk, D.end, k * k); D.t -= dt;
+  if (!D.hov && v > 1) { const a = D.c.angleTo(D.d); if (a > 1e-3) { _ringN.copy(D.c); if (a > 3) _ringN.add(_coneV.set(0, 0.1, 0)); D.c.lerpVectors(_ringN, D.d, Math.min(1, 10 * dt / a)).normalize(); } _rollV.copy(bird.vel).divideScalar(v); bird.q.premultiply(_dartQ.setFromUnitVectors(_rollV, D.c)); } // the body turns with the path, so the wings don't stall
+  bird.vel.copy(D.c).multiplyScalar(s); D.last = s;
+}
+const _dartQ = new THREE.Quaternion(), _rollV = new THREE.Vector3();
+// ---- taps: a dash needs a direction pressed and let go again while already hovering, so flying into a hover with W held, sliding and turning never dash
+const TAP = { down: {}, q: null, qt: 0, sp: false, f: { on: false, rest: false, t: 0, pk: 0, x: 0, y: 0 } };
+const mvHov = () => ab.skill.on && ab.hover > 0.3 && skillOf().id === 'hover' && bird.state === 'flying' && playing() && !HS.on;
+const mvGlide = () => ab.skill.on && ab.silent > 0.15 && skillOf().id === 'silent' && bird.state === 'flying' && playing() && !HS.on;
+const mvDir = c => { const K = HM.on ? hkeys : { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD' }; return c === K.fwd || c === 'ArrowUp' ? [1, 0] : c === K.back || c === 'ArrowDown' ? [-1, 0] : c === K.left || c === 'ArrowLeft' ? [0, -1] : c === K.right || c === 'ArrowRight' ? [0, 1] : null; };
+addEventListener('keydown', e => { if (e.repeat) return; if (mvDir(e.code) && mvHov()) TAP.down[e.code] = performance.now(); if (e.code === (HM.on ? hkeys.up : 'Space') && mvGlide()) TAP.sp = true; }, true);
+addEventListener('keyup', e => { const t = TAP.down[e.code]; if (t === undefined) return; if (performance.now() - t < 260 && mvHov()) { let f = 0, r = 0; for (const c in TAP.down) { const d = mvDir(c); if (d) { f += d[0]; r += d[1]; } delete TAP.down[c]; } if (f || r) { TAP.q = [f, r]; TAP.qt = clock; } } else delete TAP.down[e.code]; }, true); // two keys tapped together: one slanting dash
+function flick(dt) { // the same with the stick on a phone: a quick push that is let go at once
+  const F = TAP.f, m = Math.hypot(touchState.x, touchState.y); if (!mvHov()) { F.on = F.rest = false; return; }
+  if (!F.on && F.rest && m > 0.25) { F.on = true; F.t = F.pk = 0; } if (F.on) { F.t += dt; if (m > F.pk) { F.pk = m; F.x = touchState.x; F.y = touchState.y; } if (m <= 0.25) { F.on = false; if (F.t < 0.4 && F.pk > 0.6) { TAP.q = [F.y, F.x]; TAP.qt = clock; } } } F.rest = m <= 0.25;
+}
 function updateAbilities(dt) {
-  const fl = bird.state === 'flying' && playing(), Rl = ab.roll, S = ab.skill, sk = skillOf();
+  if (HM.on) mvSync(); else mvTick(dt); // a match ticks its charges once a frame in hmFrame, also while you are dashing
+  const fl = bird.state === 'flying' && playing(), Rl = ab.roll, S = ab.skill, sk = skillOf(), D = ab.dart;
   const K = (code, act) => HM.on ? hkOn(act) : keys.has(code);
   const hRoll = edge('rt', touchState.roll), hz = edge('z', K('KeyZ', 'zoom') || touchState.zoom);
   if (playing()) {
@@ -4325,12 +4395,18 @@ function updateAbilities(dt) {
   ab.silent = damp(ab.silent, S.on && sk.id === 'silent' ? 1 : 0, 3, dt);
   ab.stealthK = lerp(1, 0.3, ab.silent);
   if (!HM.on && wasOn && !S.on && sk.id === 'hover' && bird.state === 'flying') { axes(); bird.vel.addScaledVector(tmp.set(fwd.x, 0, fwd.z).normalize(), 6); }
-  if (!fl) { S.t = 0; }
+  if (!fl) { S.t = D.t = 0; TAP.q = null; }
+  // hover dash and ghost swoop
+  const spc = K('Space', 'up') || (HM.on ? !!hT.on.up : touchState.flap), spEdge = edge('sp', spc); flick(dt); if (D.t > 0 && D.hov && !S.on) { D.t = 0; bird.vel.multiplyScalar(0.4); }
+  if (TAP.q && clock - TAP.qt > 0.3) TAP.q = null; if (TAP.q && D.t <= 0 && S.ch.gap <= 0) { const [f, r] = TAP.q, y = HM.on ? HM.me.yaw : yawOf(bird.q), d = tmp.set(Math.sin(y) * f - Math.cos(y) * r, 0, Math.cos(y) * f + Math.sin(y) * r).normalize(); TAP.q = null; startDart(true, d); }
+  if ((TAP.sp || spEdge) && wasOn && mvGlide() && D.t <= 0) { axes(); if (startDart(false, mvAim(tmp))) S.mute = spc; } TAP.sp = false; // the press that swoops does not also flap
+  if (S.mute) { if (spc && S.on) input.flap = HFL.flap = false; else S.mute = false; }
   if (S.t > 0) {
     S.t -= dt;
-    if (sk.id === 'beat') { S.phase += dt * Math.PI * 2 / 0.45; S.beatT -= dt; if (S.beatT <= 0) { sfx.fx('beat'); S.beatT = 0.45; fxPuff(bird.pos, 0xe8f0ff, 3, 3, 1, 0.5); } }
+    if (sk.id === 'beat') { S.phase += dt * Math.PI * 2 / 0.45; S.beatT -= dt; if (S.beatT <= 0 && S.t > 0.1) { S.beats++; sfx.fx('beat'); S.beatT += 0.45; fxPuff(bird.pos, 0xe8f0ff, 3, 3, 1, 0.5);
+      if (S.beats % 3 === 0 && mvKind() === 'harpy') { axes(); const d = mvAim(_coneV); if (d.dot(fwd) < 0.2) d.copy(fwd); bird.vel.addScaledVector(d, 14); spawnRing(_ringN.copy(bird.pos).addScaledVector(d, -1.5), d, 1.6, 0.6, 0xffc9a0); sfx.fx('roll'); ab.kick = Math.max(ab.kick, 0.8); } } } // Ironclaw's third beat lunges where you aim
   }
-  if (fl && !sk.hold && vEdge && S.t <= 0 && clock >= S.cd) startSkill(sk);
+  if (fl && !sk.hold && vEdge && !(HM.on && HM.me.dragT > 0)) startSkill(sk);
   ab.kick = damp(ab.kick, 0, 3.2, dt);
   // mach: a boom every time the speed doubles past the speed of sound
   const fx = fl ? bird.fxSpeed : 0, mach = fx / 343; ab.mach = mach;
@@ -4345,8 +4421,26 @@ function updateAbilities(dt) {
   if (fl && mach >= 1 && ab.ringT <= 0) { const dv = bird.vel.lengthSq() > 4 ? _coneV.copy(bird.vel).normalize() : _coneV.copy(fwd); spawnRing(_ringN.copy(bird.pos).addScaledVector(dv, -3), dv, 1.5 + Math.min(Math.log2(mach), 5) * 0.5, 0.9, mach > 8 ? 0xe2b8ff : 0xcfeaff); ab.ringT = clamp(0.5 / (1 + Math.log2(mach)), 0.1, 0.5); }
   zoom.k = damp(zoom.k, zoom.on ? zoom.want : 1, 6, dt);
 }
+// ---- charges on screen: a row of pips, the next one filling like a clock. Touched only when something changed
+function drawPips(e, c, slot) {
+  if (!e) return; if (!c) { if (e._k) { e.innerHTML = ''; e._k = 0; e.parentElement.classList.remove('none'); } return; }
+  const g = c.n < c.max ? Math.round(clamp(1 - c.t / c.cd, 0, 1) * 16) : 0, k = 1 + c.max * 1e4 + c.n * 100 + g, dry = slot ? ab.dry[slot] : 0;
+  if (e._k !== k) {
+    if (e.children.length !== c.max) e.innerHTML = '<i></i>'.repeat(c.max); for (let i = 0; i < c.max; i++) { e.children[i].className = i < c.n ? 'f' : ''; e.children[i].style.setProperty('--f', i === c.n ? g * 6.25 + '%' : '0%'); }
+    e.parentElement.classList.toggle('none', c.n < 1); if (e._c === c && c.n === e._n + 1) { e.children[e._n].animate?.([{ transform: 'scale(2.1)', background: '#fff' }, { transform: 'none' }], 380); e.parentElement.animate?.([{ filter: 'brightness(1.7)' }, { filter: 'none' }], 380); } e._k = k; e._n = c.n; e._c = c;
+  }
+  if (e._d !== dry) { if (e._d !== undefined) e.animate?.([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], 220); e._d = dry; }
+}
+const abPip = { mv: $('abPip'), roll: $('abRollP'), tmv: null, troll: null };
+function drawAbil() { // the strip at the bottom of the screen, and the two phone buttons in Free flight
+  mvSync(); const S = ab.skill, sk = skillOf(), M = MOVES[mvKind()], h = k => hkName(hkeys[k]);
+  const n = sk.id === 'hover' ? `Hover (hold), tap ${HM.on ? h('fwd') + h('left') + h('back') + h('right') : 'WASD'} to dash` : sk.id === 'silent' ? `Silent glide (hold), ${HM.on ? h('up') : 'Space'} to swoop` : M.name; if (abDom.name.textContent !== n) abDom.name.textContent = n;
+  drawPips(abPip.mv, S.ch, 'mv'); drawPips(abPip.roll, ab.roll.ch, 'roll'); abDom.sk.classList.toggle('on', S.on || S.t > 0); if (!isTouch || HM.on) return;
+  if (!abPip.tmv) for (const [k, id] of [['tmv', 'tskill'], ['troll', 'troll']]) { const e = document.createElement('u'); e.className = 'chp'; $(id).append(e); abPip[k] = e; }
+  const t = $('tskill').firstChild, w = { burst: 'BURST', beat: 'BEAT', hover: 'HOVER', silent: 'GLIDE' }[sk.id]; if (t.data !== w) t.data = w; drawPips(abPip.tmv, S.ch, 'mv'); drawPips(abPip.troll, ab.roll.ch, 'roll');
+}
 // </moves>
-const abDom = { name: $('abName'), fill: $('abFill'), sk: $('abSkill'), scope: $('scope'), scopeTxt: $('scopeTxt'), hyper: $('hyper'), flash: $('machflash') };
+const abDom = { name: $('abName'), sk: $('abSkill'), scope: $('scope'), scopeTxt: $('scopeTxt'), hyper: $('hyper'), flash: $('machflash') };
 // sun glare and lens ghosts when you look toward the sun (skipped in Lite mode)
 const flareEls = [...document.querySelectorAll('#flare i')], FL = [[1, 640, 'rgba(255,238,200,.55)', 0.0], [1, 130, 'rgba(255,255,255,.7)', 0], [0.55, 70, 'rgba(255,200,140,.30)', 1], [0.25, 150, 'rgba(160,200,255,.18)', 1], [-0.3, 110, 'rgba(255,170,120,.22)', 1], [-0.7, 220, 'rgba(180,255,200,.12)', 1]];
 flareEls.forEach((e, i) => { const f = FL[i]; e.style.width = e.style.height = f[1] + 'px'; e.style.marginLeft = e.style.marginTop = -f[1] / 2 + 'px'; e.style.background = f[3] ? `radial-gradient(circle, ${f[2]} 0%, ${f[2].replace(/[\d.]+\)$/, '0)')} 70%)` : `radial-gradient(circle, ${f[2]} 0%, ${f[2].replace(/[\d.]+\)$/, '0)')} 62%)`; });
@@ -4382,11 +4476,7 @@ function updateAbilityFx(dt) {
   ab.flash = Math.max(0, ab.flash - dt * 2.6); abDom.flash.style.opacity = (ab.flash * 0.55).toFixed(3);
   const zf = smooth(1.15, 2.2, zoom.k); abDom.scope.style.opacity = zf.toFixed(3);
   if (zf > 0.01) abDom.scopeTxt.textContent = `×${zoom.k.toFixed(1)}`;
-  const sk = skillOf(), S = ab.skill;
-  if (abDom.name.textContent !== sk.name) abDom.name.textContent = sk.name;
-  const frac = sk.hold ? 1 : clamp(1 - (S.cd - clock) / sk.cd, 0, 1);
-  abDom.fill.style.width = (frac * 100).toFixed(0) + '%';
-  abDom.sk.classList.toggle('cd', !sk.hold && frac < 1); abDom.sk.classList.toggle('on', S.on || S.t > 0);
+  drawAbil();
 }
 
 const F = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), right = new THREE.Vector3(), va = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
@@ -4531,7 +4621,7 @@ function physicsStep(dt) {
   // ---- abilities: air brake, power burst, heavy wingbeats, hover
   if (ab.brake > 0.01 && V > 0.5) { tmp.copy(va).divideScalar(V); F.addScaledVector(tmp, -0.5 * P.rho * V * V * P.S * 1.7 * ab.brake); }
   const sk = skillOf(), SK = ab.skill;
-  if (SK.t > 0 && sk.id === 'burst') F.addScaledVector(fwd, P.m * 36 * Math.min(1, SK.t / SK.T * 2.2));
+  if (SK.t > 0 && sk.id === 'burst') F.addScaledVector(fwd, P.m * 36 * Math.min(1, SK.t / SK.T * 2.2) * (HM.on ? clamp((80 - V) / 25, 0, 1) : 1)); // arenas are small: stacked bursts level off near 80 m/s there
   if (SK.t > 0 && sk.id === 'beat') { const dn = Math.max(0, -Math.cos(SK.phase)); F.addScaledVector(up, P.m * P.g * 5.6 * dn).addScaledVector(fwd, P.m * P.g * 1.8 * dn); }
   if (ab.hover > 0.02) {
     const hk = ab.hover; F.y += P.m * P.g * hk;
@@ -4548,7 +4638,7 @@ function physicsStep(dt) {
   if (dc > EDGE_R) { const k = 4.4 * P.m * (dc - EDGE_R) / 300; F.x -= bird.pos.x / dc * k; F.z -= bird.pos.z / dc * k; if (toastTimer <= 0) toast(B.edge, 2); }
   if (bird.pos.y > 1600) F.y -= (bird.pos.y - 1600) * 0.055 * P.m;
 
-  bird.vel.addScaledVector(F, dt / P.m);
+  bird.vel.addScaledVector(F, dt / P.m); if (ab.dart.t > 0) dartStep(dt);
   // strike homing (easy mode, after a lock): nudge the flight path toward the intercept point, about 40 deg/s; you still have to aim
   if (input.strike) {
     const v = bird.vel.length(), cur = tmp.copy(bird.vel).divideScalar(v), ang = cur.angleTo(strikeAim);
@@ -6927,9 +7017,9 @@ function syncMenu() {
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
   document.querySelectorAll('.eyeset').forEach(e => { e.hidden = settings.control !== 'eyes'; }); $('eyebtn').hidden = isTouch;
   const kp = $('keys');
-  kp.innerHTML = settings.control === 'eyes' ? '<kbd>look</kbd> steer &nbsp; <kbd>stare at prey</kbd> lock on and dive &nbsp; <kbd>look at bottom edge</kbd> tuck<br><kbd>wink</kbd> dodge &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>B</kbd> re-centre &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Esc</kbd> menu' : mouseMode()
-    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
-    : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> skill &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
+  kp.innerHTML = settings.control === 'eyes' ? '<kbd>look</kbd> steer &nbsp; <kbd>stare at prey</kbd> lock on and dive &nbsp; <kbd>look at bottom edge</kbd> tuck<br><kbd>wink</kbd> dodge &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>B</kbd> re-centre &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> own move &nbsp; <kbd>Esc</kbd> menu' : mouseMode()
+    ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>right-click</kbd>/<kbd>Shift</kbd> tuck<br><kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> own move &nbsp; <kbd>Z</kbd> zoom (wheel) &nbsp; <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>WASD</kbd> steer directly &nbsp; <kbd>N</kbd> nest &nbsp; <kbd>Esc</kbd> menu'
+    : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck &nbsp; <kbd>Q</kbd><kbd>E</kbd> dodge &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>G</kbd> bird&#39;s-eye view &nbsp; <kbd>V</kbd> own move &nbsp; <kbd>Z</kbd> zoom &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
 }
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
@@ -7457,8 +7547,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 // ---------------------------------------------------------------- world (re)building
 const loading = $('loading');
 $('howto').innerHTML = isTouch
-  ? '<div><b>Steer</b>Left stick. Let go to fly straight.</div><div><b>Climb</b>Hold FLAP, or circle in rising air (green).</div><div><b>Land</b>Stop flapping and touch down slowly. Stick walks, TUCK runs, hold FLAP to take off.</div><div><b>Hunt</b>Stick down, hold TUCK, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>'
-  : '<div><b>Steer</b>Move the mouse. Your bird flies to the circle. Or <kbd>WASD</kbd>.</div><div><b>Climb</b>Hold <kbd>Space</kbd> to flap. Let go to glide.</div><div><b>Land</b>Stop flapping and touch down slowly. <kbd>W</kbd> walks, <kbd>Shift</kbd> runs, hold <kbd>Space</kbd> to take off.</div><div><b>Hunt</b>Hold <kbd>right-click</kbd>/<kbd>Shift</kbd>, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>';
+  ? '<div><b>Steer</b>Left stick. Let go to fly straight.</div><div><b>Climb</b>Hold FLAP, or circle in rising air (green).</div><div><b>Land</b>Stop flapping and touch down slowly. Stick walks, TUCK runs, hold FLAP to take off.</div><div><b>Moves</b>Dots on a button show the uses left; they refill. Osprey: hold HOVER and flick the stick to dash. Owl: hold GLIDE and tap FLAP to swoop.</div><div><b>Hunt</b>Stick down, hold TUCK, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>'
+  : '<div><b>Steer</b>Move the mouse. Your bird flies to the circle. Or <kbd>WASD</kbd>.</div><div><b>Climb</b>Hold <kbd>Space</kbd> to flap. Let go to glide.</div><div><b>Land</b>Stop flapping and touch down slowly. <kbd>W</kbd> walks, <kbd>Shift</kbd> runs, hold <kbd>Space</kbd> to take off.</div><div><b>Moves</b><kbd>V</kbd> is your bird\'s own move, <kbd>Q</kbd><kbd>E</kbd> dodge. Dots show the uses left; they refill. Osprey: hold <kbd>V</kbd>, tap <kbd>WASD</kbd> to dash. Owl: hold <kbd>V</kbd>, tap <kbd>Space</kbd> to swoop.</div><div><b>Hunt</b>Hold <kbd>right-click</kbd>/<kbd>Shift</kbd>, dive through the red diamond. Eating fills Food.</div><div><b>Survive</b>Skim water to drink. Shelter in trees or your nest. Red edges: something is hunting you.</div>';
 if (isTouch) $('starthint').textContent = settings.tutorialDone ? 'Tap II to pause and change settings.' : 'A short tutorial guides your first flight. Tap II to pause and change settings.';
 else if (settings.tutorialDone) $('starthint').textContent = 'Esc pauses: survival level, predators, weather and more. Replay the tutorial from there.';
 function clearWorld() {
@@ -7515,7 +7605,7 @@ function boot() {
   buildPickers(); syncPickers();
   buildWorld(() => {
     $('go').focus();
-    window.__updraft = { HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
+    window.__updraft = { get clock() { return clock; }, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
       HM, HFL, HEROES, HTUNE, HUD, HP, HSET, setWave(n) { HWAVE = n; }, hmEnter, hmLeave, hmStep, hmTick, spawnUnit, knockout, hurt, AR, hmBlock, hmFloor,
       LAND, landD, landTop, landRay, footH, nearTrees: (x, z, r) => { let n = 0; nearObstacles(x, z, o => { if ((o.leafy || o.kind === "tree") && Math.hypot(o.x - x, o.z - z) < r) n++; }); return n; },
       weeds: () => weeds, boats: () => boats, lines: () => lineAt,
@@ -7569,12 +7659,12 @@ const HEROES = {
     ult: { id: 'dome', name: 'Iron Sky', cost: 1500, text: 'A dome that no enemy shot can enter, for 9 seconds.' }, pass: { name: 'Heavy frame', text: 'Knocked back half as far.' } },
   redline: { name: 'Redline', bird: 'Peregrine falcon', kind: 'falcon', role: 'damage', scale: 1.5, r: 0.98, hp: 215, armor: 0, shield: 0, spd: 21, boost: 1.55, acc: 44, dive: 22, wave: 1, line: 'If you can read the paint, she has already passed you.',
     gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 7.4, rate: 13, mag: 42, reload: 1.25, range: 140, fall: [28, 70, 0.4], spread: 0.017, kick: 0.25 },
-    a1: { id: 'burner', name: 'Afterburner', cd: 7, text: 'A hard shove forward and 2.2 seconds of extra speed.' },
+    a1: { id: 'burner', name: 'Afterburner', cd: 7, max: 2, text: 'A hard shove forward and 2.2 seconds of extra speed. Holds two uses.' },
     a2: { id: 'stoop', name: 'Stoop strike', cd: 8, text: 'Dive along your aim. The faster you are going, the harder it hits.' },
     ult: { id: 'sonic', name: 'Sound Barrier', cost: 1650, text: 'One supersonic pass that hits everyone along its line.' }, pass: { name: 'Slipstream', text: 'Wing guns do up to 20% more at speed.' } },
   hush: { name: 'Hush', bird: 'Barn owl', kind: 'owl', role: 'support', scale: 1.6, r: 1.0, hp: 200, armor: 0, shield: 25, spd: 18, boost: 1.45, acc: 38, dive: 12, wave: 1, line: 'You will not hear help coming. Neither will they.',
     gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 24, heal: 32, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
-    a1: { id: 'cloak', name: 'Silent cloak', cd: 15, text: 'Fade from sight and fly faster for 4 seconds. Shooting ends it.' },
+    a1: { id: 'cloak', name: 'Silent cloak', cd: 15, text: 'Fade from sight and fly faster for 8 seconds. Shooting ends it.' },
     a2: { id: 'slow', name: 'Hush field', cd: 9, weak: 0.7, text: 'Throw a field. Enemies inside fly slower and hit softer.' },
     ult: { id: 'watch', name: 'Night Watch', cost: 1500, text: 'Heals and speeds up every teammate near you for 6 seconds.' }, pass: { name: 'Soft feathers', text: 'Shield starts to recharge sooner.' } },
   ironclaw: { name: 'Ironclaw', bird: 'Harpy eagle', kind: 'harpy', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 150, shield: 0, spd: 16.5, boost: 1.5, acc: 34, dive: 12, wave: 2, line: 'Comes in close and does not leave.',
@@ -7663,12 +7753,13 @@ function hmTop(o, x, z) { const px = x - o.x, pz = z - o.z; if (!o.box) return p
 const aimVec = (u, out) => { const c = Math.cos(u.pitch); return out.set(Math.sin(u.yaw) * c, Math.sin(u.pitch), Math.cos(u.yaw) * c); };
 const hmRight = (u, out) => out.set(-Math.cos(u.yaw), 0, Math.sin(u.yaw));
 function newUnit(hero, team, o = {}) {
-  const H = HEROES[hero], u = { id: HM.nextId++, hero, H, team, name: H.name, pos: HV(), vel: HV(), yaw: 0, pitch: 0, own: true, bot: null, alive: true, cmd: { f: 0, s: 0, v: 0, yaw: 0, pitch: 0, fire: false, a1: false, a2: false, ult: false, boost: false, reload: false, melee: false, aimPt: null }, prev: {}, k: 0, d: 0, as: 0, dmgOut: 0, healOut: 0, blocked: 0, streak: 0, objT: 0, ult: 0, hits: new Map(), ...o };
+  const H = HEROES[hero], u = { id: HM.nextId++, hero, H, team, name: H.name, pos: HV(), vel: HV(), yaw: 0, pitch: 0, own: true, bot: null, alive: true, cmd: { f: 0, s: 0, v: 0, yaw: 0, pitch: 0, fire: false, a1: false, a2: false, ult: false, boost: false, mv: false, reload: false, melee: false, aimPt: null }, prev: {}, k: 0, d: 0, as: 0, dmgOut: 0, healOut: 0, blocked: 0, streak: 0, objT: 0, ult: 0, hits: new Map(), ...o };
   resetUnit(u); HM.units.push(u); return u;
 }
 function resetUnit(u) {
   const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
-  u.hits.clear(); u.vel.set(0, 0, 0);
+  Object.assign(u, { mvS: null, quietT: 0 }); if (u.mv && u.mv.kind === H.kind) fillCh(u.mv); else { const M = MOVES[H.kind]; u.mv = mkCh(M.max, M.cd); u.mv.kind = H.kind; } // the same object is kept from life to life: ab.skill.ch may point at it
+  u.ch1 = H.a1.max > 1 ? mkCh(H.a1.max, H.a1.cd) : null; u.hits.clear(); u.vel.set(0, 0, 0);
 }
 const maxHp = u => u.H.hp + u.H.armor + u.H.shield, curHp = u => u.hp + u.armor + u.shield + u.extraArmor;
 const eyeOf = (u, out) => out.set(u.pos.x, u.pos.y + 0.32 * u.H.scale, u.pos.z);
@@ -7678,7 +7769,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { longshot: 0.97, redline: 1.03, hush: 0.96, patch: 1.04 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 1.038, redline: 0.962, hush: 1.014, patch: 0.988 }, escort: { longshot: 0.992, redline: 1.008, hush: 1.04, patch: 0.963 } };
+const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 0.982, redline: 1.018, hush: 0.944, patch: 1.056 }, control: { bastille: 0.968, ironclaw: 1.027, longshot: 1.025, redline: 0.975, hush: 1.018, patch: 0.984 }, escort: { bastille: 0.966, ironclaw: 1.036, longshot: 0.989, redline: 1.011, hush: 1.026, patch: 0.978 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
@@ -7815,7 +7906,7 @@ const HAB = {
   slam(u) { u.dash = { k: 'slam', t: 0, T: 1.5, d: aimVec(u, HV()), sp: 40 }; u.dash.d.y = Math.min(u.dash.d.y, 0.1); u.dash.d.normalize(); },
   burner(u) { aimVec(u, _md); u.vel.addScaledVector(_md, 14); u.hasteT = 2.2; u.hasteK = 1.6; u.burnT = 2.2; },
   stoop(u) { u.dash = { k: 'stoop', t: 0, T: 1.15, d: aimVec(u, HV()), sp: Math.max(34, u.vel.length() + 16), hit: false }; },
-  cloak(u) { u.cloakT = 4; u.hasteT = 4; u.hasteK = 1.35; for (const t of HM.units) if (t.bot && t.bot.tgt === u) t.bot.tgt = null; },
+  cloak(u) { u.cloakT = 8; u.hasteT = 8; u.hasteK = 1.35; for (const t of HM.units) if (t.bot && t.bot.tgt === u) t.bot.tgt = null; },
   slow(u) { const m = clearMuzzle(u, muzzle(u, 0, _mo).clone()), d = shotDir(u, m, 0, HV()); HM.shots.push({ k: 'slow', u, team: u.team, p: m, v: d.multiplyScalar(48), grav: 8, life: 1.1, g: { pr: 0.3 }, t: 0, id: HM.nextId++ }); },
   grapple(u) { const m = clearMuzzle(u, muzzle(u, 0, _mo).clone()), d = shotDir(u, m, 0, HV()); HM.shots.push({ k: 'hook', u, team: u.team, p: m, v: d.multiplyScalar(78), life: 0.46, g: { pr: 0.7 }, t: 0, id: HM.nextId++ }); },
   plate(u) { u.plateT = 3.5; u.extraArmor = 75; },
@@ -7835,11 +7926,16 @@ function revive(t) { const p = t.diedAt.clone(); p.y = Math.max(p.y, hmFloor(p.x
 function useAbility(u, slot) {
   const A = u.H[slot], F = HAB[A.id];
   if (slot === 'ult') { if (u.ult < A.cost - 0.01 && !HM.noCd) return; u.ult = 0; F(u); u.ultN = (u.ultN || 0) + 1; hmEv('ult', { u, id: A.id }); return; }
-  const cd = slot === 'a1' ? 'cd1' : 'cd2'; if (u[cd] > 0) return; F(u); u[cd] = HM.noCd ? 0.4 : A.cd; if (u.cloakT > 0 && A.id !== 'cloak') u.cloakT = 0; hmEv('ability', { u, id: A.id });
+  const cd = slot === 'a1' ? 'cd1' : 'cd2', ch = slot === 'a1' ? u.ch1 : null; if (u[cd] > 0 || ch && !useCh(ch)) return; F(u); u[cd] = ch ? (ch.n ? 0 : ch.t) : HM.noCd ? 0.4 : A.cd; if (u.cloakT > 0 && A.id !== 'cloak') u.cloakT = 0; hmEv('ability', { u, id: A.id });
+}
+// charges come back one at a time. For an ability that stacks, cd1 still means 'time until it can be used', so it is 0 while any charge is left
+function tickMoves(u, dt) {
+  if (!(u === HM.me && u.fly)) { if (HM.noCd) u.mv.n = u.mv.max; if (tickCh(u.mv, dt) && u === HM.me) hmEv('charge', { u, slot: 'mv' }); } // your own flown bird's move is kept by updateAbilities
+  if (u.ch1) { if (HM.noCd) u.ch1.n = u.ch1.max; if (tickCh(u.ch1, dt) && u === HM.me) hmEv('charge', { u, slot: 'a1' }); u.cd1 = u.ch1.n ? 0 : u.ch1.t; }
 }
 function stepAbilities(u, dt) {
   const c = u.cmd, p = u.prev, ok = u.stunT <= 0 && !u.channel && HM.canFight(u);
-  u.cd1 = Math.max(0, u.cd1 - dt); u.cd2 = Math.max(0, u.cd2 - dt);
+  u.cd1 = Math.max(0, u.cd1 - dt); u.cd2 = Math.max(0, u.cd2 - dt); tickMoves(u, dt);
   const h1 = HAB[u.H.a1.id]; if (h1.hold) h1.hold(u, ok && c.a1 && !u.dash, dt); else if (ok && c.a1 && !p.a1 && !u.dash) useAbility(u, 'a1');
   if (ok && c.a2 && !p.a2 && !u.dash) useAbility(u, 'a2'); if (ok && c.ult && !p.ult && !u.dash) useAbility(u, 'ult');
   if (ok && c.melee && !p.melee && u.meleeT <= 0 && !u.dash) { u.meleeT = 0.9; hmEv('melee', { u }); aimVec(u, _md); for (const t of HM.units) if (t.alive && foes(t, u)) { _hs.subVectors(t.pos, u.pos); const L = _hs.length(); if (L < 3.2 + t.H.r && _hs.dot(_md) / L > 0.5 && hmSees(u.pos, t.pos)) { hurt(t, 35, u, { kind: 'talon' }); push(t, _md.x * 4, 1.5, _md.z * 4); break; } } }
@@ -7849,26 +7945,47 @@ function stepAbilities(u, dt) {
 }
 
 // ---------------------------------------------------------------- flight: point where you look, W along it, let go and you hover. Dives build speed, climbs cost it
-const _mw = HV(), _mf = HV(), _ms = HV();
+const _mw = HV(), _mf = HV(), _ms = HV(), _mq = HV();
+// where the controls ask a hovering bird to go, at most 1 long
+function wishDir(u, out) { const c = u.cmd; aimVec(u, _mf); hmRight(u, _ms); out.set(0, 0, 0).addScaledVector(_mf, c.f).addScaledVector(_ms, c.s); out.y += c.v * 0.85; const l = out.length(); if (l > 1) out.divideScalar(l); return out; }
+// movement moves for birds on the hover flight model. They cover the same ground as the flown ones: a burst gains about 45 m, a dart 12 m, three wingbeats about 10 m of height
+const HBEAT = 0.45; // seconds per wingbeat
+function startMv(u) {
+  if (!useCh(u.mv)) return; const id = MOVES[u.H.kind].id, d = wishDir(u, HV()); if (d.lengthSq() < 0.05) aimVec(u, d); d.normalize(); u.mvN = (u.mvN || 0) + 1; u.perched = false;
+  if (id === 'burst') { u.mvS = { id, t: 1, d }; u.vel.addScaledVector(d, 12); } else if (id === 'beat') u.mvS = { id, t: HBEAT * 3, d }; else if (id === 'hoverdash') u.mvS = { id, t: 0.35, d, v: Math.min(u.vel.length(), 12) }; else { u.mvS = { id, t: 0.5, d }; u.quietT = 1.6; }
+  if (id === 'beat' && u.H.kind === 'vulture' && typeof mvLift === 'function') mvLift(u); hmEv('move', { u, id });
+}
+// adds the move to the wanted velocity in _mw. Returns the speed this bird may hold while it lasts
+function stepMv(u, dt, sp) {
+  const S = u.mvS, d = S.d, was = S.t; S.t -= dt; if (S.t <= 0) u.mvS = null;
+  if (S.id !== 'hoverdash' && S.id !== 'beat' && _mw.lengthSq() < 1) _mw.addScaledVector(d, sp); // hands off the controls: it still goes
+  if (S.id === 'burst') { u.vel.addScaledVector(d, 28 * Math.min(1, was * 2.2) * dt); return sp; }
+  if (S.id === 'swoop') { u.vel.addScaledVector(d, 44 * dt); return sp; }
+  if (S.id === 'hoverdash') { u.vel.copy(d).multiplyScalar(S.t > 0 ? 34 : Math.max(S.v, 6)); _mw.copy(u.vel); return 40; }
+  const dn = Math.max(0, -Math.cos(Math.PI / 2 + (HBEAT * 3 - was) / HBEAT * 6.2832)); _mw.y += 6 + 9 * dn; _mw.x += d.x * 5; _mw.z += d.z * 5; // lift comes on each downstroke
+  if (u.H.kind === 'harpy' && was > HBEAT * 0.7 && S.t <= HBEAT * 0.7) u.vel.addScaledVector(d, 14); // the harpy throws its last beat forwards
+  return sp + 9;
+}
 // the tail wind that carries a bird out of its base and back to the fight. It drops as soon as they shoot, are hit, or come near an enemy
 const HRUSH = 47; function rushOn(u, dt) { if (u.rush <= 0 || HM.mode?.frozen?.(u)) return false; u.rush -= dt; if (!u.rushV) { u.rushV = rushSpeed(u); u.rushAt = HM.t; } if (u.shotT < 0.2 || u.hurtT < 0.3 && HM.t - (u.rushAt || 0) > 0.5) u.rush = 0; else for (const t of HM.units) if (t.alive && foes(t, u) && !cloaked(t) && t.pos.distanceToSquared(u.pos) < 4900) { u.rush = 0; break; } const g = HM.mode?.goal?.(u); if (g && Math.hypot(g.p.x - u.pos.x, g.p.z - u.pos.z) < g.r + 30) u.rush = 0; return u.rush > 0; }
 function moveUnit(u, dt) {
   const H = u.H, c = u.cmd, turn = u.stunT > 0 ? 0 : 1; if (turn) { u.yaw = c.yaw; u.pitch = clamp(c.pitch, -1.45, 1.45); }
-  u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'weakT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT']) if (u[k] > 0) u[k] -= dt; if (u.hasteT <= 0) u.hasteK = 1; if (u.slowT <= 0) u.slowK = 1; if (u.plateT <= 0 && u.extraArmor > 0) u.extraArmor = Math.max(0, u.extraArmor - 60 * dt);
+  u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'weakT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT', 'quietT']) if (u[k] > 0) u[k] -= dt; if (u.hasteT <= 0) u.hasteK = 1; if (u.slowT <= 0) u.slowK = 1; if (u.plateT <= 0 && u.extraArmor > 0) u.extraArmor = Math.max(0, u.extraArmor - 60 * dt);
   if (H.shield && u.hurtT > (u.hero === 'hush' ? 2.2 : 3)) u.shield = Math.min(H.shield, u.shield + 30 * dt);
   charge(u, dt * 4.5);
+  if (u.dash || u.dragT > 0 || u.stunT > 0) u.mvS = null; const go = c.mv && !u.prev.mv; u.prev.mv = c.mv;
   if (u.dragT > 0 && u.dragBy) { u.dragT -= dt; const b = u.dragBy; aimVec(b, _mf); _mw.copy(b.pos).addScaledVector(_mf, 4.2); _ms.subVectors(_mw, u.pos); const L = _ms.length(); if (L < 1.2 || !b.alive) u.dragT = 0; u.vel.copy(_ms).multiplyScalar(Math.min(1, 46 / Math.max(L * 6, 1)) * 6); if (u.dragT <= 0) { u.dragBy = null; u.vel.multiplyScalar(0.25); } }
   else if (u.dash) stepDash(u, dt);
   else if (u.fly) { u.dragT = 0; flyUnit(u, dt); hmEdge(u, dt); return; }
   else {
-    aimVec(u, _mf); hmRight(u, _ms); const f = turn * c.f, s = turn * c.s, v = turn * c.v;
+    if (go && turn && !u.mvS && HM.canFight(u)) startMv(u); aimVec(u, _mf); hmRight(u, _ms); const f = turn * c.f, s = turn * c.s, v = turn * c.v;
     _mw.set(0, 0, 0).addScaledVector(_mf, f).addScaledVector(_ms, s); _mw.y += v * 0.85; const wl = _mw.length(); if (wl > 1) _mw.divideScalar(wl);
     const bo = c.boost && (f > 0.1 || s || v) && u.stam > 0.02 && u.slowT <= 0 && u.scope < 0.3; u.boosting = bo; u.stam = clamp(u.stam + (bo && u.burnT <= 0 ? -dt / 3.6 : u.boostRest > 0.6 ? dt / 4.2 : 0), 0, 1); u.boostRest = bo ? 0 : (u.boostRest || 0) + dt; if (u.stam <= 0.02) u.stam = 0;
     let sp = H.spd * (bo ? H.boost : 1) * u.hasteK * (u.slowT > 0 ? u.slowK : 1) * (u.barOn ? 0.72 : 1) * (1 - 0.72 * u.scope) * (f < -0.1 ? 0.85 : 1) * (HM.mode?.speedK?.(u) || 1);
     const dv = f > 0 ? -_mf.y * f : 0; sp *= dv < 0 ? 1 + dv * 0.3 : 1; sp += dv > 0 ? H.dive * dv : 0;
     if (u.rush > 0 && wl > 0.05 && rushOn(u, dt)) { sp = Math.max(sp, u.rushV); u.boosting = true; }
-    _mw.multiplyScalar(sp); const now = u.vel.length(), want = wl > 0.05; let acc = H.acc * (bo ? 1.25 : 1);
-    if (want && now > sp + 1) { // carrying speed out of a dive or a burst: turn it quickly, lose it slowly
+    _mw.multiplyScalar(sp); let mv = !!u.mvS; if (mv) { sp = stepMv(u, dt, sp); u.boosting = true; } const now = u.vel.length(), want = wl > 0.05 || mv; let acc = H.acc * (bo ? 1.25 : 1);
+    if (want && now > sp + 1 && _mw.lengthSq() > 0.01) { // carrying speed out of a dive or a burst: turn it quickly, lose it slowly
       const keep = Math.max(sp, now - 11 * dt); _mw.normalize().multiplyScalar(keep); acc *= 1.5; }
     _ms.subVectors(_mw, u.vel); const L = _ms.length(), q = Math.min(L, acc * (want ? 1 : 0.85) * dt * (0.45 + 0.55 * Math.min(1, L / 6))); if (L > 1e-4) u.vel.addScaledVector(_ms, q / L); u.thrust = want ? 1 : 0;
     u.idle = want || c.fire ? 0 : u.idle + dt;
@@ -7917,7 +8034,7 @@ function hmStep(dt) {
     if (!u.own) { u.remote?.(u, dt); continue; }
     if (!u.alive) { u.deadT += dt; u.vel.y -= 14 * dt; u.vel.multiplyScalar(Math.exp(-0.6 * dt)); u.pos.addScaledVector(u.vel, dt); const f = hmFloor(u.pos.x, u.pos.y, u.pos.z) + 0.3; if (u.pos.y < f) { u.pos.y = f; u.vel.multiplyScalar(0.4); u.vel.y = 0; } u.respawnT -= dt; if (u.respawnT <= 0 && !HM.over) spawnUnit(u); continue; }
     if (u.bot) botThink(u, dt); if (u.drive) u.drive(u, dt);
-    if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = false; }
+    if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = false; }
     act.push(u); }
   for (const u of act) if (u.alive) stepAbilities(u, dt);
   for (const u of act) if (u.alive) moveUnit(u, dt);
@@ -7943,7 +8060,7 @@ const _hfq = new THREE.Quaternion(), HFLY = { eagle: ['eagle', {}], harpy: ['eag
 const hfWants = () => settings.hfly !== 'hover';
 function hfSpec(kind) { // your hero's bird: weight, wings, speeds and special move
   if (HFL.kind === kind) return; HFL.kind = kind; const k = kind ? HFLY[kind] || HFLY.eagle : null; SPEC = k ? { ...SPECIES[k[0]], ...k[1] } : SPECIES[settings.species] || SPECIES.falcon; for (const q of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA']) P[q] = SPEC[q];
-  Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.roll.t = ab.roll.cd = 0; ab.hover = ab.silent = ab.brake = 0; ab.boost = 1; ab.prev = {}; zoom.on = false; if (kind) abilKeys();
+  mvStop(); ab.skill.on = false; ab.roll.t = 0; ab.hover = ab.silent = ab.brake = 0; ab.boost = 1; ab.prev = {}; zoom.on = false; if (kind) abilKeys();
 }
 const hfDodge = u => u === HM.me && u.fly && ab.roll.t > 0 && ab.roll.T - ab.roll.t < 0.4; // the first part of a roll cannot be hit
 function abilKeys() { for (const [k, i] of [['skill', 0], ['rollL', 1], ['rollR', 2], ['brake', 3], ['view', 4], ['zoom', 5]]) { const e = $('abil').querySelectorAll('kbd')[i]; if (e) e.textContent = HM.on ? hkName(hkeys[k]) : 'VQEXGZ'[i]; } }
@@ -7956,7 +8073,7 @@ function hfInput(u, dt) {
   if (gaze.live && Math.abs(gaze.wink) > 0.16 && clock > gaze.winkCd && settings.eyeWink) { gaze.winkCd = clock + 1.2; doRoll(Math.sign(gaze.wink)); }
   if (held) { p = r = 0; flap = dive = false; }
   HFL.p = p; HFL.r = r; HFL.man = Math.abs(p) > 0.05 || Math.abs(r) > 0.05; HFL.flap = flap; HFL.dive = dive;
-  if (!HM.frozenMe && u.alive && !u.dash) updateAbilities(dt); else ab.brake = ab.hover = 0; u.vel.copy(bird.vel);
+  if (!HM.frozenMe && u.alive && !u.dash) updateAbilities(dt); else mvIdle(dt); u.vel.copy(bird.vel);
 }
 // one simulation step, in place of moveUnit
 function flyUnit(u, dt) {
@@ -8002,14 +8119,14 @@ const BLVL = {
   hard: { turn: 7, err: 0.022, react: 0.18, duty: 1, think: 0.18, skill: 0.95, lead: 1, dodge: 1 }
 };
 // how much steadier (<1) or shakier (>1) a computer player's aim is with each gun, so that no hero is the strong one at some level only
-const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.14, patch: 0.635, bastille: 2.02, ironclaw: 0.64 } };
+const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.2, patch: 0.61, bastille: 2.02, ironclaw: 0.64 } };
 const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
 function botReset(u) { Object.assign(u.bot, { tgt: null, heal: null, seeT: 0, think: HM.rnd() * 0.3, goal: null, retreat: false, last: null, lastT: -9, strafe: 1, strafeT: 0, steerT: 0, dir: HV(), ex: 0, ey: 0, exv: 0, eyv: 0, gate: 0, hold: 0, spot: null, spotT: 0, ang: HM.rnd() * 6.28, abT: 1, stuck: 0, lastP: u.pos.clone() }); }
 const _hb1 = HV(), _hb2 = HV(), _hb3 = HV(), _hb4 = HV(), _hbd = HV();
 const frac = u => (u.hp + u.armor) / (u.H.hp + u.H.armor);
-function botSees(u, t) { const d = t.pos.distanceTo(u.pos); if (d > (t === HM.me && t.fly && ab.silent > 0.5 && t.shotT > 1 ? 60 : 190) || cloaked(t) && d > 6) return false; if (u.markUlt > HM.t) return true; if (u.bot.tgt !== t && d > 30 && u.hurtT > 1.5) { aimVec(u, _hb1); if (_hb2.subVectors(t.pos, u.pos).dot(_hb1) / d < -0.1) return false; } return hmSees(eyeOf(u, _hb3), t.pos); }
+function botSees(u, t) { const d = t.pos.distanceTo(u.pos); if (d > ((t.quietT > 0 || t === HM.me && t.fly && ab.silent > 0.5) && t.shotT > 1 ? 60 : 190) || cloaked(t) && d > 6) return false; if (u.markUlt > HM.t) return true; if (u.bot.tgt !== t && d > 30 && u.hurtT > 1.5) { aimVec(u, _hb1); if (_hb2.subVectors(t.pos, u.pos).dot(_hb1) / d < -0.1) return false; } return hmSees(eyeOf(u, _hb3), t.pos); }
 function botDecide(u) {
   const b = u.bot, L = b.L, M = HM.mode, R = HM.rnd, [r0, r1] = BRANGE[u.hero]; let best = null, bs = 1e9, seen = 0, close = 0;
   for (const t of HM.units) { if (!t.alive || !foes(t, u) || !botSees(u, t)) continue; seen++; const d = t.pos.distanceTo(u.pos); if (d < 20) close++; const shared = HM.units.some(a => a !== u && a.team === u.team && a.bot && a.bot.tgt === t); const s = d * (d > r1 * 1.5 ? 1.2 : 0.7) + frac(t) * 26 + (t === b.tgt ? -9 : 0) + (shared ? -7 * L.skill : 0) + (t.H.role === 'support' ? -6 * L.skill : 0) + (t.H.role === 'tank' ? 8 : 0) + (t.lastBy === u ? -3 : 0) + (t.barOn ? 14 : 0); if (s < bs) { bs = s; best = t; } }
@@ -8039,6 +8156,25 @@ function botSteer(u) {
   for (const [dy, de] of BDIRS) { const y = yaw + dy, e = clamp(el + de, -1.3, 1.5), c = Math.cos(e); _hb2.set(Math.sin(y) * c, Math.sin(e), Math.cos(y) * c); const L = Math.min(reach, dy || de ? 15 : reach); let h = hmBlock(u.pos, _hb2, L + pad); if (h > L) { _hb3.copy(u.pos).setY(u.pos.y - pad * 0.8); h = Math.min(h, hmBlock(_hb3, _hb2, L)); } const free = clamp(h / (L + 0.01), 0, 1), s = _hb2.dot(w) + (free < 0.98 ? -1.6 * (1 - free) - 0.5 : 0) + _hb2.dot(b.dir) * 0.15; if (s > best) { best = s; _hbd.copy(_hb2); } if (!dy && !de && free >= 0.98) break; }
   b.dir.copy(_hbd); if (u.pos.distanceTo(b.lastP) < 1.2 && d > 8) b.stuck += 0.13; else { b.stuck = Math.max(0, b.stuck - 0.2); b.lastP.copy(u.pos); } if (b.stuck > 1) { b.dir.y += 1.4; b.dir.normalize(); if (b.stuck > 2.4) { b.stuck = 0; b.spot = null; } }
 }
+// the bird's own move: to get away, to dodge, to close in, to travel. One charge is kept back for getting away, though easy players often forget.
+// It only goes where there is room for the whole move: no wall, no edge of the arena, no ceiling
+const MVLEN = { burst: 46, beat: 15, hoverdash: 13, swoop: 24 }, _hbm = HV(), _hbn = HV();
+function botRoom(u, d, L) { if (hmBlock(u.pos, d, L + u.H.r) < L + u.H.r) return false; _hbn.copy(u.pos).setY(u.pos.y - u.H.r * 0.8); if (hmBlock(_hbn, d, L) < L) return false; _hbn.copy(u.pos).addScaledVector(d, L); return Math.hypot(_hbn.x - HM.C.x, _hbn.z - HM.C.z) < HM.R - 12 && _hbn.y < HM.C.y + HM.ceil - 14; }
+function botMove(u, t, d) {
+  const b = u.bot, L = b.L, c = u.cmd, ch = u.mv, R = HM.rnd; if (HM.t > (b.keepT || 0)) { b.keepT = HM.t + 6 + R() * 6; b.keep = R() < L.skill * 1.3 ? 1 : 0; } if (ch.n < 1 || ch.gap > 0 || u.mvS || u.dash || u.dragBy || u.rush > 0 || u.stunT > 0 || HM.over || HM.mode?.frozen?.(u)) return;
+  const id = MOVES[u.H.kind].id, D = u.H.kind === 'harpy' ? 28 : MVLEN[id], r1 = BRANGE[u.hero][1], f = frac(u), hit = u.hurtT < 0.5, spare = ch.n > b.keep, away = b.dir.dot(t ? _hbm.subVectors(t.pos, u.pos) : _hbm.set(0, 0, 0)) < 0.5 * d; let w = 0, side = false;
+  if (b.retreat && (u.hurtT < 2.5 || d < 35) && away) w = 0.2 + 0.7 * L.skill; // run for it
+  else if (hit && t && (spare || f < 0.33) && id !== 'burst' && !(u.scope > 0.3 && f > 0.6)) { side = id !== 'beat'; w = (0.1 + 0.25 * L.dodge) * (id === 'beat' ? 0.4 : 1) * (f < 0.6 ? 1.6 : 1); }
+  else if (!spare || b.retreat || u.scope > 0.3 || u.barOn) return;
+  else if (t && b.los !== false && d > r1 + 5 && d < r1 + D + 30 && u.hero !== 'longshot' && b.dir.dot(_hbm.subVectors(t.pos, u.pos)) > 0.7 * d) w = 0.15 + 0.4 * L.skill; // close in
+  else if (id === 'beat' && b.goal.y - u.pos.y > 7) w = 0.2 + 0.3 * L.skill;
+  else if (b.fast && b.dist > D * 1.1) w = (ch.n === ch.max ? 0.35 : 0.12) * (0.4 + L.skill); // on the way somewhere
+  else if (u.hero === 'patch' && HM.units.some(q => q !== u && q.alive && q.team === u.team && q.hurtT < 1 && frac(q) < 0.6 && q.pos.distanceTo(u.pos) < 13)) w = 0.3 * L.skill; // lift a friend out of trouble
+  if (R() > w) return;
+  if (side) { hmRight(u, _hbm); let k = b.strafe; if (!botRoom(u, _hbm.multiplyScalar(k), D)) { k = -k; if (!botRoom(u, _hbm.negate(), D)) return; } c.f = c.v = 0; c.s = k; } // a dodge goes sideways
+  else { if (wishDir(u, _hbm).lengthSq() < 0.2) return; _hbm.normalize(); if (!botRoom(u, _hbm, D) || id === 'beat' && !botRoom(u, AY, 13)) return; }
+  c.mv = true;
+}
 function botThink(u, dt) {
   const b = u.bot, L = b.L, c = u.cmd, R = HM.rnd, H = u.H, g = H.gun; if (!b.dir) botReset(u);
   b.think -= dt; if (b.think <= 0) { b.think += L.think * (0.8 + R() * 0.4); botDecide(u); } if (b.tgt && !b.tgt.alive) b.tgt = null; if (b.heal && !b.heal.alive) b.heal = null; if (!b.goal) botDecide(u);
@@ -8059,9 +8195,9 @@ function botThink(u, dt) {
   if (g.type === 'charge') { const need = dist > 40 ? 0.9 : 0.45; if (!T) { b.hold = 0; c.fire = u.charge > 0; } else { const max = u.scope > 0.5 ? 1 : 0.55, full = u.charge >= Math.min(need, max - 0.02); c.fire = b.seeT > L.react * 0.5 && !(full && fire); if (u.fireT > 0) c.fire = false; } } else c.fire = fire;
   c.reload = !b.tgt && u.ammo < g.mag * 0.55 && u.reloadT <= 0; c.melee = !!b.tgt && b.tgt.pos.distanceTo(u.pos) < 3 + b.tgt.H.r && R() < L.skill * dt * 5;
   // ----- abilities: checked a few times a second, and easy opponents often forget
-  c.a2 = c.ult = false; if (!H.a1.hold) c.a1 = false; b.abT -= dt; if (b.abT > 0) { if (H.a1.hold && b.hold1 !== undefined) c.a1 = b.hold1; return; } b.abT = 0.16; const p = R() < 0.12 + 0.6 * L.skill, t = b.tgt, d = t ? t.pos.distanceTo(u.pos) : 999, near = (r, team) => { let n = 0; for (const q of HM.units) if (q !== u && q.alive && q.team === team && !cloaked(q) && q.pos.distanceTo(u.pos) < r) n++; return n; }, E = 1 - u.team, canU = u.ult >= H.ult.cost && t && b.seeT > 0.4, aimed = off < 0.09 && b.los !== false; b.hold1 = false;
+  c.a2 = c.ult = c.mv = false; if (!H.a1.hold) c.a1 = false; b.abT -= dt; if (b.abT > 0) { if (H.a1.hold && b.hold1 !== undefined) c.a1 = b.hold1; return; } b.abT = 0.16; const p = R() < 0.12 + 0.6 * L.skill, t = b.tgt, d = t ? t.pos.distanceTo(u.pos) : 999, near = (r, team) => { let n = 0; for (const q of HM.units) if (q !== u && q.alive && q.team === team && !cloaked(q) && q.pos.distanceTo(u.pos) < r) n++; return n; }, E = 1 - u.team, canU = u.ult >= H.ult.cost && t && b.seeT > 0.4, aimed = off < 0.09 && b.los !== false; b.hold1 = false; botMove(u, t, d);
   if (u.hero === 'bastille') { b.barT = (b.barT || 0) - 0.16; if (b.barOn2 && (b.barT <= 0 || u.barHp < 60)) { b.barOn2 = false; b.barT = 1.2 + R() * 1.4; } else if (!b.barOn2 && b.barT <= 0 && t && u.barHp > 180 && (u.hurtT < 0.8 || u.reloadT > 0.3 || b.retreat) && p) { b.barOn2 = true; b.barT = 1.3 + R() * 1.5; } b.hold1 = !!b.barOn2; if (p && d > 7 && d < 30 && aimed && u.cd2 <= 0 && !b.retreat && u.pos.y > t.pos.y - 3) { c.a2 = true; b.barOn2 = b.hold1 = false; } if (canU && p && (near(14, u.team) >= 1 && near(45, E) >= 2 || frac(u) < 0.35)) c.ult = true; }
-  else if (u.hero === 'redline') { if (p && u.cd1 <= 0 && (b.retreat && u.hurtT < 1.5 || d > 40 && d < 95 && aimed)) c.a1 = true; if (p && u.cd2 <= 0 && d > 11 && d < 36 && off < 0.07 && b.los !== false && !b.retreat && (u.pos.y > t.pos.y + 1 || frac(t) < 0.5)) c.a2 = true; if (canU && p && d > 12 && d < 70 && off < 0.07 && b.los !== false && (near(80, E) >= 2 || frac(t) < 0.7)) c.ult = true; }
+  else if (u.hero === 'redline') { if (p && u.cd1 <= 0 && u.burnT <= 0 && !c.mv && !u.mvS && (b.retreat && u.hurtT < 1.5 || d > 40 && d < 95 && aimed && u.ch1.n > b.keep)) c.a1 = true; if (p && u.cd2 <= 0 && d > 11 && d < 36 && off < 0.07 && b.los !== false && !b.retreat && (u.pos.y > t.pos.y + 1 || frac(t) < 0.5)) c.a2 = true; if (canU && p && d > 12 && d < 70 && off < 0.07 && b.los !== false && (near(80, E) >= 2 || frac(t) < 0.7)) c.ult = true; }
   else if (u.hero === 'hush') { if (p && u.cd1 <= 0 && u.hurtT < 1 && frac(u) < 0.62) c.a1 = true; if (p && u.cd2 <= 0 && t && d < 45 && aimed && T === t && (near(d + 12, E) >= 2 || d < 18)) c.a2 = true; const hurtN = HM.units.filter(q => q.alive && q.team === u.team && q.pos.distanceTo(u.pos) < 24 && frac(q) < 0.65).length; if (u.ult >= H.ult.cost && p && (hurtN >= 2 || hurtN >= 1 && b.seen >= 2)) c.ult = true; }
   else if (u.hero === 'ironclaw') { if (p && u.cd1 <= 0 && d > 8 && d < 30 && off < 0.05 && b.los !== false && !b.retreat && !t.barOn) c.a1 = true; if (p && u.cd2 <= 0 && t && u.hurtT < 0.6 && frac(u) < 0.75) c.a2 = true; if (canU && p && d < 18 && (b.close >= 2 || frac(u) < 0.5)) c.ult = true; }
   else if (u.hero === 'longshot') { b.hold1 = !!t && d > 26 && b.los !== false && !(u.hurtT < 0.7 && frac(u) < 0.6) && !b.retreat; if (p && u.cd2 <= 0 && t && (d < 20 || b.retreat && d < 40)) c.a2 = true; if (canU && p && HM.units.filter(q => q.alive && foes(q, u)).length >= 2 && d > 20) c.ult = true; }
@@ -8731,6 +8867,7 @@ const HICON = {
   barrier: 'M16 3l11 4v8c0 7-5 11-11 14C10 26 5 22 5 15V7zM16 8v15M10 11v8M22 11v8', slam: 'M16 3v15M9 12l7 8 7-8M4 26h24M7 22l-3 4M25 22l3 4', burner: 'M20 6l8 10-8 10M12 6l8 10-8 10M4 11h5M3 16h7M4 21h5', stoop: 'M27 4L13 18M13 18V9M13 18h9M11 21l-7 7M8 19l-5 5M13 24l-5 5', cloak: 'M3 16c4-7 9-9 13-9s9 2 13 9c-4 7-9 9-13 9S7 23 3 16zM16 12a4 4 0 100 8 4 4 0 000-8M5 27L27 5', slow: 'M16 4v24M5.6 10l20.8 12M26.4 10L5.6 22M12 6l4 4 4-4M12 26l4-4 4 4',
   grapple: 'M4 28L18 14M18 14c-3-6 3-11 8-9-3 1-5 3-3 6s5 1 6-2c2 5-4 10-11 5', plate: 'M5 8l11-4 11 4v7H5zM5 17h22v5l-11 6-11-6zM16 4v24', hover: 'M16 6a10 10 0 100 20 10 10 0 000-20M16 2v8M16 22v8M2 16h8M22 16h8', mine: 'M16 9a7 7 0 100 14 7 7 0 000-14M16 3v6M16 23v6M3 16h6M23 16h6M7 7l4 4M25 25l-4-4M25 7l-4 4M7 25l4-4', drone: 'M10 14h12v6H10zM4 9h9M19 9h9M8 9v5M24 9v5M16 23v4M14 25h4M16 15v4M14 17h4', cleanse: 'M16 4c2 6 6 10 12 12-6 2-10 6-12 12-2-6-6-10-12-12 6-2 10-6 12-12z',
   dome: 'M4 22a12 12 0 0124 0zM16 10v12M10 12c-2 3-3 6-3 10M22 12c2 3 3 6 3 10M3 26h26', sonic: 'M3 16h17M20 16l-7-7M20 16l-7 7M23 7c5 5 5 13 0 18M27 4c6 7 6 17 0 24', watch: 'M21 5A12 12 0 1027 21 10 10 0 0121 5zM23 9l1 3 3 1-3 1-1 3-1-3-3-1 3-1z', rampage: 'M6 4c1 9 0 16-2 24M13 3c1 10 1 17-1 26M20 4c1 10 1 16 0 24M27 7c0 8 0 13-1 18', mark: 'M16 5v5M16 22v5M5 16h5M22 16h5M16 13l3 3-3 3-3-3zM4 9V4h5M28 9V4h-5M4 23v5h5M28 23v5h-5', wind: 'M3 11h16a4 4 0 10-4-4M3 16h22a4 4 0 11-4 4M3 21h11a3 3 0 11-3 3',
+  burst: 'M18 4L7 18h8l-1 10 11-14h-8z', beat: 'M16 24c-2-8-7-12-13-12M16 24c2-8 7-12 13-12M16 15V4M12 8l4-4 4 4', hoverdash: 'M16 11a5 5 0 100 10 5 5 0 000-10M16 7V2M16 30v-5M7 16H2M30 16h-5M13 4l3-3 3 3M28 13l3 3-3 3', swoop: 'M3 8c9 0 10 14 25 14M28 22l-6-5M28 22l-7 3M4 15c4 0 6 4 9 7', roll: 'M6 16a10 10 0 0 1 17-7l3 3M26 5v7h-7M26 18a10 10 0 0 1-9 8',
   tank: 'M16 3l11 4v8c0 7-5 11-11 14C10 26 5 22 5 15V7z', damage: 'M16 3l4 9-4 3-4-3zM6 27l7-9M26 27l-7-9M10 27h12', support: 'M13 5h6v8h8v6h-8v8h-6v-8H5v-6h8z', talon: 'M8 4c0 10 2 18 8 24M16 4c-1 9 1 17 4 22M24 4c-2 8-1 15 1 19'
 };
 const hIcon = (k, s = 22) => `<svg viewBox="0 0 32 32" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${HICON[k] || HICON.talon}"/></svg>`;
@@ -8745,12 +8882,12 @@ const HUD = (() => {
   const text = (s, x, y, f, c, al = 'center') => { cx.font = f; cx.textAlign = al; cx.lineWidth = 3; cx.strokeStyle = 'rgba(8,14,22,.65)'; cx.strokeText(s, x, y); cx.fillStyle = c; cx.fillText(s, x, y); };
   const F = '600 12px "Inter Tight", system-ui, sans-serif', FM = '500 11px "JetBrains Mono", monospace';
   function setup() { const u = HM.me; if (!u) return; const H = u.H, g = H.gun; for (const k in last) delete last[k];
-    $('hab').innerHTML = [['a1', H.a1, isTouch ? '' : hkName(hkeys.a1)], ['a2', H.a2, isTouch ? '' : hkName(hkeys.a2)]].map(([k, a, key]) => `<div class="ha" id="h${k}"><i>${hIcon(a.id, 28)}</i><b></b><kbd>${key}</kbd><span>${a.name}</span></div>`).join('') + `<div class="ha gun" id="hgun"><i>${hIcon(g.id, 28)}</i><div><em id="hammo">0</em><small id="hmag"></small></div><kbd>${isTouch ? '' : hkName(hkeys.reload)}</kbd><span id="hgname">${g.name}</span></div>`;
-    $('hult').innerHTML = `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="35"/><circle id="hultc" cx="40" cy="40" r="35" pathLength="100"/></svg><i>${hIcon(H.ult.id, 34)}</i><em id="hultn"></em><kbd>${isTouch ? '' : hkName(hkeys.ult)}</kbd>`; $('hname').innerHTML = `${hIcon(H.role, 18)}<b>${H.name}</b>`; $('hhp').style.setProperty('--team', HTEAMS[u.team].css); size(); }
+    $('hab').innerHTML = [['a1', H.a1, isTouch ? '' : hkName(hkeys.a1)], ['a2', H.a2, isTouch ? '' : hkName(hkeys.a2)]].map(([k, a, key]) => `<div class="ha" id="h${k}"><i>${hIcon(a.id, 28)}</i><b></b><kbd>${key}</kbd><span>${a.name}</span><u class="chp"></u></div>`).join('') + `<div class="ha gun" id="hgun"><i>${hIcon(g.id, 28)}</i><div><em id="hammo">0</em><small id="hmag"></small></div><kbd>${isTouch ? '' : hkName(hkeys.reload)}</kbd><span id="hgname">${g.name}</span></div>`;
+    $('hult').innerHTML = `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="35"/><circle id="hultc" cx="40" cy="40" r="35" pathLength="100"/></svg><i>${hIcon(H.ult.id, 34)}</i><em id="hultn"></em><kbd>${isTouch ? '' : hkName(hkeys.ult)}</kbd>`; $('hname').innerHTML = `${hIcon(H.role, 18)}<b>${H.name}</b>`; $('hhp').style.setProperty('--team', HTEAMS[u.team].css); size(); if (u.fly) abilKeys(); st.n1 = undefined; }
   function panels() {
     const u = HM.me, H = u.H, mx = maxHp(u) + u.extraArmor, hp = Math.ceil(u.hp), tot = Math.ceil(curHp(u)); set('hhpn', 'text', String(tot)); set('hhpm', 'text', '/ ' + maxHp(u)); const w = v => (100 * v / mx).toFixed(1) + '%'; set('hb0', 'width', w(u.hp)); set('hb1', 'width', w(u.armor + u.extraArmor)); set('hb2', 'width', w(u.shield)); set('hbar', '--seg', (100 * 25 / mx).toFixed(2) + '%'); set('hhp', 'cls', 'hud' + (hp < H.hp * 0.35 && u.armor <= 0 ? ' low' : ''));
     set('hstam', 'width', (u.stam * 100).toFixed(0) + '%');
-    for (const [k, cd] of [['a1', u.cd1], ['a2', u.cd2]]) { const A = H[k], on = k === 'a1' && (u.barOn || u.scope > 0.5) || A.id === 'cloak' && u.cloakT > 0 || A.id === 'burner' && u.burnT > 0 || A.id === 'plate' && u.plateT > 0; set('h' + k, 'cls', 'ha' + (cd > 0.05 ? ' cd' : '') + (on ? ' on' : '')); set('h' + k, '--p', A.cd ? (100 * (1 - cd / Math.max(A.cd, cd))).toFixed(0) + '%' : A.id === 'barrier' ? (100 * u.barHp / A.hp).toFixed(0) + '%' : '100%'); const b = $('h' + k).children[1], t = cd > 0.05 ? (cd < 1 ? cd.toFixed(1) : String(Math.ceil(cd))) : A.id === 'barrier' ? String(Math.round(u.barHp)) : ''; if (b.textContent !== t) b.textContent = t; const was = st['c' + k] || 0; if (was > 0.05 && cd <= 0.05 && A.cd > 2 && u.alive) { HSND.play('ready', null, 0.22); $('h' + k).animate?.([{ transform: 'scale(1.16)', borderColor: '#ffcf5a' }, { transform: 'none' }], 320); } st['c' + k] = cd; }
+    for (const [k, cd0] of [['a1', u.cd1], ['a2', u.cd2]]) { const A = H[k], C = k === 'a1' ? u.ch1 : null, cd = C ? C.n > 0 ? 0 : C.t : cd0, on = k === 'a1' && (u.barOn || u.scope > 0.5) || A.id === 'cloak' && u.cloakT > 0 || A.id === 'burner' && u.burnT > 0 || A.id === 'plate' && u.plateT > 0; set('h' + k, 'cls', 'ha' + (cd > 0.05 ? ' cd' : '') + (on ? ' on' : '')); set('h' + k, '--p', A.cd ? (100 * (1 - cd / Math.max(A.cd, cd))).toFixed(0) + '%' : A.id === 'barrier' ? (100 * u.barHp / A.hp).toFixed(0) + '%' : '100%'); const b = $('h' + k).children[1], t = cd > 0.05 ? (cd < 1 ? cd.toFixed(1) : String(Math.ceil(cd))) : A.id === 'barrier' ? String(Math.round(u.barHp)) : ''; if (b.textContent !== t) b.textContent = t; if (k === 'a1') { drawPips($('ha1').lastChild, C); if (C) { if (C.n > st.n1 && u.alive) HSND.play('ready', null, 0.22); st.n1 = C.n; } } const was = C ? 0 : st['c' + k] || 0; if (was > 0.05 && cd <= 0.05 && A.cd > 2 && u.alive) { HSND.play('ready', null, 0.22); $('h' + k).animate?.([{ transform: 'scale(1.16)', borderColor: '#ffcf5a' }, { transform: 'none' }], 320); } st['c' + k] = cd; }
     set('hammo', 'text', u.reloadT > 0 ? '\u00b7\u00b7' : String(Math.max(0, Math.ceil(u.ammo)))); set('hmag', 'text', '/' + H.gun.mag); set('hgun', 'cls', 'ha gun' + (u.reloadT > 0 ? ' cd' : u.ammo < H.gun.mag * 0.25 ? ' dry' : '')); set('hgun', '--p', u.reloadT > 0 ? (100 * (1 - u.reloadT / H.gun.reload)).toFixed(0) + '%' : '100%');
     const p = clamp(u.ult / H.ult.cost, 0, 1), rd = p >= 1; set('hultc', 'stroke-dashoffset', (100 - p * 100).toFixed(1)); set('hultn', 'text', rd ? '' : Math.floor(p * 100) + '%'); set('hult', 'cls', 'hud' + (rd ? ' ready' : '')); if (rd && !st.ultReady && HM.t > 1) { HSND.play('ready'); say(H.ult.name + ' ready', 1.6); } st.ultReady = rd;
   }
@@ -8787,7 +8924,7 @@ const hmPlay = () => HM.on && playing() && !HM.sim;
 addEventListener('keydown', e => {
   if (!HM.on || !started) return; if (e.code === 'Escape' && !$('hsel').hidden && !paused) { closeSelect(); e.stopImmediatePropagation(); return; }
   if (['Escape', 'KeyP', 'Backquote', 'KeyF', 'KeyM'].includes(e.code)) return; e.stopImmediatePropagation(); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat || !playing()) return; keys.add(e.code); if (HR.play && e.code === 'Space') { HR.stop(); return; }
-  if (e.code === hkeys.view) { HM.view1 = !HM.view1; HUD.say(HM.view1 ? `First person (${hkName(hkeys.view)} to go back)` : 'Behind the bird', 1.2); } if (e.code === hkeys.hero && !HM.over) openSelect(); if (e.code === 'KeyN' && HM.range) { HM.noCd = !HM.noCd; HUD.say(HM.noCd ? 'No cooldowns' : 'Normal cooldowns', 1.4); if (HM.noCd) { HM.me.cd1 = HM.me.cd2 = 0; } } if (e.code === 'KeyU' && HM.range) HM.me.ult = HM.me.H.ult.cost;
+  if (e.code === hkeys.view) { HM.view1 = !HM.view1; HUD.say(HM.view1 ? `First person (${hkName(hkeys.view)} to go back)` : 'Behind the bird', 1.2); } if (e.code === hkeys.hero && !HM.over) openSelect(); if (e.code === 'KeyN' && HM.range) { HM.noCd = !HM.noCd; HUD.say(HM.noCd ? 'No cooldowns' : 'Normal cooldowns', 1.4); if (HM.noCd) { HM.me.cd1 = HM.me.cd2 = 0; for (const c of [HM.me.mv, HM.me.ch1, ab.roll.ch]) if (c) fillCh(c); } } if (e.code === 'KeyU' && HM.range) HM.me.ult = HM.me.H.ult.cost;
 }, true);
 canvas.addEventListener('pointerdown', e => { if (!hmPlay() || e.pointerType === 'touch') return; e.stopImmediatePropagation(); sfx.init(); if (document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (x) { /* not allowed here */ } } keys.add('Mouse' + e.button); }, true);
 addEventListener('pointerup', e => keys.delete('Mouse' + e.button));
@@ -8840,10 +8977,17 @@ function hmAim() {
 }
 
 // ---------------------------------------------------------------- the frame while hero mode is on
+// other birds' movement moves, and your own in a replay. While you fly, moves.js shows yours. The owl's swoop stays unseen and unheard
+Object.assign(FX, { move(d) {
+  const u = d.u, id = d.id, live = u === HM.me && u.fly && !HR.live, p = u.pos; if (id === 'swoop') return;
+  if (!live) { aimVec(u, _uv); if (id === 'beat') { HSND.play('dash', p, 0.45); puffs(9, p, HV(0, -5, 0), { col: 0xe8f0ff, a: 0.28, s0: 0.4, s1: 1.6, life: 0.6, spread: 4, kind: 1, add: 0 }); } else { HSND.play('dash', p, 0.7); if (u.vel.lengthSq() > 9) _uv.copy(u.vel).normalize(); hRing(p, _uv, 1.5, 0.4, id === 'burst' ? 0xffe2a8 : 0xbfe6ff); } }
+  if (u.hero === 'patch') { hRing(p, AY, 9, 0.6, 0xa0ffc8); for (const t of HM.units) if (t !== u && t.alive && t.team === u.team && !t.perched && t.pos.distanceToSquared(p) < 196) puffs(8, t.pos, HV(0, 6, 0), { col: 0xa0ffc8, hot: 1.4, a: 0.6, s0: 0.25, s1: 0.06, life: 0.6, spread: 3, drag: 1.5 }); }
+} });
 function hmTick(dt) { const n = Math.max(1, Math.ceil(dt / (1 / 60) - 0.05)); for (let i = 0; i < n; i++) hmStep(dt / n); }
 function hmFrame(dt, raw) {
   const me = HM.me; clock += dt; gustT += dt; HP.uT.value = clock; HP.uS.value = renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360); HL.n = 0;
   if (playing()) { hmInput(dt); hmAim(); hmTick(dt); } else if (HN.on) { const c = me.cmd; c.f = c.s = c.v = 0; c.fire = c.a1 = c.a2 = c.ult = c.melee = c.reload = c.boost = false; hmTick(dt); }
+  if (me.fly && (playing() || HN.on)) mvTick(dt); // your own bird's charges fill once a frame, whatever you are doing
   if (HN.on) { hnFrame(dt); if (HM.me !== me) return; } if (gaze.live) gazeHud();
   for (const [k, d] of HM.ev) { hrEvent(k, d); if (!HR.play || !HVIS[k]) FX[k]?.(d); else if (k === 'ko') HUD.feed(d); } HM.ev.length = 0; if (playing() || HN.on) HR.record(); hrTick();
   if (!HR.play || !HR.draw(dt)) { for (const u of HM.units) drawUnit(u, dt); hmCamera(playing() ? dt : 0.001); drawProps(dt); } HM.mode.view?.(dt); if (HS.on) stageFrame(dt);
@@ -8891,7 +9035,7 @@ const HCOLS = { std: ['Blue and orange', ['Azure', '#58b4ff', 0x3fa4ff], ['Ember
 function hmColours() { const C = HCOLS[settings.hcol] || HCOLS.std; for (const t of [0, 1]) { const [name, css, col] = C[t + 1]; Object.assign(HTEAMS[t], { name, css, col }); document.documentElement.style.setProperty('--t' + t, css); } for (const u of HM.units) { if (u.mesh) dropMesh(u); } }
 // ---------------------------------------------------------------- keys: every action can be moved to another key or mouse button
 // flying keys are the ones from Free flight; the fight sits on the left mouse button, 1, 2, 3, R and C
-const HACT = { fwd: ['Nose up', 'KeyW'], back: ['Nose down', 'KeyS'], left: ['Turn left', 'KeyA'], right: ['Turn right', 'KeyD'], up: ['Flap', 'Space'], boost: ['Tuck', 'ShiftLeft'], rollL: ['Dodge left', 'KeyQ'], rollR: ['Dodge right', 'KeyE'], brake: ['Brake', 'KeyX'], skill: ['Bird\u2019s own move', 'KeyV'], zoom: ['Zoom', 'KeyZ'], view: ['Bird\u2019s-eye view', 'KeyG'], fire: ['Fire', 'Mouse0'], a1: ['First ability', 'Digit1'], a2: ['Second ability', 'Digit2'], ult: ['Ultimate', 'Digit3'], reload: ['Reload', 'KeyR'], melee: ['Talon strike', 'KeyC'], hero: ['Change hero', 'KeyH'], board: ['Scoreboard', 'Tab'] };
+const HACT = { fwd: ['Nose up', 'KeyW'], back: ['Nose down', 'KeyS'], left: ['Turn left', 'KeyA'], right: ['Turn right', 'KeyD'], up: ['Flap', 'Space'], boost: ['Tuck', 'ShiftLeft'], rollL: ['Dodge left (2 charges)', 'KeyQ'], rollR: ['Dodge right (same charges)', 'KeyE'], brake: ['Brake', 'KeyX'], skill: ['Bird\u2019s own move (3 charges)', 'KeyV'], zoom: ['Zoom', 'KeyZ'], view: ['Bird\u2019s-eye view', 'KeyG'], fire: ['Fire', 'Mouse0'], a1: ['First ability', 'Digit1'], a2: ['Second ability', 'Digit2'], ult: ['Ultimate', 'Digit3'], reload: ['Reload', 'KeyR'], melee: ['Talon strike', 'KeyC'], hero: ['Change hero', 'KeyH'], board: ['Scoreboard', 'Tab'] };
 const HHOV = { fwd: 'Forward', back: 'Back', left: 'Left', right: 'Right', up: 'Climb', boost: 'Sprint', brake: 'Sink' }, hactName = k => settings.hfly === 'hover' && HHOV[k] || HACT[k][0]; // names when flying by hovering
 const hkeys = {}; function hkLoad() { for (const k in HACT) hkeys[k] = settings.hkeys2?.[k] || HACT[k][1]; } hkLoad();
 const hkName = c => ({ Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', Tab: 'Tab', Enter: 'Enter', CapsLock: 'Caps', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5' })[c] || c.replace(/^Key|^Digit/, '').replace(/^Arrow/, '').replace(/^Numpad/, 'Num ');
@@ -8930,13 +9074,15 @@ $('hsel').addEventListener('pointerdown', e => { if (e.target.closest('.hp, .hbo
 let hTab = 'match'; const pickRow = (key, L, sel, c = '') => `<div class="pick ${c}">${L.map(([id, [n, d]]) => `<button type="button" data-${key}="${id}" aria-pressed="${id === String(sel)}"><span class="nm">${n}</span>${d ? `<span class="bl">${d}</span>` : ''}</button>`).join('')}</div>`;
 const heroStrip = sel => `<div class="hstrip" role="group" aria-label="Heroes">${['tank', 'damage', 'support'].map(r => `<div><span>${HROLE[r]}</span><div>${heroList().filter(([, h]) => h.role === r).map(([id, h]) => `<button type="button" data-hero="${id}" aria-pressed="${id === sel}"><i style="--c:#${gearCols[id][hSkin(id)].toString(16).padStart(6, '0')}">${hIcon(h.gun.id, 22)}</i><b>${h.name}</b><small>${h.bird}</small></button>`).join('')}</div></div>`).join('')}</div>`;
 const HGTXT = { cannon: 'Slow, heavy shells that burst on impact.', smg: 'Twin guns. Fast fire, best up close.', darts: 'Hurts enemies, heals teammates it hits.', scatter: 'A wide blast. Deadly at arm\'s length.', rifle: 'Hold to charge, let go to fire. Best from far away.', beam: 'Locks on to a teammate and mends them, or burns an enemy.' };
-function abilityCards(H) { const K = k => isTouch ? '' : `<kbd>${hkName(hkeys[k])}</kbd>`, row = (k, a, x = '') => `<li>${hIcon(a.id, 26)}<div><b>${a.name}</b> ${K(k)}<p>${a.text || ''}${x}</p></div></li>`; return `<ul class="habs">${row('fire', { ...H.gun, text: HGTXT[H.gun.id] })}${row('a1', H.a1, H.a1.cd > 1 ? ` <em>${H.a1.cd} s</em>` : '')}${row('a2', H.a2, H.a2.cd ? ` <em>${H.a2.cd} s</em>` : '')}${row('ult', H.ult, ' <em>Ultimate</em>')}</ul>`; }
+const MVTXT = { falcon: 'A shove forward and a second of thrust. Use them one after another to get away.', eagle: 'Three deep beats that climb fast, even from a standstill.', harpy: 'Three deep beats that climb. The third lunges where you aim.', vulture: 'Three deep beats that climb. They lift teammates near you and speed them up.', osprey: 'Hold to hover as long as you like. Tap a direction while hovering to dart 12 m that way.', owl: 'Hold to glide without a sound as long as you like. Tap flap while gliding to dart where you aim, still silent.' };
+const chNote = (n, cd) => ` <em>${n} charges, ${cd} s each</em>`;
+function abilityCards(H) { const K = k => isTouch ? '' : `<kbd>${hkName(hkeys[k])}</kbd>`, M = MOVES[H.kind], own = hfWants() && M ? `<li>${hIcon(M.id, 26)}<div><b>${M.name}</b> ${K('skill')}<p>${MVTXT[H.kind] || ''}${chNote(M.max, M.cd)}</p></div></li><li>${hIcon('roll', 26)}<div><b>Dodge roll</b> ${K('rollL')}${K('rollR')}<p>Shots miss you as it starts. <em>2 charges</em></p></div></li>` : '', row = (k, a, x = '') => `<li>${hIcon(a.id, 26)}<div><b>${a.name}</b> ${K(k)}<p>${a.text || ''}${x}</p></div></li>`; return `<ul class="habs">${row('fire', { ...H.gun, text: HGTXT[H.gun.id] })}${row('a1', H.a1, H.a1.max > 1 ? chNote(H.a1.max, H.a1.cd) : H.a1.cd > 1 ? ` <em>${H.a1.cd} s</em>` : '')}${row('a2', H.a2, H.a2.cd ? ` <em>${H.a2.cd} s</em>` : '')}${row('ult', H.ult, ' <em>Ultimate</em>')}${own}</ul>`; }
 function drawMenu() {
   const mid = !HM.menu, me = HM.me, sel = mid && me ? me.nextHero || me.hero : (settings.hero = okHero(settings.hero)), H = HEROES[sel], D = hToday(), Dy = HDAY[D.i], modes = Object.entries(HINFO).filter(([k]) => HMODES[k]); if (!HMODES[hcfg.mode]) hcfg.mode = 'knockout'; if (mid && hTab === 'match') hTab = 'hero'; const old = $('hselin').querySelector('.hp'), sc = old && old.dataset.t === hTab ? old.scrollTop : 0, code = $('hcode') ? $('hcode').value : HN.code, st = $('hnst')?.textContent || '';
   let P = ''; if (hTab === 'match') P = `${prog.learnt ? '' : '<button type="button" class="hlearn" id="hlearn"><b>New here? Learn the basics</b><span>Two minutes on the practice range.</span></button>'}<h3>Mode</h3>${pickRow('mode', modes, hcfg.mode, 'two')}<h3>Arena</h3>${pickRow('map', Object.entries(BIOMES).map(([k, b]) => [k, [b.name, '']]), settings.biome, 'two')}${hcfg.mode === 'range' ? '' : `<h3>Teams</h3>${pickRow('size', Object.entries(HSIZE), hcfg.size, 'three')}<h3>Computer players</h3>${pickRow('level', Object.entries(HLVL), hcfg.level, 'three')}<h3>Online</h3><label class="hcode">Room word <input id="hcode" maxlength="12" autocomplete="off" value="${hEsc(code)}" placeholder="open to anyone"></label><p class="hint">Friends who type the same word, mode and arena meet in the same match. Always 4 against 4; computer players fill the gaps.</p>`}`;
   else if (hTab === 'hero') { const l = hLevel(sel), s = hSkin(sel); P = `<div class="hrole">${hIcon(H.role, 18)} ${HROLE[H.role]} \u00b7 ${H.bird}</div><h2>${H.name}</h2><div class="hlv"><b>Level ${l}</b><i><s style="width:${(100 * hNext(sel)).toFixed(0)}%"></s></i></div><div class="hstat"><span><b>${H.hp}</b> health</span>${H.armor ? `<span><b>${H.armor}</b> armour</span>` : ''}${H.shield ? `<span><b>${H.shield}</b> shield</span>` : ''}</div>${abilityCards(H)}<h3>Armour colour</h3><div class="hcols">${gearCols[sel].map((c, i) => { const ok = l >= HUNLOCK[i]; return `<button type="button" data-skin="${i}" aria-pressed="${i === s}" ${ok ? '' : 'disabled'} aria-label="Colour ${i + 1}${ok ? '' : `, opens at level ${HUNLOCK[i]}`}"><i style="background:#${c.toString(16).padStart(6, '0')}"></i>${ok ? '' : `<small>Lv ${HUNLOCK[i]}</small>`}</button>`; }).join('')}</div>`; }
   else if (hTab === 'progress') { const r = prog.rec, n = r.w + r.l + r.d; P = `<h3>Today's challenge</h3><div class="hday${D.done ? ' done' : ''}"><b>${Dy[0]}</b><i><s style="width:${(100 * D.n / Dy[1]).toFixed(0)}%"></s></i><span>${D.done ? 'Done. A new one tomorrow.' : `${Math.floor(D.n)} of ${Dy[1]}. Worth 250 points.`}</span></div><h3>Your record</h3><div class="hstat big"><span><b>${n}</b> matches</span><span><b>${r.w}</b> won</span><span><b>${r.l}</b> lost</span><span><b>${prog.tot.k}</b> knockouts</span><span><b>${prog.days}</b> challenges</span></div><h3>Heroes</h3><ul class="hlvs">${heroList().map(([id, h]) => `<li><span>${hIcon(h.role, 15)} ${h.name}</span><i><s style="width:${(100 * hNext(id)).toFixed(0)}%"></s></i><b>${hLevel(id)}</b></li>`).join('')}</ul><p class="hint">Saved in this browser only. New armour colours open at levels ${HUNLOCK.slice(1).join(', ')}.</p>`; }
-  else P = `<h3>Flying</h3>${pickRow('hfly', [['bird', ['Like Free flight', 'Flap, glide, tuck, dodge and brake']], ['hover', ['Hover', 'Easier: stops when you let go']]], settings.hfly === 'hover' ? 'hover' : 'bird', 'two')}<h3>Team colours</h3>${pickRow('col', Object.entries(HCOLS).map(([k, c]) => [k, [`<i class="dot" style="background:${c[1][1]}"></i><i class="dot" style="background:${c[2][1]}"></i> ${c[0]}`, '']]), settings.hcol || 'std', 'one')}<h3>Look speed</h3><label class="hsl"><input type="range" id="hsens" min="0.3" max="3" step="0.05" value="${settings.hsens || 1}" aria-label="Look speed"><output id="hsenv">${(settings.hsens || 1).toFixed(2)}</output></label>${pickRow('inv', [['false', ['Up looks up', '']], ['true', ['Up looks down', '']]], !!settings.invert, 'two')}<h3>Aim help</h3>${pickRow('haid', [['true', ['On', 'Turning slows a little beside a target']], ['false', ['Off', '']]], settings.haid !== false, 'two')}${isTouch ? '' : `<h3>Keys</h3><div class="hkeys">${Object.keys(HACT).filter(k => settings.hfly !== 'hover' || !['rollL', 'rollR', 'skill', 'zoom'].includes(k)).map(k => `<span>${hactName(k)}</span><button type="button" data-key="${k}" class="${hkWait === k ? 'wait' : ''}">${hkWait === k ? 'Press a key' : hkName(hkeys[k])}</button>`).join('')}</div><button type="button" class="btn quiet" id="hkreset">Back to the usual keys</button>`}`;
+  else P = `<h3>Flying</h3>${pickRow('hfly', [['bird', ['Like Free flight', 'Flap, glide, tuck, dodge and brake']], ['hover', ['Hover', 'Easier: stops when you let go']]], settings.hfly === 'hover' ? 'hover' : 'bird', 'two')}<h3>Team colours</h3>${pickRow('col', Object.entries(HCOLS).map(([k, c]) => [k, [`<i class="dot" style="background:${c[1][1]}"></i><i class="dot" style="background:${c[2][1]}"></i> ${c[0]}`, '']]), settings.hcol || 'std', 'one')}<h3>Look speed</h3><label class="hsl"><input type="range" id="hsens" min="0.3" max="3" step="0.05" value="${settings.hsens || 1}" aria-label="Look speed"><output id="hsenv">${(settings.hsens || 1).toFixed(2)}</output></label>${pickRow('inv', [['false', ['Up looks up', '']], ['true', ['Up looks down', '']]], !!settings.invert, 'two')}<h3>Aim help</h3>${pickRow('haid', [['true', ['On', 'Turning slows a little beside a target']], ['false', ['Off', '']]], settings.haid !== false, 'two')}${isTouch ? '' : `<h3>Keys</h3><div class="hkeys">${Object.keys(HACT).filter(k => settings.hfly !== 'hover' || !['rollL', 'rollR', 'skill', 'zoom'].includes(k)).map(k => `<span>${hactName(k)}</span><button type="button" data-key="${k}" class="${hkWait === k ? 'wait' : ''}">${hkWait === k ? 'Press a key' : hkName(hkeys[k])}</button>`).join('')}</div>${settings.hfly === 'hover' ? '' : `<p class="hint">Each use of a move spends a charge, and they come back one at a time. Osprey: hold ${hkName(hkeys.skill)} to hover, tap a direction to dash. Barn owl: hold ${hkName(hkeys.skill)} to glide in silence, tap ${hkName(hkeys.up)} to swoop.</p>`}<button type="button" class="btn quiet" id="hkreset">Back to the usual keys</button>`}`;
   const tabs = [['match', 'Match'], ['hero', 'Hero'], ['progress', 'Progress'], ['controls', 'Controls']].filter(([k]) => !mid || k === 'hero' || k === 'controls');
   $('hselin').innerHTML = `<div class="hp" data-t="${hTab}">${mid ? '' : '<h1 class="hname">Birdwatch</h1>'}<div class="htabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === hTab}">${n}</button>`).join('')}</div>${P}</div><div class="hbot">${heroStrip(sel)}<div class="hgo"><span class="hint" id="hnst" role="status">${hEsc(st)}</span>${mid ? '<button class="btn" type="button" id="hselok">Back to the fight</button>' : `<button class="btn" type="button" id="hplay">${hcfg.mode === 'range' ? 'Practise' : 'Play against the computer'}</button>${hcfg.mode === 'range' ? '' : '<button class="btn quiet" type="button" id="honl">Play online</button>'}<button class="btn quiet" type="button" id="hback">Back</button>`}</div></div>`; const p = $('hselin').querySelector('.hp'); p.scrollTop = sc; if (HS.on) stageHero(sel, hSkin(sel)); hBusy();
 }
@@ -8960,7 +9106,7 @@ $('hboard').addEventListener('click', e => { const b = e.target.closest('button'
 $('herogo').addEventListener('click', () => { if (!building) openMenu('match'); }); $('hctl').addEventListener('click', () => { resume(); setTimeout(() => openSelect('controls'), 0); });
 
 // ---------------------------------------------------------------- replays: the last seconds are always kept; a knockout shows the other side, the end shows the best play
-const HVIS = { fire: 1, impact: 1, ability: 1, ult: 1, slam: 1, stoopHit: 1, ram: 1, ko: 1, barBreak: 1, melee: 1, zoneBreak: 1, revive: 1, drag: 1 }, HRK = ['barOn', 'perched', 'boosting', 'alive', 'nothing'], HRT = ['cloakT', 'plateT', 'rampT', 'watchT', 'burnT', 'reloadT', 'meleeT', 'channel', 'scope'];
+const HVIS = { fire: 1, impact: 1, ability: 1, move: 1, ult: 1, slam: 1, stoopHit: 1, ram: 1, ko: 1, barBreak: 1, melee: 1, zoneBreak: 1, revive: 1, drag: 1 }, HRK = ['barOn', 'perched', 'boosting', 'alive', 'nothing'], HRT = ['cloakT', 'plateT', 'rampT', 'watchT', 'burnT', 'reloadT', 'meleeT', 'channel', 'scope'];
 const HR = { fr: [], play: null, best: null, pend: null, pts: [], done: false, lastT: 0,
   clear() { Object.assign(HR, { fr: [], play: null, best: null, pend: null, pts: [], done: false, lastT: 0, buf: [] }); }, buf: [],
   copy(d) { const o = {}; for (const k in d) { const v = d[k]; o[k] = v && v.isVector3 ? v.clone() : v; } return o; },
@@ -8984,7 +9130,7 @@ function hrEvent(k, d) {
   if (HVIS[k]) HR.buf.push([k, HR.copy(d)]);
   if (k === 'ko' && d.src && foes(d.src, d.u)) { const z = HM.mode?.pos || HM.mode?.Z?.p; HR.score(d.src, 100 + (d.how === 'sonic' || d.how === 'mine' ? 25 : 0) + (z && d.u.pos.distanceTo(z) < 25 ? 25 : 0)); } else if (k === 'revive') HR.score(d.by || HM.units.find(u => u.watchT > 0 && u.team === d.u.team), 90);
   if (k === 'ko' && d.u === HM.me) HR.mine = { by: d.src && d.src !== d.u ? d.src : null, t: HM.t };
-  if (k === 'spawn' && d.u === HM.me) { HR.mine = null; if (HR.play && !HM.over) HR.stop(); } if (k === 'over') { HM.overT = HM.t; HR.mine = null; HR.stop(); HR.done = false; HR.endT = clock + 2.4; hAward(); }
+  if ((k === 'spawn' || k === 'revive') && d.u === HM.me && d.u.fly) mvFresh(); if (k === 'spawn' && d.u === HM.me) { HR.mine = null; if (HR.play && !HM.over) HR.stop(); } if (k === 'over') { HM.overT = HM.t; HR.mine = null; HR.stop(); HR.done = false; HR.endT = clock + 2.4; hAward(); }
 }
 // the closing moments get called out, once each
 function hCalls() {
@@ -9005,21 +9151,22 @@ function hGain() { const g = HM.gain; if (!g || !HM.over) return ''; return `<di
 const hT = { look: null, x: 0, y: 0, on: {} };
 if (isTouch) {
   $('htouch').innerHTML = [['fire', 'fire', 'Fire'], ['a1', '', 'First ability'], ['a2', '', 'Second ability'], ['ult', '', 'Ultimate'], ['reload', '', 'Reload'], ['melee', 'talon', 'Talon strike'], ['up', 'up', 'Flap'], ['down', 'down', 'Brake'], ['boost', 'boost', 'Tuck'], ['roll', 'roll', 'Dodge'], ['skill', 'skill', 'Bird\u2019s own move'], ['hero', 'swap', 'Change hero'], ['board', 'list', 'Scoreboard']].map(([k, , n]) => `<button type="button" id="ht_${k}" aria-label="${n}"></button>`).join('');
-  const A = { up: 'M16 26V7M8 15l8-8 8 8', down: 'M16 6v19M8 17l8 8 8-8', boost: 'M6 8l8 8-8 8M17 8l8 8-8 8', fire: 'M16 4v7M16 21v7M4 16h7M21 16h7M16 14v4', roll: 'M6 16a10 10 0 0 1 17-7l3 3M26 5v7h-7M26 18a10 10 0 0 1-9 8', skill: 'M18 4L7 18h8l-1 10 11-14h-8z', reload: 'M25 11a10 10 0 10 1 8M26 5v7h-7', melee: HICON.talon, hero: 'M5 11h20l-5-5M27 21H7l5 5', board: 'M6 8h20M6 16h20M6 24h20' }, svg = p => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`; hT.icons = () => { const H = HM.me.H; for (const k of ['fire', 'a1', 'a2', 'ult', 'reload', 'melee', 'up', 'down', 'boost', 'roll', 'skill', 'hero', 'board']) $('ht_' + k).innerHTML = svg(A[k] || HICON[H[k].id]) + '<b></b>'; };
+  const A = { up: 'M16 26V7M8 15l8-8 8 8', down: 'M16 6v19M8 17l8 8 8-8', boost: 'M6 8l8 8-8 8M17 8l8 8-8 8', fire: 'M16 4v7M16 21v7M4 16h7M21 16h7M16 14v4', roll: 'M6 16a10 10 0 0 1 17-7l3 3M26 5v7h-7M26 18a10 10 0 0 1-9 8', reload: 'M25 11a10 10 0 10 1 8M26 5v7h-7', melee: HICON.talon, hero: 'M5 11h20l-5-5M27 21H7l5 5', board: 'M6 8h20M6 16h20M6 24h20' }, svg = p => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`; hT.icons = () => { const H = HM.me.H; for (const k of ['fire', 'a1', 'a2', 'ult', 'reload', 'melee', 'up', 'down', 'boost', 'roll', 'skill', 'hero', 'board']) $('ht_' + k).innerHTML = svg(A[k] || HICON[k === 'skill' ? MOVES[H.kind]?.id : H[k].id]) + (k === 'a1' || k === 'skill' || k === 'roll' ? '<u class="chp"></u>' : '') + '<b></b>'; };
   const look = e => { const k = 0.0052 * HAID.k * (settings.hsens || 1) * Math.tan(camera.fov * Math.PI / 360) / Math.tan(36 * Math.PI / 180); HM.lookYaw = wrapPi(HM.lookYaw - (e.clientX - hT.x) * k); HM.lookPitch = clamp(HM.lookPitch - (e.clientY - hT.y) * k * (settings.invert ? -1 : 1), -1.4, 1.4); hT.x = e.clientX; hT.y = e.clientY; };
   canvas.addEventListener('pointerdown', e => { if (!hmPlay() || e.pointerType !== 'touch') return; e.stopImmediatePropagation(); sfx.init(); if (hT.look === null) { hT.look = e.pointerId; hT.x = e.clientX; hT.y = e.clientY; canvas.setPointerCapture(e.pointerId); } }, true);
   canvas.addEventListener('pointermove', e => { if (!HM.on || e.pointerType !== 'touch') return; e.stopImmediatePropagation(); if (hT.look === e.pointerId) look(e); }, true); for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, e => { if (hT.look === e.pointerId) hT.look = null; }, true);
   for (const b of $('htouch').children) { const k = b.id.slice(3); b.addEventListener('pointerdown', e => { e.preventDefault(); sfx.init(); if (k === 'hero') { if (!HM.over) openSelect(); return; } if (k === 'board') { hT.on.board = !hT.on.board; return; } hT.on[k] = k === 'boost' && !hfWants() ? !hT.on.boost : true; b.classList.toggle('on', !!hT.on[k]); try { b.setPointerCapture(e.pointerId); } catch (x) { /* already up */ } if (k === "fire") { hT.f = e.pointerId; hT.fx = e.clientX; hT.fy = e.clientY; } }); if (k === 'fire') b.addEventListener('pointermove', e => { if (hT.f !== e.pointerId) return; const x = hT.x, y = hT.y; hT.x = hT.fx; hT.y = hT.fy; look(e); hT.fx = e.clientX; hT.fy = e.clientY; hT.x = x; hT.y = y; }); const off = () => { if (k === 'boost' && !hfWants() || k === 'hero' || k === 'board') return; hT.on[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
 }
 function hmTouch(c) { const o = hT.on; c.f = touchState.y; c.s = touchState.x; c.v = (o.up ? 1 : 0) - (o.down ? 1 : 0); c.boost = !!o.boost; c.fire = !!o.fire; c.a1 = !!o.a1; c.a2 = !!o.a2; c.ult = !!o.ult; c.reload = !!o.reload; c.melee = !!o.melee; }
-function hTouchDraw() { const u = HM.me; if (!isTouch || !u) return; if (hT.hero !== u.hero) { hT.hero = u.hero; hT.icons(); } for (const [k, cd, mx] of [['a1', u.cd1, u.H.a1.cd], ['a2', u.cd2, u.H.a2.cd]]) { const b = $('ht_' + k), t = cd > 0.05 ? String(Math.ceil(cd)) : ''; if (b.lastChild.textContent !== t) { b.lastChild.textContent = t; b.classList.toggle('cd', !!t); } } const r = u.ult >= u.H.ult.cost, b = $('ht_ult'), t = r ? '' : Math.floor(100 * u.ult / u.H.ult.cost) + '%'; if (b.lastChild.textContent !== t) { b.lastChild.textContent = t; b.classList.toggle('ready', r); b.classList.toggle('cd', !r); } }
+function hTouchDraw() { const u = HM.me; if (!isTouch || !u) return; if (hT.hero !== u.hero) { hT.hero = u.hero; hT.icons(); } const C = u.ch1, pip = k => $('ht_' + k).children[1]; drawPips(pip('a1'), C); if (u.fly) { mvSync(); drawPips(pip('skill'), ab.skill.ch, 'mv'); drawPips(pip('roll'), ab.roll.ch, 'roll'); $('ht_skill').classList.toggle('on', ab.skill.on || ab.skill.t > 0); } for (const [k, cd] of [['a1', C ? C.n > 0 ? 0 : C.t : u.cd1], ['a2', u.cd2]]) { const b = $('ht_' + k), t = cd > 0.05 ? String(Math.ceil(cd)) : ''; if (b.lastChild.textContent !== t) { b.lastChild.textContent = t; b.classList.toggle('cd', !!t); } } const r = u.ult >= u.H.ult.cost, b = $('ht_ult'), t = r ? '' : Math.floor(100 * u.ult / u.H.ult.cost) + '%'; if (b.lastChild.textContent !== t) { b.lastChild.textContent = t; b.classList.toggle('ready', r); b.classList.toggle('cd', !r); } }
 
 // ---------------------------------------------------------------- the first lesson, on the practice range: each step waits until you have done it
 const hk = k => isTouch ? '' : `<kbd>${hkName(hkeys[k])}</kbd>`;
 const HLESSON = [
   ['Look around', () => isTouch ? 'Drag on the right side of the screen.' : 'Move the mouse. Click the game first if nothing happens.', (u, L, dt) => { L.a = (L.a || 0) + Math.abs(wrapPi(HM.lookYaw - (L.y ?? HM.lookYaw))); L.y = HM.lookYaw; return L.a / 1.6; }],
   ['Fly', () => !hfWants() ? isTouch ? 'Push the left stick. You fly where you look, and hover when you let go.' : `${hk('fwd')}${hk('left')}${hk('back')}${hk('right')} You fly where you look, and hover when you let go.` : isTouch ? 'You fly towards the cross. Hold the up arrow to flap, let go to glide.' : `Just like Free flight: you fly towards the cross. Hold ${hk('up')} to flap, let go to glide.`, (u, L, dt) => { L.a = (L.a || 0) + (hfWants() ? HFL.flap : Math.abs(u.cmd.f) + Math.abs(u.cmd.s) > 0.3 ? u.vel.length() * dt : 0) * (hfWants() ? u.vel.length() * dt : 1); return L.a / 40; }],
-  ['Dodge and brake', () => !hfWants() ? isTouch ? 'Hold the up arrow to climb, tap the double arrow to sprint.' : `Hold ${hk('up')} to climb. Hold ${hk('boost')} to sprint.` : isTouch ? 'Tap the curved arrow to roll out of the way. Hold the down arrow to brake, until you hover.' : `${hk('rollL')}${hk('rollR')} rolls out of the way: shots miss you as it starts. Hold ${hk('brake')} to brake, until you hover.`, (u, L, dt) => { if (hfWants() ? ab.roll.t > 0 : u.cmd.v > 0) L.a = (L.a || 0) + dt * (hfWants() ? 3 : 1); if (hfWants() ? ab.brake > 0.5 || ab.hover > 0.3 : u.boosting) L.b = (L.b || 0) + dt; return Math.min(1, L.a || 0) * 0.5 + Math.min(1, L.b || 0) * 0.5; }],
+  ['Dodge and brake', () => !hfWants() ? isTouch ? 'Hold the up arrow to climb, tap the double arrow to sprint.' : `Hold ${hk('up')} to climb. Hold ${hk('boost')} to sprint.` : isTouch ? 'Tap the curved arrow to roll out of the way, twice in a row if you need to. Hold the down arrow to brake, until you hover.' : `${hk('rollL')}${hk('rollR')} rolls out of the way: shots miss you as it starts. You can roll twice in a row. Hold ${hk('brake')} to brake, until you hover.`, (u, L, dt) => { if (hfWants() ? ab.roll.t > 0 : u.cmd.v > 0) L.a = (L.a || 0) + dt * (hfWants() ? 3 : 1); if (hfWants() ? ab.brake > 0.5 || ab.hover > 0.3 : u.boosting) L.b = (L.b || 0) + dt; return Math.min(1, L.a || 0) * 0.5 + Math.min(1, L.b || 0) * 0.5; }],
+  ['Your bird\u2019s own move', () => !hfWants() ? 'Your bird flies by hovering. Its own move needs the Free flight controls: you can change that under Controls.' : `${hk('skill') || 'The lightning button'} is Power burst. You hold three charges, shown as dots. Use two in a row: each comes back by itself after ${MOVES.falcon.cd} seconds.`, (u, L, dt) => { if (!hfWants()) { L.a = (L.a || 0) + dt; return L.a / 5; } L.n ??= ab.skill.uses; return (ab.skill.uses - L.n) / 2; }],
   ['Shoot', () => `Put the cross on a target and hold ${hk('fire') || 'the fire button'}. Heads take double damage.`, (u, L) => { L.a ??= u.dmgOut; return (u.dmgOut - L.a) / 160; }],
   ['Reload', () => `You reload by yourself when empty. ${hk('reload') || 'The round arrow'} does it early.`, (u, L) => { if (u.reloadT > 0) L.a = 1; return L.a && u.reloadT <= 0 ? 1 : L.a ? 0.5 : 0; }],
   ['Use both abilities', () => `${hk('a1') || 'The first two round buttons'} ${isTouch ? '' : 'and ' + hk('a2')}. They come back after a few seconds.`, (u, L) => { if (u.cd1 > 0 || u.barOn || u.scope > 0.3) L.a = 1; if (u.cd2 > 0) L.b = 1; return ((L.a || 0) + (L.b || 0)) / 2; }],
@@ -9056,13 +9203,15 @@ const HN = { on: false, room: null, me: '', peers: new Map(), seq: 0, log: [], a
 const HKEYS = Object.keys(HEROES), hr1 = x => Math.round(x * 10) / 10, hr2 = x => Math.round(x * 100) / 100, hnNow = () => performance.now();
 const hnUnit = i => HM.units.find(u => u.sid === i) || null, hnFin = a => Array.isArray(a) && a.every(x => typeof x === 'number' && isFinite(x));
 const hnFresh = p => hnNow() - p.t < 5000 && !p.z;
-const HF = { alive: 1, bar: 2, perch: 4, boost: 8, fire: 16, cloak: 32, plate: 64, ramp: 128, watch: 256, scope: 512, burn: 1024, thrust: 2048, chan: 4096, prot: 32768, reveal: 65536, slow: 131072, reload: 262144, mark: 524288 }, HDASH = ['', 'slam', 'stoop', 'sonic'];
+const HF = { alive: 1, bar: 2, perch: 4, boost: 8, fire: 16, cloak: 32, plate: 64, ramp: 128, watch: 256, scope: 512, burn: 1024, thrust: 2048, chan: 4096, prot: 32768, reveal: 65536, slow: 131072, reload: 262144, mark: 524288, quiet: 1048576 }, HDASH = ['', 'slam', 'stoop', 'sonic'];
 // ---------------------------------------------------------------- one bird as a row of numbers
+// charges travel too (last number of the row: uses left, and tenths of a second to the next), so whoever flies this bird next knows what it has left
+const hnCh = c => c ? clamp(c.n, 0, 7) + 8 * clamp(Math.round(c.t * 10), 0, 127) : 0, hnUnCh = (c, v) => { if (!c) return; c.n = Math.min(c.max, v & 7); c.t = c.n < c.max ? clamp((v >> 3) / 10, 0.05, c.cd) : 0; };
 function hnPack(u) {
-  let f = (u.alive ? HF.alive : 0) | (u.barOn ? HF.bar : 0) | (u.perched ? HF.perch : 0) | (u.boosting ? HF.boost : 0) | (u.cloakT > 0 ? HF.cloak : 0) | (u.plateT > 0 ? HF.plate : 0) | (u.rampT > 0 ? HF.ramp : 0) | (u.watchT > 0 ? HF.watch : 0) | (u.scope > 0.5 ? HF.scope : 0) | (u.burnT > 0 ? HF.burn : 0) | (u.thrust > 0.5 ? HF.thrust : 0) | (u.channel ? HF.chan : 0) | (u.protT > 0 ? HF.prot : 0) | (u.revealT > 0 ? HF.reveal : 0) | (u.slowT > 0 ? HF.slow : 0) | (u.reloadT > 0 ? HF.reload : 0) | (u.markT > 0 ? HF.mark : 0) | (u.dash ? Math.max(1, HDASH.indexOf(u.dash.k)) << 13 : 0);
+  let f = (u.alive ? HF.alive : 0) | (u.barOn ? HF.bar : 0) | (u.perched ? HF.perch : 0) | (u.boosting ? HF.boost : 0) | (u.cloakT > 0 ? HF.cloak : 0) | (u.plateT > 0 ? HF.plate : 0) | (u.rampT > 0 ? HF.ramp : 0) | (u.watchT > 0 ? HF.watch : 0) | (u.scope > 0.5 ? HF.scope : 0) | (u.burnT > 0 ? HF.burn : 0) | (u.thrust > 0.5 ? HF.thrust : 0) | (u.channel ? HF.chan : 0) | (u.protT > 0 ? HF.prot : 0) | (u.revealT > 0 ? HF.reveal : 0) | (u.slowT > 0 ? HF.slow : 0) | (u.reloadT > 0 ? HF.reload : 0) | (u.markT > 0 ? HF.mark : 0) | (u.quietT > 0 || u === HM.me && u.fly && ab.silent > 0.5 ? HF.quiet : 0) | (u.dash ? Math.max(1, HDASH.indexOf(u.dash.k)) << 13 : 0);
   const gun = u.H.gun.id === 'smg' && u.shotT < 0.15 && u.alive && u.reloadT <= 0; if (gun) f |= HF.fire;
   const r = [u.sid, HKEYS.indexOf(u.hero), f, hr1(u.pos.x), hr1(u.pos.y), hr1(u.pos.z), hr1(u.vel.x), hr1(u.vel.y), hr1(u.vel.z), hr2(wrapPi(u.yaw)), hr2(u.pitch), Math.round(u.hp), Math.round(u.armor), Math.round(u.shield), Math.round(u.extraArmor), Math.round(u.barHp || 0), u.beam ? u.beam.sid ?? -1 : -1, hr2(u.charge || 0), Math.round(100 * u.ult / u.H.ult.cost), u.k, u.d, u.as, Math.round(u.dmgOut), Math.round(u.healOut), Math.round(u.blocked), Math.round(u.objT)];
-  if (gun) { const a = u.cmd.aimPt || aimVec(u, HV()).multiplyScalar(60).add(u.pos); r.push(hr1(a.x), hr1(a.y), hr1(a.z)); } return r;
+  if (gun) { const a = u.cmd.aimPt || aimVec(u, HV()).multiplyScalar(60).add(u.pos); r.push(hr1(a.x), hr1(a.y), hr1(a.z)); } r.push(hnCh(u.mv) + 1024 * hnCh(u.ch1)); return r;
 }
 function hnRead(r, from) {
   if (!hnFin(r) || r.length < 26) return; const u = hnUnit(r[0]); if (!u || u.own || !hnOwns(from, u)) return; const f = r[2], t = hnNow(), hero = HKEYS[r[1]];
@@ -9072,15 +9221,15 @@ function hnRead(r, from) {
   const al = !!(f & HF.alive); if (al && !u.alive && t - (u.koAt || 0) > 700) { u.alive = true; u.deadT = 0; u.hits.clear(); u.pos.copy(u.np); u.vel.copy(u.nv); u.yaw = u.nyaw; hmEv('spawn', { u }); } else if (!al && u.alive && t - (u.upAt || 0) > 700) { u.offT = (u.offT || 0) + 1; if (u.offT > 6) { u.alive = false; u.deadT = 0; u.offT = 0; u.diedAt = u.pos.clone(); u.beam = null; u.barOn = false; } } else u.offT = 0;
   u.hp = cl(r[11], 0, H.hp); u.armor = cl(r[12], 0, H.armor); u.shield = cl(r[13], 0, H.shield); u.extraArmor = cl(r[14], 0, 80); u.barHp = cl(r[15], 0, 5000); u.beam = r[16] >= 0 && u.alive ? hnUnit(r[16]) : null; u.charge = cl(r[17], 0, 1); u.ult = cl(r[18], 0, 100) / 100 * H.ult.cost;
   u.k = r[19] | 0; u.d = r[20] | 0; u.as = r[21] | 0; u.dmgOut = r[22]; u.healOut = r[23]; u.blocked = r[24]; u.objT = r[25];
-  const T = (k, b, s = 0.35) => { u[k] = f & b ? Math.max(u[k], s) : 0; }; T('cloakT', HF.cloak); T('plateT', HF.plate); T('rampT', HF.ramp); T('watchT', HF.watch); T('burnT', HF.burn); T('protT', HF.prot); T('revealT', HF.reveal); T('slowT', HF.slow); T('reloadT', HF.reload); T('markT', HF.mark);
+  const T = (k, b, s = 0.35) => { u[k] = f & b ? Math.max(u[k], s) : 0; }; T('cloakT', HF.cloak); T('plateT', HF.plate); T('rampT', HF.ramp); T('watchT', HF.watch); T('burnT', HF.burn); T('protT', HF.prot); T('revealT', HF.reveal); T('slowT', HF.slow); T('reloadT', HF.reload); T('quietT', HF.quiet); T('markT', HF.mark);
   u.barOn = !!(f & HF.bar) && u.alive; u.perched = !!(f & HF.perch); u.boosting = !!(f & HF.boost); u.nscope = f & HF.scope ? 1 : 0; u.thrust = f & HF.thrust ? 1 : 0; u.channel = f & HF.chan ? { k: 'sonic', t: 1 } : null;
   const dk = HDASH[(f >> 13) & 3]; if (dk) { if (!u.dash || u.dash.k !== dk) u.dash = { k: dk, t: 0, T: 2, d: HV(), sp: 40 }; u.dash.sp = u.nv.length(); u.dash.d.copy(u.nv).normalize(); } else u.dash = null;
-  u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
+  if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
 }
 // between messages: carry on along the last known course and ease out the difference
 const _hnp = HV();
 function hnMove(u, dt) {
-  u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT', 'watchT']) if (u[k] > 0) u[k] -= dt;
+  u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT', 'watchT', 'quietT']) if (u[k] > 0) u[k] -= dt; tickCh(u.mv, dt); if (u.ch1) tickCh(u.ch1, dt);
   if (!u.alive) { u.deadT += dt; u.vel.y -= 14 * dt; u.vel.multiplyScalar(Math.exp(-0.6 * dt)); u.pos.addScaledVector(u.vel, dt); const f = hmFloor(u.pos.x, u.pos.y, u.pos.z) + 0.3; if (u.pos.y < f) { u.pos.y = f; u.vel.multiplyScalar(0.4); u.vel.y = 0; } u.respawnT = Math.max(0, (u.respawnT || 0) - dt); return; }
   if (!u.np) return; const age = Math.min((hnNow() - u.nt) / 1000 + 0.05, 0.35); _hnp.copy(u.np).addScaledVector(u.nv, u.perched ? 0 : age); const f = hmGround(_hnp.x, _hnp.z) + 0.3 * u.H.scale; if (_hnp.y < f) _hnp.y = f; const d = u.pos.distanceTo(_hnp);
   if (d > 25) u.pos.copy(_hnp); else { u.pos.addScaledVector(u.nv, u.perched ? 0 : dt); u.pos.lerp(_hnp, 1 - Math.exp(-11 * dt)); } u.vel.lerp(u.nv, 1 - Math.exp(-16 * dt)); u.yaw += wrapPi(u.nyaw - u.yaw) * (1 - Math.exp(-16 * dt)); u.pitch = damp(u.pitch, u.npitch, 16, dt); u.scope = damp(u.scope, u.nscope || 0, 9, dt); u.groundY = hmFloor(u.pos.x, u.pos.y, u.pos.z); u.cmd.yaw = u.yaw; u.cmd.pitch = u.pitch;
@@ -9098,7 +9247,7 @@ HM.tap = (k, d) => {
   if (!u || !u.own || u.sid === undefined) return;
   if (k === 'ability' || k === 'ult') hnEmit(['a', u.sid, k === 'ult' ? 1 : 0, d.id, ...hnV(u.pos), ...hnV(u.cmd.aimPt || aimVec(u, HV()).multiplyScalar(60).add(u.pos))]);
   else if (k === 'fire') { if (u.H.gun.id !== 'smg') { const p = d.ends ? d.ends[0].p : HV().copy(d.m).addScaledVector(d.d, 70); hnEmit(['f', u.sid, ...hnV(d.ends && d.ends.length > 1 && u.cmd.aimPt || p), hr2(d.ch || 0)]); } }
-  else if (k === 'melee') hnEmit(['e', u.sid]); else if (k === 'slam') hnEmit(['s', u.sid, ...hnV(d.p), d.hit ? 1 : 0]); else if (k === 'stoopHit') hnEmit(['t', u.sid, d.t.sid, Math.round(d.sp)]);
+  else if (k === 'move') hnEmit(['o', u.sid]); else if (k === 'melee') hnEmit(['e', u.sid]); else if (k === 'slam') hnEmit(['s', u.sid, ...hnV(d.p), d.hit ? 1 : 0]); else if (k === 'stoopHit') hnEmit(['t', u.sid, d.t.sid, Math.round(d.sp)]);
   else if (k === 'ko') hnEmit(['k', u.sid, d.src ? d.src.sid : -1, String(d.how), d.crit ? 1 : 0, d.helpers.map(q => q.sid), ...hnV(u.pos)]); else if (k === 'spawn') hnEmit(['w', u.sid, ...hnV(u.pos)]); else if (k === 'revive') hnEmit(['v', u.sid, ...hnV(u.pos)]);
 };
 const hnAgg = (key, a, d, n = 1) => { const q = HN.agg.get(key); if (q) { q.d += d; q.n += n; } else HN.agg.set(key, { a, d, n }); };
@@ -9131,6 +9280,7 @@ function hnEvent(a, from) {
   if (u.own || !hnOwns(from, u)) return; // the rest: things others' birds do, shown here
   if (k === 'a') { const id = String(a[3]), p = hnG(a.slice(4, 7)), q = hnG(a.slice(7, 10)); if (!p || !q || ![u.H.a1.id, u.H.a2.id, u.H.ult.id, 'sonicGo', 'sonicEnd'].includes(id)) return; if (['slow', 'grapple', 'mine', 'drone', 'dome'].includes(id)) { const o = u.pos.clone(), y = u.yaw, z = u.pitch, d = HV().subVectors(q, p); if (p.distanceTo(o) < 30) u.pos.copy(p); u.yaw = Math.atan2(d.x, d.z); u.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); u.cmd.aimPt = q; HAB[id](u); u.pos.copy(o); u.yaw = y; u.pitch = z; } if (id === 'mark') u.markUlt = HM.t + 8; hmEv(a[2] ? 'ult' : 'ability', { u, id }); }
   else if (k === 'f') { const p = hnG(a.slice(2, 5)); if (!p || !u.alive || u.H.gun.type === 'beam') return; const c = u.cmd, d = u.dash, h = u.channel; c.aimPt = p; u.ammo = 9; u.reloadT = 0; u.fireT = 0; u.bloom = 0; u.stunT = 0; u.dash = u.channel = null; const b = u.barOn; u.barOn = false; if (u.H.gun.type === 'charge') { u.held = true; u.charge = clamp(N(5), 0, 1); c.fire = false; } else c.fire = true; fireGun(u, 0); c.fire = false; u.dash = d; u.channel = h; u.barOn = b; }
+  else if (k === 'o') { hmEv('move', { u, id: MOVES[u.H.kind].id }); if (u.H.kind === 'vulture' && typeof mvLift === 'function') mvLift(u); } // the sound, and a lift for my own birds near it
   else if (k === 'e') hmEv('melee', { u }); else if (k === 's') { const p = hnG(a.slice(2, 5)); if (p) hmEv('slam', { u, p, n: HV(0, 1, 0), hit: !!a[5] }); } else if (k === 't') { const t = hnUnit(N(2)); if (t) hmEv('stoopHit', { u, t, sp: N(3) }); } else if (k === 'q') { const z = HM.zones.find(z => z.u === u && z.hp); if (z) { z.life = 0; hmEv('zoneBreak', { z }); } }
   else if (k === 'w' || k === 'v') { const p = hnG(a.slice(2, 5)); if (!p) return; const h = u.hero; resetUnit(u); u.alive = true; u.upAt = hnNow(); u.pos.copy(p); u.np = p.clone(); u.nv = HV(); u.nt = hnNow(); u.nyaw = u.yaw; u.npitch = 0; if (k === 'w') u.protT = 3; hmEv(k === 'w' ? 'spawn' : 'revive', { u }); }
   else if (k === 'k') { const p = hnG(a.slice(6, 9)), src = hnUnit(N(2)); if (p && p.distanceTo(u.pos) < 60) u.pos.copy(p); if (!u.alive) return; u.koAt = hnNow(); const d = u.d, sk = src ? src.k : 0; knockout(u, src, { kind: String(a[3]).slice(0, 12), crit: !!a[4], helpers: (Array.isArray(a[5]) ? a[5] : []).map(hnUnit).filter(q => q && q !== u).slice(0, 7) }); u.d = d + 1; if (src && !src.own) src.k = sk + 1; if (src === HM.me) HN.kos = (HN.kos || 0) + 1; }

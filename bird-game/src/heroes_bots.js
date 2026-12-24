@@ -5,7 +5,7 @@ const BLVL = {
   hard: { turn: 7, err: 0.022, react: 0.18, duty: 1, think: 0.18, skill: 0.95, lead: 1, dodge: 1 }
 };
 // how much steadier (<1) or shakier (>1) a computer player's aim is with each gun, so that no hero is the strong one at some level only
-const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.14, patch: 0.635, bastille: 2.02, ironclaw: 0.64 } };
+const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.2, patch: 0.61, bastille: 2.02, ironclaw: 0.64 } };
 const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
@@ -48,16 +48,16 @@ const MVLEN = { burst: 46, beat: 15, hoverdash: 13, swoop: 24 }, _hbm = HV(), _h
 function botRoom(u, d, L) { if (hmBlock(u.pos, d, L + u.H.r) < L + u.H.r) return false; _hbn.copy(u.pos).setY(u.pos.y - u.H.r * 0.8); if (hmBlock(_hbn, d, L) < L) return false; _hbn.copy(u.pos).addScaledVector(d, L); return Math.hypot(_hbn.x - HM.C.x, _hbn.z - HM.C.z) < HM.R - 12 && _hbn.y < HM.C.y + HM.ceil - 14; }
 function botMove(u, t, d) {
   const b = u.bot, L = b.L, c = u.cmd, ch = u.mv, R = HM.rnd; if (HM.t > (b.keepT || 0)) { b.keepT = HM.t + 6 + R() * 6; b.keep = R() < L.skill * 1.3 ? 1 : 0; } if (ch.n < 1 || ch.gap > 0 || u.mvS || u.dash || u.dragBy || u.rush > 0 || u.stunT > 0 || HM.over || HM.mode?.frozen?.(u)) return;
-  const id = MOVES[u.H.kind].id, D = u.H.kind === 'harpy' ? 28 : MVLEN[id], r1 = BRANGE[u.hero][1], f = frac(u), hit = u.hurtT < 0.5, spare = ch.n > b.keep, away = b.dir.dot(t ? _hbm.subVectors(t.pos, u.pos) : _hbm.set(0, 0, 0)) < 0.5 * d; let w = 0;
+  const id = MOVES[u.H.kind].id, D = u.H.kind === 'harpy' ? 28 : MVLEN[id], r1 = BRANGE[u.hero][1], f = frac(u), hit = u.hurtT < 0.5, spare = ch.n > b.keep, away = b.dir.dot(t ? _hbm.subVectors(t.pos, u.pos) : _hbm.set(0, 0, 0)) < 0.5 * d; let w = 0, side = false;
   if (b.retreat && (u.hurtT < 2.5 || d < 35) && away) w = 0.2 + 0.7 * L.skill; // run for it
-  else if (hit && t && (spare || f < 0.33) && id !== 'burst' && !(u.scope > 0.3 && f > 0.6)) w = (0.1 + 0.25 * L.dodge) * (id === 'beat' ? 0.4 : 1) * (f < 0.6 ? 1.6 : 1);
+  else if (hit && t && (spare || f < 0.33) && id !== 'burst' && !(u.scope > 0.3 && f > 0.6)) { side = id !== 'beat'; w = (0.1 + 0.25 * L.dodge) * (id === 'beat' ? 0.4 : 1) * (f < 0.6 ? 1.6 : 1); }
   else if (!spare || b.retreat || u.scope > 0.3 || u.barOn) return;
   else if (t && b.los !== false && d > r1 + 5 && d < r1 + D + 30 && u.hero !== 'longshot' && b.dir.dot(_hbm.subVectors(t.pos, u.pos)) > 0.7 * d) w = 0.15 + 0.4 * L.skill; // close in
   else if (id === 'beat' && b.goal.y - u.pos.y > 7) w = 0.2 + 0.3 * L.skill;
   else if (b.fast && b.dist > D * 1.1) w = (ch.n === ch.max ? 0.35 : 0.12) * (0.4 + L.skill); // on the way somewhere
   else if (u.hero === 'patch' && HM.units.some(q => q !== u && q.alive && q.team === u.team && q.hurtT < 1 && frac(q) < 0.6 && q.pos.distanceTo(u.pos) < 13)) w = 0.3 * L.skill; // lift a friend out of trouble
   if (R() > w) return;
-  if (hit && !b.retreat && id !== 'beat') { hmRight(u, _hbm); let k = b.strafe; if (!botRoom(u, _hbm.multiplyScalar(k), D)) { k = -k; if (!botRoom(u, _hbm.negate(), D)) return; } c.f = c.v = 0; c.s = k; } // a dodge goes sideways
+  if (side) { hmRight(u, _hbm); let k = b.strafe; if (!botRoom(u, _hbm.multiplyScalar(k), D)) { k = -k; if (!botRoom(u, _hbm.negate(), D)) return; } c.f = c.v = 0; c.s = k; } // a dodge goes sideways
   else { if (wishDir(u, _hbm).lengthSq() < 0.2) return; _hbm.normalize(); if (!botRoom(u, _hbm, D) || id === 'beat' && !botRoom(u, AY, 13)) return; }
   c.mv = true;
 }
