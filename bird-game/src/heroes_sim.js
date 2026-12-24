@@ -38,7 +38,7 @@ const HEROES = {
 const HROLE = { tank: 'Tank', damage: 'Damage', support: 'Support' };
 const HM = { on: false, sim: false, mode: null, units: [], shots: [], zones: [], barriers: [], packs: [], t: 0, seed: 1, rnd: Math.random, me: null, ev: [], over: false, noCd: false, C: HV(), R: 300, ceil: 150, nextId: 1, score: [0, 0], stats: null };
 // everything worth seeing or hearing is announced here; the drawing part listens, and a simulated match simply ignores it
-const hmEv = (k, d) => { if (HM.tap) HM.tap(k, d); if (!HM.sim) HM.ev.push([k, d]); };
+const hmEv = (k, d) => { if (HM.tap) HM.tap(k, d); if (!HM.sim) HM.ev.push([k, d]); pkEv(k, d); };
 
 // ---------------------------------------------------------------- scenery that stops shots and birds
 const AR = { cell: 20, x0: 0, z0: 0, n: 0, grid: [], stamp: 0, all: [], extra: [] };
@@ -129,6 +129,7 @@ function hurt(t, dmg, src, o = {}) {
   if (src && foes(src, t) && t.own && hfDodge(t)) { hmEv('ping', { u: t }); if (clock > (HFL.said || 0)) { HFL.said = clock + 1; HUD.say('Dodged!', 0.9); sfx.fx('dodge'); } return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
   if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o); // muffled: worked out once, on the shooter's page
+  dmg = pkHit(t, dmg, src, o); // upgrades
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;
@@ -385,7 +386,7 @@ function hmStep(dt) {
   for (const u of L) {
     if (!u.own) { u.remote?.(u, dt); continue; }
     if (!u.alive) { u.deadT += dt; u.vel.y -= 14 * dt; u.vel.multiplyScalar(Math.exp(-0.6 * dt)); u.pos.addScaledVector(u.vel, dt); const f = hmFloor(u.pos.x, u.pos.y, u.pos.z) + 0.3; if (u.pos.y < f) { u.pos.y = f; u.vel.multiplyScalar(0.4); u.vel.y = 0; } u.respawnT -= dt; if (u.respawnT <= 0 && !HM.over) spawnUnit(u); continue; }
-    if (u.bot) botThink(u, dt); if (u.drive) u.drive(u, dt);
+    if (u.bot) { botThink(u, dt); pkBot(u, dt); } if (u.drive) u.drive(u, dt);
     if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = false; }
     act.push(u); }
   for (const u of act) if (u.alive) stepAbilities(u, dt);
@@ -399,7 +400,7 @@ function hmStep(dt) {
   for (let i = HM.zones.length - 1; i >= 0; i--) { const z = HM.zones[i]; z.t += dt; z.life -= dt; if (z.life <= 0) { HM.zones.splice(i, 1); hmEv('zoneEnd', { z }); continue; }
     let mend = 2; for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; t.weakT = 0.35; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team && mend > 0 && curHp(t) < maxHp(t) && mend--) heal(t, HEROES.patch.a1.hps * dt, z.u); } }
   for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 9) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
-  M?.step?.(dt);
+  M?.step?.(dt); pkStep(dt);
 }
 function addShield(u) { const n = aimVec(u, HV()); HM.barriers.push({ u, team: u.team, n, w: 3.3, h: 2.5, hp: u.barHp, pos: u.pos.clone().addScaledVector(n, 2.1 * u.H.scale * 0.72).add(HV(0, 0.15, 0)) }); }
 function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.flyOk = 0; u.rush = HM.mode && HM.R > 500 ? 9 : 0; u.rushV = 0; u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }

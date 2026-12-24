@@ -13,7 +13,7 @@ function hnPack(u) {
   let f = (u.alive ? HF.alive : 0) | (u.barOn ? HF.bar : 0) | (u.perched ? HF.perch : 0) | (u.boosting ? HF.boost : 0) | (u.cloakT > 0 ? HF.cloak : 0) | (u.plateT > 0 ? HF.plate : 0) | (u.rampT > 0 ? HF.ramp : 0) | (u.watchT > 0 ? HF.watch : 0) | (u.scope > 0.5 ? HF.scope : 0) | (u.burnT > 0 ? HF.burn : 0) | (u.thrust > 0.5 ? HF.thrust : 0) | (u.channel ? HF.chan : 0) | (u.protT > 0 ? HF.prot : 0) | (u.revealT > 0 ? HF.reveal : 0) | (u.slowT > 0 ? HF.slow : 0) | (u.reloadT > 0 ? HF.reload : 0) | (u.markT > 0 ? HF.mark : 0) | (u.quietT > 0 || u === HM.me && u.fly && ab.silent > 0.5 ? HF.quiet : 0) | (u.dash ? Math.max(1, HDASH.indexOf(u.dash.k)) << 13 : 0);
   const gun = u.H.gun.id === 'smg' && u.shotT < 0.15 && u.alive && u.reloadT <= 0; if (gun) f |= HF.fire;
   const r = [u.sid, HKEYS.indexOf(u.hero), f, hr1(u.pos.x), hr1(u.pos.y), hr1(u.pos.z), hr1(u.vel.x), hr1(u.vel.y), hr1(u.vel.z), hr2(wrapPi(u.yaw)), hr2(u.pitch), Math.round(u.hp), Math.round(u.armor), Math.round(u.shield), Math.round(u.extraArmor), Math.round(u.barHp || 0), u.beam ? u.beam.sid ?? -1 : -1, hr2(u.charge || 0), Math.round(100 * u.ult / u.H.ult.cost), u.k, u.d, u.as, Math.round(u.dmgOut), Math.round(u.healOut), Math.round(u.blocked), Math.round(u.objT)];
-  if (gun) { const a = u.cmd.aimPt || aimVec(u, HV()).multiplyScalar(60).add(u.pos); r.push(hr1(a.x), hr1(a.y), hr1(a.z)); } r.push(hnCh(u.mv) + 1024 * hnCh(u.ch1)); return r;
+  if (gun) { const a = u.cmd.aimPt || aimVec(u, HV()).multiplyScalar(60).add(u.pos); r.push(hr1(a.x), hr1(a.y), hr1(a.z)); } r.push(hnCh(u.mv) + 1024 * hnCh(u.ch1) + 1048576 * pkCode(u)); return r;
 }
 function hnRead(r, from) {
   if (!hnFin(r) || r.length < 26) return; const u = hnUnit(r[0]); if (!u || u.own || !hnOwns(from, u)) return; const f = r[2], t = hnNow(), hero = HKEYS[r[1]];
@@ -26,7 +26,7 @@ function hnRead(r, from) {
   const T = (k, b, s = 0.35) => { u[k] = f & b ? Math.max(u[k], s) : 0; }; T('cloakT', HF.cloak); T('plateT', HF.plate); T('rampT', HF.ramp); T('watchT', HF.watch); T('burnT', HF.burn); T('protT', HF.prot); T('revealT', HF.reveal); T('slowT', HF.slow); T('reloadT', HF.reload); T('quietT', HF.quiet); T('markT', HF.mark);
   u.barOn = !!(f & HF.bar) && u.alive; u.perched = !!(f & HF.perch); u.boosting = !!(f & HF.boost); u.nscope = f & HF.scope ? 1 : 0; u.thrust = f & HF.thrust ? 1 : 0; u.channel = f & HF.chan ? { k: 'sonic', t: 1 } : null;
   const dk = HDASH[(f >> 13) & 3]; if (dk) { if (!u.dash || u.dash.k !== dk) u.dash = { k: dk, t: 0, T: 2, d: HV(), sp: 40 }; u.dash.sp = u.nv.length(); u.dash.d.copy(u.nv).normalize(); } else u.dash = null;
-  if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
+  if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; pkRead(u, q >> 20 & 15); } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
 }
 // between messages: carry on along the last known course and ease out the difference
 const _hnp = HV();
@@ -55,7 +55,7 @@ HM.tap = (k, d) => {
 const hnAgg = (key, a, d, n = 1) => { const q = HN.agg.get(key); if (q) { q.d += d; q.n += n; } else HN.agg.set(key, { a, d, n }); };
 HM.sendHit = (t, dmg, src, o) => { if (HN.on) hnAgg('h' + t.sid + '|' + src.sid + '|' + (o.kind || '') + (o.crit ? 1 : 0), ['h', t.sid, src.sid, String(o.kind || ''), o.crit ? 1 : 0, o.ult === 0 ? 1 : 0], dmg); };
 HM.sendHeal = (t, amt, src) => { if (HN.on) hnAgg('l' + t.sid + '|' + src.sid, ['l', t.sid, src.sid], amt); };
-HM.sendBar = (t, dmg, src) => { if (HN.on && src?.own) hnAgg('b' + t.sid + '|' + src.sid, ['b', t.sid, src.sid], dmg); };
+HM.sendBar = (t, dmg, src) => { if (HN.on && src?.own) hnAgg('b' + t.sid + '|' + src.sid, ['b', t.sid, src.sid], dmg); if (HN.on && src?.own) pkSeen('b', t, src, ['b', t.sid, src.sid, dmg]); };
 HM.sendZone = (z, dmg, src) => { if (HN.on && src?.own && z.u) hnAgg('z' + z.u.sid + '|' + src.sid, ['z', z.u.sid, src.sid], dmg); };
 HM.sendPush = (t, x, y, z) => hnEmit(['p', t.sid, hr1(x), hr1(y), hr1(z)]); HM.sendDrag = (t, u) => { if (u.own) hnEmit(['d', t.sid, u.sid]); }; HM.sendMark = t => hnEmit(['i', t.sid]); HM.sendRevive = t => hnEmit(['r', t.sid]); HM.sendClean = t => hnEmit(['c', t.sid]); HM.sendPack = p => hnEmit(['g', HM.packs.indexOf(p)]);
 const hnOwns = (peer, u) => u.peer ? u.peer === peer : HN.refPeer === peer;
@@ -67,7 +67,7 @@ function hnEvent(a, from) {
   if (k === 'm') { if (from !== HN.refPeer || !HMODEV[a[1]]) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }
   if (k === 'x') { const p = hnG(a.slice(1, 4)); if (!p) return; let b = null, bd = 6; for (const s of HM.shots) if (s.k === 'mine' && !s.u.own && s.p.distanceTo(p) < bd) { bd = s.p.distanceTo(p); b = s; } if (b) { HM.shots.splice(HM.shots.indexOf(b), 1); hmEv('impact', { k: 'mine', p, n: HV(0, 1, 0), kind: 'air', team: b.team }); } return; }
   if (k === 'g') { const p = HM.packs[N(1)]; if (p && p.t <= 0) { p.t = p.big ? 20 : 12; hmEv('pack', { p, on: false, u: null }); } return; }
-  const u = hnUnit(N(1)); if (!u) return; const s = 'hlbzd'.includes(k) ? hnUnit(N(2)) : null; if ('hlbzd'.includes(k) && (!s || s.own || !hnOwns(from, s))) return;
+  const u = hnUnit(N(1)); if (!u) return; const s = 'hlbzd'.includes(k) ? hnUnit(N(2)) : null; if ('hlbzd'.includes(k) && (!s || s.own || !hnOwns(from, s))) return; if (s && HN.host) pkSeen(k, u, s, a); // the referee counts towards upgrades
   if ('hlbzdpircv'.includes(k) && k !== 'v') { // things done to one of my birds
     if (!u.own) return;
     if (k === 'r') { if (!u.alive && u.diedAt) revive(u); return; } if (!u.alive) return;
@@ -114,9 +114,9 @@ function hnFollow(q) {
   const R = q.ref, ro = Array.isArray(R.ro) ? R.ro.filter(r => Array.isArray(r) && Number.isInteger(r[0]) && (r[1] === 0 || r[1] === 1) && HKEYS[r[2]] && typeof r[3] === 'string').slice(0, 8) : []; const mine = ro.find(r => r[3] === HN.me); if (!HMODES[R.mode] || R.mode === 'range') return;
   if (R.id !== HN.id || !HM.on) { if (!mine || ro.length < 2 || hnNow() < (HN.hold || 0)) return; HN.id = R.id; HN.seed = R.seed >>> 0; HN.lvl = HLVL[R.lvl] ? R.lvl : 'normal'; HN.mode = R.mode; HM.guest = true; HN.over = -2; for (const p of HN.peers.values()) p.seen = -1; hnEnter(ro); }
   for (const r of ro) { const u = hnUnit(r[0]); if (!u) continue; if (r[3] === HN.me && !u.own) { hnMine(u); } else if (r[3] !== HN.me && u.own) hnGive(u); if (u.peer !== (r[3] || null)) { u.peer = r[3] || null; u.np = null; u.nfire = false; } }
-  if (Array.isArray(R.ms) && HM.mode.load && hnFin(R.ms) && !HM.over) { HN.apply = true; try { HM.mode.load(R.ms); } finally { HN.apply = false; } } HN.nextT = typeof R.nx === 'number' ? R.nx : 0; if (typeof R.ov === 'number' && R.ov > -2 && !HM.over) finish(R.ov);
+  pkLoad(R.px); if (Array.isArray(R.ms) && HM.mode.load && hnFin(R.ms) && !HM.over) { HN.apply = true; try { HM.mode.load(R.ms); } finally { HN.apply = false; } } HN.nextT = typeof R.nx === 'number' ? R.nx : 0; if (typeof R.ov === 'number' && R.ov > -2 && !HM.over) finish(R.ov);
 }
-function hnMine(u) { const old = HM.me; u.own = true; u.bot = null; u.remote = null; u.peer = HN.me; HM.me = u; u.nextHero = HN.hero; if (old && old !== u && old.own && old.peer !== HN.me) hnGive(old); spawnUnit(u); HM.lookYaw = u.yaw; HM.lookPitch = 0; HM.camSnap = true; HUD.reset(); }
+function hnMine(u) { const old = HM.me; u.own = true; u.bot = null; u.remote = null; u.peer = HN.me; HM.me = u; u.nextHero = HN.hero; pkReset(u); if (old && old !== u && old.own && old.peer !== HN.me) hnGive(old); spawnUnit(u); HM.lookYaw = u.yaw; HM.lookPitch = 0; HM.camSnap = true; HUD.reset(); }
 function hnEnter(ro) { if (HM.menu) closeMenu(); HM.unlock = false; hmEnter(HN.mode, null, { seed: HN.seed, level: HN.lvl, roster: ro, online: true }); HN.log = HN.log.filter(e => e.a[0] === 'w'); }
 // the referee opens a match: people first, computer players in the gaps
 function hnOpen() {
@@ -138,7 +138,7 @@ function hnFrame(dt) {
   if (HN.host) { hnSeats(); if (HM.over) { HN.nextT = Math.max(0, (HN.nextT || 20) - dt); if (HN.nextT <= 0.05) { hnOpen(); return; } } }
   HN.nameT = (HN.nameT || 0) - dt; if (HN.nameT <= 0) { HN.nameT = 1; hnNames(); }
   HN.sendT -= dt; if (HN.sendT > 0) return; HN.sendT = 0.05; for (const { a, d, n } of HN.agg.values()) hnEmit([...a, hr1(d), n]); HN.agg.clear(); HN.log = HN.log.filter(e => now - e.t < 1500);
-  const p = { w: HN.hero, z: null, c: HM.me.skin | 0, id: HN.id, n: Math.round(now), u: HM.units.filter(u => u.own).map(hnPack) }; let L = 0; const e = []; for (let i = HN.log.length - 1; i >= 0; i--) { const s = [HN.log[i].n, ...HN.log[i].a]; L += JSON.stringify(s).length + 1; if (L > 1700) break; e.push(s); } p.e = e.reverse(); HN.refT -= 0.05; if (HN.host && HN.refT <= 0) { HN.refT = 0.2; p.ref = { ep: HN.ep, id: HN.id, seed: HN.seed, mode: HN.mode, lvl: HN.lvl, ro: hnRoster(), ms: HM.mode.state ? HM.mode.state() : null, ov: HM.over ? HM.winner : -2, nx: hr1(HN.nextT || 0) }; } hnSend(p);
+  const p = { w: HN.hero, z: null, c: HM.me.skin | 0, id: HN.id, n: Math.round(now), u: HM.units.filter(u => u.own).map(hnPack) }; let L = 0; const e = []; for (let i = HN.log.length - 1; i >= 0; i--) { const s = [HN.log[i].n, ...HN.log[i].a]; L += JSON.stringify(s).length + 1; if (L > 1700) break; e.push(s); } p.e = e.reverse(); HN.refT -= 0.05; if (HN.host && HN.refT <= 0) { HN.refT = 0.2; p.ref = { ep: HN.ep, id: HN.id, seed: HN.seed, mode: HN.mode, lvl: HN.lvl, ro: hnRoster(), ms: HM.mode.state ? HM.mode.state() : null, px: pkSend(), ov: HM.over ? HM.winner : -2, nx: hr1(HN.nextT || 0) }; } hnSend(p);
 }
 function hnSend(p) { HN.sent++; HN.last = p; HN.room.presence(p).catch(e => { HN.fail = (HN.fail || 0) + 1; if (HN.fail < 3) console.warn('online', e && e.code); }); }
 async function hnJoin(idx = 1) {
