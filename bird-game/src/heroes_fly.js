@@ -6,7 +6,7 @@ const _hfq = new THREE.Quaternion(), HFLY = { eagle: ['eagle', {}], harpy: ['eag
 const hfWants = () => settings.hfly !== 'hover';
 function hfSpec(kind) { // your hero's bird: weight, wings, speeds and special move
   if (HFL.kind === kind) return; HFL.kind = kind; const k = kind ? HFLY[kind] || HFLY.eagle : null; SPEC = k ? { ...SPECIES[k[0]], ...k[1] } : SPECIES[settings.species] || SPECIES.falcon; for (const q of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA']) P[q] = SPEC[q];
-  Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.roll.t = ab.roll.cd = 0; ab.hover = ab.silent = ab.brake = 0; ab.boost = 1; ab.prev = {}; zoom.on = false; if (kind) abilKeys();
+  mvStop(); ab.skill.on = false; ab.roll.t = 0; ab.hover = ab.silent = ab.brake = 0; ab.boost = 1; ab.prev = {}; zoom.on = false; if (kind) abilKeys();
 }
 const hfDodge = u => u === HM.me && u.fly && ab.roll.t > 0 && ab.roll.T - ab.roll.t < 0.4; // the first part of a roll cannot be hit
 function abilKeys() { for (const [k, i] of [['skill', 0], ['rollL', 1], ['rollR', 2], ['brake', 3], ['view', 4], ['zoom', 5]]) { const e = $('abil').querySelectorAll('kbd')[i]; if (e) e.textContent = HM.on ? hkName(hkeys[k]) : 'VQEXGZ'[i]; } }
@@ -19,7 +19,7 @@ function hfInput(u, dt) {
   if (gaze.live && Math.abs(gaze.wink) > 0.16 && clock > gaze.winkCd && settings.eyeWink) { gaze.winkCd = clock + 1.2; doRoll(Math.sign(gaze.wink)); }
   if (held) { p = r = 0; flap = dive = false; }
   HFL.p = p; HFL.r = r; HFL.man = Math.abs(p) > 0.05 || Math.abs(r) > 0.05; HFL.flap = flap; HFL.dive = dive;
-  if (!HM.frozenMe && u.alive && !u.dash) updateAbilities(dt); else ab.brake = ab.hover = 0; u.vel.copy(bird.vel);
+  if (!HM.frozenMe && u.alive && !u.dash) updateAbilities(dt); else mvIdle(dt); u.vel.copy(bird.vel);
 }
 // one simulation step, in place of moveUnit
 function flyUnit(u, dt) {

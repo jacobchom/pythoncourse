@@ -79,3 +79,10 @@ body.hero.hfly #abil { left: 28px; right: auto; transform: none; bottom: calc(14
 @media (max-width: 480px) { #ht_roll { left: calc(48px + env(safe-area-inset-left, 0px)); bottom: calc(256px + var(--b)); } #ht_skill { left: calc(108px + env(safe-area-inset-left, 0px)); bottom: calc(256px + var(--b)); } }
 .hname { margin: 0 0 10px; font: 700 26px/1.1 var(--f-body); letter-spacing: -.01em; }
 @media (max-height: 520px) { .hname { font-size: 19px; margin-bottom: 6px; } }
+/* charges: a row of pips, the next one fills like a clock */
+.chp { display: inline-flex; gap: 4px; text-decoration: none; pointer-events: none; } .chp:empty { display: none; }
+.chp i { position: static; display: block; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); background: conic-gradient(#fff var(--f, 0%), rgba(8,14,22,.55) 0); } .chp i.f { background: var(--gold); border-color: var(--gold); }
+.none > .chp i { border-color: #ff8a7a; background: conic-gradient(#ff8a7a var(--f, 0%), rgba(8,14,22,.55) 0); }
+.ha .chp { position: absolute; top: 5px; left: 0; right: 0; justify-content: center; } .ha.none { border-color: #ff8a7a; }
+.tbtn .chp { position: absolute; bottom: 8px; left: 0; right: 0; justify-content: center; gap: 3px; } .tbtn .chp i, #htouch .chp i { width: 8px; height: 8px; } .tbtn.none { color: rgba(255,255,255,.5); border-color: #ff8a7a; }
+#htouch .chp { position: absolute; bottom: 5px; left: 0; right: 0; justify-content: center; gap: 3px; } #htouch .chp:not(:empty) ~ b { top: 12px; } #htouch :has(> .chp:not(:empty)) svg { transform: translateY(-5px); width: 25px; } #htouch .none svg { opacity: .35; } #htouch .none { border-color: #ff8a7a; }
