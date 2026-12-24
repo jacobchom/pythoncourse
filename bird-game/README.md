@@ -103,10 +103,10 @@ When the peregrine falcon catches anything (bird, duck, rabbit, fish and so on) 
 - **X** brake: also makes banked turns much harder (wings bite the air), so it is your tight-turn and precision-landing tool.
 - **X** (hold) air brake: wings flare wide and you slow fast.
 - **V** the bird's own move:
-  - Peregrine falcon: **power burst**, a short tucked rocket of speed (7 s cooldown).
-  - Golden eagle: **heavy wingbeats**, three huge beats that climb hard (5 s cooldown).
-  - Osprey: **hover** (hold), stops dead and holds height. W/S rise or sink, Space creeps forward, A/D turn on the spot.
-  - Barn owl: **silent glide** (hold), prey and predators notice you much later and flapping and wind go quiet.
+  - Peregrine falcon: **power burst**, a short tucked rocket of speed (3 charges, each back after 7 s).
+  - Golden eagle: **heavy wingbeats**, three huge beats that climb hard (3 charges, each back after 5 s).
+  - Osprey: **hover** (hold), stops dead and holds height. W/S rise or sink, Space creeps forward, A/D turn on the spot. **Hover dash:** tap a direction (or flick the stick) to dart 12 m (3 charges, 5 s each).
+  - Barn owl: **silent glide** (hold), prey and predators notice you much later and flapping and wind go quiet. **Ghost swoop:** tap Space (or FLAP) to dart where you aim, still silent (3 charges, 6 s each).
 - **Z** zoom: an eye-view scope. The mouse wheel sets ×1.6 to ×12 while zoomed.
 - **Speed scale** (pause menu, or **[** and **]** in flight): the world rushes past ×1 to ×2000 times faster than the bird's physics. Off while other players are online. Collisions are checked in short steps, so trees are not skipped, but at the highest settings small things can still be missed.
 - At high speed you get wider view, tinted speed lines, stronger blur, a roar and rising whine, shock rings, a vapour cone near Mach 1 and a sonic boom each time your speed doubles past the speed of sound. The speed readout shows km/h and Mach.

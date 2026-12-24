@@ -10,9 +10,10 @@ def put(open_, close, body):
     a = s.index(open_) + len(open_); b = s.index(close)
     s = s[:a] + '\n' + body.strip('\n') + '\n' + s[b:]
 read = lambda n: (root / 'src' / n).read_text()
-JS = ['heroes_sim.js', 'heroes_fly.js', 'heroes_bots.js', 'heroes_nav.js', 'heroes_modes.js', 'heroes_gear.js', 'heroes_view.js', 'heroes_arena.js', 'heroes_escort.js', 'heroes_main.js', 'heroes_ui.js', 'heroes_net.js']
+JS = ['heroes_sim.js', 'heroes_fly.js', 'heroes_bots.js', 'heroes_nav.js', 'heroes_modes.js', 'heroes_skill.js', 'heroes_perks.js', 'heroes_eggs.js', 'heroes_new.js', 'heroes_team.js', 'heroes_gear.js', 'heroes_view.js', 'heroes_arena.js', 'heroes_escort.js', 'heroes_main.js', 'heroes_ui.js', 'heroes_net.js']
 put('/* <heroes-css> */', '/* </heroes-css> */', read('heroes.css'))
 put('<!-- <heroes-html> -->', '<!-- </heroes-html> -->', read('heroes.html'))
+if (root / 'src' / 'trials.js').exists(): put('// <trials>', '// </trials>', read('trials.js'))
 put('// <moves>', '// </moves>', read('moves.js'))
 put('// <land>', '// </land>', read('land_data.js').strip('\n') + '\n' + read('land.js'))
 put('// <heroes>', '// </heroes>', '\n'.join(read(n).strip('\n') for n in JS if (root / 'src' / n).exists()))
