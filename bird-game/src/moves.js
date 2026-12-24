@@ -100,7 +100,8 @@ function dartRoom(d, L) {
 }
 function startDart(hov, d) {
   const S = ab.skill, D = ab.dart, mul = mulSpeed(), L = hov ? 12 : 16 * mul; if (S.ch.n < 1) { mvDry('mv'); return false; } if (S.ch.gap > 0) return false;
-  D.d.copy(d); let room = dartRoom(D.d, L); if (!hov && room < 9 * mul && D.d.y < 0) { D.d.setY(0.02).normalize(); room = dartRoom(D.d, L); } // aimed at the ground close by: skim along it if (room < 2.5) { mvDry('mv'); return false; } useCh(S.ch); mvUsed(); // no room: nothing is spent
+  D.d.copy(d); let room = dartRoom(D.d, L); if (!hov && room < 9 * mul && D.d.y < 0) { D.d.setY(0.02).normalize(); room = dartRoom(D.d, L); } /* aimed at the ground close by: skim along it */
+  if (room < 2.5) { mvDry('mv'); return false; } useCh(S.ch); mvUsed(); // no room: nothing is spent
   const v0 = bird.vel.length(), T = hov ? 0.35 : 0.45, avg = hov ? L / T / mul : Math.max(L / T / mul, v0 + 10); // a dash is 12 m whatever the speed scale says
   D.hov = hov; D.T = D.t = T * Math.min(1, room / (avg * mul * T)); D.end = hov ? 2 : Math.max(v0, SPEC.vGlide) + 4; D.pk = Math.max(D.end, (avg - D.end / 3) * 1.5); D.last = 0; D.c.copy(hov || v0 < 2 ? D.d : _coneV.copy(bird.vel).normalize());
   ab.kick = Math.max(ab.kick, 0.45); if (hov) { sfx.fx('roll'); spawnRing(_ringN.copy(bird.pos).addScaledVector(D.d, -0.8), D.d, 0.8, 0.45, 0xbfe6ff); fxPuff(bird.pos, 0xdff1ff, 6, 4, 1, 0.45); } else fxPuff(bird.pos, 0x8fa6c8, 5, 2, 0.9, 0.8); // the swoop makes no sound
