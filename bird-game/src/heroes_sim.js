@@ -109,7 +109,7 @@ function newUnit(hero, team, o = {}) {
   resetUnit(u); HM.units.push(u); return u;
 }
 function resetUnit(u) {
-  const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
+  const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, held: false, beamT: 0, markUlt: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
   Object.assign(u, { mvS: null, quietT: 0 }); if (u.mv && u.mv.kind === H.kind) fillCh(u.mv); else { const M = MOVES[H.kind]; u.mv = mkCh(M.max, M.cd); u.mv.kind = H.kind; } // the same object is kept from life to life: ab.skill.ch may point at it
   u.ch1 = H.a1.max > 1 ? mkCh(H.a1.max, H.a1.cd) : null; u.hits.clear(); u.vel.set(0, 0, 0);
 }
@@ -206,7 +206,7 @@ function fireGun(u, dt) {
     const rate = (u.markUlt > HM.t ? 2 : 1) / g.charge; if (can && c.fire && u.fireT <= 0) { u.charge = Math.min(1, u.charge + dt * rate * (u.scope > 0.5 ? 1 : 0.6)); u.held = true; if (u.scope <= 0.5) u.charge = Math.min(u.charge, 0.55); return; }
     if (!u.held || !can) { if (!can) { u.held = false; u.charge = 0; } return; } u.held = false;
   } else if (!can || !c.fire || u.fireT > 0) return;
-  if (u.cloakT > 0) u.cloakT = 0; if (u.protT > 0 && !HM.range) u.protT = 0;
+  if (u.cloakT > 0) { u.cloakT = 0; u.hasteT = Math.min(u.hasteT, 2.5); } if (u.protT > 0 && !HM.range) u.protT = 0;
   u.fireT = Math.max(u.fireT, -dt) + 1 / g.rate; u.ammo--; u.shotT = 0; u.side = -(u.side || 1);
   const still = u.vel.lengthSq() < 9, sp = g.spread * (u.perched ? 0.45 : still ? 0.75 : 1 + 0.25 * smooth(12, 34, u.vel.length())) * (1 + u.bloom) * (u.hero === 'longshot' && (still || u.scope > 0.5) ? 0 : 1);
   const m = clearMuzzle(u, muzzle(u, g.id === 'rifle' ? 0 : u.side, _mo).clone());
@@ -219,12 +219,12 @@ function fireGun(u, dt) {
 }
 // the repair beam finds its own target near the crosshair: a hurt friend first, else an enemy
 function beamGun(u, g, dt, can) {
-  if (!can || !u.cmd.fire) { u.beam = null; if (u.ammo < g.mag) u.ammo = Math.min(g.mag, u.ammo + dt * 9); return; }
+  if (!can || !u.cmd.fire) { u.beam = null; u.beamT = 0; if (u.ammo < g.mag) u.ammo = Math.min(g.mag, u.ammo + dt * 9); return; }
   if (u.cloakT > 0) u.cloakT = 0; u.protT = HM.range ? u.protT : 0; aimVec(u, _md); eyeOf(u, _mo); let best = null, bs = Infinity;
   for (const t of HM.units) { if (t === u || !t.alive || cloaked(t) && foes(t, u)) continue; const fr = !foes(t, u); _hs.subVectors(t.pos, _mo); const L = _hs.length(); if (L > g.range + (u.beam === t ? 5 : 0)) continue; const a = Math.acos(clamp(_hs.dot(_md) / Math.max(L, 0.01), -1, 1)), lim = (fr ? g.lock * 1.5 : g.lock) + t.H.r / Math.max(L, 2); if (a > lim * (u.beam === t ? 1.8 : 1)) continue; const s = a + (fr ? (wounded(t) ? -1 : 0.5) : 0) - (u.beam === t ? 0.25 : 0); if (s < bs && hmSees(_mo, t.pos) && (fr || !barrierBetween(_mo, t.pos, u.team))) { bs = s; best = t; } }
   if (best !== u.beam) { u.beam = best; if (best) hmEv('beamOn', { u, t: best }); }
-  u.ammo -= dt * g.use; u.shotT = 0; u.beamT = (u.beamT || 0) + dt; if (!best) return;
-  if (u.beamT > 0.1) { const q = u.beamT; u.beamT = 0; if (foes(best, u)) hurt(best, g.dps * q, u, { kind: 'beam' }); else heal(best, g.hps * q, u); }
+  u.ammo -= dt * g.use; u.shotT = 0; if (!best) { u.beamT = 0; return; } u.beamT += dt;
+  if (u.beamT > 0.1) { const q = Math.min(u.beamT, 0.2); u.beamT = 0; if (foes(best, u)) hurt(best, g.dps * q, u, { kind: 'beam' }); else heal(best, g.hps * q, u); }
 }
 function stepShots(dt) {
   for (let i = HM.shots.length - 1; i >= 0; i--) {
@@ -293,7 +293,7 @@ function stepAbilities(u, dt) {
   if (ok && c.melee && !p.melee && u.meleeT <= 0 && !u.dash) { u.meleeT = 0.9; hmEv('melee', { u }); aimVec(u, _md); for (const t of HM.units) if (t.alive && foes(t, u)) { _hs.subVectors(t.pos, u.pos); const L = _hs.length(); if (L < 3.2 + t.H.r && _hs.dot(_md) / L > 0.5 && hmSees(u.pos, t.pos)) { hurt(t, 35, u, { kind: 'talon' }); push(t, _md.x * 4, 1.5, _md.z * 4); break; } } }
   p.a1 = c.a1; p.a2 = c.a2; p.ult = c.ult; p.melee = c.melee;
   if (u.channel) { u.channel.t -= dt; if (u.channel.t <= 0) { u.channel = null; aimVec(u, _md); const d = _md.clone(), L = Math.min(190, hmBlock(u.pos, d, 190) - 3); u.dash = { k: 'sonic', t: 0, T: Math.max(0.05, L / 135), d, sp: 135, done: new Set() }; hmEv('ability', { u, id: 'sonicGo' }); } }
-  if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < 24) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = Math.max(t.hasteK, 1.25); } } }
+  if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < 24) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own && t.hasteK <= 1.25) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; } } }
 }
 
 // ---------------------------------------------------------------- flight: point where you look, W along it, let go and you hover. Dives build speed, climbs cost it
@@ -349,10 +349,12 @@ function moveUnit(u, dt) {
 function hmEdge(u, dt) {
   { const x = u.pos.x - HM.C.x, z = u.pos.z - HM.C.z, r = Math.hypot(x, z), o = r - HM.R; if (o > 0) { const k = Math.min(o, 40) * 2.2 * dt; u.vel.x -= x / r * k; u.vel.z -= z / r * k; const out = (u.vel.x * x + u.vel.z * z) / r; if (o > 25 && out > 0) { u.vel.x -= x / r * out; u.vel.z -= z / r * out; } } u.out = o > 0; const top = HM.C.y + HM.ceil - u.pos.y; if (top < 0) u.vel.y = Math.min(u.vel.y, 0) + top * 0.6 * dt; }
 }
+const _cartL = [null], _noL = [];
 function hitScenery(u, dt) {
   const p = u.pos, R = u.H.r * 0.72, wasPerched = u.perched; u.perched = false;
   const i = Math.floor((p.x - AR.x0) / AR.cell), j = Math.floor((p.z - AR.z0) / AR.cell), seen = ++AR.stamp; let fl = hmGround(p.x, p.z);
-  for (let b = -0; b <= 0; b++) if (i >= 0 && j >= 0 && i < AR.n && j < AR.n) for (const o of AR.grid[j * AR.n + i]) {
+  _cartL[0] = AR.mov; // the cart is solid too: nobody hides inside it
+  for (let b = 0; b < 2; b++) for (const o of b ? (AR.mov ? _cartL : _noL) : i >= 0 && j >= 0 && i < AR.n && j < AR.n ? AR.grid[j * AR.n + i] : _noL) {
     if (o.st === seen) continue; o.st = seen; const px = p.x - o.x, pz = p.z - o.z; if (p.y < o.base - R) continue;
     if (o.box) { const lx = px * o.c - pz * o.s, lz = px * o.s + pz * o.c, ax = Math.abs(lx), az = Math.abs(lz); if (ax > o.hw + R || az > o.hd + R) continue; const top = o.roof > 1 ? o.top + o.roof * Math.max(0, 1 - ax / o.hw) : o.top; if (p.y > top + R) continue;
       if (p.y > top - 0.9) { fl = Math.max(fl, top); continue; } // came down on it: stand on top
@@ -386,12 +388,12 @@ function hmStep(dt) {
     if (!u.own) { u.remote?.(u, dt); continue; }
     if (!u.alive) { u.deadT += dt; u.vel.y -= 14 * dt; u.vel.multiplyScalar(Math.exp(-0.6 * dt)); u.pos.addScaledVector(u.vel, dt); const f = hmFloor(u.pos.x, u.pos.y, u.pos.z) + 0.3; if (u.pos.y < f) { u.pos.y = f; u.vel.multiplyScalar(0.4); u.vel.y = 0; } u.respawnT -= dt; if (u.respawnT <= 0 && !HM.over) spawnUnit(u); continue; }
     if (u.bot) botThink(u, dt); if (u.drive) u.drive(u, dt);
-    if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = false; }
+    if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = u.cmd.a1 = u.cmd.a2 = u.cmd.ult = u.cmd.melee = false; }
     act.push(u); }
   for (const u of act) if (u.alive) stepAbilities(u, dt);
   for (const u of act) if (u.alive) moveUnit(u, dt);
   for (const u of act) { if (!u.alive) continue; fireGun(u, dt);
-    if (u.rampT > 0) for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + 0.8 && (u.ramHit.get(t.id) || -9) < HM.t - 1.1) { u.ramHit.set(t.id, HM.t); hurt(t, 48, u, { kind: 'ram' }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 20, 7, _hs.z * 20); hmEv('ram', { u, t }); }
+    if (u.rampT > 0) for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + 0.8 && ((u.ramHit ||= new Map()).get(t.id) || -9) < HM.t - 1.1) { u.ramHit.set(t.id, HM.t); hurt(t, 48, u, { kind: 'ram' }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 20, 7, _hs.z * 20); hmEv('ram', { u, t }); }
   }
   // birds do not pass through each other
   const U = HM.units; for (let i = 0; i < U.length; i++) for (let j = i + 1; j < U.length; j++) { const a = U[i], b = U[j]; if (!a.alive || !b.alive) continue; const r = (a.H.r + b.H.r) * 0.8; if (Math.abs(a.pos.x - b.pos.x) > r || Math.abs(a.pos.z - b.pos.z) > r) continue; _hs.subVectors(b.pos, a.pos); const d = _hs.length(); if (d < r && d > 1e-3) { _hs.multiplyScalar((r - d) / d * 0.5 * Math.min(1, dt * 12)); if (a.own) a.pos.sub(_hs); if (b.own) b.pos.add(_hs); } }

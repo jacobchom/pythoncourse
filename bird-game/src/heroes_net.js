@@ -36,7 +36,7 @@ function hnMove(u, dt) {
   if (!u.np) return; const age = Math.min((hnNow() - u.nt) / 1000 + 0.05, 0.35); _hnp.copy(u.np).addScaledVector(u.nv, u.perched ? 0 : age); const f = hmGround(_hnp.x, _hnp.z) + 0.3 * u.H.scale; if (_hnp.y < f) _hnp.y = f; const d = u.pos.distanceTo(_hnp);
   if (d > 25) u.pos.copy(_hnp); else { u.pos.addScaledVector(u.nv, u.perched ? 0 : dt); u.pos.lerp(_hnp, 1 - Math.exp(-11 * dt)); } u.vel.lerp(u.nv, 1 - Math.exp(-16 * dt)); u.yaw += wrapPi(u.nyaw - u.yaw) * (1 - Math.exp(-16 * dt)); u.pitch = damp(u.pitch, u.npitch, 16, dt); u.scope = damp(u.scope, u.nscope || 0, 9, dt); u.groundY = hmFloor(u.pos.x, u.pos.y, u.pos.z); u.cmd.yaw = u.yaw; u.cmd.pitch = u.pitch;
   if (u.nfire) { u.cmd.fire = true; u.ammo = u.H.gun.mag; u.reloadT = 0; fireGun(u, dt); u.cmd.fire = false; } else { u.fireT = 0; if (u.beam) u.shotT = 0; }
-  if (u.watchT > 0) for (const t of HM.units) if (t.own && t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < 24) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = Math.max(t.hasteK, 1.25); }
+  if (u.watchT > 0) for (const t of HM.units) if (t.own && t.alive && t.team === u.team && t.hasteK <= 1.25 && t.pos.distanceTo(u.pos) < 24) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; }
 }
 // ---------------------------------------------------------------- moments: numbered, repeated for about 1.5 seconds, each counted once
 function hnEmit(a) { if (HN.on) HN.log.push({ t: hnNow(), n: ++HN.seq, a }); }
@@ -64,23 +64,23 @@ function hnAllow(k, amt, per) { const t = hnNow() / 1000, c = HN.cap.get(k) || {
 const HREACH = { cannon: 175, smg: 175, darts: 150, scatter: 80, rifle: 430, beam: 45, grapple: 60, mine: 9999, slam: 45, stoop: 45, sonic: 60, ram: 30, talon: 25 };
 function hnEvent(a, from) {
   if (!Array.isArray(a) || typeof a[0] !== 'string') return; const k = a[0], N = i => typeof a[i] === 'number' && isFinite(a[i]) ? a[i] : 0;
-  if (k === 'm') { if (from !== HN.refPeer || !HMODEV[a[1]]) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }
+  if (k === 'm') { if (from !== HN.refPeer || !Object.hasOwn(HMODEV, a[1])) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }
   if (k === 'x') { const p = hnG(a.slice(1, 4)); if (!p) return; let b = null, bd = 6; for (const s of HM.shots) if (s.k === 'mine' && !s.u.own && s.p.distanceTo(p) < bd) { bd = s.p.distanceTo(p); b = s; } if (b) { HM.shots.splice(HM.shots.indexOf(b), 1); hmEv('impact', { k: 'mine', p, n: HV(0, 1, 0), kind: 'air', team: b.team }); } return; }
   if (k === 'g') { const p = HM.packs[N(1)]; if (p && p.t <= 0) { p.t = p.big ? 20 : 12; hmEv('pack', { p, on: false, u: null }); } return; }
   const u = hnUnit(N(1)); if (!u) return; const s = 'hlbzd'.includes(k) ? hnUnit(N(2)) : null; if ('hlbzd'.includes(k) && (!s || s.own || !hnOwns(from, s))) return;
   if ('hlbzdpircv'.includes(k) && k !== 'v') { // things done to one of my birds
     if (!u.own) return;
-    if (k === 'r') { if (!u.alive && u.diedAt) revive(u); return; } if (!u.alive) return;
+    if (k === 'r') { if (!u.alive && u.diedAt && HM.units.some(q => q.hero === 'patch' && q.team === u.team && !q.own && hnOwns(from, q))) revive(u); return; } if (!u.alive) return;
     if (k === 'h') { const kind = String(a[3]).slice(0, 12), n = clamp(N(7) | 0, 1, 14); if (!foes(s, u) || s.pos.distanceTo(u.pos) > (HREACH[kind] ?? 60) + 25) { HN.drop++; return; } let d = hnAllow('h' + s.sid, clamp(N(6), 0, 420), 520); for (let i = 0; i < n && u.alive; i++) hurt(u, d / n, s, { net: true, kind, crit: !!a[4], ult: a[5] ? 0 : undefined }); }
     else if (k === 'l') { if (!foes(s, u) && s.pos.distanceTo(u.pos) < 170) heal(u, hnAllow('l' + s.sid, clamp(N(3), 0, 160), 320), s, { net: true }); }
     else if (k === 'b') { const q = hnAllow('b' + s.sid, clamp(N(3), 0, 500), 700); if (u.barOn && foes(s, u)) hurtBarrier(HM.barriers.find(b => b.u === u) || { u, team: u.team, hp: u.barHp, pos: u.pos.clone() }, q, null, u.pos.clone()); }
     else if (k === 'z') { const z = HM.zones.find(z => z.u === u && z.hp > 0); if (z && foes(s, u)) hurtZone(z, hnAllow('b' + s.sid, clamp(N(3), 0, 500), 700), null); }
     else if (k === 'd') { if (foes(s, u) && s.pos.distanceTo(u.pos) < 70 && u.protT <= 0) dragTo(u, s, true); }
-    else if (k === 'p') { if (u.protT > 0) return; push(u, clamp(N(2), -26, 26), clamp(N(3), -26, 26), clamp(N(4), -26, 26)); }
+    else if (k === 'p') { if (u.protT > 0) return; const x = clamp(N(2), -26, 26), y = clamp(N(3), -26, 26), z = clamp(N(4), -26, 26), l = Math.hypot(x, y, z); if (l > 0.1) { const q = hnAllow('p' + u.sid, l, 80) / l; push(u, x * q, y * q, z * q); } }
     else if (k === 'i') u.markT = 8; else if (k === 'c') { u.slowT = u.markT = u.stunT = 0; u.slowK = 1; }
     return; }
   if (u.own || !hnOwns(from, u)) return; // the rest: things others' birds do, shown here
-  if (k === 'a') { const id = String(a[3]), p = hnG(a.slice(4, 7)), q = hnG(a.slice(7, 10)); if (!p || !q || ![u.H.a1.id, u.H.a2.id, u.H.ult.id, 'sonicGo', 'sonicEnd'].includes(id)) return; if (['slow', 'grapple', 'mine', 'drone', 'dome'].includes(id)) { const o = u.pos.clone(), y = u.yaw, z = u.pitch, d = HV().subVectors(q, p); if (p.distanceTo(o) < 30) u.pos.copy(p); u.yaw = Math.atan2(d.x, d.z); u.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); u.cmd.aimPt = q; HAB[id](u); u.pos.copy(o); u.yaw = y; u.pitch = z; } if (id === 'mark') u.markUlt = HM.t + 8; hmEv(a[2] ? 'ult' : 'ability', { u, id }); }
+  if (k === 'a') { if (hnAllow('a' + u.sid, 1, 8) < 1) return; const id = String(a[3]), p = hnG(a.slice(4, 7)), q = hnG(a.slice(7, 10)); if (!p || !q || ![u.H.a1.id, u.H.a2.id, u.H.ult.id, 'sonicGo', 'sonicEnd'].includes(id)) return; if (['slow', 'grapple', 'mine', 'drone', 'dome'].includes(id)) { const o = u.pos.clone(), y = u.yaw, z = u.pitch, d = HV().subVectors(q, p); if (p.distanceTo(o) < 30) u.pos.copy(p); u.yaw = Math.atan2(d.x, d.z); u.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); u.cmd.aimPt = q; HAB[id](u); u.pos.copy(o); u.yaw = y; u.pitch = z; } if (id === 'mark') u.markUlt = HM.t + 8; hmEv(a[2] ? 'ult' : 'ability', { u, id }); }
   else if (k === 'f') { const p = hnG(a.slice(2, 5)); if (!p || !u.alive || u.H.gun.type === 'beam') return; const c = u.cmd, d = u.dash, h = u.channel; c.aimPt = p; u.ammo = 9; u.reloadT = 0; u.fireT = 0; u.bloom = 0; u.stunT = 0; u.dash = u.channel = null; const b = u.barOn; u.barOn = false; if (u.H.gun.type === 'charge') { u.held = true; u.charge = clamp(N(5), 0, 1); c.fire = false; } else c.fire = true; fireGun(u, 0); c.fire = false; u.dash = d; u.channel = h; u.barOn = b; }
   else if (k === 'o') { hmEv('move', { u, id: MOVES[u.H.kind].id }); if (u.H.kind === 'vulture' && typeof mvLift === 'function') mvLift(u); } // the sound, and a lift for my own birds near it
   else if (k === 'e') hmEv('melee', { u }); else if (k === 's') { const p = hnG(a.slice(2, 5)); if (p) hmEv('slam', { u, p, n: HV(0, 1, 0), hit: !!a[5] }); } else if (k === 't') { const t = hnUnit(N(2)); if (t) hmEv('stoopHit', { u, t, sp: N(3) }); } else if (k === 'q') { const z = HM.zones.find(z => z.u === u && z.hp); if (z) { z.life = 0; hmEv('zoneBreak', { z }); } }
@@ -92,7 +92,7 @@ function FXq(k, d) { HM.ev.push([k, d]); }
 function hnPeers(ch) {
   for (const p of ch.peers) if (p.sameTab) HN.me = p.peer;
   for (const p of ch.left) HN.peers.delete(p.peer);
-  for (const p of [...ch.joined, ...ch.updated]) { if (p.sameTab || p.kind !== 'viewer') continue; const d = p.presence || {}; let q = HN.peers.get(p.peer); if (!q) { q = { peer: p.peer, seen: -1 }; HN.peers.set(p.peer, q); } q.by = p.by; q.t = hnNow(); q.z = !!d.z; q.skin = Number.isInteger(d.c) && d.c >= 0 && d.c < 5 ? d.c : 0; q.want = typeof d.w === 'string' && HEROES[d.w] ? d.w : null; q.ref = d.ref && typeof d.ref === 'object' && typeof d.ref.ep === 'number' && typeof d.ref.id === 'string' ? d.ref : null; q.d = d; if (HM.on && HM.mode && HN.id && d.id === HN.id) hnTake(q, d); }
+  for (const p of [...ch.joined, ...ch.updated]) { if (p.sameTab || p.kind !== 'viewer') continue; const d = p.presence || {}; let q = HN.peers.get(p.peer); if (!q) { q = { peer: p.peer, seen: -1 }; HN.peers.set(p.peer, q); } q.by = p.by; q.t = hnNow(); q.z = !!d.z; q.skin = Number.isInteger(d.c) && d.c >= 0 && d.c < 5 ? d.c : 0; q.want = HKEYS.includes(d.w) ? d.w : null; q.ref = d.ref && typeof d.ref === 'object' && typeof d.ref.ep === 'number' && typeof d.ref.id === 'string' ? d.ref : null; q.d = d; if (HM.on && HM.mode && HN.id && d.id === HN.id) hnTake(q, d); }
   hnElect();
 }
 function hnTake(q, d) {
@@ -103,16 +103,16 @@ function hnElect() {
   let best = HN.host ? { ep: HN.ep, peer: HN.me } : null; for (const q of HN.peers.values()) if (q.ref && hnFresh(q) && (!best || q.ref.ep > best.ep || q.ref.ep === best.ep && q.peer < best.peer)) best = { ep: q.ref.ep, peer: q.peer, q };
   if (!best) { HN.refPeer = null; return; } HN.noRef = hnNow(); HN.refPeer = best.peer; if (!best.q) return; HN.ep = best.ep; if (HN.host) hnYield(); hnFollow(best.q);
 }
-function hnGive(u) { u.own = false; u.bot = null; u.remote = hnMove; u.np = null; u.nfire = false; u.cmd.fire = false; u.dragBy = null; }
+function hnGive(u) { u.own = u.fly = false; u.bot = null; u.remote = hnMove; u.np = null; u.nfire = false; u.cmd.fire = false; u.dragBy = null; }
 function hnYield() { HN.host = false; HM.guest = true; for (const u of HM.units) if (!u.peer) hnGive(u); HN.room?.presence({ ref: null }).catch(() => {}); }
 // take over from the last known state: the computer players wake up where they are
 function hnClaim() { HN.host = true; HM.guest = false; HN.ep++; HN.refPeer = HN.me; HN.noRef = hnNow(); for (const u of HM.units) if (!u.peer) hnBot(u); if (!HM.over && HM.mode) HUD.say('You are the referee now', 1.6); }
-function hnBot(u) { u.peer = null; u.own = true; u.remote = null; u.bot = newBot(HN.lvl || 'normal'); botReset(u); u.name = BNAMES[(u.sid * 5 + HN.seed) % BNAMES.length]; u.cmd.aimPt = null; u.nfire = false; if (u.alive && u.np && u.pos.distanceTo(u.np) > 30) u.pos.copy(u.np); if (!u.alive && !(u.respawnT > 0)) u.respawnT = 2; }
+function hnBot(u) { u.peer = null; u.own = true; u.remote = null; u.dash = u.channel = null; u.bot = newBot(HN.lvl || 'normal'); botReset(u); u.name = BNAMES[(u.sid * 5 + HN.seed) % BNAMES.length]; u.cmd.aimPt = null; u.nfire = false; if (u.alive && u.np && u.pos.distanceTo(u.np) > 30) u.pos.copy(u.np); if (!u.alive && !(u.respawnT > 0)) u.respawnT = 2; }
 const hnRoster = () => HM.units.map(u => [u.sid, u.team, HKEYS.indexOf(u.hero), u.peer || '']);
 const hnHumans = () => HM.units.filter(u => u.peer).length;
 function hnFollow(q) {
-  const R = q.ref, ro = Array.isArray(R.ro) ? R.ro.filter(r => Array.isArray(r) && Number.isInteger(r[0]) && (r[1] === 0 || r[1] === 1) && HKEYS[r[2]] && typeof r[3] === 'string').slice(0, 8) : []; const mine = ro.find(r => r[3] === HN.me); if (!HMODES[R.mode] || R.mode === 'range') return;
-  if (R.id !== HN.id || !HM.on) { if (!mine || ro.length < 2 || hnNow() < (HN.hold || 0)) return; HN.id = R.id; HN.seed = R.seed >>> 0; HN.lvl = HLVL[R.lvl] ? R.lvl : 'normal'; HN.mode = R.mode; HM.guest = true; HN.over = -2; for (const p of HN.peers.values()) p.seen = -1; hnEnter(ro); }
+  const R = q.ref, ro = Array.isArray(R.ro) ? R.ro.filter(r => Array.isArray(r) && Number.isInteger(r[0]) && (r[1] === 0 || r[1] === 1) && HKEYS[r[2]] && typeof r[3] === 'string').slice(0, 8) : []; const mine = ro.find(r => r[3] === HN.me); if (!(typeof R.mode === 'string' && Object.hasOwn(HMODES, R.mode)) || R.mode === 'range') return;
+  if (R.id !== HN.id || !HM.on) { if (!mine || ro.length < 2 || hnNow() < (HN.hold || 0)) return; HN.id = R.id; HN.seed = R.seed >>> 0; HN.lvl = typeof R.lvl === 'string' && Object.hasOwn(HLVL, R.lvl) ? R.lvl : 'normal'; HN.mode = R.mode; HM.guest = true; HN.over = -2; for (const p of HN.peers.values()) p.seen = -1; hnEnter(ro); }
   for (const r of ro) { const u = hnUnit(r[0]); if (!u) continue; if (r[3] === HN.me && !u.own) { hnMine(u); } else if (r[3] !== HN.me && u.own) hnGive(u); if (u.peer !== (r[3] || null)) { u.peer = r[3] || null; u.np = null; u.nfire = false; } }
   if (Array.isArray(R.ms) && HM.mode.load && hnFin(R.ms) && !HM.over) { HN.apply = true; try { HM.mode.load(R.ms); } finally { HN.apply = false; } } HN.nextT = typeof R.nx === 'number' ? R.nx : 0; if (typeof R.ov === 'number' && R.ov > -2 && !HM.over) finish(R.ov);
 }
