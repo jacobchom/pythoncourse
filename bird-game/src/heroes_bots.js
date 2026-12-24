@@ -5,7 +5,7 @@ const BLVL = {
   hard: { turn: 7, err: 0.022, react: 0.18, duty: 1, think: 0.18, skill: 0.95, lead: 1, dodge: 1 }
 };
 // how much steadier (<1) or shakier (>1) a computer player's aim is with each gun, so that no hero is the strong one at some level only
-const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.38, redline: 0.86, hush: 2.1, patch: 0.65, bastille: 2.4, ironclaw: 0.52 } };
+const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, bastille: 0.7, ironclaw: 1.3 }, normal: {}, hard: { longshot: 1.48, redline: 0.82, hush: 2.14, patch: 0.635, bastille: 2.02, ironclaw: 0.64 } };
 const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });

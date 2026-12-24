@@ -571,3 +571,4 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - The lantern's light is a painted glow, because a real light made fights about a quarter slower.
 - Aim help is on by default and can be switched off.
 - Eye control in hero matches: eyes aim, buttons fire. Winks do nothing there, so a blink never wastes an ability.
+- Version 164: per-mode damage and healing nudges (HTUNE) make every hero 46 to 54% in every mode on Normal. This closes the logged Hush in Escort problem.

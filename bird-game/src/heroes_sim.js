@@ -118,11 +118,14 @@ const foes = (a, b) => a.team !== b.team;
 const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
+// each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
+const HTUNE = { knockout: { longshot: 0.97, redline: 1.03, hush: 0.96, patch: 1.04 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 1.038, redline: 0.962, hush: 1.014, patch: 0.988 }, escort: { longshot: 0.992, redline: 1.008, hush: 1.04, patch: 0.963 } };
+const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
-  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; // muffled: worked out once, on the shooter's page
+  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o); // muffled: worked out once, on the shooter's page
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;
@@ -137,7 +140,7 @@ function hurt(t, dmg, src, o = {}) {
 }
 function push(t, x, y, z) { if (!t.own) { HM.sendPush?.(t, x, y, z); return; } const k = (t.hero === 'bastille' ? 0.5 : 1) * (t.rampT > 0 || t.plateT > 0 ? 0.3 : 1); t.vel.x += x * k; t.vel.y += y * k; t.vel.z += z * k; t.perched = false; }
 function heal(t, amt, src, o = {}) {
-  if (!t.alive || amt <= 0 || src && !src.own && !o.net) return 0; const H = t.H; let q = Math.min(H.hp - t.hp, amt), r = Math.min(H.armor - t.armor, amt - q); q = Math.max(0, q); r = Math.max(0, r);
+  if (!t.alive || amt <= 0 || src && !src.own && !o.net) return 0; amt *= tuned(src, o); const H = t.H; let q = Math.min(H.hp - t.hp, amt), r = Math.min(H.armor - t.armor, amt - q); q = Math.max(0, q); r = Math.max(0, r);
   if (q + r <= 0) return 0;
   if (!t.own) { if (src && src.own) { HM.sendHeal?.(t, q + r, src); t.hp += q; t.armor += r; if (src !== t) { src.healOut += q + r; if (o.ult !== 0) charge(src, (q + r) * 0.95); src.helped = src.helped || new Map(); src.helped.set(t.id, HM.t); } } return q + r; }
   t.hp += q; t.armor += r; const d = q + r; if (src && src !== t) { src.healOut += d; if (o.ult !== 0) charge(src, d * 0.95); src.helped = src.helped || new Map(); src.helped.set(t.id, HM.t); }

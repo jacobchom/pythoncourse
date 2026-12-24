@@ -166,7 +166,7 @@ Mode columns show the 600-match and the 300-match batch; single modes are much n
 
 The three things this step changed, taken afterwards in version 163: a Team knockout fight inside the village, Hush staying with the cart, and Hush's field catching an enemy Bastille.
 
-**Still weak:** Patch is still the better support in Escort. These are computer players: real people aim, hide and team up differently, so the numbers will shift, and only real matches can show how.
+**Still weak:** Patch was still the better support in Escort (fixed in version 164). These are computer players: real people aim, hide and team up differently, so the numbers will shift, and only real matches can show how.
 
 ## Step 10: final polish (version 163)
 **The 5 weakest-looking things, fixed:**
@@ -208,9 +208,31 @@ Hard 47 to 53% (300 matches), Easy 47 to 53% (480 matches, on the same match-ups
 **Frame time, measured on the released build itself:** Escort fight, Frozen fjords High 0.91x free flight; Control fight, Red canyon Lite 1.02x. Free flight against version 154: Frozen fjords High 0.96x over ground and 1.00x at the cliff (average of both test orders; single readings 0.95x to 1.04x), Green isle Lite 1.00x and 1.01x.
 
 **Still weak:**
-- In Escort, Hush wins 39% against Patch's 61%. Two attempts did not close the gap, so it is logged.
+- In Escort, Hush won 39% against Patch's 61%. Fixed in version 164, below.
 - Eye control in hero matches has only been tried with simulated, jittery eyes, never a real face.
 - Up close the armour is still built from simple plates, and wings look stiff at the top of a beat.
+
+## Balance in every mode (version 164)
+**Why:** heroes were even overall, but not inside single modes: Hush won 39% of Escort matches and Longshot 58% of Team knockouts.
+
+**What changed:** each hero's damage and healing is nudged a little per mode (4.5% at most, for example Hush plus 4% in Escort), and computer players on Hard aim more evenly.
+
+**Win rates on Normal: 4,800 fresh matches, never used for tuning, none stuck, 6.0 minutes on average.** Single modes are plus or minus about 2.
+
+| Hero | Overall | Team knockout | Control | Escort |
+|---|---|---|---|---|
+| Bastille | 52% | 53 | 52 | 50 |
+| Ironclaw | 48% | 47 | 48 | 50 |
+| Redline | 53% | 53 | 51 | 54 |
+| Longshot | 47% | 47 | 49 | 46 |
+| Hush | 51% | 49 | 52 | 52 |
+| Patch | 49% | 51 | 48 | 48 |
+
+**Every hero is within 45 to 55% overall and in every mode on Normal.** Easy: 48 to 52% overall, 45 to 55% in every mode (1,920 matches, just before the last tiny nudge). Hard: 45 to 55% overall (1,560 matches), but single modes run from 41 to 59%, with Redline ahead of Longshot in Escort.
+
+**Tests:** all 14 usual checks pass. **Frame time:** Escort fight, Frozen fjords High 0.89x free flight; Control fight, Red canyon Lite 0.85x; free flight, Green isle Lite 0.99x and 1.00x of version 154. **Pictures:** none, only numbers changed.
+
+**Still weak:** single modes on Hard, as above.
 
 ## What only real players on a real computer can confirm
 - Real frame rate, on any quality. Everything here was measured without a graphics card.
