@@ -4238,6 +4238,7 @@ function applySpecies(id) {
 }
 
 const input = { pitch: 0, roll: 0, flap: false, dive: false, autoFlap: false, strike: false };
+// <moves>
 // ---------------------------------------------------------------- movement abilities, zoom, speed scale
 const SKILLS = {
   falcon: { id: 'burst', name: 'Power burst', hold: false, cd: 7 },
@@ -4335,6 +4336,7 @@ function updateAbilities(dt) {
   if (fl && mach >= 1 && ab.ringT <= 0) { const dv = bird.vel.lengthSq() > 4 ? _coneV.copy(bird.vel).normalize() : _coneV.copy(fwd); spawnRing(_ringN.copy(bird.pos).addScaledVector(dv, -3), dv, 1.5 + Math.min(Math.log2(mach), 5) * 0.5, 0.9, mach > 8 ? 0xe2b8ff : 0xcfeaff); ab.ringT = clamp(0.5 / (1 + Math.log2(mach)), 0.1, 0.5); }
   zoom.k = damp(zoom.k, zoom.on ? zoom.want : 1, 6, dt);
 }
+// </moves>
 const abDom = { name: $('abName'), fill: $('abFill'), sk: $('abSkill'), scope: $('scope'), scopeTxt: $('scopeTxt'), hyper: $('hyper'), flash: $('machflash') };
 // sun glare and lens ghosts when you look toward the sun (skipped in Lite mode)
 const flareEls = [...document.querySelectorAll('#flare i')], FL = [[1, 640, 'rgba(255,238,200,.55)', 0.0], [1, 130, 'rgba(255,255,255,.7)', 0], [0.55, 70, 'rgba(255,200,140,.30)', 1], [0.25, 150, 'rgba(160,200,255,.18)', 1], [-0.3, 110, 'rgba(255,170,120,.22)', 1], [-0.7, 220, 'rgba(180,255,200,.12)', 1]];

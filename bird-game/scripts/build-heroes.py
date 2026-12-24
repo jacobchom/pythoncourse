@@ -13,6 +13,7 @@ read = lambda n: (root / 'src' / n).read_text()
 JS = ['heroes_sim.js', 'heroes_fly.js', 'heroes_bots.js', 'heroes_nav.js', 'heroes_modes.js', 'heroes_gear.js', 'heroes_view.js', 'heroes_arena.js', 'heroes_escort.js', 'heroes_main.js', 'heroes_ui.js', 'heroes_net.js']
 put('/* <heroes-css> */', '/* </heroes-css> */', read('heroes.css'))
 put('<!-- <heroes-html> -->', '<!-- </heroes-html> -->', read('heroes.html'))
+put('// <moves>', '// </moves>', read('moves.js'))
 put('// <land>', '// </land>', read('land.js'))
 put('// <heroes>', '// </heroes>', '\n'.join(read(n).strip('\n') for n in JS if (root / 'src' / n).exists()))
 page.write_text(s)
