@@ -849,6 +849,9 @@ function findVillage() {
     if (score < bestScore) { bestScore = score; best = new THREE.Vector3(x, h, z); }
   }
   if (!best) for (let i = 0; i < 4000 && !best; i++) { const x = (rand() - 0.5) * 3000, z = (rand() - 0.5) * 3000, h = terrainH(x, z); if (h > 4 && h < 150) best = new THREE.Vector3(x, h, z); }
+  // Lite's coarser ground scores the sites differently: use the spot the other qualities pick, so everyone online shares the same places
+  const at = LITE && { island: [-1061.5, -849.2], arctic: [-693.5, 1755.2], desert: [1816.2, -819.3], tropics: [-202.4, -706.6] }[Object.keys(BIOMES).find(k => BIOMES[k] === B)];
+  if (at) return new THREE.Vector3(at[0], terrainH(at[0], at[1]), at[1]);
   return best || new THREE.Vector3(0, Math.max(terrainH(0, 0), 0), 0);
 }
 

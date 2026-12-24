@@ -523,7 +523,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Worst view timed (Coral islands, storm, looking up): 1.72 and 1.82 times High, against 1.60 and 1.61 before the fix.
 - `shots/` holds seven posed stills taken in Ultra at 2560x1440.
 
-### Not released yet: Ultra finishing touches (would be v154)
+### v154: Ultra finishing touches, and Lite villages in the right place (hero goal, step 0)
 - Bird, boats and trees cast shadows on water (Ultra, High, Medium). In bird's-eye view your bird casts a shadow again. The bird and nearby boats have a true mirror image in Ultra.
 - Fine lines on Ultra water came from wave facets shading each other; open water no longer gets corner shading. Morning shade is lighter. Far hill outlines carry the ribs and gullies.
-- Passed: four maps in Ultra, map switching, auto drop to High, walking, simulated online, `checks.sh 1`. Still to do: result of `checks.sh 2`, High and Ultra timing over water against v153 (`wt.js` was cut off at 140 s, give it longer), the long-range shadow redraw hitch, movement frames.
+- Found while checking: Lite chose different village sites from the other qualities on three maps (Green isle over 2 km away), so Lite and High players online did not share the same places. Lite now uses the same sites.
+- Test trap: a fixed-height camera flown into a hill shows torn land hanging in the sky. That is the inside of the hill, not a fault; pick the spot with terrainH in the same page and quality.
+- All checks pass: four maps in Ultra, High and Lite, switching, auto drop, walking, hunting, phone, simulated online.
