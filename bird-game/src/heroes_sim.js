@@ -121,7 +121,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { longshot: 0.97, redline: 1.03, hush: 0.96, patch: 1.04 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 1.038, redline: 0.962, hush: 1.014, patch: 0.988 }, escort: { longshot: 0.992, redline: 1.008, hush: 1.04, patch: 0.963 } };
+const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 0.982, redline: 1.018, hush: 0.944, patch: 1.056 }, control: { bastille: 0.968, ironclaw: 1.027, longshot: 1.025, redline: 0.975, hush: 1.018, patch: 0.984 }, escort: { bastille: 0.966, ironclaw: 1.036, longshot: 0.989, redline: 1.011, hush: 1.026, patch: 0.978 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
