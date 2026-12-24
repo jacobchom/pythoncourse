@@ -591,3 +591,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Over the limit and logged after three tries: Free flight facing Red canyon's new rock is about 8 to 12% slower than 166. Tried: a coarse far model, a cheaper surface, a separate Lite surface with fewer boulders.
 - Not fixed: flat creases on ravine walls (needs a finer ground grid); Lite and High have different house layouts, which matters online.
 - Timing note: always run both page orders (FLIP=1); the page opened second reads about 15% slower.
+
+## Version 168: Birdwatch 2, step 1 (stacking moves)
+- Released with two heroes half a point outside the balance target on the last 480 matches, because the next version replaces how computer birds fly and has to be balanced again anyway.
+- Agents stopped at the player's request; one worker from here on, who also does the reviewer's job.

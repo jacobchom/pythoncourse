@@ -30,7 +30,16 @@ function navPath(a, b) {
 }
 // where a computer player should fly right now on the way to its goal
 function navAim(u) {
-  const b = u.bot, g = b.goal, d = u.pos.distanceTo(g); { const q = landD(g.x, g.y, g.z), r = u.H.r + 1.2; if (q < r) { landN(g.x, g.y, g.z, _nw); g.addScaledVector(_nw, Math.min(r - q, 14)); } } if (d < 7) { b.way = null; return g; }
+  const b = u.bot, g = b.goal, d = u.pos.distanceTo(g); { const q = landD(g.x, g.y, g.z), r = u.H.r + 1.2; if (q < r) { landN(g.x, g.y, g.z, _nw); g.addScaledVector(_nw, Math.min(r - q, 14)); } } if (d < 7) { b.way = null; return g; } { const q = skWay(u); if (q) return q; }
   b.navT = (b.navT || 0) - 0.13; if (b.navT <= 0) { b.navT = 0.65 + HM.rnd() * 0.4; b.way = navClear(u.pos, g) ? null : navPath(u.pos, g); if (b.way) while (b.way.length > 1 && navClear(u.pos, b.way[1])) b.way.shift(); }
-  if (b.way) { while (b.way.length && b.way[0].distanceTo(u.pos) < 8) b.way.shift(); if (b.way.length) return b.way[0]; } return g;
+  if (b.way) { while (b.way.length && b.way[0].distanceTo(u.pos) < 8 + u.vel.length() * 0.3) b.way.shift(); if (b.way.length) return b.way[0]; } return g;
+}
+// coming back from a knockout: not at the base but on the way from it, FWD metres of flying short of the place being fought over, so both teams get back equally fast wherever that is
+const FWD = 215;
+function fwdSpawn(u, base) {
+  const M = HM.mode, g = M?.goal?.(u); if (!g || M.ready > 0 || HM.over || M.id === 'escort' || HM.R < 500) return base; navBuild(); const end = M.swap ? 1 - u.team : u.team, k = biomeBuilt + M.id + g.id, W = HNAV.fwd ||= {};
+  if (!W[k]) { const to = _nl.copy(g.p).clone(); to.y += 7; W[k] = HM.bases.map(b => { const P = [b.p, ...(navClear(b.p, to) ? [] : navPath(b.p, to) || []), to], L = []; let d = 0; for (let i = P.length - 1; i > 0; i--) { const l = P[i].distanceTo(P[i - 1]); for (let q = 0; q < l; q += 12) if (d + q >= FWD) L.push(P[i].clone().lerp(P[i - 1], q / l)); d += l; } return L.filter(p => p.distanceTo(to) > FWD * 0.6 && hmFloor(p.x, p.y, p.z) < p.y - 3); }); }
+  for (const p of W[k][end]) { if (HM.units.some(t => t.alive && foes(t, u) && t.pos.distanceToSquared(p) < 8100)) continue; // never next to an enemy: further back along the way then
+    const y = Math.atan2(g.p.x - p.x, g.p.z - p.z), s = ((u.slot || 0) - 1.5) * 5, q = HV(p.x - Math.cos(y) * s, p.y + 1.5, p.z + Math.sin(y) * s); return { p: navClear(p, q) && hmFloor(q.x, q.y, q.z) < q.y - 2 ? q : p.clone(), yaw: y }; }
+  return base;
 }
