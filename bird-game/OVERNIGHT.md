@@ -565,3 +565,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 
 ## Hero mode, step 9 (version 162)
 - Balance target (45 to 55%) is met on Normal over all modes together. Single modes and the other two levels are close but not all inside it.
+
+## Hero mode, step 10 (version 163)
+- Not fixed after two tries: in Escort, Hush loses to Patch 39 to 61. Tried limiting Patch's drone to two birds, and keeping Hush's computer player at the cart. Over all modes both are inside the target.
+- The lantern's light is a painted glow, because a real light made fights about a quarter slower.
+- Aim help is on by default and can be switched off.
+- Eye control in hero matches: eyes aim, buttons fire. Winks do nothing there, so a blink never wastes an ability.

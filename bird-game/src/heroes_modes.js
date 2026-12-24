@@ -25,7 +25,7 @@ const strip = () => [0, 1].map(t => `<span class="tm t${t}">${HM.units.filter(u 
 function guardBases(dt) { for (const u of HM.units) if (u.alive && u.own) { const b = HM.bases[HM.mode?.swap ? u.team : 1 - u.team]; if (u.pos.distanceTo(b.p) < 40) { u.campT = (u.campT || 0) + dt; if (u.campT > 1.2) hurt(u, 60 * dt, null, { kind: 'talon' }); } else u.campT = 0; if (nearBase(u) && u.hurtT > 2) heal(u, 90 * dt, null); } }
 // ---------------------------------------------------------------- Team knockout: first to the score, or the most when time runs out
 HMODES.knockout = (hero, o = {}) => {
-  arenaSetup(280); const N = o.score || 25; const M = HM.mode = { id: 'knockout', name: 'Team knockout', time: o.time || 480, ready: 5, spawn: baseSpawn, nearBase, respawn: () => 5, frozen: () => M.ready > 0,
+  arenaSetup(280); const N = o.score || 25; const M = HM.mode = { id: 'knockout', name: 'Team knockout', N, time: o.time || 480, ready: 5, spawn: baseSpawn, nearBase, respawn: () => 5, frozen: () => M.ready > 0,
     onKo(t, src) { if (HM.guest) return; if (src && foes(src, t) || !src) HM.score[1 - t.team]++; if (HM.score[1 - t.team] >= N) finish(1 - t.team); },
     step(dt) { if (HM.over) return; if (M.ready > 0) { const a = Math.ceil(M.ready); M.ready -= dt; if (Math.ceil(M.ready) !== a) hmEv('count', { n: Math.ceil(M.ready) }); return; } guardBases(dt); M.time -= dt; if (M.time <= 0 && !HM.guest) { const [a, b] = HM.score; if (a !== b) finish(a > b ? 0 : 1); else if (M.time < -60) finish(-1); } },
     goal: () => ({ p: HM.C, r: HM.kr || 36, h: 34, id: 0 }), state: () => [hr1(M.ready), hr1(M.time), HM.score[0], HM.score[1]], load(s) { if (Math.abs(M.ready - s[0]) > 0.5) M.ready = s[0]; M.time = s[1]; HM.score = [s[2], s[3]]; },

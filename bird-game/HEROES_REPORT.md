@@ -135,7 +135,7 @@ Frame sequences: [Ironclaw](report/hero5_frames_ironclaw.jpg), [Longshot](report
 **Still weak:** the replay follows the killer from behind, so a distant knockout can be hard to see. Nobody has used the phone buttons with real thumbs. Progress is saved in one browser only.
 
 ## Step 9: balance (version 162)
-**How it was tested:** complete 4 against 4 matches between computer players, random line-ups with the same roles on both sides, across all 4 maps and all 3 modes. A hero counts only when one team has more of it than the other. About 5,900 matches were played while tuning; the final numbers were confirmed on match-ups never used for tuning.
+**How it was tested:** complete 4 against 4 matches between computer players, random line-ups with the same roles on both sides, across all 4 maps and all 3 modes. A hero counts only when one team has more of it than the other. The surviving test logs hold 11,280 matches, which may include some from earlier steps; the final numbers were confirmed on match-ups never used for tuning.
 
 **Win rates on Normal, 900 fresh matches (plus or minus 2):**
 
@@ -157,3 +157,54 @@ Mode columns show the 600-match and the 300-match batch; single modes are much n
 **Frame time:** Control fight, Red canyon High 1.13x free flight; Team knockout, Green isle Lite 0.95x. Free flight, Red canyon High against version 154: 0.96x and 0.97x. All 14 usual checks pass.
 
 **Still weak:** Patch is still the better support in Escort. These are computer players: real people aim, hide and team up differently, so the numbers will shift, and only real matches can show how.
+
+## Step 10: final polish (version 163)
+**The 5 weakest-looking things, fixed:**
+1. Heroes hung their legs like a standing chicken in mid-air. They now fold back under the tail and swing forward for a claw strike or landing.
+2. Patch had a smooth plastic head and a pure white beak: now wrinkled, darker on the crown, with a horn-coloured beak.
+3. Redline's arm armour looked like striped springs over a blank wing: now a few calm plates, and barred feathers underneath. The free-flight falcon gets the same underwing.
+4. Ruins stood on untouched lawn: the ground around them is now worn to bare earth.
+5. The cart's lantern lit nothing: it now throws a soft pool of light on the ground (painted, not a real light, to stay fast).
+
+**The 5 weakest-feeling things, fixed:**
+1. The Escort cart almost never arrived. It is faster, speeds up after each gate, and gates add 70 seconds. The first attack of a match now goes all the way 27% of the time, and typically covers 90% of the route.
+2. There was no aim help. Turning now slows a little beside a target; on touch it also leans gently towards it while firing. It can be switched off under Controls.
+3. The knockout replay did not show who was hit. It now marks "You" and zooms in when you were far away.
+4. Abilities came back silently. The button now pulses with a soft sound.
+5. Matches ended without build-up. The closing moments are now called out: lead changes, five and one knockouts to go, last minute, last ten seconds.
+
+![Before (top) and after (bottom)](report/hero10_before_after.jpg)
+![Claw strike, then legs folded away](report/hero10_frames_strike.jpg)
+
+**Also added, because the design asked for it:** eye control now works in hero matches. Look away from the middle and the view turns; look at a target and the crosshair settles on it and follows it. Firing and abilities stay on their buttons. With simulated jittery eyes, the crosshair settled within 0.03 radians and shots landed.
+
+**Also fixed:** online, when the referee hid their tab, one late message sometimes delayed the handover from 1.5 to about 5 seconds. Seven handovers in a row now took 1.4 to 2.1 seconds.
+
+**Win rates after these changes** (900 fresh matches on Normal, plus or minus 2; none stuck, 6.4 minutes on average):
+
+| Hero | Overall | Team knockout | Control | Escort |
+|---|---|---|---|---|
+| Bastille | 53% | 54 | 56 | 49 |
+| Ironclaw | 47% | 46 | 44 | 51 |
+| Redline | 50% | 42 | 53 | 55 |
+| Longshot | 50% | 58 | 47 | 45 |
+| Hush | 46% | 57 | 43 | 39 |
+| Patch | 54% | 43 | 57 | 61 |
+
+Hard 47 to 53% (300 matches), Easy 47 to 53% (480 matches, on the same match-ups used to tune it).
+
+**Tests:** all 14 usual checks pass on the released build. Click-through of match, replay, scoreboard and lesson; every phone button; aim help on, off, mouse and touch; five simulated players online on Frozen fjords.
+
+**Frame time:** Escort fight, Frozen fjords High 0.93x free flight; Control fight, Red canyon Lite 0.99x. Free flight against version 154: Frozen fjords High 1.02x near the ground-and-cliff views (0.98x to 1.05x, average of both test orders), Green isle Lite 0.99x and 1.00x. These were measured just before the online fix and eye control went in; neither runs in an ordinary match.
+
+**Still weak:**
+- In Escort, Hush wins 39% against Patch's 61%. Two attempts did not close the gap, so it is logged.
+- Eye control in hero matches has only been tried with simulated, jittery eyes, never a real face.
+- Up close the armour is still built from simple plates, and wings look stiff at the top of a beat.
+
+## What only real players on a real computer can confirm
+- Real frame rate, on any quality. Everything here was measured without a graphics card.
+- Whether guns, hits, sounds and the aim help feel good. Simulated matches show it is fair and finishes, not that it is fun.
+- Online play between real people: delay, fairness, and what happens with eight at once.
+- Phone buttons under real thumbs.
+- Win rates once people, not computer players, choose and aim.

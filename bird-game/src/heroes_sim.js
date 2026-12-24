@@ -31,7 +31,7 @@ const HEROES = {
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
   patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 270, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
     gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 88, hps: 88, range: 24, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
-    a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 22, text: 'Leave a drone that heals teammates around it for 8 seconds.' },
+    a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 24, text: 'Leave a drone that heals up to two hurt teammates near it for 8 seconds.' },
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
     ult: { id: 'wind', name: 'Second Wind', cost: 1650, text: 'Brings fallen teammates near you back into the fight.' }, pass: { name: 'Scavenger', text: 'Heals 40 when anyone goes down nearby.' } }
 };
@@ -357,7 +357,7 @@ function hmStep(dt) {
   const U = HM.units; for (let i = 0; i < U.length; i++) for (let j = i + 1; j < U.length; j++) { const a = U[i], b = U[j]; if (!a.alive || !b.alive) continue; const r = (a.H.r + b.H.r) * 0.8; if (Math.abs(a.pos.x - b.pos.x) > r || Math.abs(a.pos.z - b.pos.z) > r) continue; _hs.subVectors(b.pos, a.pos); const d = _hs.length(); if (d < r && d > 1e-3) { _hs.multiplyScalar((r - d) / d * 0.5 * Math.min(1, dt * 12)); if (a.own) a.pos.sub(_hs); if (b.own) b.pos.add(_hs); } }
   stepShots(dt);
   for (let i = HM.zones.length - 1; i >= 0; i--) { const z = HM.zones[i]; z.t += dt; z.life -= dt; if (z.life <= 0) { HM.zones.splice(i, 1); hmEv('zoneEnd', { z }); continue; }
-    for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; t.weakT = 0.35; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team) heal(t, HEROES.patch.a1.hps * dt, z.u); } }
+    let mend = 2; for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; t.weakT = 0.35; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team && mend > 0 && curHp(t) < maxHp(t) && mend--) heal(t, HEROES.patch.a1.hps * dt, z.u); } }
   for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 9) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
   M?.step?.(dt);
 }
