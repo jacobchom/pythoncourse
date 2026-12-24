@@ -29,7 +29,7 @@ const HEROES = {
     a1: { id: 'hover', name: 'Hover aim', hold: true, cd: 0, text: 'Hold to hang still and look down the scope. The rifle charges to full power.' },
     a2: { id: 'mine', name: 'Drift mine', cd: 10, text: 'Leave a floating mine that bursts when an enemy comes near.' },
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
-  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 280, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
+  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 290, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
     gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 112, hps: 145, range: 38, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
     a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 24, text: 'Leave a drone that heals up to two hurt teammates near it for 8 seconds.' },
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
@@ -121,7 +121,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.97, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.93, patch: 1.1 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.875, redline: 1.145, hush: 0.955, patch: 1.05 } };
+const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.97, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.89, patch: 1.15 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.86, redline: 1.17, hush: 0.92, patch: 1.1 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
