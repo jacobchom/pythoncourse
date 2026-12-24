@@ -82,3 +82,20 @@ Frame sequences: [Ironclaw](report/hero5_frames_ironclaw.jpg), [Longshot](report
 **Frame time:** 4v4 on Control against free flight: High 0.92x, Lite 0.93x. Free flight against version 154: Coral islands High 0.92x and 1.01x, Red canyon Lite 0.98x and 1.00x.
 
 **Still weak:** the bare parts of the wings look like stiff boards at the top of a beat, and Patch's head is very smooth close up.
+
+## Step 6: arenas on every map, and Escort (version 159)
+**Built:** Control and Team knockout arenas on all four maps, each in its own style: adobe with roof poles (Red canyon), log palisades and timber gates (Frozen fjords), vine-covered stone (Coral islands). Escort: attackers bring a lantern cart (a sledge in the fjords) about 300 m through the village by staying near it, past two gates that add 65 seconds, then the teams swap. The route is found over the real ground, around houses, trees and water. Attackers near the cart are roped to it.
+
+![Arenas and Escort](report/hero6_arenas_escort.jpg)
+
+**Rejected first:** the lantern was a flat glowing disc, the sledge's runner tips looked snapped, banners were flat bright blue. All redone.
+
+**Bug found:** in Control's second and third rounds the banners and lamp of the active place went dark grey (live in versions 157 and 158). Fixed.
+
+**Tests:** 240 matches over all four maps and all three modes: 50% to each side, none unfinished, average 6.8 minutes. Usual checks pass (rabbit hunt 10 of 10); all 4 maps load in Ultra, High and Lite.
+
+**Frame time:** Escort fight against free flight: Red canyon High 1.00x, Green isle High 1.10x, fjords Lite 0.91x. It first read 1.26x, over the limit, because of a real light in the lantern; that light is gone. Free flight against version 154: Green isle High 1.01x and 1.05x, fjords Lite 1.02x and 0.99x. After removing the light, only the timings, one Escort match per map and the menu test were run again, not the whole set of checks.
+
+**Win rates**, same 240 matches: Bastille 42%, Hush 40%, Ironclaw 58%, Longshot 54%, Patch 60%, Redline 46% (give or take 4). Not balanced yet: that is step 9.
+
+**Still weak:** few carts get all the way (typically 50 to 80%), and equal distances are common, so many matches turn on the last metre. The lantern no longer lights the ground at sunset.

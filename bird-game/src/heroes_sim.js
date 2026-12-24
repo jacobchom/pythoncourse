@@ -85,6 +85,7 @@ function hmBlock(o, d, max, water = true) {
     let tx = Math.abs(dx) > 1e-9 ? ((i + (si > 0 ? 1 : 0)) * C + AR.x0 - ox) / dx : Infinity, tz = Math.abs(dz) > 1e-9 ? ((j + (sj > 0 ? 1 : 0)) * C + AR.z0 - oz) / dz : Infinity, t = 0;
     while (t < best) { if (i >= 0 && j >= 0 && i < n && j < n) for (const q of AR.grid[j * n + i]) { if (q.st === S) continue; q.st = S; const h = q.box ? rayBox(q, ox, oy, oz, dx, dy, dz, best) : rayCyl(q, ox, oy, oz, dx, dy, dz, best); if (h < best) { best = h; HB.t = h; HB.n.copy(_bn); HB.kind = q.kind; } }
       if (tx < tz) { t = tx; tx += tdx; i += si; } else { t = tz; tz += tdz; j += sj; } if ((si > 0 ? i >= n : i < 0) || (sj > 0 ? j >= n : j < 0)) break; } }
+  if (AR.mov) { const h = rayBox(AR.mov, ox, oy, oz, dx, dy, dz, best); if (h < best) { best = h; HB.t = h; HB.n.copy(_bn); HB.kind = 'cart'; } }
   // ground and water
   let t = 0, gap = oy - Math.max(terrainH(ox, oz), water ? SEA : -1e9);
   if (gap > 0) while (t < best) { const step = clamp(gap * 0.55, 0.5, 14); let q = Math.min(t + step, best); const g = terrainH(ox + dx * q, oz + dz * q), wet = water && g < SEA, y = oy + dy * q, gg = y - (wet ? SEA : g);

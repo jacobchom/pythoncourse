@@ -13,7 +13,7 @@ const hEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;
 // ---------------------------------------------------------------- match display. Fixed panels are page elements touched only when they change; everything pinned to the world is on one canvas
 const HUD = (() => {
   const cv = $('hcan'), cx = cv.getContext('2d'), last = {}, st = { mark: 0, crit: false, md: 0, dirs: [], elims: [], hurt: 0, ultReady: false, big: null }; let W = 0, Hh = 0, D = 1;
-  const set = (id, k, v) => { const q = id + k; if (last[q] === v) return; last[q] = v; const e = $(id); if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v; else if (k === 'cls') e.className = v; else if (k === 'hidden') e.hidden = v; else e.style.setProperty(k, v); };
+  const set = (id, k, v) => { const q = id + k; if (last[q] === v) return; last[q] = v; const e = $(id); if (!e) { delete last[q]; return; } if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v; else if (k === 'cls') e.className = v; else if (k === 'hidden') e.hidden = v; else e.style.setProperty(k, v); };
   const size = () => { D = Math.min(devicePixelRatio || 1, 1.5); if (W !== innerWidth || Hh !== innerHeight || cv.width !== Math.round(innerWidth * D)) { W = innerWidth; Hh = innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(Hh * D); } };
   const pr = HV(), project = (x, y, z) => { pr.set(x, y, z).project(camera); return { x: (pr.x + 1) / 2 * W, y: (1 - pr.y) / 2 * Hh, on: pr.z < 1 }; };
   const text = (s, x, y, f, c, al = 'center') => { cx.font = f; cx.textAlign = al; cx.lineWidth = 3; cx.strokeStyle = 'rgba(8,14,22,.65)'; cx.strokeText(s, x, y); cx.fillStyle = c; cx.fillText(s, x, y); };

@@ -549,3 +549,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## Hero mode, step 5 (version 158)
 - Tuning: Bastille cannon 56 (splash 36) and barrier 800; Ironclaw 300 health; Longshot 34 to 130 per shot; Patch 250 health; Redline 7.4 a bullet; Hush heals 27.
 - `balrun.sh` plays random line-ups in even matches and can try new numbers without editing the game. Used again in step 9.
+
+## Hero mode, step 6 (version 159)
+- The islands use the same cart as the other maps, not a boat on a trolley: a boat uphill through a village looked silly on paper and the wagon already fits.
+- The cart's lantern has no real light: one light made every surface on screen dearer and an Escort fight 26% slower than free flight.
