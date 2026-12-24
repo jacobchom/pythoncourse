@@ -541,3 +541,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - **Unfair side found and fixed:** the first team won only 28% of 120 even matches, because its shots landed after the other team had moved. Each step now runs in phases (think, move, shoot) in alternating order. Result: 101 of 200.
 - Enemies in plain view get a small arrow and a faint coloured rim; without them they vanished against the hills.
 - Computer players see only what is in clear line of sight and forget you after 5 seconds.
+
+## Hero mode, step 4 (version 157)
+- The arena uses ruined walls, arches and pillars in the village's own coursed stone, so nothing new-looking stands beside the church.
+- **Timing test corrected:** the side-by-side test charges whichever build opens second about 6% on the ground view. Swapping the order showed it: the old build then read 1.06x slower. True difference about 0.5%. From now on both orders are run when a reading is above 1.05.

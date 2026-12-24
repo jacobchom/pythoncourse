@@ -52,3 +52,16 @@ Frame sequences (firing, reload, ability 1, ability 2, ultimate): [Bastille](rep
 **Win rates:** all three heroes 50% by design here, since both teams have the same line-up. Real balance is step 9.
 
 **Still weak:** whether the computer players feel human, and whether aiming feels good, needs a person.
+
+## Step 4: Control and the Green isle arena (version 157)
+**Built:** best of three rounds, each at a different place (Church green, West court, East court). Holding the ground alone fills your percentage; both teams present means contested; overtime when the losing side is still there at 99%. Mirrored cover of mossy ashlar walls, arches and pillars, team banners at the bases, a beacon and a light line on the ground that take the owner's colour.
+
+![Control](report/hero4_control.jpg)
+
+**Rejected first:** the stone had barcode-like streaks close up and was darker than the church; idle banners were nearly black. All three redone.
+
+**Tests:** 80 even matches: 43 to 37, average 2.6 rounds and 8.5 minutes, none unfinished. Usual checks pass; all 4 maps load in Ultra, High and Lite.
+
+**Frame time:** 4v4 on Control against free flight: High 1.04x, Lite 1.04x. Free flight against version 154: Lite 0.90x and 0.92x. High cliff 0.96x and 1.00x; High ground 1.075x with the new build second and 1.064x with the old build second, so about 1.005x once the order effect is removed. Identical draw calls and triangles.
+
+**Still weak:** the grass runs unworn up to the foot of the ruins; computer players sometimes brush walls (about 1.6 short snags per match).
