@@ -1,6 +1,6 @@
 // ================================================================ HERO MODE: menus, hero select, replays, progress, keys, phone buttons, first lesson
 const heroList = () => Object.entries(HEROES).filter(([, h]) => h.wave <= HWAVE), okHero = id => HEROES[id] && HEROES[id].wave <= HWAVE ? id : 'redline';
-const HINFO = { knockout: ['Team knockout', 'First team to 25 knockouts wins.'], control: ['Control', 'Hold the zone to fill your side. Best of three.'], escort: ['Escort', 'Bring the cart in by staying near it. Then swap.'], range: ['Practice range', 'Targets, moving birds, no cooldowns if you like.'] };
+const HINFO = { knockout: ['Team knockout', 'First team to 25 knockouts wins.'], control: ['Control', 'Hold the zone to fill your side. Best of three.'], escort: ['Escort', 'Bring the cart in by staying near it. Then swap.'], eggs: ['Egg heist', 'Steal eggs from their nest, carry them home. First to 3.'], range: ['Practice range', 'Targets, moving birds, no cooldowns if you like.'] };
 const HLVL = { easy: ['Easy', 'Slow to aim, often forget their abilities.'], normal: ['Normal', 'A fair fight.'], hard: ['Hard', 'Quick, accurate, and they gang up on you.'] };
 const HSIZE = { 2: ['2 against 2', ''], 3: ['3 against 3', ''], 4: ['4 against 4', ''] };
 const hcfg = Object.assign({ mode: 'knockout', level: 'normal', size: 4 }, settings.hcfg || {});
@@ -163,6 +163,7 @@ function arenaMap() {
   g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.clip(); g.drawImage(AMAP.base, 0, 0, S, S); g.restore(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.stroke();
   HM.bases.forEach((b, t) => { const s = 7, w = HM.mode.swap ? 1 - t : t; g.fillStyle = col(w); g.strokeStyle = '#0c141d'; g.lineWidth = 2; g.fillRect(X(b.p) - s, Y(b.p) - s, s * 2, s * 2); g.strokeRect(X(b.p) - s, Y(b.p) - s, s * 2, s * 2); });
   const G = HM.mode.goal?.(me); if (G) { const r = 9 + Math.sin(clock * 4) * 1.6; g.beginPath(); g.moveTo(X(G.p), Y(G.p) - r); g.lineTo(X(G.p) + r, Y(G.p)); g.lineTo(X(G.p), Y(G.p) + r); g.lineTo(X(G.p) - r, Y(G.p)); g.closePath(); g.fillStyle = '#ffcf5a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c141d'; g.stroke(); }
+  HM.mode.map?.(g, X, Y, col);
   for (const u of HM.units) if (u !== me && u.alive) { if (u.team === me.team) dot(u.pos, 5.5, col(u.team), '#fff'); else if (!cloaked(u) && (u.shotT < 1.5 || u.pos.distanceToSquared(me.pos) < 2500)) dot(u.pos, 5.5, col(u.team), '#0c141d'); }
   if (me.alive) { g.save(); g.translate(X(me.pos), Y(me.pos)); g.rotate(-Math.atan2(camera.getWorldDirection(_amv).x, _amv.z) + Math.PI); g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#0c141d'; g.lineWidth = 2; g.stroke(); g.fill(); g.restore(); }
 }

@@ -18,6 +18,7 @@ function navBuild() {
 function navLen(a, b) { if (navClear(a, b)) return a.distanceTo(b); const P = navPath(a, b); if (!P) return a.distanceTo(b) * 1.3; let d = 0, q = a; for (const p of [...P, b]) { d += q.distanceTo(p); q = p; } return d; }
 const HTRIM = { desertcontrol3: 0.1, arcticcontrol3: 0.045, arcticcontrol2: 0.05 }; // measured: what is left of one side's head start
 function rushSpeed(u) {
+  if (HM.mode?.windV) return HM.mode.windV(u);
   const M = HM.mode, g = M?.goal?.(u); if (!g || M.id === 'escort' || !HM.bases) return HRUSH; const k = biomeBuilt + M.id + g.id; let L = HNAV.len[k]; if (!L) { const to = _nl.copy(g.p); to.y += 7; L = HNAV.len[k] = HM.bases.map(b => navLen(b.p, to)); }
   const t = M.swap ? 1 - u.team : u.team; const e = HTRIM[k] || 0, v = HRUSH * clamp(2 * L[t] / (L[0] + L[1]), 0.72, 1.28) * (t ? 1 + e : 1 - e); u.rush = clamp((L[t] - g.r - 45) / v * 1.12, 6, 18); return v; // it lasts the whole way, so the longer way round is no worse
 }

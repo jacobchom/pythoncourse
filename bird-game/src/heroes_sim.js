@@ -199,7 +199,7 @@ function clearMuzzle(u, m) { eyeOf(u, _hh); _hd2.subVectors(m, _hh); const L = _
 function fireGun(u, dt) {
   const g = u.H.gun, c = u.cmd; u.fireT -= dt; u.bloom = Math.max(0, u.bloom - dt * 2.2);
   if (u.reloadT > 0) { u.reloadT -= dt * (u.watchT > 0 ? 1.3 : 1); if (u.reloadT <= 0) { u.ammo = g.mag; hmEv('reloaded', { u }); } u.charge = 0; u.beam = null; return; }
-  const can = u.alive && u.stunT <= 0 && !u.dash && !u.channel && !u.barOn && HM.canFight(u);
+  const can = u.alive && u.stunT <= 0 && !u.dash && !u.channel && !u.barOn && !u.carry && HM.canFight(u);
   if ((c.reload || u.ammo < (g.type === 'beam' ? 1 : 1)) && u.ammo < g.mag) { u.reloadT = g.reload; u.charge = 0; u.beam = null; hmEv('reload', { u }); return; }
   if (g.type === 'beam') { beamGun(u, g, dt, can); return; }
   if (g.type === 'charge') {
