@@ -6,7 +6,7 @@
 //   step(u, dt)        every step while alive     hit(u, t, dmg, o) -> dmg   u's damage on its way out     took(u, dmg, src, o)   u is about to be hurt
 //   land(u, t, o)      on the page of the bird u has just hurt     bot(u, b, t, d)   how a computer player makes use of it     g(u) 0..1   a gauge round its icon
 // Numbers in the texts are read out of the same constants as the rules, so they can't drift apart.
-const PK = { at: [1300, 3150], w: { dmg: 1, heal: 0.8, block: 0.5, obj: 7 }, pace: { bastille: 1, redline: 1, hush: 1, ironclaw: 1, longshot: 1, patch: 1, snare: 1, squall: 1 }, force: null, q: [], tk: 0 }; // force: [{ hero: [0, 1] }, {...}] per team, for tests
+const PK = { at: [1650, 3900], w: { dmg: 1, heal: 0.8, block: 0.5, obj: 7 }, pace: { bastille: 1, redline: 1, hush: 1, ironclaw: 1, longshot: 1, patch: 1, snare: 1, squall: 1 }, force: null, q: [], tk: 0 }; // force: [{ hero: [0, 1] }, {...}] per team, for tests
 const _pk = HV(), _pk2 = HV();
 const hasP = (u, id) => !!(u.pkS && u.pkS[id]);
 const pkGo = (u, id) => hmEv('perkGo', { u, id }); // an upgrade has just done its work: a pulse on its icon and a small sign in the world
