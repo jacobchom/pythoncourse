@@ -278,6 +278,24 @@ Computer players still hover. They do not fly the way a person now does, so this
 
 **Still weak:** armour plates are still simple shapes; the surface is better, the outline is not. The flown bird's 23% (above) needs a real person to judge.
 
+## Steps 7 and 9 checked again on the live build (version 167)
+**Balance,** simulated matches with computer players on all four maps:
+
+| | Matches | Redline | Longshot | Bastille | Ironclaw | Patch | Hush | Range in single modes |
+|---|---|---|---|---|---|---|---|---|
+| Normal | 360 | 52.4% | 47.0% | 51.8% | 48.1% | 47.7% | 52.4% | 46 to 53% |
+| Hard | 408 | 52.6% | 47.7% | 49.3% | 50.8% | 47.2% | 52.6% | 41 to 59% |
+
+Every hero is within 45 to 55% overall on both. No match got stuck; the longest took 11.7 minutes. The Hard outliers are both in Team knockout: Hush 59%, Patch 41%.
+Each of those rests on about 180 appearances, so a few points are chance, but Hush over Patch there is probably real.
+These are computer players. They don't fly the way a person does, so this says nothing about a person's own win rate.
+
+**Referee leaving,** four simulated players in separate pages, Team knockout on Green isle and Control on Coral islands, 60 ms delay:
+- The referee's page crashes: another page takes over and the match goes on with the same score.
+- The next referee closes the tab: a third page takes over. On Green isle it had not yet done so after 4 s; it had by the next look, about 6 s of play later.
+- A newcomer then joins mid-match, the match ends, and the next one starts for everyone.
+- Pages agreed on who was alive and on knockouts at every look after the handovers. Birds were at most 5.5 m apart during a handover, 3.2 m once settled. No errors.
+
 ## What only real players on a real computer can confirm
 - Real frame rate, on any quality. Everything here was measured without a graphics card.
 - Whether guns, hits, sounds and the aim help feel good. Simulated matches show it is fair and finishes, not that it is fun.
