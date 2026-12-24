@@ -17,3 +17,16 @@ These are three frames each in a noisy test, so differences under about 10% mean
 **Pictures:** `report/hero0_water_movement.jpg` (moving camera over a fjord).
 
 **Still weak:** the change to far hill outlines is hard to notice. Real speed on a real graphics card is unknown.
+
+## Step 1: combat core and practice range (version 155)
+**Built:** health, armour, recharging shields, ammo and reload, cooldowns, ultimate charge, weak-spot hits, damage falloff, knockback, knockouts, respawns, healing, assists, melee, spawn protection. Shots are stopped by ground, water, trees, rocks, houses, the church and raised shields. Match display (health, ammo, abilities, ultimate, hit markers, damage direction, knockout feed, scoreboard), third and first person view, new gun and ability sounds, and a practice range with standing, strafing and flying targets, a hurt friend to heal, hero switching and a no-cooldown option.
+
+![Practice range](report/hero1_range.jpg)
+
+**Tests:** 29 rule checks pass (each gun, shield, dome, every ability and ultimate, armour order, cover, reload, melee, respawn, 90 seconds of flying into things). Mouse and keyboard run: start, fly, shoot, change hero, pause, back to free flight, no errors. Usual checks pass. All 4 maps load in Ultra, High and Lite without errors.
+
+**Free-flight speed against version 154:** Lite 0.92x and 0.94x. High 1.17x and 1.05x, but version 154 timed against itself read 1.12x and 0.95x, so no difference can be measured.
+
+**Win rates:** not applicable yet.
+
+**Still weak:** heroes have no armour or guns to look at yet (step 2). How aiming feels can only be judged by a person.

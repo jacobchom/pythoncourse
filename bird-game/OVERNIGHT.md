@@ -529,3 +529,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Found while checking: Lite chose different village sites from the other qualities on three maps (Green isle over 2 km away), so Lite and High players online did not share the same places. Lite now uses the same sites.
 - Test trap: a fixed-height camera flown into a hill shows torn land hanging in the sky. That is the inside of the hill, not a fault; pick the spot with terrainH in the same page and quality.
 - All checks pass: four maps in Ultra, High and Lite, switching, auto drop, walking, hunting, phone, simulated online.
+
+## Hero mode, step 1 (version 155)
+- **Flight in hero mode is its own simple model, not the free-flight aerodynamics.** You fly where you look, let go to hover, dives build speed and climbs cost it. Real gliding cannot stop to aim, so a shooter on top of it was not playable. Free flight is untouched.
+- Hero birds are drawn 1.5 to 2 times life size so they can be seen and hit.
+- Source lives in `src/heroes_*`; `python3 scripts/build-heroes.py` puts it into `index.html`.
+- Timing noise on High in the test browser is large: version 154 timed against itself read 1.12x on one view.
