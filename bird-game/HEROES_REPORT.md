@@ -162,7 +162,9 @@ Mode columns show the 600-match and the 300-match batch; single modes are much n
 
 **Frame time:** Control fight, Red canyon High 1.13x free flight; Team knockout, Green isle Lite 0.95x. Free flight, Red canyon High against version 154: 0.96x and 0.97x. All 14 usual checks pass.
 
-**Pictures:** none; this step changed numbers, not looks.
+![Knockout fight in the village, Hush at the cart, Hush's field on an enemy](report/hero9_balance.jpg)
+
+The three things this step changed, taken afterwards in version 163: a Team knockout fight inside the village, Hush staying with the cart, and Hush's field catching an enemy Bastille.
 
 **Still weak:** Patch is still the better support in Escort. These are computer players: real people aim, hide and team up differently, so the numbers will shift, and only real matches can show how.
 
@@ -203,7 +205,7 @@ Hard 47 to 53% (300 matches), Easy 47 to 53% (480 matches, on the same match-ups
 
 **Tests:** all 14 usual checks pass on the released build. Click-through of match, replay, scoreboard and lesson; every phone button; aim help on, off, mouse and touch; five simulated players online on Frozen fjords.
 
-**Frame time:** Escort fight, Frozen fjords High 0.93x free flight; Control fight, Red canyon Lite 0.99x. Free flight against version 154: Frozen fjords High 1.02x near the ground-and-cliff views (0.98x to 1.05x, average of both test orders), Green isle Lite 0.99x and 1.00x. These were measured just before the online fix and eye control went in; neither runs in an ordinary match.
+**Frame time, measured on the released build itself:** Escort fight, Frozen fjords High 0.91x free flight; Control fight, Red canyon Lite 1.02x. Free flight against version 154: Frozen fjords High 0.96x over ground and 1.00x at the cliff (average of both test orders; single readings 0.95x to 1.04x), Green isle Lite 1.00x and 1.01x.
 
 **Still weak:**
 - In Escort, Hush wins 39% against Patch's 61%. Two attempts did not close the gap, so it is logged.
