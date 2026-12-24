@@ -129,10 +129,7 @@ function hurt(t, dmg, src, o = {}) {
   if (src && foes(src, t) && t.own && hfDodge(t)) { hmEv('ping', { u: t }); if (clock > (HFL.said || 0)) { HFL.said = clock + 1; HUD.say('Dodged!', 0.9); sfx.fx('dodge'); } return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
   if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o) * skHit(src, t, o); // muffled: worked out once, on the shooter's page
-<<<<<<< HEAD
   dmg = pkHit(t, dmg, src, o); // upgrades
-=======
->>>>>>> claude/nice-carson-z7zfz2
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;

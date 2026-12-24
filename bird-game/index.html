@@ -7861,10 +7861,7 @@ function hurt(t, dmg, src, o = {}) {
   if (src && foes(src, t) && t.own && hfDodge(t)) { hmEv('ping', { u: t }); if (clock > (HFL.said || 0)) { HFL.said = clock + 1; HUD.say('Dodged!', 0.9); sfx.fx('dodge'); } return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
   if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o) * skHit(src, t, o); // muffled: worked out once, on the shooter's page
-<<<<<<< HEAD
   dmg = pkHit(t, dmg, src, o); // upgrades
-=======
->>>>>>> claude/nice-carson-z7zfz2
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;
@@ -9517,11 +9514,7 @@ function hmFrame(dt, raw) {
   sun.target.position.copy(snapShadowCenter(p)); sun.position.copy(sun.target.position).addScaledVector(sunDir, 600); waterMat.uniforms.uTime.value = clock;
   BLOW_U.value = clamp(0.45 + 0.4 * wx.p.wind, 0, 1) * (1 - 0.8 * (WEATHER[wx.kind].precip === 'rain' ? wx.p.wet : 0)); { const l = Math.hypot(WIND.x, WIND.z) || 1, g = grassU.uGust.value, v = dt * (5 + 1.6 * l); g.z = WIND.x / l; g.w = WIND.z / l; g.x += g.z * v; g.y += g.w * v; } swayU.uTime.value = clock; swayU.uSway.value = 0.006 + 0.006 * wx.p.wind; updateGrass();
   sfx.wind(me.alive ? me.vel.length() * 0.8 : 0, 0, 0, 0.5); updateAmbience(dt); if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').style.opacity = 0; }
-<<<<<<< HEAD
   if (window.__camHook) window.__camHook(camera, bird); flushPuffs(); camera.updateMatrixWorld(); HUD.panels(); HUD.draw(dt); pkFrame(dt); hmScreen(); hTouchDraw(); lessonFrame(dt); HM.V?.(dt); skDraw(dt); flushStreaks(); monitorQuality(raw); render();
-=======
-  if (window.__camHook) window.__camHook(camera, bird); flushPuffs(); camera.updateMatrixWorld(); HUD.panels(); HUD.draw(dt); hmScreen(); hTouchDraw(); lessonFrame(dt); HM.V?.(dt); skDraw(dt); flushStreaks(); monitorQuality(raw); render();
->>>>>>> claude/nice-carson-z7zfz2
 }
 function hmRings(dt, own) { stepHRings(dt); if (own) return; for (const r of ringPool) { if (r.life <= 0) { r.m.visible = false; continue; } r.life -= dt; const k = 1 - r.life / r.L; r.m.scale.setScalar(r.size * (0.3 + 0.7 * Math.sqrt(k))); r.m.material.opacity = 0.75 * (1 - k); } }
 function hmScreen() { const u = HM.me; if (HM.over) HUD.set('hdead', 'hidden', true); if (!u.alive) HUD.set('hdeadt', 'text', HM.over ? '' : `Back in ${Math.max(0, Math.ceil(u.respawnT))}`); HM.mode?.hud?.(); arenaMap(); const show = (hkOn('board') || hT.on.board) && playing() && !HS.on || HM.over && HR.done && !HR.play; if (show !== !$('hboard').hidden) $('hboard').hidden = !show; if (show && !(HM.over && HM.bOver) && (HM.bT || 0) < clock) { HM.bT = clock + 0.25; HM.bOver = HM.over; hmBoard(); } if (HM.over && HN.on) { const e = $('hnext'); if (e) e.textContent = `Next match in ${Math.ceil(HN.nextT || 0)}`; } }
@@ -9748,11 +9741,7 @@ function hnRead(r, from) {
   const T = (k, b, s = 0.35) => { u[k] = f & b ? Math.max(u[k], s) : 0; }; T('cloakT', HF.cloak); T('plateT', HF.plate); T('rampT', HF.ramp); T('watchT', HF.watch); T('burnT', HF.burn); T('protT', HF.prot); T('revealT', HF.reveal); T('slowT', HF.slow); T('reloadT', HF.reload); T('quietT', HF.quiet); T('markT', HF.mark);
   u.barOn = !!(f & HF.bar) && u.alive; u.perched = !!(f & HF.perch); u.boosting = !!(f & HF.boost); u.nscope = f & HF.scope ? 1 : 0; u.thrust = f & HF.thrust ? 1 : 0; u.channel = f & HF.chan ? { k: 'sonic', t: 1 } : null;
   skNet(u, !!(f & HF.amb)); const dk = HDASH[(f >> 13) & 3]; if (dk) { if (!u.dash || u.dash.k !== dk) u.dash = { k: dk, t: 0, T: 2, d: HV(), sp: 40 }; u.dash.sp = u.nv.length(); u.dash.d.copy(u.nv).normalize(); } else u.dash = null;
-<<<<<<< HEAD
   if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; pkRead(u, q >> 20 & 15); } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
-=======
-  if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
->>>>>>> claude/nice-carson-z7zfz2
 }
 // between messages: carry on along the last known course and ease out the difference
 const _hnp = HV();
