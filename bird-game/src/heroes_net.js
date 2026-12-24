@@ -26,7 +26,11 @@ function hnRead(r, from) {
   const T = (k, b, s = 0.35) => { u[k] = f & b ? Math.max(u[k], s) : 0; }; T('cloakT', HF.cloak); T('plateT', HF.plate); T('rampT', HF.ramp); T('watchT', HF.watch); T('burnT', HF.burn); T('protT', HF.prot); T('revealT', HF.reveal); T('slowT', HF.slow); T('reloadT', HF.reload); T('quietT', HF.quiet); T('markT', HF.mark);
   u.barOn = !!(f & HF.bar) && u.alive; u.perched = !!(f & HF.perch); u.boosting = !!(f & HF.boost); u.nscope = f & HF.scope ? 1 : 0; u.thrust = f & HF.thrust ? 1 : 0; u.channel = f & HF.chan ? { k: 'sonic', t: 1 } : null;
   skNet(u, !!(f & HF.amb)); const dk = HDASH[(f >> 13) & 3]; if (dk) { if (!u.dash || u.dash.k !== dk) u.dash = { k: dk, t: 0, T: 2, d: HV(), sp: 40 }; u.dash.sp = u.nv.length(); u.dash.d.copy(u.nv).normalize(); } else u.dash = null;
+<<<<<<< HEAD
   if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; pkRead(u, q >> 20 & 15); } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
+=======
+  if (r.length === 27 || r.length === 30) { const q = r[r.length - 1] | 0; hnUnCh(u.mv, q & 1023); hnUnCh(u.ch1, q >> 10 & 1023); if (u.ch1) u.cd1 = u.ch1.n ? 0 : u.ch1.t; } u.nfire = !!(f & HF.fire) && r.length >= 29; if (u.nfire) { u.cmd.aimPt = u.cmd.aimPt || HV(); u.cmd.aimPt.set(r[26], r[27], r[28]); }
+>>>>>>> claude/nice-carson-z7zfz2
 }
 // between messages: carry on along the last known course and ease out the difference
 const _hnp = HV();

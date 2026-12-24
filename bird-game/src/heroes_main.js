@@ -135,7 +135,11 @@ function hmFrame(dt, raw) {
   sun.target.position.copy(snapShadowCenter(p)); sun.position.copy(sun.target.position).addScaledVector(sunDir, 600); waterMat.uniforms.uTime.value = clock;
   BLOW_U.value = clamp(0.45 + 0.4 * wx.p.wind, 0, 1) * (1 - 0.8 * (WEATHER[wx.kind].precip === 'rain' ? wx.p.wet : 0)); { const l = Math.hypot(WIND.x, WIND.z) || 1, g = grassU.uGust.value, v = dt * (5 + 1.6 * l); g.z = WIND.x / l; g.w = WIND.z / l; g.x += g.z * v; g.y += g.w * v; } swayU.uTime.value = clock; swayU.uSway.value = 0.006 + 0.006 * wx.p.wind; updateGrass();
   sfx.wind(me.alive ? me.vel.length() * 0.8 : 0, 0, 0, 0.5); updateAmbience(dt); if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').style.opacity = 0; }
+<<<<<<< HEAD
   if (window.__camHook) window.__camHook(camera, bird); flushPuffs(); camera.updateMatrixWorld(); HUD.panels(); HUD.draw(dt); pkFrame(dt); hmScreen(); hTouchDraw(); lessonFrame(dt); HM.V?.(dt); skDraw(dt); flushStreaks(); monitorQuality(raw); render();
+=======
+  if (window.__camHook) window.__camHook(camera, bird); flushPuffs(); camera.updateMatrixWorld(); HUD.panels(); HUD.draw(dt); hmScreen(); hTouchDraw(); lessonFrame(dt); HM.V?.(dt); skDraw(dt); flushStreaks(); monitorQuality(raw); render();
+>>>>>>> claude/nice-carson-z7zfz2
 }
 function hmRings(dt, own) { stepHRings(dt); if (own) return; for (const r of ringPool) { if (r.life <= 0) { r.m.visible = false; continue; } r.life -= dt; const k = 1 - r.life / r.L; r.m.scale.setScalar(r.size * (0.3 + 0.7 * Math.sqrt(k))); r.m.material.opacity = 0.75 * (1 - k); } }
 function hmScreen() { const u = HM.me; if (HM.over) HUD.set('hdead', 'hidden', true); if (!u.alive) HUD.set('hdeadt', 'text', HM.over ? '' : `Back in ${Math.max(0, Math.ceil(u.respawnT))}`); HM.mode?.hud?.(); arenaMap(); const show = (hkOn('board') || hT.on.board) && playing() && !HS.on || HM.over && HR.done && !HR.play; if (show !== !$('hboard').hidden) $('hboard').hidden = !show; if (show && !(HM.over && HM.bOver) && (HM.bT || 0) < clock) { HM.bT = clock + 0.25; HM.bOver = HM.over; hmBoard(); } if (HM.over && HN.on) { const e = $('hnext'); if (e) e.textContent = `Next match in ${Math.ceil(HN.nextT || 0)}`; } }

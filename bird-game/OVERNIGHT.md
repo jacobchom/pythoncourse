@@ -601,3 +601,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Not met: Red canyon speed in Lite against 166. Logged under the two-tries rule.
 - Two heroes miss the single-mode balance band by 2 points after two tries; left for step 9.
 - One page error in 1,080 simulated matches came from the test: a leftover frame drew a match that has no on-screen display.
+
+## Version 170: Birdwatch 2, step 3, flying skill
+- Cave wind lanes run at 29 m/s, not 46: no bird could make the bends faster without hitting rock.
+- Computer birds rarely complete an ambush after two tries (they gave up when they fired on the way in; fixed, but fights still move first). Left as it is.
+- Hush, Patch, Longshot and Redline numbers nudged; every hero now 48-52% over 600 matches.

@@ -74,3 +74,37 @@ Looked for birds stuck, hanging, underground, in rock or outside the arena in 24
 - Matches are longer: Knockout about 5.8 minutes, up from 4.8.
 - Hitting a wall still pushes you off instead of crashing you, unlike Free flight. That is on purpose, because arenas are tight.
 - Whether fighting is fun without hovering is something only real players can say.
+
+## Step 3: Flying skill (version 170)
+**Built** (all of it works in Free flight and in matches, except ambush, which is for matches)
+- **Wind lanes:** two on every map, one along the open ravine and one through the cave. Ravine wind carries you at about 45 m/s with no flapping. Cave wind is slower, about 29 m/s, because the bends are tight, and it leans you into each bend. Turn away or brake to leave.
+- **Slipstream:** fly close behind any bird to be pulled along.
+- **Dive speed:** after a dive of a second or more, levelling out keeps most of the speed for 2 seconds.
+- **Ambush perches:** sit still for 2 seconds on something raised and the enemy loses your marker until close range. The first shot from there hits a third harder.
+- White streaks show the wind, and a short label says what is happening.
+
+**Pictures:** `report/bw2_step3.jpg`
+
+**Tests**
+- All 14 usual checks passed, and all four maps loaded in Ultra, High and Lite without errors.
+- Every hero was sent through every lane, both ways, on two lines, with nobody steering: all 192 runs got through. In 10 of them (Frozen fjords cave, uphill) the bird touched down gently at the steep mouth after riding the whole way.
+- Leaving a lane takes about 0.1 s with the brake and 1-5 s by turning.
+- Level from the same dive, 1.8 s later: falcon 32 m/s with the skill, 28 without; owl 24 and 17. Diving and climbing over and over gains no height, so it is not free energy.
+- Perching: hidden after 2 s, lost at once on being hit, bonus gone a second after leaving. Same on three maps.
+- Three simulated players online for two matches: same positions and scores on every page.
+
+**Speed**
+Against version 169, Lite: Green isle ground 0.94x and 0.80x, cliffs 0.97x and 0.88x; Red canyon ground 0.98x and 0.84x, cliffs 1.08x and 0.84x (two page orders; averages are all under 1.0x). A 4v4 fight takes 0.87x of Free flight's frame time in Lite on Green isle and 1.17x in High. Limit 1.25x.
+
+**Win rates**
+600 Normal matches on this build: Bastille 48.5, Ironclaw 51.5, Redline 48.3, Longshot 51.9, Hush 52.0, Patch 48.2. Blue side 49.6%. In single modes every hero is within 44.9-55.7%.
+
+**What the reviewer tried**
+- Riding caves hands off. The first version threw birds into walls and turned them round at every sharp bend, so cave wind was slowed and made to look ahead.
+- Two birds feeding each other's slipstream for ever: speed settles near normal flapping speed.
+- 36 full matches on four maps: nobody stuck, underground for more than an instant, or outside.
+
+**Still weak**
+- Computer birds rarely finish an ambush. They choose a perch, but the fight usually moves before they land. Two tries; logged.
+- Computer birds seldom ride the lanes, because few of their trips run that way.
+- The caves are dark, and the wind there can feel like being steered. Only real players can say if it is fun.
