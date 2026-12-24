@@ -117,3 +117,19 @@ Frame sequences: [Ironclaw](report/hero5_frames_ironclaw.jpg), [Longshot](report
 **Win rates:** unchanged by this step.
 
 **Still weak, and only real players can confirm:** two real people have never played each other. The real connection's delay, its limits under eight players, and whether hits feel fair are unknown. There is no server, so a determined cheat can still claim up to about one knockout's worth of damage a second. Players must be able to open the page: it is private until its owner shares it.
+
+## Step 8: menus, replays, lesson, phone, progress (version 161)
+**Built:** a full-screen menu over the live arena with the real 3D hero hovering in it (drag to turn), hero pages with every weapon and ability explained, a replay of who knocked you out from their view, the best play at the end, a scoreboard with points earned, an 8-step lesson on the practice range, phone buttons, changeable keys, three team-colour sets (two meant for colour-blind players), hero levels with four extra armour colours each, a daily challenge, and saved progress.
+
+![Hero page, arena change, best play, scoreboard](report/hero8_menus.jpg)
+![Phone, upright](report/hero8_phone.jpg)
+
+**Tests:** a real click-through of menu, match, knockout replay, hero change, end of match, best play, scoreboard and all 8 lesson steps; arena change inside the menu; pause, colours, back to Free flight; every phone button by touch, on its side and upright; keys, colours and progress survive a reload; online tests from step 7 rerun on Coral islands.
+
+**Found and fixed:** changing colours or keys from the pause menu did nothing, because the game had grabbed the mouse back.
+
+**Frame time:** Team knockout against free flight, Green isle High 1.11x; Escort, Frozen fjords Lite 0.95x. Free flight against version 154: Green isle High 1.00x and 0.97x; Coral islands Lite 1.03x and 1.03x (average of both test orders). 13 of 14 usual checks passed first time; the free-flight online test timed out while I was running other work beside it and passed when rerun alone.
+
+**Win rates:** unchanged by this step.
+
+**Still weak:** the replay follows the killer from behind, so a distant knockout can be hard to see. Nobody has used the phone buttons with real thumbs. Progress is saved in one browser only.

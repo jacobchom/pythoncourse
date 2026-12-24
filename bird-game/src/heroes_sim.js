@@ -361,5 +361,5 @@ function hmStep(dt) {
   M?.step?.(dt);
 }
 function addShield(u) { const n = aimVec(u, HV()); HM.barriers.push({ u, team: u.team, n, w: 3.3, h: 2.5, hp: u.barHp, pos: u.pos.clone().addScaledVector(n, 2.1 * u.H.scale * 0.72).add(HV(0, 0.15, 0)) }); }
-function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
+function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
 HM.canFight = () => true;

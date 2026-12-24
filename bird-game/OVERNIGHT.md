@@ -558,3 +558,7 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - All hero traffic goes through each player's shared state, with a short log of numbered moments repeated for 1.5 seconds, because the connection only lets editors send one-off messages.
 - The shooter's page decides what a shot hits; the target's page applies the damage, with limits on amount, rate and range.
 - Online matches are always 4 against 4. Room names hold the mode and map, so people on different maps never meet.
+
+## Hero mode, step 8 (version 161)
+- Armour colours are looks only and open by playing. Nothing is sold and no hero is locked.
+- Progress lives in the browser, because the page has no accounts of its own.

@@ -42,7 +42,7 @@ const gFeather = (d, k = 1) => u => -d * Math.pow(1 - Math.pow(Math.abs(u * 2 - 
 const gGuard = (x0, x1, zf, rf, o = {}) => gPlate((u, v, p, n) => { const x = lerp(x0, x1, u), t = u, a = lerp(o.b0 ?? -1.0, o.b1 ?? 1.9, v), r = rf(t) + (o.off || 0); n.set(0, Math.sin(a), Math.cos(a)); p.set(x, (o.y || 0) + n.y * r * (o.flat || 0.8), zf(t) - rf(t) + n.z * r); }, o.th || 0.005, o.slot ?? 1, o.nu || 6, o.nv || 6, 0.004, [Math.abs(x1 - x0), 0.08]);
 
 // ---------------------------------------------------------------- one material for all metalwork: paint that chips at the edges, grime, scratches, rivets, lights
-const gearCols = { bastille: [0x5d6b4a, 0x9a7b3c, 0x39414d], redline: [0xb01f1c, 0x1f2a38, 0xd8dce2], hush: [0x4a4560, 0x2f4a4a, 0xcfc6b4], ironclaw: [0x4b4e55, 0x6e2e24, 0x2b4a3a], longshot: [0x40566a, 0x7a6a4c, 0xd0d4d8], patch: [0xc58a2a, 0x5a7a5a, 0x8a3a30] };
+const gearCols = { bastille: [0x5d6b4a, 0x9a7b3c, 0x39414d, 0x7a2a22, 0xb8b2a4], redline: [0xb01f1c, 0x1f2a38, 0xd8dce2, 0xc88a1a, 0x1f6a4a], hush: [0x4a4560, 0x2f4a4a, 0xcfc6b4, 0x6a2438, 0x1a1c24], ironclaw: [0x4b4e55, 0x6e2e24, 0x2b4a3a, 0xa8752a, 0xc4c8cc], longshot: [0x40566a, 0x7a6a4c, 0xd0d4d8, 0x8a2a24, 0x24302a], patch: [0xc58a2a, 0x5a7a5a, 0x8a3a30, 0x3a5a7c, 0xd6d0c0] };
 function gearMat(u) {
   const m = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.5, envMapIntensity: 0.8 }), T = HTEAMS[u.team].col, U = m.userData.U = { uA: { value: new THREE.Color(gearCols[u.hero][u.skin || 0] ?? 0x808080) }, uB: { value: new THREE.Color(T).lerp(new THREE.Color(0x30343a), 0.58) }, uTeam: { value: new THREE.Color(T) }, uGlow: { value: 1 }, uHurt: { value: 0 }, uFoe: { value: HM.me && u.team !== HM.me.team ? 1 : 0 } };
   m.onBeforeCompile = sh => {
