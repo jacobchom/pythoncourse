@@ -39,3 +39,38 @@ Against version 167 in the test browser, Lite: Green isle ground 0.99x and 0.80x
 - The dash and swoop have never been felt at real speed.
 - A dive slam or talon hit out of Silent cloak does not end the cloak; only a shot does.
 - Longshot's mines stay after a change of hero.
+
+## Step 2: Birdwatch 1 leftovers, and matches that fly like Free flight (version 169)
+**Built**
+- **Flying (asked for by the player):** every bird in a match, computer birds included, now runs on the same flight physics as Free flight. Only the osprey (Longshot) can hover. Braking slows the others but never holds them still. The match-only quick turns and the "Hover" flying option are gone.
+- Computer birds glide, bank, flap, brake into turns and circle their targets. Bodies face where they fly, not where they aim, online and in replays too.
+- **Same houses:** Lite and High now have the same ground, houses, trees and cover round the village, within 0.36 m.
+- **Ravine walls:** finer ground there, so the straight creases are gone.
+- **Sides:** which team gets which end, and who attacks first in Escort, is now drawn by lot.
+- **Waiting after a knockout:** birds come back closer to the fight.
+- Capture zones, the cart zone and health pack pickup are larger, because birds now pass through instead of parking. Damage, range and healing were retuned for moving birds.
+
+**Pictures:** `report/bw2_step2_birds.jpg` (each hero's computer bird, six frames in a row), `report/bw2_step2_walls.jpg` (ravine walls, 168 left and 169 right of each pair)
+
+**Tests**
+- All 14 usual checks passed, and all four maps loaded in Ultra, High and Lite without errors.
+- Same start, same inputs, 60 runs: a match bird and a Free flight bird end within 1 m of each other, except one owl dive at 4.6 m.
+- Brake, brake with flap, and brake with flap and nose up: no bird but the osprey ever hangs still.
+- Four simulated players online: the same bird is 0.33 m apart on different pages (median, 3.7 m at worst), and no scores disagreed.
+
+**Speed**
+Against version 167, Lite: Green isle ground 1.01x and 0.81x, cliffs 1.04x and 0.88x; Red canyon ground 1.04x and 0.86x, cliffs 1.06x and 0.88x (two page orders). A 4v4 fight takes 0.74-0.76x of Free flight's frame time in Lite, 0.81x in High.
+
+**Win rates**
+Main run, 1,080 Normal matches: every hero 45.8-53.4%, blue side 50.8%, nobody stuck. After a last tweak, 720 more: Bastille 48.2, Ironclaw 51.7, Redline 45.3, Longshot 54.3, Hush 52.5, Patch 46.8; blue 48.7%.
+Waits: 87-92% of birds are fighting again within 12 s of a knockout, against 20-28% before (480 matches). The slowest tenth wait 11-13 s.
+
+**What the reviewer tried**
+Looked for birds stuck, hanging, underground, in rock or outside the arena in 24 full matches on four maps (2.2 million bird steps): one bird hung for a moment, none got stuck, none went underground or outside. 264 runs of three moves in a row at walls, caves and the edge in Red canyon: none ended in rock.
+
+**Still weak**
+- Red canyon in Lite is no slower than 167, but still slower than 166. Logged as not met after several tries.
+- In single modes a few heroes miss the 43-57% band: Patch 41 and Redline 43 in Control, Redline 41 and Longshot 58 in Escort. Step 9 returns to this.
+- Matches are longer: Knockout about 5.8 minutes, up from 4.8.
+- Hitting a wall still pushes you off instead of crashing you, unlike Free flight. That is on purpose, because arenas are tight.
+- Whether fighting is fun without hovering is something only real players can say.

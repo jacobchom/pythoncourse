@@ -595,3 +595,9 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## Version 168: Birdwatch 2, step 1 (stacking moves)
 - Released with two heroes half a point outside the balance target on the last 480 matches, because the next version replaces how computer birds fly and has to be balanced again anyway.
 - Agents stopped at the player's request; one worker from here on, who also does the reviewer's job.
+
+## Version 169: Birdwatch 2, step 2, and Free flight physics for every bird
+- The player asked for match flying to be a copy of Free flight, with hovering only for the osprey. Computer birds now run the real `physicsStep`; the old hover model remains only for practice targets.
+- Not met: Red canyon speed in Lite against 166. Logged under the two-tries rule.
+- Two heroes miss the single-mode balance band by 2 points after two tries; left for step 9.
+- One page error in 1,080 simulated matches came from the test: a leftover frame drew a match that has no on-screen display.
