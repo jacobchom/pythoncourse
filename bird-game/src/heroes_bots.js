@@ -9,7 +9,7 @@ const BAIM = { easy: { hush: 0.65, patch: 1.45, longshot: 0.93, redline: 1.03, b
 const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
-function botReset(u) { Object.assign(u.bot, { tgt: null, heal: null, seeT: 0, think: HM.rnd() * 0.3, goal: null, retreat: false, last: null, lastT: -9, strafe: 1, strafeT: 0, steerT: 0, dir: HV(), ex: 0, ey: 0, exv: 0, eyv: 0, gate: 0, hold: 0, spot: null, spotT: 0, ang: HM.rnd() * 6.28, abT: 1, stuck: 0, lastP: u.pos.clone() }); }
+function botReset(u) { Object.assign(u.bot, { tgt: null, heal: null, seeT: 0, think: HM.rnd() * 0.3, goal: null, retreat: false, last: null, lastT: -9, strafe: HM.rnd() < 0.5 ? -1 : 1, strafeT: 0, steerT: 0, dir: HV(), ex: 0, ey: 0, exv: 0, eyv: 0, gate: 0, hold: 0, spot: null, spotT: 0, ang: HM.rnd() * 6.28, hovT: 0, free: 1, mvd: null, abT: 1, stuck: 0, lastP: u.pos.clone() }); }
 const _hb1 = HV(), _hb2 = HV(), _hb3 = HV(), _hb4 = HV(), _hbd = HV();
 const frac = u => (u.hp + u.armor) / (u.H.hp + u.H.armor);
 function botSees(u, t) { const d = t.pos.distanceTo(u.pos); if (d > ((t.quietT > 0 || t === HM.me && t.fly && ab.silent > 0.5) && t.shotT > 1 ? 60 : 190) || cloaked(t) && d > 6) return false; if (u.markUlt > HM.t) return true; if (u.bot.tgt !== t && d > 30 && u.hurtT > 1.5) { aimVec(u, _hb1); if (_hb2.subVectors(t.pos, u.pos).dot(_hb1) / d < -0.1) return false; } return hmSees(eyeOf(u, _hb3), t.pos); }
@@ -22,12 +22,13 @@ function botDecide(u) {
   // where to be
   const obj = M?.goal?.(u), G = b.goal = b.goal || HV(); b.fast = false;
   if (b.retreat) { let p = null, ps = 1e9; for (const k of HM.packs) if (k.t <= 1.5) { const d = k.pos.distanceTo(u.pos) + (best ? 40 - Math.min(40, k.pos.distanceTo(best.pos)) : 0); if (d < ps) { ps = d; p = k.pos; } } for (const a of HM.units) if (a !== u && a.alive && a.team === u.team && a.H.role === 'support') { const d = a.pos.distanceTo(u.pos) * 1.1 + 6; if (d < ps) { ps = d; p = a.pos; } } if (p) G.copy(p); else if (best) G.copy(u.pos).addScaledVector(_hb1.subVectors(u.pos, best.pos).setY(0).normalize(), 40); else G.copy(HM.mode.spawn(u).p); b.fast = true; b.near = 1; return; }
-  b.near = 3; if (HM.t > b.strafeT) { b.strafeT = HM.t + 0.5 + R() * 1.3; b.strafe = R() < 0.5 ? -1 : 1; b.ang += b.strafe * (0.25 + R() * 0.5) * L.dodge; b.rise = R(); }
+  b.near = 3; if (HM.t > b.strafeT) { b.strafeT = HM.t + 1.8 + R() * 3.2; b.strafe = R() < 0.4 * L.dodge ? -b.strafe : b.strafe; b.ang += b.strafe * (0.25 + R() * 0.5) * L.dodge; b.rise = R(); }
   if (u.hero === 'patch' || u.hero === 'hush' && (!b.tgt || HM.mode?.id === 'escort') || b.heal) { // supports keep near the friend who needs them, or the nearest tank
     let a = b.heal, d0 = 1e9; if (!a) for (const t of HM.units) if (t !== u && t.alive && t.team === u.team) { const d = t.pos.distanceTo(u.pos) + (t.H.role === 'tank' ? -25 : 0) + (t.H.role === 'support' ? 25 : 0); if (d < d0) { d0 = d; a = t; } }
     if (a) { const onG = obj && a.pos.distanceTo(obj.p) < obj.r * 1.6, far = u.hero === 'patch' ? 13 : onG ? Math.min(24, obj.r * 0.9) : 24, away = best ? _hb1.subVectors(a.pos, best.pos).setY(0) : _hb1.subVectors(u.pos, a.pos).setY(0); if (away.lengthSq() < 1) away.set(Math.sin(b.ang), 0, Math.cos(b.ang)); away.normalize(); const c = Math.cos(b.ang * 0.4), s = Math.sin(b.ang * 0.4); G.set(a.pos.x + (away.x * c - away.z * s) * far * 0.8, a.pos.y + 3 + 2 * (b.rise || 0), a.pos.z + (away.z * c + away.x * s) * far * 0.8); if (onG) { _hb1.subVectors(G, obj.p); const l = Math.hypot(_hb1.x, _hb1.z), k = obj.r * 0.8; if (l > k) { G.x = obj.p.x + _hb1.x / l * k; G.z = obj.p.z + _hb1.z / l * k; } } if (!obj || a.pos.distanceTo(obj.p) < obj.r + 45 || a === b.heal) { b.fast = u.pos.distanceTo(G) > 24; return; } } }
   const far = u.hero === 'longshot' && !(obj && HM.units.filter(q => q !== u && q.alive && q.team === u.team && q.pos.distanceTo(obj.p) < obj.r * 1.4).length < 3); // the rifle stands off only while others hold the ground
-  if (best) { const d = best.pos.distanceTo(u.pos), want = clamp(d, r0, r1), hold = obj && best.pos.distanceTo(obj.p) > obj.r + 30 && !far; const a0 = Math.atan2(u.pos.x - best.pos.x, u.pos.z - best.pos.z) + b.strafe * (0.35 + 0.3 * L.dodge) * (u.hero === 'longshot' ? 0.25 : 1), hgt = u.hero === 'redline' ? 7 : u.hero === 'longshot' ? 14 : u.H.role === 'tank' ? 2 : 5;
+  if (best) { const d = best.pos.distanceTo(u.pos), want = clamp(d, r0, r1), hold = obj && best.pos.distanceTo(obj.p) > obj.r + 30 && !far; const a0 = Math.atan2(u.pos.x - best.pos.x, u.pos.z - best.pos.z) + b.strafe * clamp(u.vel.length() * 1.25 / Math.max(want, 6), 0.35, 1.5), // a bird cannot stop, so it circles its target: always aiming for the next point round the ring
+      hgt = u.hero === 'redline' ? 7 : u.hero === 'longshot' ? 14 : u.H.role === 'tank' ? 2 : 5;
     G.set(best.pos.x + Math.sin(a0) * want, best.pos.y + hgt * (0.4 + 0.9 * (b.rise ?? 0.5)), best.pos.z + Math.cos(a0) * want);
     if (obj && (hold || G.distanceTo(obj.p) > obj.r * 0.85 && !far)) { const k = obj.r * 0.62; _hb1.subVectors(G, obj.p); const l = Math.hypot(_hb1.x, _hb1.z) || 1; G.set(obj.p.x + _hb1.x / l * Math.min(l, k), obj.p.y + clamp(_hb1.y, 1.5, (obj.h || 20) * 0.7), obj.p.z + _hb1.z / l * Math.min(l, k)); }
     b.fast = d > r1 + 12 || u.pos.distanceTo(G) > 26; return; }
@@ -38,16 +39,16 @@ function botDecide(u) {
 // pick a clear way towards the goal: try the straight line, then bends to the sides and over the top
 const BDIRS = [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.6], [1.1, 0.15], [-1.1, 0.15], [0.5, 0.7], [-0.5, 0.7], [0, 1.2], [1.7, 0.3], [-1.7, 0.3], [0, 1.5]];
 function botSteer(u) {
-  const b = u.bot, to = navAim(u), w = _hb1.subVectors(to, u.pos), d = w.length(); b.dist = to === b.goal ? d : Math.max(d, 30); if (d < 1e-3) { b.dir.set(0, 0, 0); return; } w.divideScalar(d); const reach = Math.min(d, 13 + u.vel.length() * 0.7), yaw = Math.atan2(w.x, w.z), el = Math.asin(clamp(w.y, -1, 1)); let best = -9; const pad = u.H.r;
-  for (const [dy, de] of BDIRS) { const y = yaw + dy, e = clamp(el + de, -1.3, 1.5), c = Math.cos(e); _hb2.set(Math.sin(y) * c, Math.sin(e), Math.cos(y) * c); const L = Math.min(reach, dy || de ? 15 : reach); let h = hmBlock(u.pos, _hb2, L + pad); if (h > L) { _hb3.copy(u.pos).setY(u.pos.y - pad * 0.8); h = Math.min(h, hmBlock(_hb3, _hb2, L)); } const free = clamp(h / (L + 0.01), 0, 1), s = _hb2.dot(w) + (free < 0.98 ? -1.6 * (1 - free) - 0.5 : 0) + _hb2.dot(b.dir) * 0.15; if (s > best) { best = s; _hbd.copy(_hb2); } if (!dy && !de && free >= 0.98) break; }
-  b.dir.copy(_hbd); if (u.pos.distanceTo(b.lastP) < 1.2 && d > 8) b.stuck += 0.13; else { b.stuck = Math.max(0, b.stuck - 0.2); b.lastP.copy(u.pos); } if (b.stuck > 1) { b.dir.y += 1.4; b.dir.normalize(); if (b.stuck > 2.4) { b.stuck = 0; b.spot = null; } }
+  const b = u.bot, to = navAim(u), w = _hb1.subVectors(to, u.pos), d = w.length(); b.dist = to === b.goal ? d : Math.max(d, 30); if (d < 1e-3) { b.dir.set(0, 0, 0); return; } w.divideScalar(d); const v0 = u.vel.length(), reach = Math.min(d, 10 + v0 * 1.25), yaw = Math.atan2(w.x, w.z), el = Math.asin(clamp(w.y, -1, 1)); let best = -9; const pad = u.H.r;
+  for (const [dy, de] of BDIRS) { const y = yaw + dy, e = clamp(el + de, -1.3, 1.5), c = Math.cos(e); _hb2.set(Math.sin(y) * c, Math.sin(e), Math.cos(y) * c); const L = Math.min(reach, dy || de ? 10 + v0 * 0.9 : reach); let h = hmBlock(u.pos, _hb2, L + pad); if (h > L) { _hb3.copy(u.pos).setY(u.pos.y - pad * 0.8); h = Math.min(h, hmBlock(_hb3, _hb2, L)); } const free = clamp(h / (L + 0.01), 0, 1), s = _hb2.dot(w) + (free < 0.98 ? -1.6 * (1 - free) - 0.5 : 0) + _hb2.dot(b.dir) * 0.15 + (v0 > 4 ? _hb2.dot(u.vel) / v0 * 0.2 : 0); if (s > best) { best = s; _hbd.copy(_hb2); } if (!dy && !de && free >= 0.98) break; }
+  b.dir.copy(_hbd); b.free = best; if (u.pos.distanceTo(b.lastP) < 1.2 && d > 8) b.stuck += 0.13; else { b.stuck = Math.max(0, b.stuck - 0.2); b.lastP.copy(u.pos); } if (b.stuck > 1) { b.dir.y += 1.4; b.dir.normalize(); if (b.stuck > 2.4) { b.stuck = 0; b.spot = null; } }
 }
 // the bird's own move: to get away, to dodge, to close in, to travel. One charge is kept back for getting away, though easy players often forget.
 // It only goes where there is room for the whole move: no wall, no edge of the arena, no ceiling
 const MVLEN = { burst: 46, beat: 15, hoverdash: 13, swoop: 24 }, _hbm = HV(), _hbn = HV();
 function botRoom(u, d, L) { if (hmBlock(u.pos, d, L + u.H.r) < L + u.H.r) return false; _hbn.copy(u.pos).setY(u.pos.y - u.H.r * 0.8); if (hmBlock(_hbn, d, L) < L) return false; _hbn.copy(u.pos).addScaledVector(d, L); return Math.hypot(_hbn.x - HM.C.x, _hbn.z - HM.C.z) < HM.R - 12 && _hbn.y < HM.C.y + HM.ceil - 14; }
 function botMove(u, t, d) {
-  const b = u.bot, L = b.L, c = u.cmd, ch = u.mv, R = HM.rnd; if (HM.t > (b.keepT || 0)) { b.keepT = HM.t + 6 + R() * 6; b.keep = R() < L.skill * 1.3 ? 1 : 0; } if (ch.n < 1 || ch.gap > 0 || u.mvS || u.dash || u.dragBy || u.rush > 0 || u.stunT > 0 || HM.over || HM.mode?.frozen?.(u)) return;
+  const b = u.bot, L = b.L, c = u.cmd, ch = u.mv, R = HM.rnd; if (HM.t > (b.keepT || 0)) { b.keepT = HM.t + 6 + R() * 6; b.keep = R() < L.skill * 1.3 ? 1 : 0; } if (ch.n < 1 || ch.gap > 0 || u.mvS || u.perched || u.H.kind === 'osprey' && !(u.fb?.A.hover > 0.4) || u.dash || u.dragBy || u.rush > 0 || u.stunT > 0 || HM.over || HM.mode?.frozen?.(u)) return;
   const id = MOVES[u.H.kind].id, D = u.H.kind === 'harpy' ? 28 : MVLEN[id], r1 = BRANGE[u.hero][1], f = frac(u), hit = u.hurtT < 0.5, spare = ch.n > b.keep, away = b.dir.dot(t ? _hbm.subVectors(t.pos, u.pos) : _hbm.set(0, 0, 0)) < 0.5 * d; let w = 0, side = false;
   if (b.retreat && (u.hurtT < 2.5 || d < 35) && away) w = 0.2 + 0.7 * L.skill; // run for it
   else if (hit && t && (spare || f < 0.33) && id !== 'burst' && !(u.scope > 0.3 && f > 0.6)) { side = id !== 'beat'; w = (0.1 + 0.25 * L.dodge) * (id === 'beat' ? 0.4 : 1) * (f < 0.6 ? 1.6 : 1); }
@@ -57,9 +58,19 @@ function botMove(u, t, d) {
   else if (b.fast && b.dist > D * 1.1) w = (ch.n === ch.max ? 0.35 : 0.12) * (0.4 + L.skill); // on the way somewhere
   else if (u.hero === 'patch' && HM.units.some(q => q !== u && q.alive && q.team === u.team && q.hurtT < 1 && frac(q) < 0.6 && q.pos.distanceTo(u.pos) < 13)) w = 0.3 * L.skill; // lift a friend out of trouble
   if (R() > w) return;
-  if (side) { hmRight(u, _hbm); let k = b.strafe; if (!botRoom(u, _hbm.multiplyScalar(k), D)) { k = -k; if (!botRoom(u, _hbm.negate(), D)) return; } c.f = c.v = 0; c.s = k; } // a dodge goes sideways
-  else { if (wishDir(u, _hbm).lengthSq() < 0.2) return; _hbm.normalize(); if (!botRoom(u, _hbm, D) || id === 'beat' && !botRoom(u, AY, 13)) return; }
+  if (side) { hmRight(u, _hbm); let k = b.strafe; if (!botRoom(u, _hbm.multiplyScalar(k), D)) { if (!botRoom(u, _hbm.negate(), D)) return; } b.mvd = _hbm.clone(); } // a dodge goes sideways
+  else { _hbm.copy(id === 'burst' ? u.vel : b.dir); if (_hbm.lengthSq() < 0.2) return; _hbm.normalize(); if (id === 'burst' && _hbm.dot(b.dir) < 0.8) return; b.mvd = _hbm.clone(); if (!botRoom(u, _hbm, D) || id === 'beat' && !botRoom(u, AY, 13)) return; }
   c.mv = true;
+}
+function botFly(u, dt, T) {
+  const b = u.bot, f = u.fb ||= fbNew(), S = SPECIES[HFLY[u.H.kind]] || SPECIES.eagle, d = b.dir, V = u.vel.length(), hl = Math.hypot(d.x, d.z), agl = u.pos.y - u.groundY, t = b.tgt;
+  if (hl > 0.02) f.yaw = Math.atan2(d.x, d.z); let p = Math.atan2(d.y, Math.max(hl, 0.05)); const err = V > 3 ? Math.abs(wrapPi(f.yaw - Math.atan2(u.vel.x, u.vel.z))) : 0;
+  if (V < S.vGlide * 0.7) p = Math.min(p, 0.12); if (agl < 5 && !(b.goal.y - u.groundY < 2 && b.dist < 25)) p = Math.max(p, 0.1 + 0.05 * (5 - agl)); f.pitch = clamp(p, -0.95, 0.75);
+  const want = b.fast ? S.vFlap : t || b.dist < 40 ? S.vGlide * 0.95 : S.vGlide * 1.2, tight = err > 0.8 && (b.dist < V * 2.2 || !b.fast || b.free < 0.9);
+  f.brake = !u.perched && V > S.vGlide * 0.72 && (tight || !b.fast && V > S.vGlide * 1.7); f.flap = u.perched || !f.brake && (V < want || f.pitch > 0.12 && V < S.vFlap);
+  f.dive = b.fast && f.pitch < -0.35 && V < 42 && agl > 25 && err < 0.5;
+  // only the osprey can hang in the air. It does so to line up a shot, and flies off when it is hit or loses sight of the target
+  if (u.H.kind === 'osprey') { const D = t ? t.pos.distanceTo(u.pos) : 0, ok = t && T === t && !b.retreat && D > 22 && D < 95 && b.los !== false && agl > 4 && u.hurtT > 0.7 && !(u.rush > 0) && b.hovR !== 0; if (f.hover ? !ok && HM.t > b.hovT : ok && V < 24 && HM.t > b.hovT) { f.hover = !f.hover; b.hovT = HM.t + (f.hover ? 0.9 : 1.6); } f.slide = b.strafe * 0.7 * b.L.dodge; f.lift = clamp((b.goal.y - u.pos.y) / 6, -1, 1); }
 }
 function botThink(u, dt) {
   const b = u.bot, L = b.L, c = u.cmd, R = HM.rnd, H = u.H, g = H.gun; if (!b.dir) botReset(u);
@@ -72,9 +83,8 @@ function botThink(u, dt) {
   else { const p = HM.t - b.lastT < 3 && b.last ? b.last : null; if (p) _hb1.subVectors(p, u.pos); else _hb1.copy(b.dir).setY(b.dir.y * 0.5); if (_hb1.lengthSq() < 0.01) aimVec(u, _hb1); }
   const wy = Math.atan2(_hb1.x, _hb1.z) + (T ? b.ex : 0), wp = Math.atan2(_hb1.y, Math.hypot(_hb1.x, _hb1.z)) + (T ? b.ey : 0), dy = wrapPi(wy - c.yaw), dp = wp - c.pitch, mt = L.turn * dt, k = 1 - Math.exp(-(6 + 5 * L.skill) * dt); c.yaw = wrapPi(c.yaw + clamp(dy * k * 1.4, -mt, mt)); c.pitch = clamp(c.pitch + clamp(dp * k * 1.4, -mt, mt), -1.4, 1.4); off = Math.hypot(dy * Math.cos(c.pitch), dp);
   { const cp = Math.cos(c.pitch); c.aimPt = c.aimPt || HV(); c.aimPt.set(Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp).multiplyScalar(Math.max(dist, 6)).add(eyeOf(u, _hb3)); }
-  // ----- flying
-  const go = clamp((b.dist - b.near * 0.5) / 5, 0, 1); _hb2.copy(b.dir).multiplyScalar(go); if (T && b.tgt && !b.retreat) { hmRight(u, _hb3); _hb2.addScaledVector(_hb3, b.strafe * 0.4 * L.dodge); } const fl = u.pos.y - u.groundY; if (fl < 3.2 && b.goal.y - u.groundY > 2) _hb2.y += 0.5;
-  { const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), cp = Math.max(0.25, Math.cos(c.pitch)); c.s = clamp(-_hb2.x * cy + _hb2.z * sy, -1, 1); c.f = clamp((_hb2.x * sy + _hb2.z * cy) / cp, -1, 1); c.v = clamp((_hb2.y - c.f * Math.sin(c.pitch)) / 0.85, -1, 1); } c.boost = b.fast && u.stam > (u.boosting ? 0.05 : 0.45);
+  // ----- flying: the same stick and keys as a person, through the same physics. It cannot stop, so it glides, circles, brakes into tight turns and beats its wings to climb
+  c.f = c.s = c.v = 0; c.boost = false; botFly(u, dt, T);
   // ----- shooting, with a human pause before the first shot and breaks in long bursts
   const inR = dist < (g.type === 'proj' ? g.speed * g.life * 0.8 : g.range) && (!g.fall || dist < g.fall[1] * 1.1 || g.type === 'charge'), tol = (T ? T.H.r * (g.id === 'scatter' ? 1.8 : g.id === 'cannon' ? 1.6 : 1.15) / Math.max(dist, 2) : 0) + 0.02; b.gate -= dt; if (b.gate < -0.9 - 1.1 * L.duty) b.gate = (1 - L.duty) * (0.5 + R() * 0.8);
   let fire = !!T && b.seeT > L.react * ste && off < tol * (g.id === 'beam' ? 3 : 1.25) && inR && b.gate <= 0; if (fire && T === b.tgt && (b.losT = (b.losT || 0) - dt) <= 0) { b.losT = 0.2; b.los = hmSees(eyeOf(u, _hb3), T.pos) && !(T.barOn && L.skill > 0.8 && T.barHp > 300 && u.H.role !== 'tank' && HM.units.some(q => q.alive && foes(q, u) && q !== T && q.pos.distanceTo(u.pos) < 40)); } if (T === b.tgt && b.los === false) fire = false; if (u.cloakT > 0.4 && b.retreat) fire = false;

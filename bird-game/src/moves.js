@@ -68,7 +68,7 @@ const mvAim = out => HM.on ? aimVec(HM.me, out) : input.strike ? out.copy(strike
 // Patch's beats carry friends: a push up and a little speed for teammates within 14 m. Each page moves only its own birds; the others do it when they hear of the move
 function mvLift(u) {
   let n = 0; for (const t of HM.units) { if (t === u || !t.alive || !t.own || t.team !== u.team || t.perched || t.dash || t.pos.distanceToSquared(u.pos) > 196) continue; n++;
-    { const k = t.fly ? 7 : 13; t.vel.y = Math.max(t.vel.y, Math.min(t.vel.y + k, k + 3)); } if (t.hasteT <= 0 || t.hasteK <= 1.15) { t.hasteT = Math.max(t.hasteT, 1.5); t.hasteK = 1.15; } } // birds that fly by hovering stop themselves sooner, so they get a harder push. Never cuts a stronger haste short
+    t.vel.y = Math.max(t.vel.y, Math.min(t.vel.y + 7, 10)); if (t.hasteT <= 0 || t.hasteK <= 1.15) { t.hasteT = Math.max(t.hasteT, 1.5); t.hasteK = 1.15; } } // never cuts a stronger haste short
   return n;
 }
 function doRoll(dir) {
@@ -156,12 +156,10 @@ function updateAbilities(dt) {
   ab.brake = damp(ab.brake, xHeld ? 1 : 0, 7, dt);
   const vHeld = fl && (K('KeyV', 'skill') || touchState.skill), vEdge = edge('v', vHeld);
   const wasOn = S.on; S.on = sk.hold && vHeld;
-  const still = HM.on && xHeld && (ab.hover > 0.3 || bird.vel.length() < 14); // in a match, braking right down ends in a hover, so you can hold a place and aim
-  if (HM.on && !xHeld && !S.on && ab.hover > 0.5 && fl) { axes(); bird.vel.addScaledVector(tmp.set(fwd.x, 0, fwd.z).normalize(), 6); ab.hover = 0.45; bird.climbT = 1.5; }
-  ab.hover = damp(ab.hover, S.on && sk.id === 'hover' || still ? 1 : 0, 5, dt);
+  ab.hover = damp(ab.hover, S.on && sk.id === 'hover' ? 1 : 0, 5, dt);
   ab.silent = damp(ab.silent, S.on && sk.id === 'silent' ? 1 : 0, 3, dt);
   ab.stealthK = lerp(1, 0.3, ab.silent);
-  if (!HM.on && wasOn && !S.on && sk.id === 'hover' && bird.state === 'flying') { axes(); bird.vel.addScaledVector(tmp.set(fwd.x, 0, fwd.z).normalize(), 6); }
+  if (wasOn && !S.on && sk.id === 'hover' && bird.state === 'flying') { axes(); bird.vel.addScaledVector(tmp.set(fwd.x, 0, fwd.z).normalize(), 6); }
   if (!fl) { S.t = D.t = 0; TAP.q = null; }
   // hover dash and ghost swoop
   const spc = K('Space', 'up') || (HM.on ? !!hT.on.up : touchState.flap), spEdge = edge('sp', spc); flick(dt); if (D.t > 0 && D.hov && !S.on) { D.t = 0; bird.vel.multiplyScalar(0.4); }

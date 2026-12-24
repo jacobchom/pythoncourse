@@ -90,7 +90,7 @@ function hmGaze(dt) {
 }
 function hmInput(dt) {
   const u = HM.me, c = u.cmd, k = a => keys.has(a) ? 1 : 0; if (window.__hmDrive) { window.__hmDrive(u, dt); HM.lookYaw = c.yaw; HM.lookPitch = c.pitch; return; }
-  u.fly = hfWants() && u.own; if (!u.fly && HM.view1 !== undefined && (keys.has('ArrowLeft') || keys.has('ArrowRight') || keys.has('ArrowUp') || keys.has('ArrowDown'))) { HM.lookYaw = wrapPi(HM.lookYaw + (k('ArrowLeft') - k('ArrowRight')) * 2.1 * dt); HM.lookPitch = clamp(HM.lookPitch + (k('ArrowUp') - k('ArrowDown')) * 1.6 * dt, -1.4, 1.4); }
+  u.fly = u.own; if (!u.fly && HM.view1 !== undefined && (keys.has('ArrowLeft') || keys.has('ArrowRight') || keys.has('ArrowUp') || keys.has('ArrowDown'))) { HM.lookYaw = wrapPi(HM.lookYaw + (k('ArrowLeft') - k('ArrowRight')) * 2.1 * dt); HM.lookPitch = clamp(HM.lookPitch + (k('ArrowUp') - k('ArrowDown')) * 1.6 * dt, -1.4, 1.4); }
   const n = a => hkOn(a) ? 1 : 0; c.f = n('fwd') - n('back'); c.s = n('right') - n('left'); c.v = n('up') - Math.max(n('brake'), k('ControlLeft')); c.boost = hkOn('boost') || keys.has('Mouse2') && hkeys.a1 !== 'Mouse2'; c.fire = hkOn('fire') || HM.fire; c.a1 = hkOn('a1') || HM.alt; for (const a of ['a2', 'ult', 'reload', 'melee']) c[a] = hkOn(a); if (HS.on) { c.f = c.s = c.v = 0; c.fire = c.a1 = c.a2 = c.ult = c.melee = false; } if (isTouch) hmTouch(c, dt); if (gaze.live) hmGaze(dt); else hmAssist(dt); c.yaw = HM.lookYaw; c.pitch = HM.lookPitch; if (u.fly) hfInput(u, dt); else hfSpec(''), zoom.on = false, zoom.k = 1; document.body.classList.toggle('hfly', !!u.fly);
 }
 

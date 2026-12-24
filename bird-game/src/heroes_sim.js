@@ -296,7 +296,7 @@ function stepAbilities(u, dt) {
   if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < 24) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own && t.hasteK <= 1.25) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; } } }
 }
 
-// ---------------------------------------------------------------- flight: point where you look, W along it, let go and you hover. Dives build speed, climbs cost it
+// ---------------------------------------------------------------- practice targets and test birds: moved straight where they are told. Players and computer birds fly in heroes_fly.js
 const _mw = HV(), _mf = HV(), _ms = HV(), _mq = HV();
 // where the controls ask a hovering bird to go, at most 1 long
 function wishDir(u, out) { const c = u.cmd; aimVec(u, _mf); hmRight(u, _ms); out.set(0, 0, 0).addScaledVector(_mf, c.f).addScaledVector(_ms, c.s); out.y += c.v * 0.85; const l = out.length(); if (l > 1) out.divideScalar(l); return out; }
@@ -325,10 +325,11 @@ function moveUnit(u, dt) {
   u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'weakT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT', 'quietT']) if (u[k] > 0) u[k] -= dt; if (u.hasteT <= 0) u.hasteK = 1; if (u.slowT <= 0) u.slowK = 1; if (u.plateT <= 0 && u.extraArmor > 0) u.extraArmor = Math.max(0, u.extraArmor - 60 * dt);
   if (H.shield && u.hurtT > (u.hero === 'hush' ? 2.2 : 3)) u.shield = Math.min(H.shield, u.shield + 30 * dt);
   charge(u, dt * 4.5);
-  if (u.dash || u.dragT > 0 || u.stunT > 0) u.mvS = null; const go = c.mv && !u.prev.mv; u.prev.mv = c.mv;
+  if (u.dash || u.dragT > 0 || u.stunT > 0) u.mvS = null; if (u.fb && u.mvS && (u.mvS.t -= dt) <= 0) u.mvS = null; const go = c.mv && !u.prev.mv; u.prev.mv = c.mv;
   if (u.dragT > 0 && u.dragBy) { u.dragT -= dt; const b = u.dragBy; aimVec(b, _mf); _mw.copy(b.pos).addScaledVector(_mf, 4.2); _ms.subVectors(_mw, u.pos); const L = _ms.length(); if (L < 1.2 || !b.alive) u.dragT = 0; u.vel.copy(_ms).multiplyScalar(Math.min(1, 46 / Math.max(L * 6, 1)) * 6); if (u.dragT <= 0) { u.dragBy = null; u.vel.multiplyScalar(0.25); } }
   else if (u.dash) stepDash(u, dt);
   else if (u.fly) { u.dragT = 0; flyUnit(u, dt); hmEdge(u, dt); return; }
+  else if (u.bot) { u.dragT = 0; if (go && turn && !u.mvS && HM.canFight(u)) fbMove(u, u.bot.mvd || aimVec(u, _mf)); flyBot(u, dt); hmEdge(u, dt); return; }
   else {
     if (go && turn && !u.mvS && HM.canFight(u)) startMv(u); aimVec(u, _mf); hmRight(u, _ms); const f = turn * c.f, s = turn * c.s, v = turn * c.v;
     _mw.set(0, 0, 0).addScaledVector(_mf, f).addScaledVector(_ms, s); _mw.y += v * 0.85; const wl = _mw.length(); if (wl > 1) _mw.divideScalar(wl);
@@ -343,6 +344,7 @@ function moveUnit(u, dt) {
     u.idle = want || c.fire ? 0 : u.idle + dt;
   }
   if (u.fly) { HFL.state = 'flying'; const v = u.vel, l = v.length(); if (l > 2) HFL.q.slerp(headingQuat(Math.atan2(v.x, v.z), Math.asin(clamp(v.y / l, -1, 1))), 1 - Math.exp(-12 * dt)); bird.ext = 1; HFL.out.copy(v); } // thrown or dashing: carry on from there
+  else if (u.bot) fbThrown(u, dt);
   hmEdge(u, dt); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt);
 }
 // soft walls: the arena edge and the ceiling push back
@@ -400,9 +402,9 @@ function hmStep(dt) {
   stepShots(dt);
   for (let i = HM.zones.length - 1; i >= 0; i--) { const z = HM.zones[i]; z.t += dt; z.life -= dt; if (z.life <= 0) { HM.zones.splice(i, 1); hmEv('zoneEnd', { z }); continue; }
     let mend = 2; for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; t.weakT = 0.35; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team && mend > 0 && curHp(t) < maxHp(t) && mend--) heal(t, HEROES.patch.a1.hps * dt, z.u); } }
-  for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 9) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
+  for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 25) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
   M?.step?.(dt);
 }
 function addShield(u) { const n = aimVec(u, HV()); HM.barriers.push({ u, team: u.team, n, w: 3.3, h: 2.5, hp: u.barHp, pos: u.pos.clone().addScaledVector(n, 2.1 * u.H.scale * 0.72).add(HV(0, 0.15, 0)) }); }
-function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.flyOk = 0; u.rush = HM.mode && HM.R > 500 ? 9 : 0; u.rushV = 0; u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
+function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.flyOk = 0; if (u.fb) u.fb.ok = false; u.rush = HM.mode && HM.R > 500 ? 9 : 0; u.rushV = 0; u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
 HM.canFight = () => true;
