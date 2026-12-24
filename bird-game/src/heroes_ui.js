@@ -152,3 +152,18 @@ function lessonFrame(dt) {
 // the pointer can arrive after a panel has opened (resume asks for it): let go again
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && HM.on && !$('hsel').hidden) { HM.unlock = true; document.exitPointerLock(); } });
 hmColours();
+// ---------------------------------------------------------------- the arena from above: land, landforms, the edge, both bases, where to go, your team, and enemies who have given themselves away
+const AMAP = { key: '', base: null, t: 0 };
+function arenaMap() {
+  const e = $('hmap'), on = !!HM.mode && !HM.range && HM.R > 500 && !HM.menu; if (e.hidden === on) e.hidden = !on; if (!on || clock - AMAP.t < 0.1 && clock >= AMAP.t) return; AMAP.t = clock;
+  const S = 232, C = HM.C, k = S / 2 / (HM.R * 1.04), g = e.getContext('2d'), key = biomeBuilt + HM.R; if (AMAP.key !== key) { AMAP.key = key; const n = S / 2, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d'), I = q.createImageData(n, n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = C.x + (i - n / 2) * 2 / k, z = C.z + (j - n / 2) * 2 / k, h = terrainH(x, z), t = landTop(x, 1e4, z), o = (j * n + i) * 4; let a; if (t > h + 5) { const v = t > C.y + 60 ? 1 : 0.82; a = [236 * v, 224 * v, 190 * v]; } else if (h < 0) a = [44, 104, 132]; else { B.paint(x, z, h, slopeAt(x, z), 0, 0, _mmc); const s = (terrainH(x + 9, z + 9) - h) * -3.2, w = _mmc.getHex(); a = [(w >> 16 & 255) * 0.72 + s, (w >> 8 & 255) * 0.72 + s, (w & 255) * 0.72 + s]; } I.data[o] = a[0]; I.data[o + 1] = a[1]; I.data[o + 2] = a[2]; I.data[o + 3] = 255; }
+    q.putImageData(I, 0, 0); AMAP.base = c; }
+  const me = HM.me, X = p => S / 2 + (p.x - C.x) * k, Y = p => S / 2 + (p.z - C.z) * k, col = t => HTEAMS[t].css || '#' + new THREE.Color(HTEAMS[t].col).getHexString(), dot = (p, r, f, ring) => { g.beginPath(); g.arc(X(p), Y(p), r, 0, 7); g.fillStyle = f; g.fill(); if (ring) { g.lineWidth = 2; g.strokeStyle = ring; g.stroke(); } };
+  g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.clip(); g.drawImage(AMAP.base, 0, 0, S, S); g.restore(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.stroke();
+  HM.bases.forEach((b, t) => { const s = 7, w = HM.mode.swap ? 1 - t : t; g.fillStyle = col(w); g.strokeStyle = '#0c141d'; g.lineWidth = 2; g.fillRect(X(b.p) - s, Y(b.p) - s, s * 2, s * 2); g.strokeRect(X(b.p) - s, Y(b.p) - s, s * 2, s * 2); });
+  const G = HM.mode.goal?.(me); if (G) { const r = 9 + Math.sin(clock * 4) * 1.6; g.beginPath(); g.moveTo(X(G.p), Y(G.p) - r); g.lineTo(X(G.p) + r, Y(G.p)); g.lineTo(X(G.p), Y(G.p) + r); g.lineTo(X(G.p) - r, Y(G.p)); g.closePath(); g.fillStyle = '#ffcf5a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c141d'; g.stroke(); }
+  for (const u of HM.units) if (u !== me && u.alive) { if (u.team === me.team) dot(u.pos, 5.5, col(u.team), '#fff'); else if (!cloaked(u) && (u.shotT < 1.5 || u.pos.distanceToSquared(me.pos) < 2500)) dot(u.pos, 5.5, col(u.team), '#0c141d'); }
+  if (me.alive) { g.save(); g.translate(X(me.pos), Y(me.pos)); g.rotate(-Math.atan2(camera.getWorldDirection(_amv).x, _amv.z) + Math.PI); g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#0c141d'; g.lineWidth = 2; g.stroke(); g.fill(); g.restore(); }
+}
+const _amv = new THREE.Vector3();

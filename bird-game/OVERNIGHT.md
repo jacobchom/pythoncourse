@@ -584,3 +584,10 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Wingbeat, shoulder feathers and armour surface fixed. The armour's plain outlines are left as they are: they read as armour at play distance, and more geometry on eight birds costs frame time.
 - Blocked: the 23% win rate of a flown bird. The simulated pilot is too crude to tune against; tuning to it could make the game too easy for a person.
 - The hero shooter is now called Birdwatch in the menus. The next goal is in BIRDWATCH_GOAL.md and BIRDWATCH_DESIGN.md.
+
+## Version 167: Birdwatch landforms and bigger arenas
+- Steps 1 to 7 released together: the arenas depend on the landforms, and one tested build was safer than seven.
+- Bases 400 m out instead of 430, and 230 m on Frozen fjords: farther out, one team started on a mountain.
+- Over the limit and logged after three tries: Free flight facing Red canyon's new rock is about 8 to 12% slower than 166. Tried: a coarse far model, a cheaper surface, a separate Lite surface with fewer boulders.
+- Not fixed: flat creases on ravine walls (needs a finer ground grid); Lite and High have different house layouts, which matters online.
+- Timing note: always run both page orders (FLIP=1); the page opened second reads about 15% slower.

@@ -38,7 +38,7 @@ function botDecide(u) {
 // pick a clear way towards the goal: try the straight line, then bends to the sides and over the top
 const BDIRS = [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.6], [1.1, 0.15], [-1.1, 0.15], [0.5, 0.7], [-0.5, 0.7], [0, 1.2], [1.7, 0.3], [-1.7, 0.3], [0, 1.5]];
 function botSteer(u) {
-  const b = u.bot, w = _hb1.subVectors(b.goal, u.pos), d = w.length(); b.dist = d; if (d < 1e-3) { b.dir.set(0, 0, 0); return; } w.divideScalar(d); const reach = Math.min(d, 13 + u.vel.length() * 0.7), yaw = Math.atan2(w.x, w.z), el = Math.asin(clamp(w.y, -1, 1)); let best = -9; const pad = u.H.r;
+  const b = u.bot, to = navAim(u), w = _hb1.subVectors(to, u.pos), d = w.length(); b.dist = to === b.goal ? d : Math.max(d, 30); if (d < 1e-3) { b.dir.set(0, 0, 0); return; } w.divideScalar(d); const reach = Math.min(d, 13 + u.vel.length() * 0.7), yaw = Math.atan2(w.x, w.z), el = Math.asin(clamp(w.y, -1, 1)); let best = -9; const pad = u.H.r;
   for (const [dy, de] of BDIRS) { const y = yaw + dy, e = clamp(el + de, -1.3, 1.5), c = Math.cos(e); _hb2.set(Math.sin(y) * c, Math.sin(e), Math.cos(y) * c); const L = Math.min(reach, dy || de ? 15 : reach); let h = hmBlock(u.pos, _hb2, L + pad); if (h > L) { _hb3.copy(u.pos).setY(u.pos.y - pad * 0.8); h = Math.min(h, hmBlock(_hb3, _hb2, L)); } const free = clamp(h / (L + 0.01), 0, 1), s = _hb2.dot(w) + (free < 0.98 ? -1.6 * (1 - free) - 0.5 : 0) + _hb2.dot(b.dir) * 0.15; if (s > best) { best = s; _hbd.copy(_hb2); } if (!dy && !de && free >= 0.98) break; }
   b.dir.copy(_hbd); if (u.pos.distanceTo(b.lastP) < 1.2 && d > 8) b.stuck += 0.13; else { b.stuck = Math.max(0, b.stuck - 0.2); b.lastP.copy(u.pos); } if (b.stuck > 1) { b.dir.y += 1.4; b.dir.normalize(); if (b.stuck > 2.4) { b.stuck = 0; b.spot = null; } }
 }
