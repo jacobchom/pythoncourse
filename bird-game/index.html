@@ -7342,34 +7342,34 @@ const HTEAMS = [{ name: 'Azure', css: '#58b4ff', col: 0x3fa4ff }, { name: 'Ember
 // range in metres, times in seconds, damage in health points. fall = [full damage up to, least damage from, least share]
 const HEROES = {
   bastille: { name: 'Bastille', bird: 'Golden eagle', kind: 'eagle', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 200, shield: 0, spd: 15.5, boost: 1.5, acc: 30, dive: 12, wave: 1, line: 'Walks the wall forward so nobody else has to.',
-    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 56, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 95, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
+    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 56, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
     a1: { id: 'barrier', name: 'Feather-steel shield', hold: true, cd: 0.6, hp: 800, regen: 95, text: 'Hold to raise a shield ahead of the wings. It blocks enemy fire.' },
     a2: { id: 'slam', name: 'Dive slam', cd: 9, text: 'Crash down where you aim. Hurts and throws everyone near the impact.' },
     ult: { id: 'dome', name: 'Iron Sky', cost: 1500, text: 'A dome that no enemy shot can enter, for 9 seconds.' }, pass: { name: 'Heavy frame', text: 'Knocked back half as far.' } },
-  redline: { name: 'Redline', bird: 'Peregrine falcon', kind: 'falcon', role: 'damage', scale: 1.5, r: 0.98, hp: 200, armor: 0, shield: 0, spd: 21, boost: 1.55, acc: 44, dive: 22, wave: 1, line: 'If you can read the paint, she has already passed you.',
+  redline: { name: 'Redline', bird: 'Peregrine falcon', kind: 'falcon', role: 'damage', scale: 1.5, r: 0.98, hp: 215, armor: 0, shield: 0, spd: 21, boost: 1.55, acc: 44, dive: 22, wave: 1, line: 'If you can read the paint, she has already passed you.',
     gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 7.4, rate: 13, mag: 42, reload: 1.25, range: 140, fall: [28, 70, 0.4], spread: 0.017, kick: 0.25 },
     a1: { id: 'burner', name: 'Afterburner', cd: 7, text: 'A hard shove forward and 2.2 seconds of extra speed.' },
     a2: { id: 'stoop', name: 'Stoop strike', cd: 8, text: 'Dive along your aim. The faster you are going, the harder it hits.' },
     ult: { id: 'sonic', name: 'Sound Barrier', cost: 1650, text: 'One supersonic pass that hits everyone along its line.' }, pass: { name: 'Slipstream', text: 'Wing guns do up to 20% more at speed.' } },
   hush: { name: 'Hush', bird: 'Barn owl', kind: 'owl', role: 'support', scale: 1.6, r: 1.0, hp: 200, armor: 0, shield: 25, spd: 18, boost: 1.45, acc: 38, dive: 12, wave: 1, line: 'You will not hear help coming. Neither will they.',
-    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 21, heal: 27, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
-    a1: { id: 'cloak', name: 'Silent cloak', cd: 12, text: 'Fade from sight and fly faster for 4 seconds. Shooting ends it.' },
-    a2: { id: 'slow', name: 'Hush field', cd: 11, text: 'Throw a field that slows every enemy inside it.' },
+    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 22, heal: 30, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
+    a1: { id: 'cloak', name: 'Silent cloak', cd: 15, text: 'Fade from sight and fly faster for 4 seconds. Shooting ends it.' },
+    a2: { id: 'slow', name: 'Hush field', cd: 9, weak: 0.7, text: 'Throw a field. Enemies inside fly slower and hit softer.' },
     ult: { id: 'watch', name: 'Night Watch', cost: 1500, text: 'Heals and speeds up every teammate near you for 6 seconds.' }, pass: { name: 'Soft feathers', text: 'Shield starts to recharge sooner.' } },
   ironclaw: { name: 'Ironclaw', bird: 'Harpy eagle', kind: 'harpy', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 150, shield: 0, spd: 16.5, boost: 1.5, acc: 34, dive: 12, wave: 2, line: 'Comes in close and does not leave.',
     gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 5.3, rate: 1.7, mag: 7, reload: 1.6, range: 60, fall: [11, 30, 0.25], spread: 0.06, kick: 0.9 },
     a1: { id: 'grapple', name: 'Grapple talon', cd: 8, text: 'Fire a claw on a cable. It drags the first enemy it hits to you.' },
     a2: { id: 'plate', name: 'Lock plates', cd: 11, text: 'Take 45% less damage and gain 75 armour for 3.5 seconds.' },
     ult: { id: 'rampage', name: 'Rampage', cost: 1500, text: 'For 7 seconds: faster, tougher, and ramming throws enemies aside.' }, pass: { name: 'Trophy hunter', text: 'Knocking someone out restores 60 armour.' } },
-  longshot: { name: 'Longshot', bird: 'Osprey', kind: 'osprey', role: 'damage', scale: 1.65, r: 1.02, hp: 200, armor: 0, shield: 0, spd: 18, boost: 1.45, acc: 36, dive: 14, wave: 2, line: 'Patience, then one clean line.',
-    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 34, full: 130, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 200, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
+  longshot: { name: 'Longshot', bird: 'Osprey', kind: 'osprey', role: 'damage', scale: 1.65, r: 1.02, hp: 225, armor: 0, shield: 0, spd: 18, boost: 1.45, acc: 36, dive: 14, wave: 2, line: 'Patience, then one clean line.',
+    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 37, full: 130, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
     a1: { id: 'hover', name: 'Hover aim', hold: true, cd: 0, text: 'Hold to hang still and look down the scope. The rifle charges to full power.' },
     a2: { id: 'mine', name: 'Drift mine', cd: 10, text: 'Leave a floating mine that bursts when an enemy comes near.' },
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
-  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 250, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
-    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 90, hps: 95, range: 24, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
-    a1: { id: 'drone', name: 'Repair drone', cd: 12, text: 'Leave a drone that heals teammates around it for 8 seconds.' },
-    a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
+  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 270, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
+    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 88, hps: 88, range: 24, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
+    a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 22, text: 'Leave a drone that heals teammates around it for 8 seconds.' },
+    a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
     ult: { id: 'wind', name: 'Second Wind', cost: 1650, text: 'Brings fallen teammates near you back into the fight.' }, pass: { name: 'Scavenger', text: 'Heals 40 when anyone goes down nearby.' } }
 };
 const HROLE = { tank: 'Tank', damage: 'Damage', support: 'Support' };
@@ -7445,7 +7445,7 @@ function newUnit(hero, team, o = {}) {
   resetUnit(u); HM.units.push(u); return u;
 }
 function resetUnit(u) {
-  const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
+  const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
   u.hits.clear(); u.vel.set(0, 0, 0);
 }
 const maxHp = u => u.H.hp + u.H.armor + u.H.shield, curHp = u => u.hp + u.armor + u.shield + u.extraArmor;
@@ -7459,6 +7459,7 @@ function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
+  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; // muffled: worked out once, on the shooter's page
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;
@@ -7595,7 +7596,7 @@ const HAB = {
   hover: { hold(u, on, dt) { u.scope = damp(u.scope, on ? 1 : 0, on ? 9 : 14, dt); } },
   mine(u) { const m = clearMuzzle(u, muzzle(u, 0, _mo).clone()), d = shotDir(u, m, 0, HV()); for (const s of HM.shots) if (s.k === 'mine' && s.u === u) s.old = (s.old || 0) + 1; for (const s of HM.shots) if (s.old > 1) s.life = 0; HM.shots.push({ k: 'mine', u, team: u.team, p: m, v: d.multiplyScalar(26), life: 40, g: { pr: 0.3 }, t: 0, id: HM.nextId++ }); },
   drone(u) { aimVec(u, _md); HM.zones.push({ k: 'drone', team: u.team, u, pos: u.pos.clone().addScaledVector(_md, 1.5).add(HV(0, 1.6, 0)), r: 11, life: 8, t: 0, hp: 110, id: HM.nextId++ }); },
-  cleanse(u) { for (const t of HM.units) { if (!t.alive) continue; const d = t.pos.distanceTo(u.pos); if (d > 11) continue; if (foes(t, u)) { _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 15, 5, _hs.z * 15); } else { heal(t, 50, u); if (t.own) { t.slowT = t.markT = t.stunT = 0; t.slowK = 1; } else HM.sendClean?.(t); } } },
+  cleanse(u) { for (const t of HM.units) { if (!t.alive) continue; const d = t.pos.distanceTo(u.pos); if (d > 11) continue; if (foes(t, u)) { _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 15, 5, _hs.z * 15); } else { heal(t, HEROES.patch.a2.heal, u); if (t.own) { t.slowT = t.weakT = t.markT = t.stunT = 0; t.slowK = 1; } else HM.sendClean?.(t); } } },
   // ultimates
   dome(u) { HM.barriers.push({ dome: true, team: u.team, pos: u.pos.clone(), r: 13, life: 9, t: 0, src: u, id: HM.nextId++ }); },
   sonic(u) { u.channel = { k: 'sonic', t: 0.55 }; },
@@ -7625,7 +7626,7 @@ function stepAbilities(u, dt) {
 const _mw = HV(), _mf = HV(), _ms = HV();
 function moveUnit(u, dt) {
   const H = u.H, c = u.cmd, turn = u.stunT > 0 ? 0 : 1; if (turn) { u.yaw = c.yaw; u.pitch = clamp(c.pitch, -1.45, 1.45); }
-  u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT']) if (u[k] > 0) u[k] -= dt; if (u.hasteT <= 0) u.hasteK = 1; if (u.slowT <= 0) u.slowK = 1; if (u.plateT <= 0 && u.extraArmor > 0) u.extraArmor = Math.max(0, u.extraArmor - 60 * dt);
+  u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'weakT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT']) if (u[k] > 0) u[k] -= dt; if (u.hasteT <= 0) u.hasteK = 1; if (u.slowT <= 0) u.slowK = 1; if (u.plateT <= 0 && u.extraArmor > 0) u.extraArmor = Math.max(0, u.extraArmor - 60 * dt);
   if (H.shield && u.hurtT > (u.hero === 'hush' ? 2.2 : 3)) u.shield = Math.min(H.shield, u.shield + 30 * dt);
   charge(u, dt * 4.5);
   if (u.dragT > 0 && u.dragBy) { u.dragT -= dt; const b = u.dragBy; aimVec(b, _mf); _mw.copy(b.pos).addScaledVector(_mf, 4.2); _ms.subVectors(_mw, u.pos); const L = _ms.length(); if (L < 1.2 || !b.alive) u.dragT = 0; u.vel.copy(_ms).multiplyScalar(Math.min(1, 46 / Math.max(L * 6, 1)) * 6); if (u.dragT <= 0) { u.dragBy = null; u.vel.multiplyScalar(0.25); } }
@@ -7693,7 +7694,7 @@ function hmStep(dt) {
   const U = HM.units; for (let i = 0; i < U.length; i++) for (let j = i + 1; j < U.length; j++) { const a = U[i], b = U[j]; if (!a.alive || !b.alive) continue; const r = (a.H.r + b.H.r) * 0.8; if (Math.abs(a.pos.x - b.pos.x) > r || Math.abs(a.pos.z - b.pos.z) > r) continue; _hs.subVectors(b.pos, a.pos); const d = _hs.length(); if (d < r && d > 1e-3) { _hs.multiplyScalar((r - d) / d * 0.5 * Math.min(1, dt * 12)); if (a.own) a.pos.sub(_hs); if (b.own) b.pos.add(_hs); } }
   stepShots(dt);
   for (let i = HM.zones.length - 1; i >= 0; i--) { const z = HM.zones[i]; z.t += dt; z.life -= dt; if (z.life <= 0) { HM.zones.splice(i, 1); hmEv('zoneEnd', { z }); continue; }
-    for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team) heal(t, 32 * dt, z.u); } }
+    for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; t.weakT = 0.35; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team) heal(t, HEROES.patch.a1.hps * dt, z.u); } }
   for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 9) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
   M?.step?.(dt);
 }
@@ -7706,6 +7707,8 @@ const BLVL = {
   normal: { turn: 4.4, err: 0.046, react: 0.34, duty: 0.8, think: 0.28, skill: 0.6, lead: 0.8, dodge: 0.7 },
   hard: { turn: 7, err: 0.022, react: 0.18, duty: 1, think: 0.18, skill: 0.95, lead: 1, dodge: 1 }
 };
+// how much steadier (<1) or shakier (>1) a computer player's aim is with each gun, so that no hero is the strong one at some level only
+const BAIM = { easy: { hush: 0.45, patch: 1.75, longshot: 0.93, redline: 1.03, bastille: 0.82, ironclaw: 1.12 }, normal: {}, hard: { longshot: 1.38, redline: 0.86, hush: 2.1, patch: 0.65, bastille: 2.4, ironclaw: 0.52 } };
 const BRANGE = { bastille: [9, 17], redline: [12, 24], hush: [18, 32], ironclaw: [4, 9], longshot: [34, 72], patch: [10, 18] }; // how close each hero likes to fight
 const BNAMES = ['Marlow', 'Tamsin', 'Oleander', 'Brisk', 'Juniper', 'Cobalt', 'Wren', 'Harrow', 'Sable', 'Pike', 'Linnet', 'Rook', 'Fennel', 'Gale', 'Umber', 'Thistle', 'Quill', 'Sorrel', 'Dusty', 'Merrin'];
 const newBot = lvl => ({ lvl, L: BLVL[lvl] || BLVL.normal });
@@ -7725,8 +7728,8 @@ function botDecide(u) {
   b.near = 3; if (HM.t > b.strafeT) { b.strafeT = HM.t + 0.5 + R() * 1.3; b.strafe = R() < 0.5 ? -1 : 1; b.ang += b.strafe * (0.25 + R() * 0.5) * L.dodge; b.rise = R(); }
   if (u.hero === 'patch' || u.hero === 'hush' && !b.tgt || b.heal) { // supports keep near the friend who needs them, or the nearest tank
     let a = b.heal, d0 = 1e9; if (!a) for (const t of HM.units) if (t !== u && t.alive && t.team === u.team) { const d = t.pos.distanceTo(u.pos) + (t.H.role === 'tank' ? -25 : 0) + (t.H.role === 'support' ? 25 : 0); if (d < d0) { d0 = d; a = t; } }
-    if (a) { const far = u.hero === 'patch' ? 13 : 24, away = best ? _hb1.subVectors(a.pos, best.pos).setY(0) : _hb1.subVectors(u.pos, a.pos).setY(0); if (away.lengthSq() < 1) away.set(Math.sin(b.ang), 0, Math.cos(b.ang)); away.normalize(); const c = Math.cos(b.ang * 0.4), s = Math.sin(b.ang * 0.4); G.set(a.pos.x + (away.x * c - away.z * s) * far * 0.8, a.pos.y + 3 + 2 * (b.rise || 0), a.pos.z + (away.z * c + away.x * s) * far * 0.8); if (!obj || a.pos.distanceTo(obj.p) < obj.r + 45 || a === b.heal) { b.fast = u.pos.distanceTo(G) > 24; return; } } }
-  const far = u.hero === 'longshot' && !(obj && HM.units.filter(q => q !== u && q.alive && q.team === u.team && q.pos.distanceTo(obj.p) < obj.r * 1.4).length < 2); // the rifle stands off only while others hold the ground
+    if (a) { const onG = obj && a.pos.distanceTo(obj.p) < obj.r * 1.6, far = u.hero === 'patch' ? 13 : onG ? Math.min(24, obj.r * 0.9) : 24, away = best ? _hb1.subVectors(a.pos, best.pos).setY(0) : _hb1.subVectors(u.pos, a.pos).setY(0); if (away.lengthSq() < 1) away.set(Math.sin(b.ang), 0, Math.cos(b.ang)); away.normalize(); const c = Math.cos(b.ang * 0.4), s = Math.sin(b.ang * 0.4); G.set(a.pos.x + (away.x * c - away.z * s) * far * 0.8, a.pos.y + 3 + 2 * (b.rise || 0), a.pos.z + (away.z * c + away.x * s) * far * 0.8); if (onG) { _hb1.subVectors(G, obj.p); const l = Math.hypot(_hb1.x, _hb1.z), k = obj.r * 0.8; if (l > k) { G.x = obj.p.x + _hb1.x / l * k; G.z = obj.p.z + _hb1.z / l * k; } } if (!obj || a.pos.distanceTo(obj.p) < obj.r + 45 || a === b.heal) { b.fast = u.pos.distanceTo(G) > 24; return; } } }
+  const far = u.hero === 'longshot' && !(obj && HM.units.filter(q => q !== u && q.alive && q.team === u.team && q.pos.distanceTo(obj.p) < obj.r * 1.4).length < 3); // the rifle stands off only while others hold the ground
   if (best) { const d = best.pos.distanceTo(u.pos), want = clamp(d, r0, r1), hold = obj && best.pos.distanceTo(obj.p) > obj.r + 30 && !far; const a0 = Math.atan2(u.pos.x - best.pos.x, u.pos.z - best.pos.z) + b.strafe * (0.35 + 0.3 * L.dodge) * (u.hero === 'longshot' ? 0.25 : 1), hgt = u.hero === 'redline' ? 7 : u.hero === 'longshot' ? 14 : u.H.role === 'tank' ? 2 : 5;
     G.set(best.pos.x + Math.sin(a0) * want, best.pos.y + hgt * (0.4 + 0.9 * (b.rise ?? 0.5)), best.pos.z + Math.cos(a0) * want);
     if (obj && (hold || G.distanceTo(obj.p) > obj.r * 0.85 && !far)) { const k = obj.r * 0.62; _hb1.subVectors(G, obj.p); const l = Math.hypot(_hb1.x, _hb1.z) || 1; G.set(obj.p.x + _hb1.x / l * Math.min(l, k), obj.p.y + clamp(_hb1.y, 1.5, (obj.h || 20) * 0.7), obj.p.z + _hb1.z / l * Math.min(l, k)); }
@@ -7747,8 +7750,8 @@ function botThink(u, dt) {
   b.think -= dt; if (b.think <= 0) { b.think += L.think * (0.8 + R() * 0.4); botDecide(u); } if (b.tgt && !b.tgt.alive) b.tgt = null; if (b.heal && !b.heal.alive) b.heal = null; if (!b.goal) botDecide(u);
   b.steerT -= dt; if (b.steerT <= 0) { b.steerT = 0.13; botSteer(u); }
   // ----- who to point at
-  const T = b.heal && !(b.tgt && u.hero === 'hush' && frac(b.heal) > 0.8) ? b.heal : u.hero === 'patch' && b.tgt && b.tgt.pos.distanceTo(u.pos) > g.range ? null : b.tgt; b.seeT = b.tgt || b.heal ? b.seeT + dt : 0; let off = 9, dist = 40;
-  if (T) { const lead = g.speed ? T.pos.distanceTo(u.pos) / g.speed * L.lead : 0, k = L.err * (T === b.heal ? 0.6 : 1) * (1 + 0.5 * smooth(8, 26, _hb2.subVectors(T.vel, u.vel).length())); b.exv += ((R() - 0.5) * 60 * k - b.ex * 14 - b.exv * 4) * dt * 1.6; b.eyv += ((R() - 0.5) * 60 * k - b.ey * 14 - b.eyv * 4) * dt * 1.6; if (HM.t > (b.ert || 0)) { b.ert = HM.t + 0.25 + R() * 0.5; b.ox = (R() + R() - 1) * k * 1.5; b.oy = (R() + R() - 1) * k * 1.2; } b.ex = damp(b.ex, b.ox, 5, dt); b.ey = damp(b.ey, b.oy, 5, dt);
+  const ste = BAIM[b.lvl]?.[u.hero] ?? 1, T = b.heal && !(b.tgt && u.hero === 'hush' && frac(b.heal) > 0.8) ? b.heal : u.hero === 'patch' && b.tgt && b.tgt.pos.distanceTo(u.pos) > g.range ? null : b.tgt; b.seeT = b.tgt || b.heal ? b.seeT + dt : 0; let off = 9, dist = 40;
+  if (T) { const lead = g.speed ? T.pos.distanceTo(u.pos) / g.speed * L.lead : 0, k = L.err * ste * (T === b.heal ? 0.6 : 1) * (1 + 0.5 * smooth(8, 26, _hb2.subVectors(T.vel, u.vel).length())); b.exv += ((R() - 0.5) * 60 * k - b.ex * 14 - b.exv * 4) * dt * 1.6; b.eyv += ((R() - 0.5) * 60 * k - b.ey * 14 - b.eyv * 4) * dt * 1.6; if (HM.t > (b.ert || 0)) { b.ert = HM.t + 0.25 + R() * 0.5; b.ox = (R() + R() - 1) * k * 1.5; b.oy = (R() + R() - 1) * k * 1.2; } b.ex = damp(b.ex, b.ox, 5, dt); b.ey = damp(b.ey, b.oy, 5, dt);
     _hb1.copy(T.pos).addScaledVector(T.vel, lead).sub(eyeOf(u, _hb3)); if (g.id === 'cannon' && T !== b.heal) _hb1.y -= 0.3; dist = _hb1.length(); }
   else { const p = HM.t - b.lastT < 3 && b.last ? b.last : null; if (p) _hb1.subVectors(p, u.pos); else _hb1.copy(b.dir).setY(b.dir.y * 0.5); if (_hb1.lengthSq() < 0.01) aimVec(u, _hb1); }
   const wy = Math.atan2(_hb1.x, _hb1.z) + (T ? b.ex : 0), wp = Math.atan2(_hb1.y, Math.hypot(_hb1.x, _hb1.z)) + (T ? b.ey : 0), dy = wrapPi(wy - c.yaw), dp = wp - c.pitch, mt = L.turn * dt, k = 1 - Math.exp(-(6 + 5 * L.skill) * dt); c.yaw = wrapPi(c.yaw + clamp(dy * k * 1.4, -mt, mt)); c.pitch = clamp(c.pitch + clamp(dp * k * 1.4, -mt, mt), -1.4, 1.4); off = Math.hypot(dy * Math.cos(c.pitch), dp);
@@ -7758,7 +7761,7 @@ function botThink(u, dt) {
   { const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), cp = Math.max(0.25, Math.cos(c.pitch)); c.s = clamp(-_hb2.x * cy + _hb2.z * sy, -1, 1); c.f = clamp((_hb2.x * sy + _hb2.z * cy) / cp, -1, 1); c.v = clamp((_hb2.y - c.f * Math.sin(c.pitch)) / 0.85, -1, 1); } c.boost = b.fast && u.stam > (u.boosting ? 0.05 : 0.45);
   // ----- shooting, with a human pause before the first shot and breaks in long bursts
   const inR = dist < (g.type === 'proj' ? g.speed * g.life * 0.8 : g.range) && (!g.fall || dist < g.fall[1] * 1.1 || g.type === 'charge'), tol = (T ? T.H.r * (g.id === 'scatter' ? 1.8 : g.id === 'cannon' ? 1.6 : 1.15) / Math.max(dist, 2) : 0) + 0.02; b.gate -= dt; if (b.gate < -0.9 - 1.1 * L.duty) b.gate = (1 - L.duty) * (0.5 + R() * 0.8);
-  let fire = !!T && b.seeT > L.react && off < tol * (g.id === 'beam' ? 3 : 1.25) && inR && b.gate <= 0; if (fire && T === b.tgt && (b.losT = (b.losT || 0) - dt) <= 0) { b.losT = 0.2; b.los = hmSees(eyeOf(u, _hb3), T.pos) && !(T.barOn && L.skill > 0.8 && T.barHp > 300 && u.H.role !== 'tank' && HM.units.some(q => q.alive && foes(q, u) && q !== T && q.pos.distanceTo(u.pos) < 40)); } if (T === b.tgt && b.los === false) fire = false; if (u.cloakT > 0.4 && b.retreat) fire = false;
+  let fire = !!T && b.seeT > L.react * ste && off < tol * (g.id === 'beam' ? 3 : 1.25) && inR && b.gate <= 0; if (fire && T === b.tgt && (b.losT = (b.losT || 0) - dt) <= 0) { b.losT = 0.2; b.los = hmSees(eyeOf(u, _hb3), T.pos) && !(T.barOn && L.skill > 0.8 && T.barHp > 300 && u.H.role !== 'tank' && HM.units.some(q => q.alive && foes(q, u) && q !== T && q.pos.distanceTo(u.pos) < 40)); } if (T === b.tgt && b.los === false) fire = false; if (u.cloakT > 0.4 && b.retreat) fire = false;
   if (g.type === 'charge') { const need = dist > 40 ? 0.9 : 0.45; if (!T) { b.hold = 0; c.fire = u.charge > 0; } else { const max = u.scope > 0.5 ? 1 : 0.55, full = u.charge >= Math.min(need, max - 0.02); c.fire = b.seeT > L.react * 0.5 && !(full && fire); if (u.fireT > 0) c.fire = false; } } else c.fire = fire;
   c.reload = !b.tgt && u.ammo < g.mag * 0.55 && u.reloadT <= 0; c.melee = !!b.tgt && b.tgt.pos.distanceTo(u.pos) < 3 + b.tgt.H.r && R() < L.skill * dt * 5;
   // ----- abilities: checked a few times a second, and easy opponents often forget
@@ -7801,7 +7804,7 @@ HMODES.knockout = (hero, o = {}) => {
   arenaSetup(280); const N = o.score || 25; const M = HM.mode = { id: 'knockout', name: 'Team knockout', time: o.time || 480, ready: 5, spawn: baseSpawn, nearBase, respawn: () => 5, frozen: () => M.ready > 0,
     onKo(t, src) { if (HM.guest) return; if (src && foes(src, t) || !src) HM.score[1 - t.team]++; if (HM.score[1 - t.team] >= N) finish(1 - t.team); },
     step(dt) { if (HM.over) return; if (M.ready > 0) { const a = Math.ceil(M.ready); M.ready -= dt; if (Math.ceil(M.ready) !== a) hmEv('count', { n: Math.ceil(M.ready) }); return; } guardBases(dt); M.time -= dt; if (M.time <= 0 && !HM.guest) { const [a, b] = HM.score; if (a !== b) finish(a > b ? 0 : 1); else if (M.time < -60) finish(-1); } },
-    goal() { return null; }, state: () => [hr1(M.ready), hr1(M.time), HM.score[0], HM.score[1]], load(s) { if (Math.abs(M.ready - s[0]) > 0.5) M.ready = s[0]; M.time = s[1]; HM.score = [s[2], s[3]]; },
+    goal: () => ({ p: HM.C, r: HM.kr || 36, h: 34, id: 0 }), state: () => [hr1(M.ready), hr1(M.time), HM.score[0], HM.score[1]], load(s) { if (Math.abs(M.ready - s[0]) > 0.5) M.ready = s[0]; M.time = s[1]; HM.score = [s[2], s[3]]; },
     hud() { const [a, b] = strip(), s = HM.score; HUD.set('hobj', 'html', `<div class="hs">${a}<b class="t0">${s[0]}</b><small>${M.time > 0 ? clockTxt(M.time) : 'Next knockout wins'}<br>first to ${N}</small><b class="t1">${s[1]}</b>${b}</div>`); } };
   fillTeams(hero, o); return M;
 };

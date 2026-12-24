@@ -562,3 +562,6 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 ## Hero mode, step 8 (version 161)
 - Armour colours are looks only and open by playing. Nothing is sold and no hero is locked.
 - Progress lives in the browser, because the page has no accounts of its own.
+
+## Hero mode, step 9 (version 162)
+- Balance target (45 to 55%) is met on Normal over all modes together. Single modes and the other two levels are close but not all inside it.

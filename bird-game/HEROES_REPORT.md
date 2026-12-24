@@ -133,3 +133,27 @@ Frame sequences: [Ironclaw](report/hero5_frames_ironclaw.jpg), [Longshot](report
 **Win rates:** unchanged by this step.
 
 **Still weak:** the replay follows the killer from behind, so a distant knockout can be hard to see. Nobody has used the phone buttons with real thumbs. Progress is saved in one browser only.
+
+## Step 9: balance (version 162)
+**How it was tested:** complete 4 against 4 matches between computer players, random line-ups with the same roles on both sides, across all 4 maps and all 3 modes. A hero counts only when one team has more of it than the other. About 5,900 matches were played while tuning; the final numbers were confirmed on match-ups never used for tuning.
+
+**Win rates on Normal, 900 fresh matches (plus or minus 2):**
+
+| Hero | Overall | Team knockout | Control | Escort |
+|---|---|---|---|---|
+| Bastille | 50% | 47 / 62 | 50 / 44 | 52 / 46 |
+| Ironclaw | 50% | 53 / 38 | 50 / 56 | 48 / 54 |
+| Redline | 53% | 52 / 41 | 55 / 71 | 53 / 47 |
+| Longshot | 47% | 48 / 59 | 45 / 29 | 47 / 53 |
+| Hush | 48% | 59 / 46 | 50 / 44 | 40 / 37 |
+| Patch | 52% | 41 / 54 | 50 / 56 | 60 / 63 |
+
+Mode columns show the 600-match and the 300-match batch; single modes are much noisier (plus or minus 5 to 9). **No match got stuck**: all 900 ended on their own, 6.4 minutes on average.
+
+**Other levels:** Hard 44 to 56% (540 matches), Easy 43 to 57% (636 matches). Slightly outside the target.
+
+**What changed:** Hush's computer player hung back outside the cart's circle, so its team pushed one bird short and lost 96% of Escort matches against Patch; it now stays inside. Knockout fights gather in the village, not at sniping range: the average match fell from about 7 minutes to under 4. Hush's field now also makes enemies hit softer. Redline, Longshot and Patch are a little sturdier; Patch's drone and sweep heal less; Longshot loses power sooner with distance. Computer players' aim is evened out per hero on Easy and Hard.
+
+**Frame time:** Control fight, Red canyon High 1.13x free flight; Team knockout, Green isle Lite 0.95x. Free flight, Red canyon High against version 154: 0.96x and 0.97x. All 14 usual checks pass.
+
+**Still weak:** Patch is still the better support in Escort. These are computer players: real people aim, hide and team up differently, so the numbers will shift, and only real matches can show how.
