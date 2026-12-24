@@ -14,7 +14,7 @@ const SKILLS = {
   osprey: { id: 'hover', name: 'Hover (hold)', hold: true, cd: 0 },
   owl: { id: 'silent', name: 'Silent glide (hold)', hold: true, cd: 0 }
 };
-const skillOf = () => SKILLS[SPEC.kind] || SKILLS.falcon;
+const skillOf = () => HM.on && HM.me && SKILLS[HM.me.H.kind] || SKILLS[SPEC.kind] || SKILLS.falcon; // the hawk and the gull of the fights borrow another bird's wings, not its move
 const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: Math.LN2 / 1 };
 const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, cd: 0, phase: 0, beatT: 0, on: false }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
@@ -58,7 +58,7 @@ function startSkill(sk) {
     bird.vel.addScaledVector(d, 12);
     spawnRing(_ringN.copy(bird.pos).addScaledVector(d, -1.5), d, 1.5, 0.8, 0xffe2a8);
     fxPuff(bird.pos, 0xffd9a0, 10, 8, 1.3, 0.7); sfx.fx('boost'); shake = Math.max(shake, 0.3); ab.kick = 1;
-  } else if (sk.id === 'beat') {
+  } else if (sk.go) sk.go(S); else if (sk.id === 'beat') {
     S.T = 1.35; S.t = S.T; S.phase = Math.PI / 2; S.beatT = 0; ab.kick = 0.5;
   }
 }

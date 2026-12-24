@@ -39,7 +39,7 @@ function flyUnit(u, dt) {
   // what the fight does to your speed: slowing fields, a raised shield, a scope, or a burst of haste
   const k = u.hasteK * (u.slowT > 0 ? u.slowK : 1) * (u.barOn ? 0.8 : 1) * (1 - 0.45 * u.scope) * (HM.mode?.speedK?.(u) || 1), V = u.vel.length(); if (HFL.state === 'flying' && V > 1) { if (k < 1 && V > 9) u.vel.multiplyScalar(Math.exp(-(1 - k) * 1.7 * dt)); else if (k > 1 && V < SPEC.vFlap * k) u.vel.addScaledVector(u.vel, (k - 1) * 26 * dt / V); }
   const rush = u.rush > 0 && HFL.state === 'flying' && ab.brake < 0.2 && rushOn(u, dt); if (rush && V < u.rushV && V > 1) u.vel.addScaledVector(u.vel, 34 * dt / V);
-  u.perched = HFL.state === 'landed'; u.thrust = input.flap ? 1 : 0; u.boosting = ab.skill.t > 0 || rush; u.stam = 1; u.idle = u.perched && !HFL.flap && Math.abs(bird.gs) < 0.2 ? u.idle + dt : 0; HFL.out.copy(u.vel);
+  u.perched = HFL.state === 'landed'; u.thrust = input.flap ? 1 : 0; u.boosting = ab.skill.t > 0 || rush; u.stam = 1; u.idle = u.perched && !HFL.flap && Math.abs(bird.gs) < 0.2 ? u.idle + dt : 0; if (u.mvS) nhFlown(u, dt); HFL.out.copy(u.vel);
 }
 const hfPlace = u => { u.pos.copy(bird.pos); u.vel.copy(bird.vel); };
 // called by physicsStep after every small move: arena walls instead of crashing, and the usual slow touch-down
