@@ -522,3 +522,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - The rays' random starting offset was shorter than the long stride used in clear air, so rows of pixels met a cloud in step and drew bands. The offset now covers the stride, and a ray steps back when it first hits a cloud.
 - Worst view timed (Coral islands, storm, looking up): 1.72 and 1.82 times High, against 1.60 and 1.61 before the fix.
 - `shots/` holds seven posed stills taken in Ultra at 2560x1440.
+
+### Not released yet: Ultra finishing touches (would be v154)
+- Bird, boats and trees cast shadows on water (Ultra, High, Medium). In bird's-eye view your bird casts a shadow again. The bird and nearby boats have a true mirror image in Ultra.
+- Fine lines on Ultra water came from wave facets shading each other; open water no longer gets corner shading. Morning shade is lighter. Far hill outlines carry the ribs and gullies.
+- Passed: four maps in Ultra, map switching, auto drop to High, walking, simulated online, `checks.sh 1`. Still to do: result of `checks.sh 2`, High and Ultra timing over water against v153 (`wt.js` was cut off at 140 s, give it longer), the long-range shadow redraw hitch, movement frames.
