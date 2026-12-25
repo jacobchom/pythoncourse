@@ -130,6 +130,8 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 ## Step 4: in-match upgrades (version 172)
 **Built:** every hero chooses one of two upgrades, twice a match. You earn them by damage, healing, blocking and playing the objective, and pick with 4 or 5 (both can be changed), the hero screen, or a tap on phones. Computer players pick too. The practice range lets you try and swap every one.
 
+![Choosing an upgrade in a match, and the hero screen](report/v172_upgrades.jpg)
+
 **Tests:** 34 rule checks, online between two pages, and the practice range with changed keys: 0 failed. 14 usual checks passed, four maps in Ultra, High and Lite.
 **Speed against version 171 (Lite, average of both orders):** ground 0.89 and 0.90, cliff 0.91 and 0.99. Fight against Free flight: 1.05 and 0.79 Lite, 0.92 High.
 **Balance, 720 Normal matches:** heroes 46.7 to 53.1% overall, 45.2 to 54.4% by mode. Sides 360 to 360.
@@ -248,6 +250,8 @@ Win rate in %. Limits: 45 to 55 overall, 43 to 57 in a mode. Sides: 539 to 551, 
 - On Coral islands Egg heist, one bird in ten waits 23 seconds or more for its first fight, mostly those guarding the nest.
 - Online, a page only calls out what it can work out itself, so two players may hear different calls from the same teammate.
 - Computer birds still rarely chase through wind lanes or finish an ambush.
+
+**Who did the checking:** separate reviewers tested the early builds and step 1. Jacob then asked for no more agents, so from step 4 on the same Claude that built each step also tried to break it. That is weaker than a fresh pair of eyes.
 
 ## Only real players can confirm
 - The frame rate on real machines. All speed figures here compare builds in a test browser without a graphics card.
