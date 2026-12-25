@@ -10,7 +10,7 @@ const LANES = {
 };
 function laneList() {
   if (SKL.key === biomeBuilt) return SKL.L; SKL.key = biomeBuilt; SKL.L = []; if (SKL.mesh) { scene.remove(SKL.mesh); SKL.mesh.geometry.dispose(); SKL.mesh = null; } const [ox, oz] = LAND_AT[biomeBuilt] || [0, 0];
-  for (const o of LANES[biomeBuilt] || []) { const c = new THREE.CatmullRomCurve3(o.p.map(([x, z, y]) => HV(x + ox, y, z + oz))), n = Math.ceil(c.getLength() / 4), len = c.getLength(), P = [], T = [], R = []; let b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (const o of [...LANES[biomeBuilt] || [], ...HM.range && CRS.lane ? [CRS.lane] : []]) { const c = new THREE.CatmullRomCurve3(o.p.map(([x, z, y]) => o.abs ? HV(x, y, z) : HV(x + ox, y, z + oz))), n = Math.ceil(c.getLength() / 4), len = c.getLength(), P = [], T = [], R = []; let b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (let i = 0; i <= n; i++) { const t = c.getUtoTmapping(i / n), p = c.getPoint(t), k = t * (o.p.length - 1), j = Math.min(Math.floor(k), o.p.length - 2), r = lerp(o.p[j][3], o.p[j + 1][3], k - j); P.push(p); T.push(c.getTangent(t)); R.push(r); b = [Math.min(b[0], p.x - r), Math.min(b[1], p.y - r), Math.min(b[2], p.z - r), Math.max(b[3], p.x + r), Math.max(b[4], p.y + r), Math.max(b[5], p.z + r)]; }
     SKL.L.push({ i: SKL.L.length, name: o.n, v: o.v || SKL.V, P, T, R, n, len, ds: len / n, b }); }
   return SKL.L;
@@ -47,7 +47,7 @@ function skStep(dt) {
       else if (f) k *= u.ride ? 1 : 0; else { wishDir(u, _sk); k *= smooth(0.3, 0.8, _sk.dot(LF.t) * dir); }
       if (k > 0.02) { u.ln = k; u.lnDir = dir; const q = laneFlow(v, V, k, dir, dt, 3.6); if (me && HFL.state === 'flying') HFL.q.premultiply(q); else if (f) f.q.premultiply(q); } }
     // ---- slipstream: the pull of the bird ahead, up to 15% past flapping speed
-    if (real && u.slip > 0 && u.ln < 0.1 && V < (me ? SPEC : SPECIES[HFLY[u.H.kind]]).vFlap * (1 + 0.15 * u.slip)) v.multiplyScalar(1 + 7 * u.slip * dt / Math.max(V, 5));
+    if (real && u.slip > 0 && u.ln < 0.1 && V < (me ? SPEC : hfSp(u.H.kind)).vFlap * (1 + 0.15 * u.slip)) v.multiplyScalar(1 + 7 * u.slip * dt / Math.max(V, 5));
     // ---- a dive of a second or more, then pulling out: the speed stays for two
     const down = V > 28 && v.y < -0.34 * V && loose && !u.perched; if (down) { u.diveT += dt; u.diveV = V; } else { if (u.diveT >= 1 && loose && !u.perched) { u.holdT = 2; hmEv('held', { u }); } u.diveT = 0; }
     if (u.holdT > 0) { u.holdT -= dt; const no = me ? ab.brake > 0.25 || ab.hover > 0.25 || HFL.state !== 'flying' : f ? f.A.brake > 0.25 || f.A.hover > 0.25 : wishDir(u, _sk).dot(v) < 0.2 * V; if (no || !loose || u.perched || u.slowT > 0 || V < 16) u.holdT = 0; else if (real && u.skV > 0) { const lost = u.skV - V - 9.81 * v.y / V * dt; if (lost > 0 && lost < 40 * dt) v.multiplyScalar(1 + lost * 0.85 / V); } } // height still costs speed, the air hardly does
@@ -67,7 +67,7 @@ function skHit(u, t, o) {
 function skNet(u, on) { const n = performance.now(), ok = u.alive && u.perched && u.np && u.nv.lengthSq() < 1.5 && u.np.y < hmFloor(u.np.x, u.np.y, u.np.z) + 0.3 * u.H.scale + 1.2 && hmFloor(u.np.x, u.np.y, u.np.z) > hmGround(u.np.x, u.np.z) + 1.2; if (!ok) u.stillAt = 0; else if (!u.stillAt) u.stillAt = n; u.amb = SKL.on && on && ok && n - u.stillAt > 1400 && u.shotT > 0.3; }
 
 // ---------------------------------------------------------------- computer players. Lanes join the ways through the arena, priced by time
-const LNSP = u => SPECIES[HFLY[u.H.kind]].vFlap * 0.92; // what a computer player averages over a long way, sprinting when it can
+const LNSP = u => hfSp(u.H.kind).vFlap * 0.92; // what a computer player averages over a long way, sprinting when it can
 function laneNav() {
   navBuild(); const G = SKL.nav; if (G.key === HNAV.key) return G; G.key = HNAV.key; const N = G.N = HNAV.N.slice(), E = G.E = HNAV.E.map(e => e.map(([j, d]) => [j, d, 0])), I = G.I = [], n0 = G.n0 = N.length;
   for (const L of laneList()) { const m = Math.max(2, Math.round((L.len - 24) / 34)); let last = -1; for (let i = 0; i <= m; i++) { const s = 12 + (L.len - 24) * i / m, p = lanePt(L, s, HV()), k = N.length; if (Math.hypot(p.x - HM.C.x, p.z - HM.C.z) > HM.R - 6 || p.y > HM.C.y + HM.ceil - 6) { last = -1; continue; } N.push(p); I[k] = { L, s }; E.push([]); for (let j = 0; j < n0; j++) { const d = N[j].distanceTo(p); if (d < 150 && navClear(N[j], p)) { E[k].push([j, d, 0]); E[j].push([k, d, 0]); } } if (last >= 0) { const d = (L.len - 24) / m; E[k].push([last, d, 1]); E[last].push([k, d, 1]); } last = k; } }

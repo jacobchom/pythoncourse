@@ -126,3 +126,39 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 **Speed against version 170 (Lite, lower is faster):** Green isle 0.94 ground, 0.97 cliff; Red canyon 0.91 ground, 0.94 cliff (average of both orders). Fight against Free flight: 0.81 and 0.85 Lite, 0.98 High.
 **Balance, 720 Normal matches:** heroes 47.8 to 52.1% overall, 44.4 to 56.1% by mode. Sides 339 to 380.
 **Still weak:** nobody has confirmed the black-blob fix on a real graphics card. In first person your wings cover the bottom fifth of the screen.
+
+## Step 4: in-match upgrades (version 172)
+**Built:** every hero chooses one of two upgrades, twice a match. You earn them by damage, healing, blocking and playing the objective, and pick with 4 or 5 (both can be changed), the hero screen, or a tap on phones. Computer players pick too. The practice range lets you try and swap every one.
+
+**Tests:** 34 rule checks, online between two pages, and the practice range with changed keys: 0 failed. 14 usual checks passed, four maps in Ultra, High and Lite.
+**Speed against version 171 (Lite, average of both orders):** ground 0.89 and 0.90, cliff 0.91 and 0.99. Fight against Free flight: 1.05 and 0.79 Lite, 0.92 High.
+**Balance, 720 Normal matches:** heroes 46.7 to 53.1% overall, 45.2 to 54.4% by mode. Sides 360 to 360.
+**When they open (middle match):** first at about 2:05 to 2:15, second at about 4:30. About one bird in four never gets its second before the match ends.
+**What the break-it pass found and I fixed:** damage heroes got theirs a minute late; Ironclaw's Barbed plates and Longshot's Cold blood were clearly better than their twins; Bastille's Stored force and Hush's Omen were a little strong.
+**Still weak:** twins are within about 3 to 6 points of each other in simulation, which is near the noise. Computer players choose at random, so only people can show which ones feel like the obvious pick.
+
+## Step 5: Egg heist (version 173)
+**Built:** a new mode. Each team has a nest with three eggs. Touch the other nest to take one, carry it home, and the first team to bring three home wins. Carriers are a little slower and can be knocked out of the sky; a dropped egg can be picked up by either side or goes home by itself. Every map has its own pair of nests, and which team gets which end is drawn by lot. Computer birds steal, chase, guard and escort.
+
+![Egg heist](report/v173_eggs.jpg)
+
+**Tests:** 14 usual checks passed, four maps in Ultra, High and Lite. Online with four simulated players, the referee page crashing, a player leaving, a late joiner and a rematch: no page errors, no disagreement about who was alive.
+**Speed against version 172 (Lite, average of both orders):** ground 0.91 and 0.91, cliff 0.93 and 0.92. Fight against Free flight: 0.87 and 0.75 Lite.
+**Balance, 300 Normal matches:** heroes 47 to 52%, all matches finished. Middle length about 5 to 7 minutes, first egg stolen after about 30 seconds.
+**What the break-it pass found and I fixed:** one end won more often on the Green isle and Coral islands (nests moved, ends drawn by lot); the nest and egg shapes were missing from the merged page, which broke drawing; a comment had switched off the code that makes nests solid.
+**Still weak:** about 1 match in 20 is a draw. The control bar covers the nest a little when you hover right over it. Phone play was checked for layout only by the usual phone check, not in this mode.
+
+## Step 6: two new heroes, Snare and Squall (version 174)
+**Built:** eight heroes now, all original.
+- **Snare** (hawk, damage): a three-bolt crossbow, a net that stops moves, a tripwire stretched between two walls, and a cage as its ultimate. Its own move is a wall kick.
+- **Squall** (gull, support): gusts that heal friends and hurt enemies, a tailwind that speeds the team up, a wind wall that stops shots, and an updraft as its ultimate that lifts friends and refills their moves.
+- Both have two pairs of upgrades, sounds, effects, menu cards and computer pilots, and work online.
+
+![Snare above, Squall below](report/v174_heroes.jpg)
+
+**Tests:** 45 rule checks for the two heroes, 34 for upgrades: 0 failed (one old expectation was changed, because the card's own sum gives 27.4). 14 usual checks passed; four maps load in Ultra, High and Lite.
+**Online:** three simulated players, with the referee crashing, leaving and a late join: same match on every page. Under heavy load a few messages were refused while the referee changed.
+**Speed against version 173 (Lite, average of both orders):** Green isle 0.98 ground, 1.00 cliff; Red canyon 0.94 ground, 0.96 cliff. Fight against Free flight: 0.97 and 0.77 Lite, 0.81 High.
+**Balance, two rounds of 512 Normal matches:** nearly every hero was within 42 to 57% in every mode; single results outside that did not repeat.
+**What the break-it pass found and I fixed:** matches crashed when either new bird flew, because it had no wing data of its own; the updraft filled the screen from inside; several new weapons reached too short online.
+**Still weak:** computer birds get stronger correction numbers than people do, so a person's Redline or Squall may feel weaker than the computer's.

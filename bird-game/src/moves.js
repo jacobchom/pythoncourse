@@ -12,7 +12,7 @@ const SKILLS = {
   falcon: { id: 'burst', hold: false }, eagle: { id: 'beat', hold: false },
   osprey: { id: 'hover', hold: true }, owl: { id: 'silent', hold: true } // held for as long as you like; the charges pay for the dash or swoop
 };
-const skillOf = () => SKILLS[SPEC.kind] || SKILLS.falcon;
+const skillOf = () => HM.on && HM.me && SKILLS[HM.me.H.kind] || SKILLS[SPEC.kind] || SKILLS.falcon;
 const BOOST_RATE = { off: 0, normal: Math.LN2 / 4, fast: Math.LN2 / 2, insane: Math.LN2 / 1 };
 const ab = { boost: 1, roll: { t: 0, T: 0.6, dir: 1, cd: 0 }, brake: 0, hover: 0, silent: 0, stealthK: 1, kick: 0, flash: 0, mach: 0, machLvl: 0, ringT: 0, skill: { t: 0, T: 1, phase: 0, beatT: 0, beats: 0, uses: 0, on: false, mute: false, ch: null, key: '' }, dart: { t: 0, T: 1, hov: false, pk: 0, end: 0, last: 0, d: new THREE.Vector3(), c: new THREE.Vector3() }, dry: { mv: 0, roll: 0, t: -9 }, prev: {} };
 const zoom = { on: false, k: 1, want: 3 };
@@ -85,7 +85,7 @@ function startSkill(sk) {
     bird.vel.addScaledVector(d, HM.on ? 12 * clamp((80 - bird.vel.length()) / 25, 0, 1) : 12);
     spawnRing(_ringN.copy(bird.pos).addScaledVector(d, -1.5), d, 1.5, 0.8, 0xffe2a8);
     fxPuff(bird.pos, 0xffd9a0, 10, 8, 1.3, 0.7); sfx.fx('boost'); shake = Math.max(shake, 0.3); ab.kick = 1;
-  } else if (sk.id === 'beat') { // pressed again during the beats: three more follow, so no charge is wasted
+  } else if (sk.go) sk.go(S); else if (sk.id === 'beat') { // pressed again during the beats: three more follow, so no charge is wasted
     if (S.t <= 0) { S.t = 0; S.phase = Math.PI / 2; S.beatT = S.beats = 0; } S.t += 1.35; S.T = S.t; ab.kick = 0.5; if (HM.on && mvKind() === 'vulture') mvLift(HM.me);
   }
 }
