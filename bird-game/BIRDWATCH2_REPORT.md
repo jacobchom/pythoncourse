@@ -126,3 +126,13 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 **Speed against version 170 (Lite, lower is faster):** Green isle 0.94 ground, 0.97 cliff; Red canyon 0.91 ground, 0.94 cliff (average of both orders). Fight against Free flight: 0.81 and 0.85 Lite, 0.98 High.
 **Balance, 720 Normal matches:** heroes 47.8 to 52.1% overall, 44.4 to 56.1% by mode. Sides 339 to 380.
 **Still weak:** nobody has confirmed the black-blob fix on a real graphics card. In first person your wings cover the bottom fifth of the screen.
+
+## Step 4: in-match upgrades (version 172)
+**Built:** every hero chooses one of two upgrades, twice a match. You earn them by damage, healing, blocking and playing the objective, and pick with 4 or 5 (both can be changed), the hero screen, or a tap on phones. Computer players pick too. The practice range lets you try and swap every one.
+
+**Tests:** 34 rule checks, online between two pages, and the practice range with changed keys: 0 failed. 14 usual checks passed, four maps in Ultra, High and Lite.
+**Speed against version 171 (Lite, average of both orders):** ground 0.89 and 0.90, cliff 0.91 and 0.99. Fight against Free flight: 1.05 and 0.79 Lite, 0.92 High.
+**Balance, 720 Normal matches:** heroes 46.7 to 53.1% overall, 45.2 to 54.4% by mode. Sides 360 to 360.
+**When they open (middle match):** first at about 2:05 to 2:15, second at about 4:30. About one bird in four never gets its second before the match ends.
+**What the break-it pass found and I fixed:** damage heroes got theirs a minute late; Ironclaw's Barbed plates and Longshot's Cold blood were clearly better than their twins; Bastille's Stored force and Hush's Omen were a little strong.
+**Still weak:** twins are within about 3 to 6 points of each other in simulation, which is near the noise. Computer players choose at random, so only people can show which ones feel like the obvious pick.
