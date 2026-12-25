@@ -621,3 +621,4 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Step 9 is version 177. The five weakest things were chosen by me from measurements and from playing through the screens, not from players.
 - Computer teammates' call-outs do not change balance runs: they are only made for a person.
 - The wip folder is gone: everything in it is finished and in the game.
+- Version 177 went live at 08:00 on 25 December 2026, so all nine steps are released. The 2-hour uploads are turned off because nothing is left to upload.
