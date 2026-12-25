@@ -10,7 +10,7 @@ exports.open = async (browser, set = {}, vp = { width: 1000, height: 625 }, star
     if (u.host === 'game.test') { const f = dir + (u.pathname === '/' ? '/index.html' : u.pathname); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: f.endsWith('.html') ? 'text/html' : 'application/octet-stream' }) : r.fulfill({ status: 404 }); }
     return r.abort(); });
   await page.addInitScript(s => { try { localStorage.setItem('updraft.v2', JSON.stringify(s)); } catch (e) {} }, { tutorialDone: true, sound: false, control: 'keys', weather: 'clear', predators: false, ...set });
-  const t = Date.now(); await page.goto('http://game.test/'); await page.waitForFunction('window.__updraft', null, { timeout: 60000 }).catch(e => { console.log('LOAD FAIL', errs.slice(0, 5)); throw e; }); page.loadMs = Date.now() - t;
+  const t = Date.now(); await page.goto('http://game.test/' + (process.env.NOCHECK ? '' : '?check')); await page.waitForFunction('window.__updraft', null, { timeout: 60000 }).catch(e => { console.log('LOAD FAIL', errs.slice(0, 5)); throw e; }); page.loadMs = Date.now() - t;
   if (start) { await page.evaluate(() => document.getElementById('go').click()); await page.waitForTimeout(500); }
   return page;
 };

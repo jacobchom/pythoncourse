@@ -1,0 +1,30 @@
+// bench.js <map|all> <lite,low,high,...> [match] [who] : repeatable cost of the game. GAME_DIR=<folder> picks the copy. One JSON line per run.
+// calls/tris: whole frame (shadows and extra passes included) just after take-off (the v179 baseline spot), then low over the village and high up.
+// js: script time per frame in ms with the graphics driver stubbed out, so it is the processor's share. heap: MB after a forced clean-up. who: what the draw calls are spent on.
+const { chromium } = require('playwright'), { open } = require('./h.js');
+const maps = process.argv[2] === 'all' ? ['island', 'arctic', 'desert', 'tropics'] : process.argv[2].split(','), quals = process.argv[3].split(','), match = process.argv.includes('match'), who = process.argv.includes('who');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+  const np = b.newPage.bind(b); b.newPage = async o => { const p = await np(o); await p.addInitScript(() => {
+    let s = 12345; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    window.__LT = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__LT.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
+    const t = setInterval(() => { const g = document.getElementById('go'); if (g && !window.__menu && g.getBoundingClientRect().height > 0) window.__menu = Math.round(performance.now()); if (g && !g.disabled) { window.__ready = Math.round(performance.now()); clearInterval(t); } }, 20); }); return p; };
+  for (const m of maps) for (const q of quals) { try {
+    const p = await open(b, { quality: q, biome: m }, { width: 1000, height: 600 }, false);
+    await p.waitForFunction(() => window.__ready, null, { timeout: 100000 });
+    if (match) await p.evaluate(() => window.__updraft.hmEnter('knockout', 'redline', {})); else await p.click('#go');
+    await p.waitForTimeout(match ? 5000 : 3500);
+    const r = await p.evaluate(async ({ match, who }) => {
+      const U = window.__updraft, R = U.renderer, I = R.info, gl = R.getContext(), raf = () => new Promise(f => requestAnimationFrame(f)), o = {}; o.menu = window.__menu; o.ready = window.__ready; o.stall = Math.max(0, ...window.__LT.filter(l => l[0] < o.ready).map(l => l[1]));
+      const count = async () => { const a = I.autoReset; I.autoReset = false; const rs = I.reset; let c = 0, t = 0; const n = 3; await raf(); I.reset = () => {}; rs.call(I); for (let i = 0; i < n; i++) await raf(); await raf(); c = I.render.calls / (n + 1); t = I.render.triangles / (n + 1); I.reset = rs; I.autoReset = a; return [Math.round(c), Math.round(t)]; };
+      o.start = await count();
+      if (!match) { const v = U.village || { x: 0, z: 0 }, put = (x, y, z, yaw) => { const b = U.bird; b.pos.set(x, y, z); b.vel.set(Math.sin(yaw) * 16, 0, Math.cos(yaw) * 16); b.state = 'flying'; b.q.setFromAxisAngle({ x: 0, y: 1, z: 0 }, yaw); }; const g = Math.max(0, U.terrainH(v.x - 90, v.z)); for (const [k, x, y, z, a] of [['low', v.x - 90, g + 14, v.z, 1.57], ['high', v.x - 700, 420, v.z - 700, 0.785]]) { put(x, y, z, a); await new Promise(f => setTimeout(f, 700)); put(x, y, z, a); o[k] = await count(); } }
+      o.geos = I.memory.geometries; o.tex = I.memory.textures; o.progs = I.programs.length;
+      if (who) { const T = {}, rb = R.renderBufferDirect; let sh = 0; R.renderBufferDirect = function (c, s, g, mt, ob, gr) { const c0 = I.render.calls, t0 = I.render.triangles; rb.call(R, c, s, g, mt, ob, gr); let n = ob, tag = ob.name; while (!tag && n.parent) { n = n.parent; tag = n.name; } const pass = mt.isMeshDepthMaterial ? 'SHADOW' : c.isOrthographicCamera ? 'ortho' : 'main', k = pass + ' | ' + (tag || '-') + ' | ' + ob.type + (ob.isInstancedMesh ? '*inst' : '') + ' | ' + mt.type.replace('Material', '') + ' ' + (mt.name || '') + ' v' + (g.attributes.position?.count > 5000 ? 'big' : g.attributes.position?.count) + ' ' + (mt.color ? mt.color.getHexString() : ''); const e = T[k] ??= [0, 0]; e[0] += I.render.calls - c0; e[1] += I.render.triangles - t0; }; await raf(); for (const k in T) delete T[k]; await raf(); R.renderBufferDirect = rb; o.who = Object.entries(T).sort((a, b) => b[1][0] - a[1][0]).slice(0, 45); o.whoT = Object.entries(T).sort((a, b) => b[1][1] - a[1][1]).slice(0, 14); }
+      // processor share: every draw becomes a no-op, then real frames are timed
+      const st = {}; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'blitFramebuffer', 'finish', 'texSubImage2D']) { st[k] = gl[k]; gl[k] = () => {}; }
+      let sum = 0, n = 0, rf = window.requestAnimationFrame; window.requestAnimationFrame = f => rf(t => { const a = performance.now(); f(t); const d = performance.now() - a; if (n >= 0) { sum += d; } n++; }); await new Promise(f => setTimeout(f, 700)); sum = 0; n = 0; const h0 = performance.memory.usedJSHeapSize; let al = 0, last = h0; const iv = setInterval(() => { const h = performance.memory.usedJSHeapSize; if (h > last) al += h - last; last = h; }, 50); await new Promise(f => setTimeout(f, 2500)); clearInterval(iv); window.requestAnimationFrame = rf; o.js = +(sum / n).toFixed(2); o.frames = n; o.allocKB = Math.round(al / n / 1000); Object.assign(gl, st);
+      gc(); gc(); await new Promise(f => setTimeout(f, 200)); gc(); o.heap = Math.round(performance.memory.usedJSHeapSize / 1e6); return o; }, { match, who });
+    const w = r.who, wt = r.whoT; delete r.who; delete r.whoT; console.log(m, q, match ? 'match' : 'free', JSON.stringify(r)); if (w) { for (const [k, v] of w) console.log('   ', v[0], v[1], k); console.log('  by triangles'); for (const [k, v] of wt) console.log('   ', v[0], v[1], k); }
+    await p.close(); } catch (e) { console.log('FAIL', m, q, e.message.slice(0, 200)); } }
+  await b.close(); })();

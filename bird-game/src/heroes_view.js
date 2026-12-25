@@ -107,7 +107,7 @@ function drawUnit(u, dt) {
   const m = unitMesh(u), V = u.V, g = m.group, me = HM.me, H = u.H, fp = u === me && HM.view1 && u.alive && u.scope > 0.85; let vis = true;
   if (cloaked(u) && u !== me && me && foes(u, me)) vis = u.pos.distanceTo(me.pos) < 9; if (!u.alive && u.deadT > 3.2) vis = false; if (fp) vis = false; g.visible = vis; if (u.shMesh) u.shMesh.visible = false;
   if (u.barOn && u.alive) { const s = shieldMesh(u), k = s.material.uniforms; s.visible = true; aimVec(u, _uv); s.position.copy(u.pos).addScaledVector(_uv, 2.1 * H.scale * 0.72); s.position.y += 0.15; s.quaternion.setFromEuler(_ue.set(-u.pitch, u.yaw, 0, 'YXZ')); V.sh = damp(V.sh || 0, 1, 12, dt); s.scale.setScalar(0.4 + 0.6 * V.sh); k.uHit.value = V.sh; k.uHp.value = clamp(u.barHp / H.a1.hp, 0, 1); } else V.sh = 0;
-  if (!vis) return; ghost(u, u.cloakT > 0);
+  if (!vis) return; birdLod(m, u.pos.distanceTo(camera.position)); ghost(u, u.cloakT > 0);
   const spd = u.vel.length(), dash = !!u.dash, fwdV = u.vel.dot(aimVec(u, _uv)), latV = u.vel.dot(hmRight(u, _uw)), land = u.perched && u.alive;
   let yr = wrapPi(u.yaw - V.lastYaw) / Math.max(dt, 1e-3); V.lastYaw = u.yaw; V.yr = damp(V.yr || 0, clamp(yr, -6, 6), 8, dt);
   V.yaw = u.yaw; const fast = smooth(6, 20, Math.abs(fwdV)), hov = 1 - smooth(4, 14, spd); V.hov = damp(V.hov, land ? 0 : hov, 6, dt);
