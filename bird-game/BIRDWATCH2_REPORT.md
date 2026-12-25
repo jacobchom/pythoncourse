@@ -136,3 +136,14 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 **When they open (middle match):** first at about 2:05 to 2:15, second at about 4:30. About one bird in four never gets its second before the match ends.
 **What the break-it pass found and I fixed:** damage heroes got theirs a minute late; Ironclaw's Barbed plates and Longshot's Cold blood were clearly better than their twins; Bastille's Stored force and Hush's Omen were a little strong.
 **Still weak:** twins are within about 3 to 6 points of each other in simulation, which is near the noise. Computer players choose at random, so only people can show which ones feel like the obvious pick.
+
+## Step 5: Egg heist (version 173)
+**Built:** a new mode. Each team has a nest with three eggs. Touch the other nest to take one, carry it home, and the first team to bring three home wins. Carriers are a little slower and can be knocked out of the sky; a dropped egg can be picked up by either side or goes home by itself. Every map has its own pair of nests, and which team gets which end is drawn by lot. Computer birds steal, chase, guard and escort.
+
+![Egg heist](report/v173_eggs.jpg)
+
+**Tests:** 14 usual checks passed, four maps in Ultra, High and Lite. Online with four simulated players, the referee page crashing, a player leaving, a late joiner and a rematch: no page errors, no disagreement about who was alive.
+**Speed against version 172 (Lite, average of both orders):** ground 0.91 and 0.91, cliff 0.93 and 0.92. Fight against Free flight: 0.87 and 0.75 Lite.
+**Balance, 300 Normal matches:** heroes 47 to 52%, all matches finished. Middle length about 5 to 7 minutes, first egg stolen after about 30 seconds.
+**What the break-it pass found and I fixed:** one end won more often on the Green isle and Coral islands (nests moved, ends drawn by lot); the nest and egg shapes were missing from the merged page, which broke drawing; a comment had switched off the code that makes nests solid.
+**Still weak:** about 1 match in 20 is a draw. The control bar covers the nest a little when you hover right over it. Phone play was checked for layout only by the usual phone check, not in this mode.
