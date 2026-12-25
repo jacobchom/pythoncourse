@@ -1,0 +1,40 @@
+/* field-guide look: spruce, parchment, ochre. One set of colours and type for Free flight and Birdwatch */
+.panel { border-radius: 14px; box-shadow: 0 2px 14px rgba(8,14,10,.18); }
+.card h1, .card h2, .hp h2, .fg h1, #hboard h2, .hname { font-family: var(--f-display); font-style: normal; font-weight: 600; letter-spacing: -.015em; }
+.card h3, .hp h3, .fg h3, #hselin h3 { font: 600 13px var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink-dim); }
+.pick button { background: rgba(245,240,225,.06); border-radius: 12px; transition: background .15s, transform .15s, border-color .15s; }
+.pick button:hover:not(:disabled), .hstrip button:hover { background: rgba(245,240,225,.13); } .pick button:active:not(:disabled) { transform: scale(.98); }
+.pick .nm { font: 600 16px/1.15 var(--f-display); }
+.btn { transition: filter .15s, transform .12s; } .btn:hover:not(:disabled) { filter: brightness(1.08); } .btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.clay { background: #d9714a; color: #22120b; } .seg { border-radius: 10px; } .seg button:hover:not([aria-pressed="true"]) { background: rgba(245,240,225,.1); }
+kbd { font-family: var(--f-body) !important; font-weight: 600; }
+/* start screen: the bird on show, the guide on the left, the way in always at hand */
+#start.fg { display: grid; place-items: stretch; padding: 0; overflow: hidden; background: none; grid-template: minmax(0, 1fr) auto / min(430px, 100%) minmax(0, 1fr); grid-template-areas: "p i" "b b"; }
+#start.fg[hidden] { display: none; }
+.fgp { grid-area: p; overflow-y: auto; min-width: 0; padding: 22px 30px 18px calc(28px + env(safe-area-inset-left, 0px)); background: linear-gradient(90deg, rgba(15,25,20,.9) 80%, rgba(15,25,20,0)); }
+.fg h1 { font-size: 54px; line-height: 1; margin: 0 0 2px; } .fgp > p { margin: 0 0 12px; color: var(--ink-dim); font-size: 14px; line-height: 1.45; } .fg h3 { margin: 14px 0 7px; } .fgp .pick { grid-template-columns: 1fr 1fr; margin: 0; }
+.fgp section[hidden] { display: none; } .fgp .trs { margin: 0; } .fgp .trs h3 { display: none; } .fgp .trs .pick { grid-template-columns: 1fr; }
+#birdpick button { flex-direction: row; align-items: center; gap: 10px; min-height: 62px; } #birdpick svg { width: 58px; height: 36px; flex: none; fill: var(--ink-dim); } #birdpick button[aria-pressed="true"] svg { fill: var(--gold); }
+#mappick button { padding: 0; overflow: hidden; gap: 0; } #mappick svg { width: 100%; height: 50px; display: block; } #mappick .nm { padding: 7px 11px 9px; } #mappick button .bl { display: none; }
+.fg .how { grid-template-columns: 1fr; gap: 0; margin: 0; } .fg .how div { border: 0; border-bottom: 1px solid var(--glass-edge); border-radius: 0; padding: 9px 0; font-size: 13.5px; } .fg .how div:last-child { border: 0; } .fg .how b { font: 600 16px var(--f-display); }
+.fgi { grid-area: i; align-self: end; justify-self: end; width: min(330px, calc(100% - 40px)); margin: 0 calc(26px + env(safe-area-inset-right, 0px)) 18px 0; padding: 16px 18px; background: rgba(15,25,20,.72); border-radius: 14px; }
+.fgi h2 { font: 600 27px/1.1 var(--f-display); margin: 0 0 5px; } .fgi p { margin: 0 0 11px; font-size: 13.5px; line-height: 1.45; color: var(--ink-dim); } .fgi p b { color: var(--ink); font-weight: 600; } .fgi p:last-child { margin: 11px 0 0; }
+.fgi .stats { font-size: 13px; letter-spacing: 0; text-transform: none; gap: 6px 14px; } .stats i s { height: 7px; border-radius: 1px 7px 1px 7px; }
+.fgb { grid-area: b; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px calc(26px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(28px + env(safe-area-inset-left, 0px)); background: rgba(15,25,20,.92); } .fgb .hint { margin: 0 0 0 auto; }
+body.home .hud:not(#toast), body.home #abil, body.home .marker, body.home #pausebtn, body.home #reticle, body.home #heading, body.home .plabel, body.home #touch, body.home #netline { display: none !important; }
+@media (max-width: 900px) and (min-height: 521px) { #start.fg { grid-template: minmax(0, 30%) minmax(0, 1fr) auto / 1fr; grid-template-areas: "i" "p" "b"; } .fgp { background: rgba(15,25,20,.9); padding: 14px 16px; } .fgp > p { display: none; } .fg h1 { font-size: 34px; } .fgi { background: none; padding: 0; margin: 0 16px 8px; justify-self: start; text-shadow: 0 1px 8px rgba(8,14,10,.9); } .fgi .stats, .fgi p { display: none; } .fgb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); } .fgb .btn { padding: 11px 18px; font-size: 14px; } .fgb .hint { display: none; } }
+@media (max-height: 520px) { #start.fg { grid-template-columns: min(360px, 52%) minmax(0, 1fr); } .fgp { padding-top: 10px; } .fg h1 { font-size: 30px; } .fgp > p { display: none; } .fgi { padding: 9px 13px; margin-bottom: 9px; } .fgi h2 { font-size: 19px; } .fgi p { display: none; } .fgi .stats { font-size: 11.5px; gap: 3px 10px; } .fgb { padding-top: 8px; padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px)); } .fgb .btn { padding: 9px 17px; font-size: 14px; } .fgb .hint { display: none; } #birdpick button { min-height: 46px; padding: 6px 9px; } #birdpick svg { width: 40px; } #mappick svg { height: 34px; } }
+/* in flight: speed first, everything else quiet */
+#instruments { gap: 1px 16px; padding: 10px 15px 11px; } #instruments .k { font-size: 12px; letter-spacing: 0; text-transform: none; } #instruments .v { font-size: 15px; font-weight: 600; }
+#instruments .k:first-child { display: none; } #instruments #spd { grid-column: 1 / -1; text-align: left; font: 600 28px/1.1 var(--f-display); font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+.m { letter-spacing: 0; text-transform: none; font-size: 12px; grid-template-columns: 52px 1fr; } .m i { height: 7px; border-radius: 1px 7px 1px 7px; } .m b { border-radius: inherit; }
+#hbar, .cbar, .ebar { border-radius: 2px 8px 2px 8px; } .ha { border-radius: 14px 14px 14px 4px; }
+#keys { line-height: 1.75; } #warn, #pullup { letter-spacing: .08em; } .tbtn { letter-spacing: 0; font-size: 14px; background: rgba(20,33,27,.5); } .tbtn.sm { font-size: 12px; } #stick { background: rgba(20,33,27,.32); }
+#board b { letter-spacing: 0; text-transform: none; font-size: 13px; } #minimap { border-radius: 10px; }
+@media (max-height: 520px) and (pointer: coarse) { #instruments { padding: 5px 11px 6px; } #instruments #spd { font-size: 19px; grid-column: auto; margin: 0; } #instruments .k { font-size: 11px; } .m { grid-template-columns: 1fr; font-size: 10px; } }
+.trs .m span { white-space: nowrap; }
+@media (max-width: 1000px) and (pointer: fine) { #keys { display: none; } }
+/* pause: everything on one screen where there is room */
+@media (min-width: 1000px) { #pause > .card { max-width: 980px; } #pause .set { grid-template-columns: 96px minmax(0, 1fr) 96px minmax(0, 1fr); gap: 9px 14px; } #pause .trs .pick { grid-template-columns: repeat(3, 1fr); } }
+#pause > .card { background: rgba(15,25,20,.86); } #pause .card h2 { margin-bottom: 8px; }
+@media (max-width: 640px) { #toast { top: 318px; font-size: 25px; } #carry { padding: 6px 12px; } #carry span { white-space: nowrap !important; } }

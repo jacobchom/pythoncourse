@@ -74,7 +74,7 @@ function freed(f) { // still alive and not dropped from high up: it runs for it
 }
 function drawCarry() {
   const e = $('carry'), on = !!hunt.carry && !!CAR.m && started && playing() && !HM.on && !kc.active; if (e.hidden === on) e.hidden = !on; if (!on) return;
-  const eat = CAR.eat > 0, t = eat ? `Eating · ${Math.round(CAR.eat / EAT_T * 100)}%` : bird.state === 'landed' ? (bird.onWater ? 'Too wet to eat here' : 'Stand still to eat') : 'Land to eat, or take it to your nest';
+  const eat = CAR.eat > 0, t = eat ? `Eating · ${Math.round(CAR.eat / EAT_T * 100)}%` : bird.state === 'landed' ? (bird.onWater ? 'Too wet to eat here' : 'Stand still to eat') : innerWidth < 640 ? 'Land to eat' : 'Land to eat, or take it to your nest';
   const s = preyName(CAR.type) + '|' + t; if (CAR.s === s) return; CAR.s = s; e.querySelector('b').textContent = preyName(CAR.type); e.querySelector('span').textContent = t; e.style.setProperty('--k', eat ? CAR.eat / EAT_T : 0);
 }
 $('carry').addEventListener('click', e => { e.stopPropagation(); carryDrop(); });

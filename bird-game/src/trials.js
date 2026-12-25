@@ -117,7 +117,7 @@ body.trial #chip { top: calc(118px + env(safe-area-inset-top, 0px)); } body.tria
   const add = (id, cls, tag = 'div') => { const e = document.createElement(tag); e.id = id; e.className = cls; e.hidden = true; $('board').before(e); return e; };
   add('trhud', 'hud panel').innerHTML = '<b></b><em>0:00.0</em><div class="r"><span></span><span></span></div>' + (isTouch ? '<button type="button" data-tr="again">Restart</button><button type="button" data-tr="leave">Leave</button>' : ''); add('trbig', 'hud'); add('trcard', 'hud panel');
   const mk = $('ringmark').cloneNode(true); mk.id = 'trmark'; $('ringmark').after(mk);
-  for (const [at, how] of [['howto', 'before'], ['pause', 'in']]) { const d = document.createElement('div'); d.className = 'trs'; if (how === 'in') $('pause').querySelector('.set').before(d); else $(at).before(d); }
+  for (const [at, how] of [['trslot', 'before'], ['pause', 'in']]) { const d = document.createElement('div'); d.className = 'trs'; if (how === 'in') $('pause').querySelector('.set').before(d); else $(at).before(d); }
 }
 const trMark = $m('trmark'), trEl = { hud: $('trhud'), name: $('trhud').querySelector('b'), t: $('trhud').querySelector('em'), l: $('trhud').querySelector('.r').children[0], r: $('trhud').querySelector('.r').children[1], big: $('trbig'), card: $('trcard') };
 const trSet = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e[k] = v; } }; // touch the page only when something changed
