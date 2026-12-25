@@ -152,3 +152,12 @@ Morning, Noon, Sunset and **Dusk** (dim blue world, lit windows, stars and a moo
 
 ## Desert
 Sand gets wind ripples and dune swells in the terrain shader; past the map edge the land fades into haze.
+
+## Flying with your eyes
+Pause menu, Steering: Eyes (or "Fly with your eyes" on the start screen). Needs a webcam; video never leaves the computer.
+- **Tracker:** MediaPipe in a worker gives landmarks. `eyeEngine` turns them into geometry in centimetres (iris against eye corners, head position and direction) plus an 18x12 grey picture of each eye. `eyeFit` is a ridge regression over both, solved through the samples.
+- **Calibration (about 40 s):** 12 dots, a head turn, then a moving dot. The delay between dot and eyes is measured from the data. Each dot is scored by a fit that never saw it. "Quick check" (5 dots) bends a saved calibration to a new seat. Live hints say what to fix (light, distance).
+- **Steering (`gazeSteer`):** only a held look steers (`gazeFix`), averaged in world space. While flying nearly straight the leftover sideways error is learned away. Look up to flap, steeply down to tuck, stare at prey to lock on, wink to dodge.
+- **Safety:** looks ahead for ground, trees, roofs, arches and floating islands and takes the nearest opening.
+- **Head steering:** "Steer with my head instead" needs one second of set-up and is steadier.
+- Tests: `tools/eye/README.txt`.

@@ -622,3 +622,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Computer teammates' call-outs do not change balance runs: they are only made for a person.
 - The wip folder is gone: everything in it is finished and in the game.
 - Version 177 went live at 08:00 on 25 December 2026, so all nine steps are released. The 2-hour uploads are turned off because nothing is left to upload.
+
+### v178: loose feathers look like feathers. v179: eye control rebuilt
+- Bench (synthetic face, real tracker, 4 faces): typical miss 5.4% -> 2.5% of the screen with the head still, 11% -> 8% with the head moving.
+- Simulated flights: straight-ahead drift 33 -> 3 degrees in 14 s; looking down with heavy lids misread 85% -> 0%; hunting crashes 7 of 30 -> 3 of 30, catches 17 -> 18; wandering 20 runs, no crash.
+- Not better: glances still pull the bird about 10 degrees over 14 s (was 13), landing by eye worked in 3 of 6 tries. Never tried with a real person's eyes.

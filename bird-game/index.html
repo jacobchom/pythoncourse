@@ -92,9 +92,10 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 @media (pointer: coarse) { #carry { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); } #carry kbd { display: none; } } @media (max-width: 640px) { #carry { top: calc(262px + env(safe-area-inset-top, 0px)); } #carry span { white-space: normal; } } body.cine #carry, body.hero #carry { display: none; } body.trial #carry { display: none; }
 #eyepill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 20px; background: rgba(16,26,21,.72); color: #dfeaf5; font: 600 12px var(--f-data); pointer-events: none; }
 #eyepill::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff5a4a; }
-#eyepill.lost { color: #ffb0a4; } #eyepill[hidden], .eyeset[hidden], #eyebtn[hidden], #eye[hidden], #eyecard[hidden], #eyedot[hidden], #eyeprev[hidden], #eye2[hidden] { display: none !important; }
+#eyepill.lost { color: #ffb0a4; } #eyepill[hidden], .eyeset[hidden], #eyebtn[hidden], #eye[hidden], #eyecard[hidden], #eyedot[hidden], #eyeprev[hidden], #eye2[hidden], #eye3[hidden] { display: none !important; }
 #eye { position: fixed; inset: 0; z-index: 60; background: #0d151d; color: #eaf2f8; display: flex; align-items: center; justify-content: center; }
 #eyecard { width: min(440px, calc(100vw - 32px)); text-align: center; } #eyecard h2 { margin: 14px 0 8px; } #eyecard p { line-height: 1.5; color: #b9c8d4; margin: 0 0 18px; }
+#eyehint { min-height: 20px; margin-top: 8px; font-weight: 600; color: #f0c05e; } #eyehint.ok { color: #7fd6a0; } #eyedot.run { transition: none; }
 #eyeprev { width: 240px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; margin: 0 auto; background: #000; } #eyeprev video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 #eyecard button { font: 600 15px var(--f-ui, inherit); padding: 10px 20px; margin: 0 5px 8px; border-radius: 10px; border: 1px solid #3d5163; background: #1b2935; color: #eaf2f8; cursor: pointer; } #eye1 { background: #f0c05e !important; color: #1a1406 !important; border-color: #f0c05e !important; } #eyecard button:disabled { opacity: .5; } #eyecard button:focus-visible { outline: 3px solid #fff; }
 #eyedot { position: fixed; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 3px solid #f0c05e; transition: left .55s ease-in-out, top .55s ease-in-out; } #eyedot::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #fff; } #eyedot.go { animation: eyego .8s linear infinite alternate; } @keyframes eyego { to { border-color: #ff5a4a; box-shadow: 0 0 0 5px rgba(255,90,74,.25); } }
@@ -358,7 +359,7 @@ body.home .hud:not(#toast), body.home #abil, body.home .marker, body.home #pause
 <div id="threatmark" class="marker threat"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="nestmark" class="marker nest"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <button id="carry" hidden><b></b><span></span><kbd>T</kbd><i>drop</i></button><div id="gazeDot"></div><div id="eyepill" hidden><span id="eyetxt">Eye control</span></div>
-<div id="eye" hidden><div id="eyetip"></div><div id="eyedot" hidden></div><div id="eyecard"><div id="eyeprev" hidden></div><h2 id="eyeh"></h2><p id="eyep"></p><button id="eye1"></button><button id="eye2" hidden></button><button id="eye0">Use the mouse</button></div></div>
+<div id="eye" hidden><div id="eyetip"></div><div id="eyedot" hidden></div><div id="eyecard"><div id="eyeprev" hidden></div><div id="eyehint"></div><h2 id="eyeh"></h2><p id="eyep"></p><button id="eye1"></button><button id="eye2" hidden></button><button id="eye3" hidden></button><button id="eye0">Use the mouse</button></div></div>
 <div id="reticle"></div><div id="heading"></div>
 <div id="pullup" class="hud">PULL UP</div>
 <div id="chip" class="hud panel"></div>
@@ -412,7 +413,8 @@ body.home .hud:not(#toast), body.home #abil, body.home .marker, body.home #pause
     <h2>Paused</h2>
     <div class="set">
       <span>Steering</span><div class="seg" data-key="control"><button data-v="mouse">Mouse aim</button><button data-v="keys">Keys only</button><button data-v="eyes" id="eyebtn">Eyes</button></div>
-      <span class="eyeset">Eye flap</span><div class="seg eyeset" data-key="eyeFlap"><button data-v="space">Space bar</button><button data-v="brows">Raise eyebrows</button></div>
+      <span class="eyeset">Eye flap</span><div class="seg eyeset" data-key="eyeBeat"><button data-v="look">Look up</button><button data-v="brows">Raise eyebrows</button><button data-v="space">Space only</button></div>
+      <span class="eyeset">Eye marker</span><div class="seg eyeset" data-key="eyeDot"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span class="eyeset">Wink dodge</span><div class="seg eyeset" data-key="eyeWink"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Help</span><div class="seg" data-key="assist"><button data-v="easy">Easy</button><button data-v="real">Realistic</button></div>
       <span>Survival</span><div class="seg" data-key="survival"><button data-v="off">Off</button><button data-v="relaxed">Relaxed</button><button data-v="hard">Hard</button></div>
@@ -6246,7 +6248,7 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- settings (remembered per browser)
 const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(any-pointer: fine)').matches));
-const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'off', view: 'chase', bloom: true, killcam: true, eyeFlap: 'space', eyeWink: true };
+const DEFAULTS = { control: 'mouse', assist: 'easy', tod: 'noon', quality: WEAK_DEVICE ? 'lite' : 'auto', invert: false, sound: true, tutorialDone: false, best: 0, bestHunt: 0, biome: 'island', species: 'falcon', survival: 'relaxed', predators: true, weather: 'dynamic', warnedRaptor: false, online: true, grass: true, speedMul: '1', flapBoost: 'off', view: 'chase', bloom: true, killcam: true, eyeBeat: 'look', eyeSteer: 'eyes', eyeDot: false, eyeWink: true };
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('updraft.v2') || '{}')); } catch (e) { /* storage blocked: defaults */ }
 if (!BIOMES[settings.biome]) settings.biome = 'island';
@@ -6524,35 +6526,61 @@ async function eyeEngine(lib, wasm, model) { // self-contained: also runs inside
   const V = await import(lib + 'vision_bundle.mjs'), f0 = self.fetch.bind(self), W = 'https://eye.local/vision.wasm';
   self.fetch = (u, o) => String(u.url || u) === W ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f0(u, o);
   let L; try { L = await V.FaceLandmarker.createFromOptions({ wasmLoaderPath: lib + 'wasm/vision_wasm_internal.js', wasmBinaryPath: W }, { baseOptions: { modelAssetBuffer: new Uint8Array(model), delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); } finally { self.fetch = f0; }
+  const PW = 72, PH = 44, cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(PW, PH) : Object.assign(document.createElement('canvas'), { width: PW, height: PH }), g2 = cv.getContext('2d', { willReadFrequently: true });
   return (img, t, w, h) => {
     const r = L.detectForVideo(img, t), P = r.faceLandmarks && r.faceLandmarks[0]; if (!P || P.length < 478) return null;
     const pt = i => [P[i].x * w, P[i].y * h];
     const eye = (a, b, top, bot, iris) => { const A = pt(a), B = pt(b), T = pt(top), O = pt(bot), I = pt(iris), ux = B[0] - A[0], uy = B[1] - A[1], l = Math.hypot(ux, uy) || 1, dx = I[0] - (A[0] + B[0]) / 2, dy = I[1] - (A[1] + B[1]) / 2; return [(dx * ux + dy * uy) / l / l, (dy * ux - dx * uy) / l / l, Math.hypot(T[0] - O[0], T[1] - O[1]) / l]; };
     const R = eye(33, 133, 159, 145, 468), E = eye(362, 263, 386, 374, 473), bs = {}, M = r.facialTransformationMatrixes[0].data; for (const c of r.faceBlendshapes[0].categories) bs[c.categoryName] = c.score;
     const a = pt(33), b = pt(263);
-    return [(R[0] + E[0]) / 2, (R[1] + E[1]) / 2, (R[2] + E[2]) / 2, Math.atan2(M[8], M[10]), Math.asin(Math.max(-1, Math.min(1, M[9]))), (a[0] + b[0]) / 2 / w, (a[1] + b[1]) / 2 / h, Math.hypot(a[0] - b[0], a[1] - b[1]) / w, bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0, ((bs.browInnerUp || 0) + (bs.browOuterUpLeft || 0) + (bs.browOuterUpRight || 0)) / 3];
+    // each eye cut out, shrunk to 18 x 12 greys and evened out for brightness: lids, white and iris together say far more than the iris point alone
+    const look = []; let lum = 0; for (const [i, j] of [[33, 133], [362, 263]]) { const A = pt(i), B = pt(j), pw = Math.hypot(A[0] - B[0], A[1] - B[1]) * 1.3, ph = pw * PH / PW; g2.drawImage(img, (A[0] + B[0] - pw) / 2, (A[1] + B[1] - ph) / 2, pw, ph, 0, 0, PW, PH); const d = g2.getImageData(0, 4, PW, 36).data, v = new Array(216).fill(0); for (let y = 0; y < 36; y++) for (let x = 0; x < 72; x++) { const o = (y * 72 + x) * 4; v[Math.floor(y / 3) * 18 + (x >> 2)] += (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]) / 12; } let m = 0, q = 0; for (const x of v) m += x / 216; for (const x of v) q += (x - m) * (x - m) / 216; lum += m / 2; q = Math.sqrt(q) + 1e-6; for (const x of v) look.push((x - m) / q); }
+    // iris against the eye corners in centimetres of face, not in eye widths, which shrink as the head turns; then where the head is and faces
+    const z = -M[14], k = 1000 / z, c = [33, 133, 263, 362].map(pt), mx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4, my = (c[0][1] + c[1][1] + c[2][1] + c[3][1]) / 4, i1 = pt(468), i2 = pt(473);
+    const geo = [((i1[0] + i2[0]) / 2 - mx) / k, -((i1[1] + i2[1]) / 2 - my) / k, M[8], M[9], (mx - w / 2) / k, (my - h / 2) / k, z, Math.atan2(M[1], M[0])];
+    return [(R[0] + E[0]) / 2, (R[1] + E[1]) / 2, (R[2] + E[2]) / 2, Math.atan2(M[8], M[10]), Math.asin(Math.max(-1, Math.min(1, M[9]))), (a[0] + b[0]) / 2 / w, (a[1] + b[1]) / 2 / h, Math.hypot(a[0] - b[0], a[1] - b[1]) / w, bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0, ((bs.browInnerUp || 0) + (bs.browOuterUpLeft || 0) + (bs.browOuterUpRight || 0)) / 3, lum, ...geo, ...look];
   };
 }
-const EYE_SC = [0.06, 0.03, 0.08, 0.15, 0.12, 0.05, 0.05, 0.03];
-const gaze = { on: false, live: false, x: 0, y: 0, ok: false, seen: 0, shut: 0, ox: 0, oy: 0, W: null, mid: null, lock: null, cand: null, dwell: 0, away: 0, cool: 0, tuck: 0, wink: 0, winkCd: 0, brow: 0, browBase: 0.2, flap: false, raw: null, stream: null, busy: false, hold: false, rects: [], rectT: 0, err: null };
-function eyeBasis(f) { const u = f.slice(0, 8).map((v, i) => clamp((v - gaze.mid[i]) / EYE_SC[i], -6, 6)), [x, y, l, yw, pt] = u; return [1, ...u, x * x, y * y, x * y, y * l, x * yw, y * pt]; }
-function eyeSolve(rows, tx, ty) { // ridge regression, curved terms held back harder so a noisy dot can't bend the edges of the screen
-  const n = rows[0].length, A = Array.from({ length: n }, () => new Float64Array(n + 2));
-  rows.forEach((r, k) => { for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += r[i] * r[j]; A[i][n] += r[i] * tx[k]; A[i][n + 1] += r[i] * ty[k]; } });
-  for (let i = 1; i < n; i++) A[i][i] += rows.length * (i < 9 ? 0.004 : 0.03);
-  for (let i = 0; i < n; i++) { let p = i; for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j; [A[i], A[p]] = [A[p], A[i]]; const d = A[i][i] || 1e-9; for (let j = i; j < n + 2; j++) A[i][j] /= d; for (let k = 0; k < n; k++) if (k !== i) { const m = A[k][i]; if (m) for (let j = i; j < n + 2; j++) A[k][j] -= m * A[i][j]; } }
-  return [A.map(r => r[n]), A.map(r => r[n + 1])];
+const gaze = { on: false, live: false, x: 0, y: 0, ok: false, seen: 0, shut: 0, ox: 0, oy: 0, W: null, mid: null, sc: null, lag: 0.15, hint: '', lock: null, cand: null, dwell: 0, away: 0, cool: 0, tuck: 0, wink: 0, winkCd: 0, brow: 0, browBase: 0.2, flap: false, raw: null, lid: null, lidD: 0, adj: null, head0: [0, 0], shutT: 0, fx: null, dodge: null, dodgeT: 0, rayT: 0, read: 0, up: 0, steep: 0, t0: 0, stream: null, busy: false, hold: false, rects: [], rectT: 0, err: null };
+// features: 0-10 for lids, brows and head, 11 brightness, 12-19 geometry, 20+ the look of both eyes
+function eyeBasis(f) { const n = gaze.mid.length, o = f.length > 20 ? 12 : 0, u = new Array(n + Math.max(0, f.length - 20)); for (let i = 0; i < n; i++) u[i] = clamp((f[o + i] - gaze.mid[i]) / gaze.sc[i], -5, 5) * 0.6; for (let i = 20; i < f.length; i++) u[n + i - 20] = f[i] * 0.385; return u; }
+// where the features say you are looking, before the running drift correction
+const eyeHead = () => settings.eyeSteer === 'head';
+function gazeRaw(f) {
+  if (eyeHead()) return [-(f[3] - gaze.head0[0]) / 0.3, (f[4] - gaze.head0[1]) / 0.2]; // the camera sees you unmirrored: turning to your right turns the face to the picture's left
+  const b = eyeBasis(f), a = gaze.adj || [0, 1, 0, 1]; return [a[0] + a[1] * eyeDot(gaze.W[0], b), a[2] + a[3] * eyeDot(gaze.W[1], b)];
 }
-const eyeDot = (w, b) => { let s = 0; for (let i = 0; i < b.length; i++) s += w[i] * b[i]; return s; };
-// samples: { f: features, x, y: where the dot was (-1..1), d: which dot }. Returns the typical miss, tested on dots left out of the fit
+const lidAt = y => gaze.lid ? clamp(gaze.lid[0] + gaze.lid[1] * clamp(y, -1, 1), 0, 0.6) : 0.15; // how closed your lids look when open: they drop as you look down
+const median = v => { const a = [...v].sort((p, q) => p - q); return a[a.length >> 1] ?? 0; };
+const eyeDot = (w, b) => { let s = w[b.length]; for (let i = 0; i < b.length; i++) s += w[i] * b[i]; return s; };
+// ridge regression solved through the samples (a few hundred) and not the features, by Cholesky. G: dot products of every pair, ix: samples to use
+function eyeSolve(G, X, S, ix) {
+  const n = ix.length, L = new Float64Array(n * n), lam = 0.0005 * n, t = [0, 1].map(k => { const v = ix.map(i => k ? S[i].y : S[i].x), m = v.reduce((a, b) => a + b, 0) / n; return { m, v: v.map(a => a - m) }; });
+  const r = ix.map(i => { let q = 0; for (const j of ix) q += G[i][j]; return q / n; }), all = r.reduce((a, b) => a + b, 0) / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) { let v = G[ix[i]][ix[j]] - r[i] - r[j] + all + (i === j ? lam : 0); const a = i * n, b = j * n; for (let k = 0; k < j; k++) v -= L[a + k] * L[b + k]; L[a + j] = i === j ? Math.sqrt(Math.max(v, 1e-9)) : v / L[b + j]; }
+  const A = t.map(({ v }) => { const y = v.slice(); for (let i = 0; i < n; i++) { for (let k = 0; k < i; k++) y[i] -= L[i * n + k] * y[k]; y[i] /= L[i * n + i]; } for (let i = n - 1; i >= 0; i--) { for (let k = i + 1; k < n; k++) y[i] -= L[k * n + i] * y[k]; y[i] /= L[i * n + i]; } return y; });
+  const d = X[0].length, W = A.map(() => new Array(d + 1).fill(0)), mu = new Float64Array(d); for (const i of ix) for (let k = 0; k < d; k++) mu[k] += X[i][k] / n;
+  A.forEach((al, q) => { let s = 0; for (const a of al) s += a; ix.forEach((i, m) => { for (let k = 0; k < d; k++) W[q][k] += al[m] * X[i][k]; }); let c = t[q].m; for (let k = 0; k < d; k++) { W[q][k] -= s * mu[k]; c -= W[q][k] * mu[k]; } W[q][d] = c; }); return W;
+}
+// samples: { f: features, x, y: where the dot was (-1..1), d: which dot; below 0 the head was turning (-1) or the dot moving (-2) }. Returns the typical miss, tested on dots left out of the fit
 function eyeFit(S) {
-  gaze.mid = EYE_SC.map((_, i) => { const v = S.filter(s => s.d >= 0).map(s => s.f[i]).sort((a, b) => a - b); return v[v.length >> 1]; });
-  const fit = T => { let W = eyeSolve(T.map(s => eyeBasis(s.f)), T.map(s => s.x), T.map(s => s.y)); const e = T.map(s => Math.hypot(eyeDot(W[0], eyeBasis(s.f)) - s.x, eyeDot(W[1], eyeBasis(s.f)) - s.y)), m = [...e].sort((a, b) => a - b)[e.length >> 1], K = T.filter((_, i) => e[i] < Math.max(3 * m, 0.15)); if (K.length > 60 && K.length < T.length) W = eyeSolve(K.map(s => eyeBasis(s.f)), K.map(s => s.x), K.map(s => s.y)); return W; };
-  const dots = [...new Set(S.map(s => s.d))].filter(d => d >= 0); let err = 0;
-  for (const d of dots) { const W = fit(S.filter(s => s.d !== d)), T = S.filter(s => s.d === d); let x = 0, y = 0; for (const s of T) { const b = eyeBasis(s.f); x += eyeDot(W[0], b) - s.x; y += eyeDot(W[1], b) - s.y; } err += Math.hypot(x / T.length / 2, y / T.length / 2) / dots.length; }
-  gaze.W = fit(S); gaze.ox = gaze.oy = 0; gaze.err = err;
+  { // blinks during a dot are thrown out against that dot's own lids, so looking down never counts as a blink
+    const D = [...new Set(S.map(s => s.d))], lid = {}; for (const d of D) lid[d] = median(S.filter(s => s.d === d).map(s => (s.f[8] + s.f[9]) / 2)); S = S.filter(s => (s.f[8] + s.f[9]) / 2 < lid[s.d] + 0.15);
+    const T = D.filter(d => d >= 0).map(d => [S.find(s => s.d === d).y, lid[d]]), my = T.reduce((a, t) => a + t[0], 0) / T.length, ml = T.reduce((a, t) => a + t[1], 0) / T.length, k = T.reduce((a, t) => a + (t[0] - my) * (t[1] - ml), 0) / (T.reduce((a, t) => a + (t[0] - my) ** 2, 0) || 1);
+    gaze.lid = [ml - k * my, Math.min(k, 0)]; gaze.lidD = clamp(median(S.map(s => s.f[8] - s.f[9])), -0.25, 0.25); gaze.adj = null;
+  }
+  if (S.length > 460) S = S.filter((_, i) => i * 460 % S.length < 460);
+  const o = S[0].f.length > 20 ? 12 : 0, cols = Array.from({ length: 8 }, (_, i) => S.map(s => s.f[o + i])); gaze.mid = cols.map(v => v.reduce((a, b) => a + b, 0) / v.length); gaze.sc = cols.map((v, i) => Math.sqrt(v.reduce((a, b) => a + (b - gaze.mid[i]) ** 2, 0) / v.length) + 1e-5);
+  const X = S.map(s => eyeBasis(s.f)), G = X.map(() => new Float64Array(X.length)); for (let i = 0; i < X.length; i++) for (let j = 0; j <= i; j++) { let v = 0; const a = X[i], b = X[j]; for (let k = 0; k < a.length; k++) v += a[k] * b[k]; G[i][j] = G[j][i] = v; }
+  const ids = S.map((_, i) => i), dots = [...new Set(S.map(s => s.d))].filter(d => d >= 0), still = ids.filter(i => S[i].d !== -2), mv = ids.filter(i => S[i].d === -2);
+  // eyes trail a moving dot, and the camera trails the eyes: find by how much, then label each sample with where the dot was then
+  if (mv.length > 30 && S[mv[0]].path) { const W = eyeSolve(G, X, S, still), P = mv.map(i => [eyeDot(W[0], X[i]), eyeDot(W[1], X[i])]); let bl = 0.15, be = 1e9; for (let l = 0; l <= 0.45; l += 0.03) { let c = 0; mv.forEach((i, k) => { const q = S[i].path(S[i].t - l); c += Math.min(1, Math.hypot(q[0] - P[k][0], q[1] - P[k][1])); }); if (c < be) { be = c; bl = l; } } gaze.lag = bl; for (const i of mv) [S[i].x, S[i].y] = S[i].path(S[i].t - bl); }
+  // every dot is judged by a fit that never saw it; a dot you were not looking at stands out and is dropped
+  const miss = drop => dots.filter(d => !drop.includes(d)).map(d => { const W = eyeSolve(G, X, S, ids.filter(i => S[i].d !== d && !drop.includes(S[i].d))), T = ids.filter(i => S[i].d === d); let x = 0, y = 0; for (const i of T) { x += eyeDot(W[0], X[i]) - S[i].x; y += eyeDot(W[1], X[i]) - S[i].y; } return [d, Math.hypot(x, y) / T.length / 2]; });
+  let E = miss([]); const md = median(E.map(e => e[1])), bad = E.filter(e => e[1] > Math.max(3 * md, 0.2)).map(e => e[0]).slice(0, 3); if (bad.length) E = miss(bad); const err = E.reduce((a, e) => a + e[1], 0) / E.length;
+  gaze.W = eyeSolve(G, X, S, ids.filter(i => !bad.includes(S[i].d))); gaze.ox = gaze.oy = 0; gaze.err = err; gaze.bad = bad.length;
   const bw = S.map(s => s.f[10]).sort((a, b) => a - b); gaze.browBase = bw[Math.floor(bw.length * 0.9)];
-  try { localStorage.setItem('updraft.eye', JSON.stringify({ W: gaze.W, mid: gaze.mid, err, browBase: gaze.browBase })); } catch (e) { /* ignore */ }
+  try { localStorage.setItem('updraft.eye', JSON.stringify({ v: 2, W: gaze.W.map(w => w.map(v => +v.toPrecision(5))), mid: gaze.mid, sc: gaze.sc, err, browBase: gaze.browBase, lid: gaze.lid, lidD: gaze.lidD })); } catch (e) { /* ignore */ }
   return err;
 }
 // one-euro filter: steady while you stare, quick when you glance
@@ -6561,22 +6589,35 @@ function eyeSample(f, now) {
   gaze.raw = f; if (!f) { gaze.ok = false; return; }
   gaze.seen = now; const L = f[8], R = f[9], dt = clamp((now - euro.t) / 1000, 0.005, 0.2);
   // winks and blinks
-  const wk = Math.abs(L - R) > 0.33 && Math.max(L, R) > 0.5 ? (L > R ? -1 : 1) : 0; if (wk && wk === Math.sign(gaze.wink)) gaze.wink += wk * dt; else gaze.wink = wk * 1e-3;
-  gaze.brow = damp(gaze.brow, f[10], 14, dt); gaze.flap = settings.eyeFlap === 'brows' && gaze.brow > gaze.browBase + (gaze.flap ? 0.12 : 0.2);
-  if ((L + R) / 2 > 0.45 || wk) { gaze.shut = now; return; } // eyes closed: keep the last point
-  if (now - gaze.shut < 110 || !gaze.W) return;
-  const b = eyeBasis(f), x = clamp(eyeDot(gaze.W[0], b) + gaze.ox, -1.3, 1.3), y = clamp(eyeDot(gaze.W[1], b) + gaze.oy, -1.3, 1.3); euro.t = now;
+  const head = eyeHead(); if (!head && !gaze.W) return; const est = gazeRaw(f), av = (L + R) / 2, open = lidAt(gaze.y), dD = L - R - gaze.lidD;
+  const wk = Math.abs(dD) > 0.33 && Math.max(L, R) > Math.max(0.5, open + 0.2) ? (dD > 0 ? -1 : 1) : 0; if (wk && wk === Math.sign(gaze.wink)) gaze.wink += wk * dt; else gaze.wink = wk * 1e-3;
+  gaze.brow = damp(gaze.brow, f[10], 14, dt); gaze.browUp = settings.eyeBeat === 'brows' && gaze.brow > gaze.browBase + (gaze.browUp ? 0.12 : 0.2);
+  // closed, or only looking down? A blink is over in a quarter of a second; lids that stay low but not shut are eyes on the ground
+  const low = av > open + 0.22; if (!low) gaze.shutT = now; const shut = low && (now - gaze.shutT < 260 || av > lidAt(-1) + 0.22);
+  if (!head) { if (shut || wk) { gaze.shut = now; euro.t = now; return; } if (now - gaze.shut < 90) { euro.t = now; return; } }
+  const x = clamp(est[0] + gaze.ox, -1.3, 1.3), y = clamp(est[1] + gaze.oy, -1.3, 1.3); euro.t = now;
   const al = c => { const k = 6.283 * c * dt; return k / (k + 1); };
   if (!gaze.ok || dt >= 0.2) { euro.x = x; euro.y = y; euro.vx = euro.vy = 0; } else {
     const vx = (x - euro.x) / dt, vy = (y - euro.y) / dt; euro.vx += al(1.5) * (vx - euro.vx); euro.vy += al(1.5) * (vy - euro.vy);
-    const a = al(0.9 + 1.6 * Math.hypot(euro.vx, euro.vy)); euro.x += a * (x - euro.x); euro.y += a * (y - euro.y); }
+    const a = al(1.4 + 1.8 * Math.hypot(euro.vx, euro.vy)); euro.x += a * (x - euro.x); euro.y += a * (y - euro.y); }
   gaze.ok = true; gaze.x = euro.x; gaze.y = euro.y;
 }
+// What you hold your eyes on, as a direction in the world. Samples of one stare are averaged, so jitter fades the longer you look; a quick glance never
+// becomes a stare, so it never steers. Kept in the world and not on the screen, because the picture swings while the bird turns.
+function gazeFix(d, dt) {
+  const F = gaze.fx, err = clamp((gaze.err ?? 0.08) * 0.6, 0.02, 0.07), edge = Math.abs(gaze.x) > 0.6, far = edge ? 0.4 : Math.max(0.09, err * 2.6); // near the edge you are asking for a big turn, and the view swings with you
+  if (!F) { gaze.fx = { d: d.clone(), n: d.clone(), age: 0, off: 0 }; return gaze.fx; }
+  if (d.angleTo(F.d) > far) { // looking elsewhere: gather the new stare while the bird holds its course
+    if (F.off > 0 && d.angleTo(F.n) < far) F.n.lerp(d, 1 - Math.exp(-dt / 0.08)).normalize(); else { F.n.copy(d); F.off = 0; }
+    F.off += dt; if (F.off > (eyeHead() ? 0.03 : edge ? 0.33 : 0.38)) { F.d.copy(F.n); F.age = 0.12; F.off = 0; }
+  } else { F.off = 0; F.age += dt; F.d.lerp(d, 1 - Math.exp(-dt / clamp(F.age, 0.05, eyeHead() || edge ? 0.08 : 0.3))).normalize(); }
+  return F;
+}
 const _gr = new THREE.Vector3(), _gh = new THREE.Vector3(), _gt = new THREE.Vector3();
-function gazeRelease(cool = 0.8) { gaze.lock = gaze.cand = null; gaze.dwell = gaze.away = 0; gaze.cool = cool; }
+function gazeRelease(cool = 0.8) { gaze.lock = gaze.cand = null; gaze.dwell = gaze.away = 0; gaze.cool = cool; gaze.fx = null; }
 // turns the point you look at into the same aim direction the mouse circle uses; returns true when the wings should tuck
 function gazeSteer(dt) {
-  const now = performance.now(), W = innerWidth, H = innerHeight, gx = (gaze.x + 1) / 2 * W, gy = (1 - gaze.y) / 2 * H, lost = now - gaze.seen > 600 || !gaze.ok, V = Math.max(bird.vel.length(), 6);
+  const now = performance.now(), W = innerWidth, H = innerHeight, gx = (gaze.x + 1) / 2 * W, gy = (1 - gaze.y) / 2 * H, lost = now - gaze.seen > 600 || !gaze.ok, ease = eyeHead() ? 0.02 : clamp((gaze.err ?? 0.08) * 0.6, 0.02, 0.07), V = Math.max(bird.vel.length(), 6);
   gaze.cool -= dt; aim.engaged = true; let ty = null, tp = null, tuck = false;
   if (Math.abs(gaze.wink) > 0.16 && clock > gaze.winkCd && settings.eyeWink) { gaze.winkCd = clock + 1.2; doRoll(Math.sign(gaze.wink)); }
   if (bird.state !== 'flying' && gaze.lock) gazeRelease();
@@ -6587,7 +6628,7 @@ function gazeSteer(dt) {
       if (off < 0.14) { gaze.ox = clamp(gaze.ox + (s[0] - gx) / W * 2 * 0.25 * dt, -0.35, 0.35); gaze.oy = clamp(gaze.oy + (gy - s[1]) / H * 2 * 0.25 * dt, -0.35, 0.35); } // we know what you are looking at, so quietly correct the calibration
       if (gaze.away > (s ? 0.7 : 2.5)) gazeRelease();
     } else if (gaze.cool <= 0 && !hunt.carry) {
-      let best = null, bd = 0.1 * H;
+      let best = null, bd = (0.075 + ease * 0.8) * H;
       for (const p of prey) { if (!p.alive || p.hidden || !canEat(p.type) || (p.type === 'fish' && p.pos.y < -0.6) || p.pos.distanceToSquared(bird.pos) > 360000) continue; const s = screenOf(p.pos); if (!s) continue; const d = Math.hypot(s[0] - gx, s[1] - gy) * (p === gaze.cand ? 0.7 : 1); if (d < bd) { bd = d; best = p; } }
       if (best !== gaze.cand) { gaze.cand = best; gaze.dwell = 0; }
       if (best) { hunt.target = best; hunt.pickT = 0.4; gaze.dwell += dt; if (gaze.dwell > 0.8) { gaze.lock = best; gaze.away = 0; sfx.blip?.(); toast('Locked on: ' + preyName(best.type).toLowerCase() + ' · look away to let go', 1.4); } }
@@ -6601,26 +6642,42 @@ function gazeSteer(dt) {
     if (agl < 9 && d > 40 && bird.vel.y < -4) { gazeRelease(); tuck = false; tp = 0.15; }
   } else if (!lost) {
     if ((gaze.rectT -= dt) <= 0) { gaze.rectT = 1; gaze.rects = ['instruments', 'mapwrap', 'meters', 'rings', 'trhud', 'trcard'].map(id => $(id)).filter(e => e && !e.hidden).map(e => e.getBoundingClientRect()).filter(r => r.width > 0); }
-    gaze.hold = gaze.rects.some(r => gx > r.left - 8 && gx < r.right + 8 && gy > r.top - 8 && gy < r.bottom + 8); // reading a panel is not steering
-    const bs = screenOf(bird.pos), own = bs && settings.view !== 'eye' && Math.hypot(bs[0] - gx, bs[1] - gy) < 0.07 * H;
-    if (own) { ty = travel.yaw; tp = 0; } // looking at your own bird: straight and level
+    gaze.hold = gaze.rects.some(r => gx > r.left - 8 && gx < r.right + 8 && gy > r.top - 8 && gy < r.bottom + 8); gaze.read = gaze.hold ? (gaze.read || 0) + dt : 0; if (gaze.read > 0.9 || eyeHead()) gaze.hold = false; // a glance at a panel is not steering, but holding your eyes at the edge of the screen is a turn
+    const bs = screenOf(bird.pos), own = bs && settings.view !== 'eye' && Math.hypot(bs[0] - gx, bs[1] - gy) < (0.05 + ease * 0.7) * H;
+    if (own) { ty = travel.yaw; tp = 0; gaze.fx = null; } // looking at your own bird: straight and level
     else if (!gaze.hold) {
       _gr.set(clamp(gaze.x, -1, 1), clamp(gaze.y, -1, 1), 0.5).unproject(camera).sub(camera.position).normalize(); let hit = 0;
       for (let t = 12; t < 1200; t *= 1.13) { _gh.copy(camera.position).addScaledVector(_gr, t); if (_gh.y < Math.max(terrainH(_gh.x, _gh.z), SEA)) { hit = t; break; } }
-      if (hit > 25) _gr.copy(_gh).sub(bird.pos).normalize();
+      if (hit > 25) _gr.copy(_gh).sub(bird.pos).normalize(); _gr.copy(gazeFix(_gr, dt).d);
       ty = Math.atan2(_gr.x, _gr.z); tp = Math.asin(clamp(_gr.y, -1, 1));
-      const e = wrapPi(ty - travel.yaw); ty = travel.yaw + clamp(e, -1.1, 1.1) * smooth(0.015, 0.07, Math.abs(e)); // tiny offsets are eye jitter, not a turn
+      const e = wrapPi(ty - travel.yaw); // people mostly look where they are going, so while you fly nearly straight whatever error is left is the tracker's, and is quietly learned away
+      if (!eyeHead() && gaze.fx.age > 0.5 && gaze.fx.off === 0 && Math.abs(e) < ease * 3 && bird.state === 'flying') { const c = screenOf(_gt.copy(bird.pos).addScaledVector(_gh.set(travel.dir.x, 0, travel.dir.z).normalize(), 400)); if (c && Math.abs(c[0] - gx) < 0.16 * W) gaze.ox = clamp(gaze.ox + (c[0] - gx) / W * 2 * 0.5 * dt, -0.35, 0.35); }
+      ty = travel.yaw + clamp(e, -1.1, 1.1) * smooth(ease * 0.7, ease * 2, Math.abs(e)); // offsets the tracker cannot tell from straight ahead are not a turn
     }
-    gaze.tuck = !gaze.hold && gaze.y < -0.72 ? gaze.tuck + dt : 0; tuck = gaze.tuck > 0.35 && agl > 25;
-  } else { ty = travel.yaw; tp = 0; gaze.tuck = 0; } // can't see you: glide straight and level
+    gaze.tuck = !gaze.hold && !own && (gaze.y < -0.72 || tp < -0.62) ? gaze.tuck + dt : 0; tuck = gaze.tuck > 0.4 && agl > 25; // the bottom edge, or the ground steeply below
+  } else { ty = travel.yaw; tp = 0; gaze.tuck = 0; gaze.fx = null; } // can't see you: glide straight and level
   if (ty !== null) { aim.yaw = wrapPi(aim.yaw + wrapPi(ty - aim.yaw) * (1 - Math.exp(-7 * dt))); aim.pitch = damp(aim.pitch, clamp(tp, -1.15, 0.65), 7, dt); }
+  // looking up beats the wings; so does getting slow, unless you are looking down at somewhere to land
+  const upNow = !lost && !gaze.lock && !gaze.hold && tp !== null, wantUp = settings.eyeBeat === 'look' && upNow && (bird.state === 'flying' ? tp > (gaze.beat ? 0.07 : 0.13) || (V < vLand() + (gaze.beat ? 2.5 : 0.5) && tp > -0.06 && agl > 14) || (agl < 12 && tp > 0.03) : gaze.y > 0.45);
+  gaze.up = wantUp ? gaze.up + dt : 0; gaze.beat = gaze.up > (bird.state === 'flying' ? 0.15 : 0.7);
   gaze.save = false;
-  if (!gaze.lock && bird.state === 'flying') { // eyes wander: never let a glance at the grass, a hillside or a tree fly you into it. Flat ground is left alone once slow enough to land
+  if (bird.state === 'flying') { const Lk = gaze.lock, room = Lk ? Math.hypot(Lk.pos.x - bird.pos.x, Lk.pos.z - bird.pos.z) - 9 : 1e9, gap = Lk ? 2 : 6; // on a locked dive only what stands between you and the prey counts
+    // eyes wander: never let a glance at the grass, a hillside or a tree fly you into it. Flat ground is left alone once slow enough to land
     let need = -9; const slow = V < vLand() + 1;
-    for (const k of [0.4, 0.8, 1.3, 2, 2.9]) { const x = bird.pos.x + travel.dir.x * V * k, z = bird.pos.z + travel.dir.z * V * k, th = terrainH(x, z); let top = slow && (th < SEA || terrainNormal(x, z, _gt).y > 0.8) ? -99 : Math.max(th, SEA) + 6;
+    for (const k of [0.4, 0.8, 1.3, 2, 2.9]) { if (V * k * Math.hypot(travel.dir.x, travel.dir.z) > room) break; const x = bird.pos.x + travel.dir.x * V * k, z = bird.pos.z + travel.dir.z * V * k, th = terrainH(x, z); let top = slow && (th < SEA || terrainNormal(x, z, _gt).y > 0.8) ? -99 : Math.max(th, SEA) + gap;
       nearObstacles(x, z, o => { if (o.kind !== 'nest' && Math.hypot(o.x - x, o.z - z) < o.r + 2.5) top = Math.max(top, o.top + 2.5); });
       need = Math.max(need, Math.atan2(top - bird.pos.y, V * k)); }
-    if (aim.pitch < need) { aim.pitch = Math.min(need, 0.75); if (need > travel.pitch + 0.05) tuck = false; gaze.save = need > 0.06 && settings.assist === 'easy'; } // and beat the wings if gliding won't clear it
+    if (aim.pitch < need) { if (gaze.lock && need > 0.45) gazeRelease(1.5); /* a slope too steep to chase up */ aim.pitch = Math.min(need, 0.75); if (need > travel.pitch + 0.05) tuck = false; gaze.save = need > 0.06 && settings.assist === 'easy'; } // and beat the wings if gliding won't clear it
+  }
+  // trees, roofs, cliffs, arches and floating islands: if something solid is in the way, take the nearest opening beside or above it
+  if (bird.state === 'flying') {
+    if ((gaze.rayT -= dt) <= 0) {
+      gaze.rayT = 0.08; const P = bird.pos, far = Math.min(V * 2.1 + 6, gaze.lock ? gaze.lock.pos.distanceTo(P) - 4 : 1e9), rock = (y, q) => { const c = Math.cos(q), dx = Math.sin(y) * c, dy = Math.sin(q), dz = Math.cos(y) * c; return !LAND.length || far < 4 || landRay(P.x, P.y, P.z, dx, dy, dz, far) === Infinity && landRay(P.x, P.y - 1.6, P.z, dx, dy, dz, far) === Infinity; };
+      const clear = (y, q) => { const c = Math.cos(q), dx = Math.sin(y) * c, dy = Math.sin(q), dz = Math.cos(y) * c, n = Math.min(far, 70); let ok = true; for (let d = 5; ok && d < n; d += 4) { const x = P.x + dx * d, h = P.y + dy * d, z = P.z + dz * d; nearObstacles(x, z, o => { if (o.kind !== 'nest' && h < o.top + 1.2 && Math.hypot(o.x - x, o.z - z) < o.r + 1.6) ok = false; }); } return ok; }, open = (y, q) => rock(y, q) && clear(y, q), stone = !(rock(travel.yaw, travel.pitch) && rock(aim.yaw, aim.pitch));
+      if (!stone && clear(travel.yaw, travel.pitch)) { if ((gaze.dodgeT -= 0.08) <= 0.1) gaze.dodge = null; }
+      else { gaze.dodge = null; gaze.dodgeT = 0.3; for (const [y, q] of [[0.18, -9], [-0.18, -9], [0, 0.4], [0.35, 0], [-0.35, 0], [0.7, 0.1], [-0.7, 0.1], [1.1, 0.2], [-1.1, 0.2], [1.5, 0.3], [-1.5, 0.3]]) { const Y = travel.yaw + y, Q = clamp(Math.max(q, aim.pitch), -1.1, 0.75); if (open(Y, Q)) { gaze.dodge = [wrapPi(Y), Q]; break; } } if (stone) { gaze.dodge ??= [wrapPi(travel.yaw + 1.8), 0.4]; if (gaze.lock) gazeRelease(1); } }
+    }
+    if (gaze.dodge) { aim.yaw = gaze.dodge[0]; aim.pitch = Math.max(aim.pitch, gaze.dodge[1]); tuck = false; if (settings.assist === 'easy' && aim.pitch > 0.1) gaze.save = true; }
   }
   return tuck && bird.state === 'flying';
 }
@@ -6628,7 +6685,9 @@ function gazeHud() {
   const el = $('gazeDot'), show = gaze.live && playing() && !kc.active; el.style.display = show ? 'block' : 'none'; $('eyepill').hidden = !gaze.live; if (!gaze.live) return;
   const lost = performance.now() - gaze.seen > 600; $('eyepill').className = lost ? 'lost' : ''; $('eyetxt').textContent = lost ? 'Can’t see your eyes: gliding straight' : gaze.lock ? 'Locked on ' + preyName(gaze.lock.type).toLowerCase() : 'Eye control';
   if (!show) return;
-  el.style.transform = `translate(${(gaze.x + 1) / 2 * innerWidth}px, ${(1 - gaze.y) / 2 * innerHeight}px)`; el.className = gaze.lock ? 'lock' : ''; el.style.setProperty('--p', gaze.lock ? 1 : clamp(gaze.dwell / 0.8, 0, 1)); el.style.opacity = lost ? 0 : gaze.lock || gaze.cand ? 0.95 : 0.4;
+  // a ring that follows your eyes pulls them after it, so it only shows while settling in, or sits on the prey you are staring at
+  const tg = gaze.lock || gaze.cand, s = tg && screenOf(tg.pos), first = clock - gaze.t0 < 8;
+  el.style.transform = `translate(${s ? s[0] : (gaze.x + 1) / 2 * innerWidth}px, ${s ? s[1] : (1 - gaze.y) / 2 * innerHeight}px)`; el.className = gaze.lock ? 'lock' : ''; el.style.setProperty('--p', gaze.lock ? 1 : clamp(gaze.dwell / 0.8, 0, 1)); el.style.opacity = lost ? 0 : s ? 0.95 : settings.eyeDot || first ? 0.4 : 0;
 }
 // ---- camera, tracker and calibration screen
 const eyeVid = document.createElement('video'); eyeVid.muted = true; eyeVid.playsInline = true;
@@ -6649,19 +6708,27 @@ function eyePump() { // one detection per new camera frame
   if (!gaze.stream) return; requestAnimationFrame(eyePump);
   if (gaze.busy || eyeVid.readyState < 2 || eyeVid.currentTime === eyeLastT) return;
   eyeLastT = eyeVid.currentTime; gaze.busy = true; const t = performance.now();
-  eyeDetect(eyeVid, t).then(f => { gaze.busy = false; gaze.ms = performance.now() - t; eyeSample(f, performance.now()); eyeCal.feed?.(f); }, () => { gaze.busy = false; });
+  eyeDetect(eyeVid, t).then(f => { gaze.busy = false; gaze.ms = performance.now() - t; eyeSample(f, performance.now()); eyeCal.feed?.(f, t); eyeHint(f, t); }, () => { gaze.busy = false; });
 }
 function eyeStop() { gaze.live = false; gazeRelease(0); if (gaze.stream) for (const t of gaze.stream.getTracks()) t.stop(); gaze.stream = null; eyeVid.srcObject = null; gazeHud(); }
-const eyeCal = { feed: null, run: 0, resume: false };
+// while you settle in: say what would make the tracking better, as it happens
+const eyeQ = { t: 0, fps: 30, n: 0 };
+function eyeHint(f, t) {
+  if (eyeQ.t) eyeQ.fps = lerp(eyeQ.fps, 1000 / Math.max(t - eyeQ.t, 5), 0.06); eyeQ.t = t; if (eyeCal.stage !== 'ready' || $('eye').hidden || ++eyeQ.n % 6) return;
+  const h = !f ? 'I can’t see your face' : f[7] < 0.085 ? 'Move closer to the camera' : f[7] > 0.24 ? 'Move back a little' : Math.abs(f[5] - 0.5) > 0.2 ? 'Move to the middle of the picture' : f[6] < 0.2 || f[6] > 0.75 ? 'Tilt the camera so your eyes are near the middle' : f[11] < 45 ? 'Put more light on your face' : Math.abs(f[3]) > 0.35 ? 'Face the screen' : eyeQ.fps < 11 ? 'The camera is slow: more light or closing other apps helps' : 'Looking good';
+  $('eyehint').textContent = h; $('eyehint').className = h === 'Looking good' ? 'ok' : '';
+}
+const eyeCal = { feed: null, run: 0, resume: false, how: 'eyes' };
 const eyeMsg = (t, sub) => { $('eyeh').textContent = t; $('eyep').textContent = sub; };
 function eyeOpen() { eyeCal.resume = playing(); if (started) { paused = true; $('pause').hidden = true; } if (document.pointerLockElement) document.exitPointerLock(); $('eye').hidden = false; $('eyecard').hidden = false; $('eyedot').hidden = true; eyeStage('intro'); }
-function eyeClose(ok) { eyeCal.run++; eyeCal.feed = null; $('eye').hidden = true; if (ok) { gaze.live = true; aim.engaged = true; euro.t = 0; } else { eyeStop(); if (settings.control === 'eyes') setSetting('control', 'mouse'); } syncMenu(); if (started) { paused = false; frame.last = performance.now(); } }
+function eyeClose(ok) { eyeCal.run++; eyeCal.feed = null; $('eye').hidden = true; if (ok) { gaze.live = true; aim.engaged = true; euro.t = 0; gaze.fx = null; gaze.t0 = clock; if (settings.eyeSteer !== eyeCal.how) setSetting('eyeSteer', eyeCal.how); } else { eyeStop(); if (settings.control === 'eyes') setSetting('control', 'mouse'); } syncMenu(); if (started) { paused = false; frame.last = performance.now(); } }
 function eyeStage(s) {
-  eyeCal.stage = s; const saved = (() => { try { return JSON.parse(localStorage.getItem('updraft.eye')); } catch (e) { return null; } })(), b1 = $('eye1'), b2 = $('eye2'); b2.hidden = true; b1.disabled = false; $('eyeprev').hidden = s === 'intro' || s === 'load';
+  eyeCal.stage = s; const saved = (() => { try { const v = JSON.parse(localStorage.getItem('updraft.eye')); return v && v.v === 2 ? v : null; } catch (e) { return null; } })(), b1 = $('eye1'), b2 = $('eye2'); b2.hidden = true; $('eye3').hidden = true; b1.disabled = false; $('eyeprev').hidden = s === 'intro' || s === 'load'; $('eyehint').textContent = '';
   if (s === 'intro') { eyeMsg('Fly with your eyes', 'Your webcam watches where you look. The video stays on this computer: it is never recorded or sent anywhere. Look somewhere and the bird flies there.'); b1.textContent = 'Turn on camera'; b1.onclick = eyeStart; }
   if (s === 'load') { eyeMsg('Starting', 'Loading the eye tracker. The first time takes a few seconds.'); b1.textContent = 'Please wait'; b1.disabled = true; }
-  if (s === 'ready') { eyeMsg('Get comfortable', 'Sit so your face fills the frame, with light in front of you and not behind. Then follow the dot with your eyes. It takes about 25 seconds.'); b1.textContent = 'Start calibration'; b1.onclick = eyeCalibrate; if (saved && saved.W) { b2.hidden = false; b2.textContent = 'Use last calibration'; b2.onclick = () => { Object.assign(gaze, saved); gaze.ox = gaze.oy = 0; eyeClose(true); toast('Eyes on. Press B while looking at the middle if it drifts', 3); }; } }
-  if (s === 'done') { const e = gaze.err, q = e < 0.05 ? 'Good' : e < 0.09 ? 'Usable' : 'Poor'; eyeMsg(`${q} tracking`, `Typical miss: ${Math.round(e * 100)}% of the screen. ` + (e < 0.09 ? 'Look where you want to go. Stare at prey to lock on. Look at the bottom edge to tuck. Wink to dodge that way. Space flaps.' : 'Try again with more light on your face, sitting closer, or without glasses if they reflect.')); b1.textContent = e < 0.09 ? 'Fly' : 'Try again'; b1.onclick = e < 0.09 ? () => eyeClose(true) : eyeCalibrate; b2.hidden = false; b2.textContent = e < 0.09 ? 'Calibrate again' : 'Fly anyway'; b2.onclick = e < 0.09 ? eyeCalibrate : () => eyeClose(true); }
+  const b3 = $('eye3'), useHead = () => { b3.hidden = false; b3.textContent = 'Steer with my head instead'; b3.onclick = eyeHeadCal; };
+  if (s === 'ready') { eyeCal.how = 'eyes'; eyeMsg('Get comfortable', 'Sit so your face fills the frame, with light in front of you and not behind. Then follow the dot with your eyes. It takes about 40 seconds, and it is worth doing carefully.'); b1.textContent = 'Start calibration'; b1.onclick = eyeCalibrate; useHead(); if (saved && saved.W) { b2.hidden = false; b2.textContent = 'Quick check (6 seconds)'; b2.onclick = () => { gaze.lid = null; gaze.lidD = 0; Object.assign(gaze, saved); gaze.ox = gaze.oy = 0; eyeTouchUp(); }; } }
+  if (s === 'done') { const e = gaze.err, q = e < 0.07 ? 'Great' : e < 0.11 ? 'Good' : e < 0.16 ? 'Usable' : 'Poor'; eyeMsg(`${q} tracking`, `Typical miss: ${Math.round(e * 100)}% of the screen. ` + (e < 0.16 ? 'Look where you want to go: up beats the wings, steeply down dives. Stare at prey to lock on. Wink to dodge that way.' : 'Try again with more light on your face, sitting closer, or without glasses if they reflect. Or steer by turning your head, which is much steadier.')); b1.textContent = e < 0.16 ? 'Fly' : 'Try again'; b1.onclick = e < 0.16 ? () => eyeClose(true) : eyeCalibrate; b2.hidden = false; b2.textContent = e < 0.16 ? 'Calibrate again' : 'Fly anyway'; b2.onclick = e < 0.16 ? eyeCalibrate : () => eyeClose(true); if (e >= 0.11) useHead(); }
   if (s === 'fail') { b1.textContent = 'Try again'; b1.onclick = eyeStart; }
 }
 async function eyeStart() {
@@ -6682,16 +6749,48 @@ async function eyeStart() {
     else eyeMsg('The eye tracker didn’t load', String(e.message || e).slice(0, 160));
   }
 }
-async function eyeCalibrate() {
-  const run = ++eyeCal.run, S = [], dot = $('eyedot'), wait = ms => new Promise(r => setTimeout(r, ms)), pos = (x, y) => { dot.style.left = (x + 1) * 50 + '%'; dot.style.top = (1 - y) * 50 + '%'; };
-  $('eyecard').hidden = true; dot.hidden = false; $('eyetip').textContent = 'Look at the dot. Keep your head still.'; const P = [[0, 0], [-0.9, 0.86], [0, 0.86], [0.9, 0.86], [0.9, 0], [0.45, -0.4], [0.9, -0.86], [0, -0.86], [-0.9, -0.86], [-0.9, 0], [-0.45, 0.4], [0, 0]];
-  const take = async (x, y, d, ms) => { eyeCal.feed = f => { if (f && (f[8] + f[9]) / 2 < 0.4) S.push({ f, x, y, d }); }; dot.classList.add('go'); const n0 = S.length, t0 = performance.now(); while (run === eyeCal.run && (performance.now() - t0 < ms || (S.length - n0 < 8 && performance.now() - t0 < 5000))) await wait(40); eyeCal.feed = null; dot.classList.remove('go'); return S.length - n0; };
-  for (const [i, [x, y]] of P.entries()) { pos(x, y); await wait(i ? 850 : 1400); if (run !== eyeCal.run) return; if (await take(x, y, i, 800) < 8) { if (run !== eyeCal.run) return; dot.hidden = true; $('eyecard').hidden = false; eyeStage('ready'); eyeMsg('Lost sight of your eyes', 'Check the light and that your face is in the frame, then try again.'); return; } }
-  // eyes fixed on the middle while the head moves: teaches the fit to cancel head movement
-  pos(0, 0); $('eyetip').textContent = 'Keep looking at the dot and slowly turn your head: left, right, up, down.'; await wait(900); if (run !== eyeCal.run) return; await take(0, 0, -1, 6500); if (run !== eyeCal.run) return;
-  dot.hidden = true; $('eyetip').textContent = ''; $('eyecard').hidden = false; eyeFit(S); eyeStage('done');
+// shows dots one after another and gathers what the tracker sees at each. Resolves null if cancelled or your eyes were lost
+async function eyeDots(P, tip, first, ms) {
+  const run = ++eyeCal.run, S = [], dot = $('eyedot'), wait = ms => new Promise(r => setTimeout(r, ms)), gone = () => run !== eyeCal.run;
+  $('eyecard').hidden = true; dot.hidden = false; dot.classList.remove('go', 'run'); $('eyetip').textContent = tip;
+  for (const [i, [x, y, d = i, hold = ms, path]] of P.entries()) {
+    if (path) $('eyetip').textContent = 'Now follow the dot as it moves. Let your head move naturally.'; else if (d < 0) $('eyetip').textContent = 'Keep looking at the dot and slowly turn your head: left, right, up, down.'; // teaches the fit to cancel head movement
+    dot.style.left = (x + 1) * 50 + '%'; dot.style.top = (1 - y) * 50 + '%'; await wait(i ? 850 : first); if (gone()) return null;
+    const n0 = S.length, t0 = performance.now(), at = path && (u => path(clamp(u * 1000 / hold, 0, 1))); eyeCal.feed = (f, t) => { if (f && (f[8] + f[9]) / 2 < 0.75) S.push({ f, x, y, d, t: (t - t0) / 1000, path: at }); }; if (path) { dot.classList.add('run'); const go = () => { if (gone() || !eyeCal.feed) return; const q = at((performance.now() - t0) / 1000); dot.style.left = (q[0] + 1) * 50 + '%'; dot.style.top = (1 - q[1]) * 50 + '%'; requestAnimationFrame(go); }; go(); } else dot.classList.add('go');
+    while (!gone() && (performance.now() - t0 < hold || (S.length - n0 < 8 && performance.now() - t0 < 7000))) await wait(40);
+    if (gone()) return null; eyeCal.feed = null; dot.classList.remove('go', 'run');
+    if (S.length - n0 < 5) { dot.hidden = true; $('eyetip').textContent = ''; $('eyecard').hidden = false; eyeStage('ready'); eyeMsg('Lost sight of your eyes', 'Check the light and that your face is in the frame, then try again.'); return null; }
+  }
+  dot.hidden = true; $('eyetip').textContent = ''; $('eyecard').hidden = false; return S;
 }
-function eyeRecentre() { if (!gaze.live || !gaze.W) return; toast('Look at the middle of the screen…', 1.2); const A = []; setTimeout(() => { eyeCal.feed = f => { if (f && (f[8] + f[9]) / 2 < 0.4) { const b = eyeBasis(f); A.push([eyeDot(gaze.W[0], b), eyeDot(gaze.W[1], b)]); } }; }, 500); setTimeout(() => { eyeCal.feed = null; if (A.length > 4) { const m = i => A.map(a => a[i]).sort((p, q) => p - q)[A.length >> 1]; gaze.ox = clamp(-m(0), -0.6, 0.6); gaze.oy = clamp(-m(1), -0.6, 0.6); toast('Centred', 1); } }, 1200); }
+// five rows, back and forth and down, slowing at the turns so your eyes can stay on it
+const eyeSweep = u => { const r = Math.min(4, Math.floor(u * 5)), k = smooth(0, 1, u * 5 - r), e = lerp(u * 5 - r, k, 0.6), x = (r % 2 ? 1 - 2 * e : 2 * e - 1) * 0.92; return [x, 0.86 - 0.43 * (r + (r < 4 ? smooth(0.86, 1, u * 5 - r) : 0))]; };
+async function eyeCalibrate() {
+  eyeCal.how = 'eyes'; settings.eyeSteer = 'eyes';
+  const S = await eyeDots([[0, 0], [-0.9, 0.86], [0, 0.86], [0.9, 0.86], [0.9, 0], [0.45, -0.4], [0.9, -0.86], [0, -0.86], [-0.9, -0.86], [-0.9, 0], [-0.45, 0.4], [0, 0], [0, 0, -1, 5000], [-0.92, 0.86, -2, 14000, eyeSweep]], 'Look at the dot. Keep your head still.', 1400, 800);
+  if (S) { eyeFit(S); eyeStage('done'); }
+}
+// five dots bend a saved calibration to how you are sitting today
+function eyeAdjust(S) {
+  gaze.adj = null; const D = [...new Set(S.map(s => s.d))].map(d => { const T = S.filter(s => s.d === d), l = median(T.map(s => (s.f[8] + s.f[9]) / 2)), E = T.filter(s => (s.f[8] + s.f[9]) / 2 < l + 0.15).map(s => gazeRaw(s.f)); return [T[0].x, T[0].y, median(E.map(e => e[0])), median(E.map(e => e[1]))]; });
+  const line = (t, e) => { const n = D.length, mt = D.reduce((a, d) => a + d[t], 0) / n, me = D.reduce((a, d) => a + d[e], 0) / n, k = clamp(D.reduce((a, d) => a + (d[e] - me) * (d[t] - mt), 0) / (D.reduce((a, d) => a + (d[e] - me) ** 2, 0) || 1), 0.65, 1.5); return [mt - k * me, k]; };
+  const X = line(0, 2), Y = line(1, 3); gaze.adj = [...X, ...Y]; return D.reduce((a, d) => a + Math.hypot(X[0] + X[1] * d[2] - d[0], Y[0] + Y[1] * d[3] - d[1]) / 2, 0) / D.length;
+}
+async function eyeTouchUp() {
+  eyeCal.how = 'eyes'; settings.eyeSteer = 'eyes'; const S = await eyeDots([[0, 0], [-0.75, 0.7], [0.75, 0.7], [0.75, -0.7], [-0.75, -0.7]], 'Look at the dot. Keep your head still.', 900, 450); if (!S) return;
+  const e = eyeAdjust(S); if (e < 0.12) { gaze.err = Math.max(e, 0.05); eyeClose(true); toast('Eyes on. Press B while looking at the middle if it drifts', 3); } else { eyeStage('ready'); eyeMsg('That calibration no longer fits', 'The light or your seat has changed too much. Run the full calibration again.'); $('eye2').hidden = true; }
+}
+// steering by head: far steadier than webcam eye tracking, and only needs to know your resting pose
+async function eyeHeadCal() {
+  const S = await eyeDots([[0, 0]], 'Face the screen comfortably and look at the dot.', 1000, 1000); if (!S) return;
+  gaze.head0 = [median(S.map(s => s.f[3])), median(S.map(s => s.f[4]))]; gaze.browBase = median(S.map(s => s.f[10])); gaze.lid = [median(S.map(s => (s.f[8] + s.f[9]) / 2)), -0.2]; gaze.lidD = clamp(median(S.map(s => s.f[8] - s.f[9])), -0.25, 0.25); gaze.ox = gaze.oy = 0; gaze.err = 0.02;
+  eyeCal.how = 'head'; settings.eyeSteer = 'head'; eyeClose(true); toast('Turn your head a little to steer. Press B while facing the middle to reset', 3.5);
+}
+function eyeRecentre() {
+  if (!gaze.live || (!gaze.W && !eyeHead())) return; toast(eyeHead() ? 'Face the middle of the screen…' : 'Look at the middle of the screen…', 1.2); const A = [];
+  setTimeout(() => { eyeCal.feed = f => { if (f && (f[8] + f[9]) / 2 < 0.4) A.push(gazeRaw(f)); }; }, 500);
+  setTimeout(() => { eyeCal.feed = null; if (A.length > 4) { gaze.ox = clamp(-median(A.map(a => a[0])), -0.6, 0.6); gaze.oy = clamp(-median(A.map(a => a[1])), -0.6, 0.6); gaze.fx = null; toast('Centred', 1); } }, 1200);
+}
 
 const ramp = (cur, target, dt) => damp(cur, target, target === 0 ? 7 : 4.5, dt);
 let usingAim = false;
@@ -6717,7 +6816,7 @@ function readInput(dt) {
   if (settings.invert) p = -p;
   const manual = Math.abs(p) > 0.05 || Math.abs(r) > 0.05;
   const walking = bird.state === 'landed' && Math.abs(r) < 0.05; // W walks, the mouse still steers
-  if (gaze.live) { if (gazeSteer(dt)) dive = true; if (gaze.flap || gaze.save) flap = true; }
+  if (gaze.live) { if (gazeSteer(dt)) dive = true; if (gaze.browUp || gaze.beat || gaze.save) flap = true; }
   usingAim = (mouseMode() || gaze.live) && aim.engaged && (!manual || walking) && bird.state !== 'crashed';
   if (usingAim) { const a = autopilot(); r = a.r; p = bird.state === 'flying' ? a.p : walking ? p : 0; }
   else { aim.yaw = travel.yaw; aim.pitch = travel.pitch; }
@@ -7181,7 +7280,7 @@ function syncMenu() {
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
   document.querySelectorAll('.eyeset').forEach(e => { e.hidden = settings.control !== 'eyes'; }); $('eyebtn').hidden = isTouch;
   const kp = $('keys');
-  kp.innerHTML = settings.control === 'eyes' ? '<kbd>look</kbd> steer &nbsp; <kbd>stare at prey</kbd> lock on and dive &nbsp; <kbd>look at bottom edge</kbd> tuck<br><kbd>wink</kbd> dodge &nbsp; <kbd>Space</kbd> flap &nbsp; <kbd>B</kbd> re-centre &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> own move &nbsp; <kbd>Esc</kbd> menu' : mouseMode()
+  kp.innerHTML = settings.control === 'eyes' ? '<kbd>look</kbd> steer &nbsp; <kbd>stare at prey</kbd> lock on and dive &nbsp; <kbd>look steeply down</kbd> tuck<br><kbd>wink</kbd> dodge &nbsp; <kbd>look up</kbd> or <kbd>Space</kbd> flap &nbsp; <kbd>B</kbd> re-centre &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> own move &nbsp; <kbd>Esc</kbd> menu' : mouseMode()
     ? '<kbd>mouse</kbd> steer &nbsp; <kbd>Space</kbd> flap<br><kbd>right-click</kbd>/<kbd>Shift</kbd> tuck and strike<br><kbd>WASD</kbd> steer directly<br><kbd>N</kbd> nest &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu'
     : '<kbd>W</kbd><kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>Space</kbd> flap &nbsp; <kbd>Shift</kbd> tuck and strike<br><kbd>N</kbd> nest &nbsp; <kbd>[</kbd><kbd>]</kbd> speed &nbsp; <kbd>Esc</kbd> menu';
 }
@@ -7680,6 +7779,7 @@ function frame(now) {
   if (building) return;
   if (kc.active) { killCamFrame(dt); return; }
   if (HM.on) { hmFrame(dt, raw); return; }
+  if (!$('eye').hidden && !playing()) return; // nothing of the world shows behind the eye set-up, and the tracker needs the power
   clock += dt; gustT += dt;
   threat.who = null; threat.level = 0;
   if (playing()) {
@@ -7794,7 +7894,7 @@ function boot() {
       strike() { const d = strike(); wx.flash = 1; bolt.visible = true; return d; },
       farm: { cell: farmCell, count: () => FARM.uFT.value.image.data.filter((v, i) => i % 4 === 0 && v).length },
       falls, leafRun(sec) { for (let t = 0; t < sec; t += 0.033) { clock += 0.033; updateLeaves(0.033); } return leaves.filter(l => l.life > 0).length; },
-      gaze, eyeSample, eyeFit, eyeCal, readInput, updateHud, updateCamera,
+      gaze, eyeSample, eyeFit, eyeAdjust, eyeCal, eyeOpen, readInput, updateHud, updateCamera,
       birdMesh: () => birdMesh, footCam(v) { footCam = v; }, pose(inp, sec) { for (let t = 0; t < sec; t += 1 / 60) { this.sim(1 / 60, inp); clock += 1 / 60; updateBirdVisual(1 / 60); } },
       net, LOCK, qual, drawFrame: render, cloudSprites, VC: () => VC, bird, input, sunDir, renderer, sun, FOGC, obstacles, sfx, aim, settings, hunt, prey, raptors, surv, wx, terrainH, windAt, thermals, rings, get village() { return village; }, get nest() { return nest; }, lift, tut, get ringIdx() { return ringIdx; },
       get B() { return B; }, applySpecies, updatePrey, buildWorld, setWeather, updateWeather, updateRaptors, updateSurvival, toNest,
@@ -8531,7 +8631,7 @@ function abilKeys() { for (const [k, i] of [['skill', 0], ['rollL', 1], ['rollR'
 function hfInput(u, dt) {
   hfSpec(u.H.kind); const n = a => hkOn(a) ? 1 : 0, T = isTouch ? hT.on : null, held = HS.on || !playing(); bird.state = HFL.state; bird.q.copy(HFL.q); bird.pos.copy(u.pos); bird.vel.copy(u.vel); updateTravel();
   let p = n('fwd') - n('back') + (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0) + touchState.y, r = n('right') - n('left') + (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) + touchState.x; if (settings.invert) p = -p;
-  const spare = !Object.values(hkeys).includes('Mouse2'); let flap = hkOn('up') || !!T?.up || gaze.live && gaze.flap, dive = hkOn('boost') || spare && keys.has('Mouse2') || !!T?.boost;
+  const spare = !Object.values(hkeys).includes('Mouse2'); let flap = hkOn('up') || !!T?.up || gaze.live && (gaze.browUp || settings.eyeBeat === 'look' && gaze.ok && HM.lookPitch > 0.16), dive = hkOn('boost') || spare && keys.has('Mouse2') || !!T?.boost;
   if (T) { touchState.roll = !!T.roll; touchState.brake = !!T.down; touchState.skill = !!T.skill; touchState.zoom = !!T.zoom; }
   if (gaze.live && Math.abs(gaze.wink) > 0.16 && clock > gaze.winkCd && settings.eyeWink) { gaze.winkCd = clock + 1.2; doRoll(Math.sign(gaze.wink)); }
   if (held) { p = r = 0; flap = dive = false; }
