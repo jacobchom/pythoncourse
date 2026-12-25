@@ -1,7 +1,7 @@
 // views.js <outdir> <maps> <quality> <noon,sunset> : the same views every time, for before-and-after pictures. GAME_DIR picks the copy; compare two folders with vsheet.py
 const { launch, open } = require('./h.js'), fs = require('fs'); const [, , out, maps, q, tods] = process.argv; fs.mkdirSync(out, { recursive: true });
 (async () => { const b = await launch(), np = b.newPage.bind(b); b.newPage = async o => { const p = await np(o); await p.addInitScript(() => { let s = 12345; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }); return p; };
-  for (const m of maps.split(',')) { const p = await open(b, { quality: q, biome: m, tod: tods.split(',')[0] }, { width: 1000, height: 600 }, true); await p.addStyleTag({ content: 'body > *:not(canvas), .hud { visibility: hidden !important; }' });
+  for (const m of maps.split(',')) { const p = await open(b, { quality: q, holdUltra: true, biome: m, tod: tods.split(',')[0] }, { width: 1000, height: 600 }, true); await p.addStyleTag({ content: 'body > *:not(canvas), .hud { visibility: hidden !important; }' });
     for (const t of tods.split(',')) { await p.evaluate(t => window.__updraft.setSetting('tod', t), t);
       for (const [n, dx, dy, dz, yaw, pitch] of [['low', -90, 14, 0, 1.57, -0.05], ['wood', -420, 26, -640, 0.9, -0.12], ['mid', -500, 90, 500, 2.4, -0.2], ['high', -700, 420, -700, 0.785, -0.3]]) {
         await p.evaluate(async ({ dx, dy, dz, yaw, pitch }) => { const U = window.__updraft, v = U.village, x = v.x + dx, z = v.z + dz, y = Math.max(0, U.terrainH(x, z)) + dy; const b = U.bird; b.pos.set(x, y, z); b.vel.set(0, 0, 0); b.state = 'flying';

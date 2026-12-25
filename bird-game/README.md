@@ -161,3 +161,14 @@ Pause menu, Steering: Eyes (or "Fly with your eyes" on the start screen). Needs 
 - **Safety:** looks ahead for ground, trees, roofs, arches and floating islands and takes the nearest opening.
 - **Head steering:** "Steer with my head instead" needs one second of set-up and is steadier.
 - Tests: `tools/eye/README.txt`.
+
+## Speed and graphics levels
+- Levels: Ultra, High, Fast (`low`), Lite and Potato. Lite and Potato are built differently from the start (`LITE`, `POTATO` near the top of `index.html`), so switching to or from them reloads the page. `POTATO` also sets `LITE`.
+- Auto runs `speedTest()` once and keeps its pick in `updraft.auto`. `monitorQuality` steps down fast and up slowly; a step up that fails is not tried again. Lite and Potato are changed at the next visit, never in mid-flight. A level picked by hand never moves.
+- The speed test's limits are estimates. They have only been run on a computer without a graphics card.
+- Plants: `PF`, `pfFill` and `updateTreeLod` draw every nearby plant of a kind together and only those in view. Potato draws all far trees in one go (`PF.one`).
+- Birds are sewn into three skinned meshes (`sewBird`). Village parts are joined by `mergeStatic`; Potato paints them into one mesh per plot.
+- Meshes and textures give up their copy in memory once they are on the graphics card (`upOnly`, `upOnlyTex`), so don't read them back later.
+- Cloud pictures are baked: run `scripts/bake-clouds.js` after changing `scripts/clouds-march.js`.
+- Map building runs in 24 ms slices (`inSlices`); build steps may be generators.
+- The Debug panel has a 30-second benchmark with a Copy button.

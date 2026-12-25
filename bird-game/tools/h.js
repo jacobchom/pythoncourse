@@ -4,7 +4,7 @@ const GAME = process.env.GAME_DIR || require('path').join(__dirname, '..'), LIB 
 exports.launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 exports.open = async (browser, set = {}, vp = { width: 1000, height: 625 }, start = true, dir = GAME) => {
   const page = browser.newContext ? await browser.newPage({ viewport: vp }) : await browser.newPage(); const errs = []; page.errs = errs;
-  page.on('pageerror', e => errs.push('PE ' + e.message)); page.on('console', m => { if ((m.type() === 'error' || /THREE|shader/i.test(m.text())) && !/GPU stall|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 900)); });
+  page.on('pageerror', e => errs.push('PE ' + e.message)); page.on('console', m => { if ((m.type() === 'error' || /THREE|shader/i.test(m.text())) && !/GPU stall|Failed to load resource|KHR_parallel_shader_compile/.test(m.text())) errs.push(m.text().slice(0, 900)); });
   await page.route('**/*', r => { const u = new URL(r.request().url());
     if (u.host === 'cdn.jsdelivr.net') return r.fulfill({ path: LIB + u.pathname.replace('/npm/three@0.160.0', ''), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } });
     if (u.host === 'game.test') { const f = dir + (u.pathname === '/' ? '/index.html' : u.pathname); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: f.endsWith('.html') ? 'text/html' : 'application/octet-stream' }) : r.fulfill({ status: 404 }); }

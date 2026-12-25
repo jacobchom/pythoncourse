@@ -1,0 +1,16 @@
+island lite free {"menu":140,"ready":11865,"stall":5022,"start":[506,423408],"low":[480,441351],"high":[625,443651],"geos":297,"tex":612,"progs":56,"js":8.79,"frames":149,"allocKB":533,"heap":130}
+island low free {"menu":144,"ready":26442,"stall":11692,"start":[569,1298317],"low":[488,1212400],"high":[714,1481058],"geos":275,"tex":609,"progs":58,"js":8.82,"frames":148,"allocKB":157,"heap":333}
+island high free {"menu":144,"ready":29988,"stall":10864,"start":[762,2311634],"low":[755,3315987],"high":[871,2463174],"geos":308,"tex":617,"progs":112,"js":10.93,"frames":148,"allocKB":186,"heap":335}
+arctic lite free {"menu":154,"ready":11085,"stall":4241,"start":[350,355063],"low":[261,336029],"high":[395,359860],"geos":244,"tex":559,"progs":51,"js":6.5,"frames":150,"allocKB":414,"heap":122}
+arctic low free {"menu":149,"ready":24784,"stall":10525,"start":[399,1033138],"low":[295,859759],"high":[371,1077845],"geos":228,"tex":559,"progs":53,"js":11.48,"frames":137,"allocKB":115,"heap":312}
+arctic high free {"menu":214,"ready":31821,"stall":11197,"start":[560,1812798],"low":[457,2600317],"high":[449,1529282],"geos":277,"tex":566,"progs":101,"js":11.3,"frames":145,"allocKB":158,"heap":313}
+desert lite free {"menu":173,"ready":13112,"stall":4915,"start":[413,538720],"low":[352,513518],"high":[583,516302],"geos":332,"tex":562,"progs":51,"js":10.77,"frames":151,"allocKB":491,"heap":131}
+desert low free {"menu":169,"ready":26302,"stall":11627,"start":[437,1536895],"low":[344,1347672],"high":[367,1142103],"geos":304,"tex":553,"progs":50,"js":10.38,"frames":148,"allocKB":70,"heap":325}
+desert high free {"menu":159,"ready":32193,"stall":12590,"start":[604,2324823],"low":[531,3188668],"high":[455,1587075],"geos":341,"tex":561,"progs":97,"js":14.31,"frames":130,"allocKB":75,"heap":327}
+tropics lite free {"menu":184,"ready":15952,"stall":7105,"start":[364,407639],"low":[325,391861],"high":[714,548729],"geos":309,"tex":74,"progs":55,"js":14.2,"frames":134,"allocKB":665,"heap":130}
+tropics low free {"menu":178,"ready":28638,"stall":11477,"start":[435,1402389],"low":[319,1161558],"high":[656,1712819],"geos":263,"tex":54,"progs":55,"js":21.46,"frames":90,"allocKB":928,"heap":326}
+tropics high free {"menu":187,"ready":37983,"stall":15199,"start":[623,3145075],"low":[497,3601674],"high":[761,3156581],"geos":294,"tex":63,"progs":107,"js":11.41,"frames":147,"allocKB":931,"heap":327}
+island lite match {"menu":168,"ready":12976,"stall":5266,"start":[897,689789],"geos":395,"tex":622,"progs":58,"js":18.79,"frames":53,"allocKB":744,"heap":137}
+island low match {"menu":169,"ready":27412,"stall":11190,"start":[999,2008002],"geos":446,"tex":620,"progs":59,"js":13.25,"frames":77,"allocKB":806,"heap":348}
+island high match {"menu":139,"ready":35912,"stall":13764,"start":[1318,4281688],"geos":466,"tex":630,"progs":112,"js":20.05,"frames":43,"allocKB":159,"heap":347}
+ALLDONE

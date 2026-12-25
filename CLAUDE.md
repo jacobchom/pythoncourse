@@ -20,6 +20,7 @@ Run `bash tools/setup.sh` once per container and `export NODE_PATH=$(npm root -g
 - After any edit: `bash tools/syn.sh` (syntax, seconds).
 - Smallest useful test: `node reg.js lite` (also med, surv, sw, hunt, phone), `node net.js`, `node keys.js`.
 - Before a release: `bash rel.sh <frozen copy inside tools/> <outfile>`; speed against an older copy: `relq.sh <new> <old> <outfile>`.
+- Speed work: `node bench.js <map|all> <potato,lite,low,high> [match] [who]` (cost per frame), `load.js` (load time, run it alone), `maps5.js` (memory over map changes), `texleak.js`, `hot.js` (script time and throwaway memory), `objs.js` (biggest things drawn), `auto.js` (Auto quality and benchmark). Baseline: `tools/bench_v179.txt`. Pictures before and after: `views.js`, `birds.js`, `vsheet.py`.
 - Balance: `balq.sh <copy> <tag> <n> <seed>` then `python3 rates.py <tag>`. Aim for every hero at 47-53%.
 - `GAME_DIR=<folder>` tests another copy. "vertexColors" warnings are harmless. At most 2-3 browsers at once.
 
