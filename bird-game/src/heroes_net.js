@@ -66,7 +66,7 @@ function hnEvent(a, from) {
   if (!Array.isArray(a) || typeof a[0] !== 'string') return; const k = a[0], N = i => typeof a[i] === 'number' && isFinite(a[i]) ? a[i] : 0;
   if (k === 'm') { if (from !== HN.refPeer || !Object.hasOwn(HMODEV, a[1])) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }
   if (k === 'x') { const p = hnG(a.slice(1, 4)); if (!p) return; let b = null, bd = 6; for (const s of HM.shots) if (s.k === 'mine' && !s.u.own && s.p.distanceTo(p) < bd) { bd = s.p.distanceTo(p); b = s; } if (b) { HM.shots.splice(HM.shots.indexOf(b), 1); hmEv('impact', { k: 'mine', p, n: HV(0, 1, 0), kind: 'air', team: b.team }); } return; }
-  if (k === 'y') { const u = hnUnit(N(1)); if (u && !u.own && hnOwns(from, u)) HM.mode?.netLet?.(u, a); return; }
+  if (k === 'j') { const u = hnUnit(N(1)); if (u && !u.own && hnOwns(from, u)) HM.mode?.netLet?.(u, a); return; }
   if (k === 'g') { const p = HM.packs[N(1)]; if (p && p.t <= 0) { p.t = p.big ? 20 : 12; hmEv('pack', { p, on: false, u: null }); } return; }
   const u = hnUnit(N(1)); if (!u) return; const s = 'hlbzd'.includes(k) ? hnUnit(N(2)) : null; if ('hlbzd'.includes(k) && (!s || s.own || !hnOwns(from, s))) return; if (s && HN.host) pkSeen(k, u, s, a); // the referee counts towards upgrades
   if ('hlbzdpircv'.includes(k) && k !== 'v') { // things done to one of my birds

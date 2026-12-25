@@ -3025,6 +3025,19 @@ function buildGrounds() {
 
 // home nest: a rock stack near the village. Perch on it to rest, warm up and heal; you respawn here.
 const nest = new THREE.Vector3();
+// the woven part of a nest, k times life size. Also used by the Egg heist nests
+function nestBowl(grp, H, R, k = 1, N = LITE ? 90 : 330) {
+  const list = [], q = Math.pow(k, 0.7), put = (r0, y0, len, th, hex, lean, bow) => { const a = R() * 6.283, off = 1.15 + R() * 0.5, g = new THREE.CylinderGeometry(th * q * 0.55, th * q, len * k, 4, 3), P = g.attributes.position, c = new THREE.Color(hex).multiplyScalar(0.6 + R() * 0.7), C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const t = P.getY(i) / (len * k); P.setX(i, P.getX(i) - t * t * bow * len * k); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); g.rotateX(Math.PI / 2 + (R() - 0.5) * lean).rotateZ((R() - 0.5) * lean).rotateY((R() - 0.5) * 0.55).translate(r0 * k, H + y0 * k, 0).rotateY(a); list.push(g); };
+  for (let i = 0; i < N; i++) { const t = R(), r = 1.0 + t * 0.55 + R() * 0.45; put(r, -0.05 + t * 0.72 + R() * 0.1, 0.9 + R() * 1.3, 0.018 + R() * 0.03, [0x6b5842, 0x7d6b55, 0x8d8172, 0x54432f][i % 4], 0.5, 0.35); }
+  for (let i = 0; i < N * 0.8; i++) { const r = Math.sqrt(R()) * 1.05; put(r, 0.04 + r * r * 0.32 + R() * 0.05, 0.35 + R() * 0.5, 0.008 + R() * 0.006, [0xb59f6a, 0xa08a58, 0xc4b283][i % 3], 0.3, 0.5); }
+  const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); m.castShadow = m.receiveShadow = true; grp.add(m);
+  const bed = new THREE.Mesh(new THREE.CircleGeometry(1.25 * k, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a6a48, roughness: 1 })); bed.position.y = H + 0.06 * k; bed.receiveShadow = true; grp.add(bed);
+}
+// a speckled egg, 1 across at the waist
+function eggGeo() {
+  const eg = new THREE.SphereGeometry(1, 18, 14), EP = eg.attributes.position, EC = new Float32Array(EP.count * 3); for (let i = 0; i < EP.count; i++) { const y = EP.getY(i), q = 1 - 0.12 * y; EP.setXYZ(i, EP.getX(i) * q, y * 1.28, EP.getZ(i) * q); const k = smooth(0.5, 0.62, vn3(EP.getX(i) * 7, y * 7, EP.getZ(i) * 7)); EC[i * 3] = lerp(0.6, 0.2, k); EC[i * 3 + 1] = lerp(0.36, 0.08, k); EC[i * 3 + 2] = lerp(0.22, 0.035, k); } eg.setAttribute('color', new THREE.BufferAttribute(EC, 3)); eg.computeVertexNormals(); return eg;
+}
 function buildNest() {
   if (LITE) seekRand(0, village.drawn()); else village.skip = village.drawn();
   let best = null, bestS = -Infinity;
@@ -3050,15 +3063,9 @@ function buildNest() {
     for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), z = Q.getZ(i), r = Math.hypot(x, z), w = smooth(1.2, 2.4, r); Q.setY(i, H - 0.02 + w * ((vn3(x * 0.9 + 5, 3, z * 0.9) - 0.45) * 0.55 + (vn3(x * 3, 7, z * 3) - 0.5) * 0.2) - 1.1 * smooth(2.7, 3.9, r)); const k = 0.75 + 0.35 * vn3(x * 2, 1, z * 2), ws = smooth(0.5, 0.75, vn3(x * 1.6, 8, z * 1.6)) * 0.55; D[i * 3] = lerp(base.r * k, 0.72, ws); D[i * 3 + 1] = lerp(base.g * k, 0.71, ws); D[i * 3 + 2] = lerp(base.b * k, 0.67, ws); }
     cap.setAttribute('color', new THREE.BufferAttribute(D, 3)); cap.computeVertexNormals(); const cm = new THREE.Mesh(cap, rock); cm.receiveShadow = true; grp.add(cm);
   }
-  { // sticks laid round and round into a bowl, then a lining of dry grass
-    const list = [], put = (r0, y0, len, th, hex, lean, bow) => { const a = R() * 6.283, off = 1.15 + R() * 0.5, g = new THREE.CylinderGeometry(th * 0.55, th, len, 4, 3), P = g.attributes.position, c = new THREE.Color(hex).multiplyScalar(0.6 + R() * 0.7), C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const t = P.getY(i) / len; P.setX(i, P.getX(i) - t * t * bow * len); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
-      g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); g.rotateX(Math.PI / 2 + (R() - 0.5) * lean).rotateZ((R() - 0.5) * lean).rotateY((R() - 0.5) * 0.55).translate(r0, y0, 0).rotateY(a); list.push(g); };
-    const N = LITE ? 90 : 330; for (let i = 0; i < N; i++) { const t = R(), r = 1.0 + t * 0.55 + R() * 0.45; put(r, H - 0.05 + t * 0.72 + R() * 0.1, 0.9 + R() * 1.3, 0.018 + R() * 0.03, [0x6b5842, 0x7d6b55, 0x8d8172, 0x54432f][i % 4], 0.5, 0.35); }
-    for (let i = 0; i < N * 0.8; i++) { const r = Math.sqrt(R()) * 1.05; put(r, H + 0.04 + r * r * 0.32 + R() * 0.05, 0.35 + R() * 0.5, 0.008 + R() * 0.006, [0xb59f6a, 0xa08a58, 0xc4b283][i % 3], 0.3, 0.5); }
-    const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); m.castShadow = m.receiveShadow = true; grp.add(m);
-    const bed = new THREE.Mesh(new THREE.CircleGeometry(1.25, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a6a48, roughness: 1 })); bed.position.y = H + 0.06; bed.receiveShadow = true; grp.add(bed);
-    const eg = new THREE.SphereGeometry(1, 18, 14), EP = eg.attributes.position, EC = new Float32Array(EP.count * 3); for (let i = 0; i < EP.count; i++) { const y = EP.getY(i), q = 1 - 0.12 * y; EP.setXYZ(i, EP.getX(i) * q, y * 1.28, EP.getZ(i) * q); const k = smooth(0.5, 0.62, vn3(EP.getX(i) * 7, y * 7, EP.getZ(i) * 7)); EC[i * 3] = lerp(0.6, 0.2, k); EC[i * 3 + 1] = lerp(0.36, 0.08, k); EC[i * 3 + 2] = lerp(0.22, 0.035, k); } eg.setAttribute('color', new THREE.BufferAttribute(EC, 3)); eg.computeVertexNormals();
-    const em = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }); for (let k = 0; k < 3; k++) { const e = new THREE.Mesh(eg, em); e.scale.setScalar(0.065); e.position.set(0.55 + Math.cos(k * 2.1) * 0.075, H + 0.2, 0.3 + Math.sin(k * 2.1) * 0.075); e.rotation.set(1.2 + k * 0.3, k * 2, 0.3); e.castShadow = true; grp.add(e); }
+  { // sticks laid round and round into a bowl, a lining of dry grass, and three eggs
+    nestBowl(grp, H, R);
+    const eg = eggGeo(), em = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }); for (let k = 0; k < 3; k++) { const e = new THREE.Mesh(eg, em); e.scale.setScalar(0.065); e.position.set(0.55 + Math.cos(k * 2.1) * 0.075, H + 0.2, 0.3 + Math.sin(k * 2.1) * 0.075); e.rotation.set(1.2 + k * 0.3, k * 2, 0.3); e.castShadow = true; grp.add(e); }
   }
   grp.position.copy(best); grp.position.y -= 1;
   world.add(grp);
@@ -8848,15 +8855,15 @@ HM.PK = Object.assign(PK, { PERKS, pick: pkPick, open: pkOpen, reset: pkReset, u
 // ================================================================ HERO MODE: Egg heist. Three eggs in each nest: take theirs, carry them home, keep your own
 // The referee page owns every egg (who has it, where it lies, how long it waits); other pages read that from state() and work out what to announce.
 // Where the nests stand, in metres from the village: [Azure's, Ember's]
-const ENEST = { island: [[0, 0], [0, 0]], desert: [[0, 0], [0, 0]], arctic: [[0, 0], [0, 0]], tropics: [[0, 0], [0, 0]] };
-const EGG = { reach: 3.5, take: 0.6, slow: 0.85, back: 15, home: 5.5, let: 0.6, need: 3, time: 480, extra: 90 }; // metres and seconds
+const ENEST = { island: [[-10, 240], [10, -240]], desert: [[-135, -189], [135, 189]], arctic: [[-206, -97], [206, 97]], tropics: [[122, -152], [-122, 152]] };
+const EGG = { reach: 4.5, take: 0.3, slow: 0.85, back: 15, home: 5.5, let: 0.6, need: 3, time: 480, extra: 90 }; // metres and seconds
 const EST = { home: 0, held: 1, down: 2, won: 3 }; // where an egg can be
-HTUNE.eggs = {};
+HTUNE.eggs = { hush: 0.66, patch: 1.42, bastille: 1.08, ironclaw: 0.96 }; // measured, as for the other modes
 const _eg1 = HV(), _eg2 = HV();
 // the solid foot of a nest: a stump of rock on the highest ground or rock surface at that spot
 function nestSpot([x, z], t) { x += HM.C.x; z += HM.C.z; let lo = 1e9, hi = -1e9; for (let i = 0; i < 13; i++) { const r = i ? i < 5 ? 2 : 3.6 : 0, a = i * 1.5708 + (i > 4 ? i * 0.3927 : 0), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = Math.max(landTop(X, 1e4, Z), hmGround(X, Z)); lo = Math.min(lo, y); hi = Math.max(hi, y); } const top = hi + 1.4; return { t, x, z, base: lo - 1.2, top, p: HV(x, top + 0.5, z) }; }
 HMODES.eggs = (hero, o = {}) => {
-  arenaSetup(); const N = ENEST[biomeBuilt].map(nestSpot); for (const n of N) AR.extra.push({ x: n.x, z: n.z, r: 3.7, base: n.base, top: n.top, kind: 'nest', st: 0 }); buildArenaGrid(HM.C, HM.R + 60);
+  arenaSetup(); const swap = HM.rnd() < 0.5, spots = () => { const L = ENEST[biomeBuilt]; return [0, 1].map(t => nestSpot(L[M_swap ? 1 - t : t], t)); }; let M_swap = swap; const N = spots(); // who has which end is drawn by lot for (const n of N) AR.extra.push({ x: n.x, z: n.z, r: 3.7, base: n.base, top: n.top, kind: 'nest', st: 0 }); buildArenaGrid(HM.C, HM.R + 60);
   HM.packs = HM.packs.filter(p => N.every(n => p.pos.distanceTo(n.p) > 26)); // no health pack within a nest's own fight
   const E = []; for (const t of [0, 1]) for (let k = 0; k < 3; k++) E.push({ i: E.length, t, k, st: EST.home, u: null, p: HV(), v: 0, tm: 0, lock: null, lockT: 0 });
   // eggs lie in a ring; eggs brought in lie outside the nest's own
@@ -8864,14 +8871,14 @@ HMODES.eggs = (hero, o = {}) => {
   const say = (k, d) => hmEv(k, d), left = t => { let n = 0; for (const e of E) if (e.t === t && e.st === EST.home) n++; return n; };
   // the one place an egg changes hands, so that u.carry always agrees with e.u
   const put = (e, st, u = null) => { if (e.u && e.u.carry === e) e.u.carry = null; e.st = st; e.u = u; if (u) { u.carry = e; u.rush = 0; u.eggT = u.letT = 0; e.p.copy(u.pos); } else if (st === EST.home || st === EST.won) slot(e, e.p); };
-  const M = HM.mode = { id: 'eggs', name: 'Egg heist', N, E, need: o.score || EGG.need, time: o.time || EGG.time, ready: 5, spawn: u => { if (u.carry) M.let(u); u.job = null; return baseSpawn(u); }, nearBase: u => !u.carry && nearBase(u), respawn: () => 6, frozen: () => M.ready > 0, slot, left, n: { up: [0, 0], down: 0, back: 0, timed: 0, won: [0, 0] },
+  const M = HM.mode = { id: 'eggs', swap, name: 'Egg heist', N, E, need: o.score || EGG.need, time: o.time || EGG.time, ready: 5, spawn: u => { if (u.carry) M.let(u); u.job = null; return baseSpawn(u); }, nearBase: u => !u.carry && nearBase(u), respawn: () => 6, frozen: () => M.ready > 0, slot, left, n: { up: [0, 0], down: 0, back: 0, timed: 0, won: [0, 0] },
     speedK: u => u.carry ? EGG.slow : 1,
     // ---- letting go: knocked out, sent back to base, or on purpose
     drop(e, at, by) {
       const u = e.u; put(e, EST.down); e.p.copy(at || u.pos); e.v = 0; e.tm = EGG.back; e.lock = by || null; e.lockT = by ? 1.2 : 0; const p = e.p, dx = p.x - HM.C.x, dz = p.z - HM.C.z, r = Math.hypot(dx, dz), m = HM.R - 8; if (r > m) { p.x = HM.C.x + dx / r * m; p.z = HM.C.z + dz / r * m; } // never out of reach past the edge
       p.y = Math.min(Math.max(p.y, hmGround(p.x, p.z) + 0.5), HM.C.y + HM.ceil); if (landD(p.x, p.y, p.z) < 0.8) { p.y = Math.max(landTop(p.x, 1e4, p.z), hmGround(p.x, p.z)) + 0.6; } M.n.down++; say('eggDown', { e, u });
     },
-    let(u, on) { const e = u.carry; if (!e) return; if (HM.guest) { hnEmit(['y', u.sid, hr1(u.pos.x), hr1(u.pos.y), hr1(u.pos.z)]); return; } M.drop(e, u.pos.clone(), on ? u : null); },
+    let(u, on) { const e = u.carry; if (!e) return; if (HM.guest) { hnEmit(['j', u.sid, hr1(u.pos.x), hr1(u.pos.y), hr1(u.pos.z)]); return; } M.drop(e, u.pos.clone(), on ? u : null); },
     netLet(u, a) { if (HM.guest || !u || !u.carry) return; const p = hnG(a.slice(2, 5)); M.drop(u.carry, p && p.distanceTo(u.carry.p) < 60 ? p : u.carry.p.clone(), u); }, // another page says its bird let go
     onKo(t) { if (!HM.guest && t.carry) M.drop(t.carry, t.pos.clone()); },
     win(e, u) { const t = u.team; put(e, EST.won); HM.score[t]++; M.n.won[t]++; u.eggs = (u.eggs || 0) + 1; charge(u, u.H.ult.cost * 0.15); say('eggHome', { e, u, t }); if (HM.score[t] >= M.need || M.time <= 0) finish(t); },
@@ -8897,9 +8904,11 @@ HMODES.eggs = (hero, o = {}) => {
     // ---- where a bird should go. For a person this is also the diamond on the arena map
     goal(u) { return eggGoal(M, u); }, bot: (u, best) => eggBot(M, u, best), windV: u => { u.rush = 13; return HRUSH; },
     // ready, clock, score, then every egg: 0 | 1 who | 2 x y z seconds | 3
-    state: () => { const s = [hr1(M.ready), hr1(M.time), HM.score[0], HM.score[1]]; for (const e of E) { s.push(e.st); if (e.st === EST.held) s.push(e.u.sid); else if (e.st === EST.down) s.push(hr1(e.p.x), hr1(e.p.y), hr1(e.p.z), hr1(e.tm)); } return s; },
+    state: () => { const s = [hr1(M.ready), hr1(M.time), HM.score[0], HM.score[1]]; for (const e of E) { s.push(e.st); if (e.st === EST.held) s.push(e.u.sid); else if (e.st === EST.down) s.push(hr1(e.p.x), hr1(e.p.y), hr1(e.p.z), hr1(e.tm)); } s.push(M.swap ? 9 : 8); return s; },
+    // the referee drew the other ends: move the nests, the banners and my own birds
+    ends(w) { M.swap = M_swap = w; const L = spots(); L.forEach((n, t) => Object.assign(N[t], n)); for (const e of E) if (e.st === EST.home || e.st === EST.won) slot(e, e.p); if (HSET.g) { HG.remove(HSET.g); HSET.g = null; } gateCols(); if (M.ready > 0) for (const u of HM.units) if (u.own) { const q = u.ult, h = u.hero; spawnUnit(u); if (u.hero === h) u.ult = q; } },
     load(s) {
-      if (s.length < 10) return; const first = !M.seen; M.seen = true; if (Math.abs(M.ready - s[0]) > 0.5) M.ready = s[0]; if (M.time > 0 && s[1] <= 0 && s[2] === s[3] && !first) say('eggLast', {}); M.time = s[1]; HM.score = [clamp(s[2] | 0, 0, 9), clamp(s[3] | 0, 0, 9)];
+      if (s.length < 10) return; const w = s.at(-1); if (w === 8 || w === 9) { if ((w === 9) !== M.swap) M.ends(w === 9); } const first = !M.seen; M.seen = true; if (Math.abs(M.ready - s[0]) > 0.5) M.ready = s[0]; if (M.time > 0 && s[1] <= 0 && s[2] === s[3] && !first) say('eggLast', {}); M.time = s[1]; HM.score = [clamp(s[2] | 0, 0, 9), clamp(s[3] | 0, 0, 9)];
       let i = 4; for (const e of E) { const st = s[i++], old = e.st, ou = e.u; let u = null; if (st === EST.held) { u = hnUnit(s[i++]); if (!u) continue; } if (st === EST.down) { const x = s[i], y = s[i + 1], z = s[i + 2], tm = s[i + 3]; i += 4; if (!(tm >= 0)) continue; if (old !== st) put(e, st); e.p.set(clamp(x, HM.C.x - 700, HM.C.x + 700), clamp(y, -200, 900), clamp(z, HM.C.z - 700, HM.C.z + 700)); e.tm = Math.min(tm, EGG.back); if (old !== st && !first) say('eggDown', { e, u: ou }); continue; }
         if (st === old && u === ou || !(st >= 0 && st <= 3)) continue; put(e, st, u); if (first) continue; if (st === EST.held) say('eggUp', { e, u, nest: old === EST.home }); else if (st === EST.home) say('eggBack', { e, u: null }); else if (st === EST.won) say('eggHome', { e, u: ou, t: 1 - e.t }); }
     },
@@ -8988,7 +8997,7 @@ function eggDraw(M, cx, project, T) {
   if (M.left(b)) eggMark(cx, project, T, th.p, 4.5, css(b), { nest: String(M.left(b)), txt: me.carry ? '' : 'Take an egg', faint: !!me.carry });
   for (const e of M.E) if (e.st === EST.down) eggMark(cx, project, T, e.p, 1.6, css(e.t), { txt: e.t === a ? 'Save it' : 'Pick it up', ring: e.tm / EGG.back, big: true }); else if (e.st === EST.held && e.u && e.u !== me) eggMark(cx, project, T, e.u.pos, 1.9 * e.u.H.scale, css(e.t), { txt: e.t === a ? 'Stop them' : 'Guard them', big: e.t === a, ring: e.t === a && Math.sin(clock * 8) > 0 ? 1 : 0, ringCol: '#ff5a4a' });
   if (me.alive && me.eggT > 0.02 && !me.carry) { const x = T.W / 2, y = T.H / 2, k = Math.min(1, me.eggT / EGG.take); cx.lineWidth = 9; cx.strokeStyle = 'rgba(8,14,22,.5)'; cx.beginPath(); cx.arc(x, y, 44, 0, 7); cx.stroke(); cx.lineWidth = 5; cx.strokeStyle = css(b); cx.beginPath(); cx.arc(x, y, 44, -1.571, -1.571 + 6.283 * k); cx.stroke(); T.text('Taking an egg', x, y + 70, T.F, '#ffffff'); }
-  if (me.carry && me.alive) T.text(me.letT > 0.12 ? 'Letting go...' : me.cmd.fire ? 'No guns while you carry an egg' : `${isTouch ? 'Hold the talon button' : 'Hold ' + hkName(hkeys.melee)} to let go`, T.W / 2, T.H * 0.735, T.F, me.cmd.fire && !(me.letT > 0.12) ? '#ffcf5a' : '#ffffff');
+  if (me.carry && me.alive) T.text(me.letT > 0.12 ? 'Letting go...' : me.cmd.fire ? 'No guns while you carry an egg' : `${isTouch ? 'Hold the talon button' : 'Hold ' + hkName(hkeys.melee)} to let go`, T.W / 2, T.H * 0.685, T.F, me.cmd.fire && !(me.letT > 0.12) ? '#ffcf5a' : '#ffffff');
 }
 function eggMap(M, g, X, Y, col) {
   const on = Math.sin(clock * 9) > -0.3; for (const n of M.N) { g.beginPath(); g.arc(X(n.p), Y(n.p), 9, 0, 7); g.fillStyle = 'rgba(12,20,29,.8)'; g.fill(); g.lineWidth = 3; g.strokeStyle = col(n.t); g.stroke(); g.fillStyle = '#fff'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText(String(M.left(n.t)), X(n.p), Y(n.p) + 4.5); }
@@ -9954,7 +9963,7 @@ function hnEvent(a, from) {
   if (!Array.isArray(a) || typeof a[0] !== 'string') return; const k = a[0], N = i => typeof a[i] === 'number' && isFinite(a[i]) ? a[i] : 0;
   if (k === 'm') { if (from !== HN.refPeer || !Object.hasOwn(HMODEV, a[1])) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }
   if (k === 'x') { const p = hnG(a.slice(1, 4)); if (!p) return; let b = null, bd = 6; for (const s of HM.shots) if (s.k === 'mine' && !s.u.own && s.p.distanceTo(p) < bd) { bd = s.p.distanceTo(p); b = s; } if (b) { HM.shots.splice(HM.shots.indexOf(b), 1); hmEv('impact', { k: 'mine', p, n: HV(0, 1, 0), kind: 'air', team: b.team }); } return; }
-  if (k === 'y') { const u = hnUnit(N(1)); if (u && !u.own && hnOwns(from, u)) HM.mode?.netLet?.(u, a); return; }
+  if (k === 'j') { const u = hnUnit(N(1)); if (u && !u.own && hnOwns(from, u)) HM.mode?.netLet?.(u, a); return; }
   if (k === 'g') { const p = HM.packs[N(1)]; if (p && p.t <= 0) { p.t = p.big ? 20 : 12; hmEv('pack', { p, on: false, u: null }); } return; }
   const u = hnUnit(N(1)); if (!u) return; const s = 'hlbzd'.includes(k) ? hnUnit(N(2)) : null; if ('hlbzd'.includes(k) && (!s || s.own || !hnOwns(from, s))) return; if (s && HN.host) pkSeen(k, u, s, a); // the referee counts towards upgrades
   if ('hlbzdpircv'.includes(k) && k !== 'v') { // things done to one of my birds
