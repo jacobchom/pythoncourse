@@ -239,8 +239,8 @@ Win rate in %. Limits: 45 to 55 overall, 43 to 57 in a mode. Sides: 539 to 551, 
 
 ![Low health, a teammate's warning, the knockout screen](report/v177_feel.jpg)
 
-**Tests:** all five checked on a desk and in a small window, 0 failed. Online with four simulated players on two maps: the same bird is at most 0.37 m apart between pages, nothing dropped or refused. @@CHK
-@@SPD
+**Tests:** all five checked on a desk and in a small window, 0 failed. Online with four simulated players on two maps: the same bird is at most 0.37 m apart between pages, nothing dropped or refused. 14 usual checks passed, and four maps load in Ultra, High and Lite with no page errors.
+**Speed against version 176 (Lite, average of both orders):** Green isle 0.89 ground, 0.99 cliff; Red canyon 0.93 ground, 0.98 cliff. Fight against Free flight: 1.03 and 0.84 Lite, 0.98 High.
 **What the break-it pass found and I fixed**
 - The knockout tip box was as wide as the screen allowed instead of fitting its words.
 - In a small window the round map covered the health readout.
