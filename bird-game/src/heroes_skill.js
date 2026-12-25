@@ -10,7 +10,7 @@ const LANES = {
 };
 function laneList() {
   if (SKL.key === biomeBuilt) return SKL.L; SKL.key = biomeBuilt; SKL.L = []; if (SKL.mesh) { scene.remove(SKL.mesh); SKL.mesh.geometry.dispose(); SKL.mesh = null; } const [ox, oz] = LAND_AT[biomeBuilt] || [0, 0];
-  for (const o of LANES[biomeBuilt] || []) { const c = new THREE.CatmullRomCurve3(o.p.map(([x, z, y]) => HV(x + ox, y, z + oz))), n = Math.ceil(c.getLength() / 4), len = c.getLength(), P = [], T = [], R = []; let b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (const o of [...LANES[biomeBuilt] || [], ...HM.range && CRS.lane ? [CRS.lane] : []]) { const c = new THREE.CatmullRomCurve3(o.p.map(([x, z, y]) => o.abs ? HV(x, y, z) : HV(x + ox, y, z + oz))), n = Math.ceil(c.getLength() / 4), len = c.getLength(), P = [], T = [], R = []; let b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (let i = 0; i <= n; i++) { const t = c.getUtoTmapping(i / n), p = c.getPoint(t), k = t * (o.p.length - 1), j = Math.min(Math.floor(k), o.p.length - 2), r = lerp(o.p[j][3], o.p[j + 1][3], k - j); P.push(p); T.push(c.getTangent(t)); R.push(r); b = [Math.min(b[0], p.x - r), Math.min(b[1], p.y - r), Math.min(b[2], p.z - r), Math.max(b[3], p.x + r), Math.max(b[4], p.y + r), Math.max(b[5], p.z + r)]; }
     SKL.L.push({ i: SKL.L.length, name: o.n, v: o.v || SKL.V, P, T, R, n, len, ds: len / n, b }); }
   return SKL.L;
