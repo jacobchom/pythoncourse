@@ -41,10 +41,20 @@ function tmFx(d) {
 }
 function tmLine(u, s) { const e = $('hteam'); if (!e) return; const r = document.createElement('div'), b = document.createElement('b'); b.textContent = u === HM.me ? 'You' : u.name; b.style.color = HTEAMS[u.team].css; r.append(b, ' ' + s); e.append(r); while (e.children.length > 4) e.firstChild.remove(); setTimeout(() => r.remove(), 5000); }
 function tmSounds() { const K = HSND.kinds, n = (o, t, f, d, g) => { const s = o.context.createOscillator(), a = o.context.createGain(); s.type = 'triangle'; s.frequency.value = f; a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, t + 0.006); a.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(a).connect(o); s.start(t); s.stop(t + d + 0.02); }; K.tpFoe = (o, t) => { n(o, t, 988, 0.12, 0.22); n(o, t + 0.09, 740, 0.2, 0.22); }; K.tpGo = (o, t) => { n(o, t, 587, 0.14, 0.2); n(o, t + 0.1, 880, 0.26, 0.2); }; }
+// computer teammates speak up by themselves: one call every few seconds at most, and only things worth knowing
+const TC = { t: 0, next: 0, who: {} };
+function tmCalls(dt) {
+  if ((TC.t -= dt) > 0) return; TC.t = 0.4; const me = HM.me; if (!me || HM.over || HM.range || HM.t < 6 || HM.mode?.ready > 0) return; if (HM.t < TC.last) { TC.next = 0; TC.who = {}; } TC.last = HM.t; if (HM.t < TC.next) return;
+  const may = (u, k, gap) => { const i = u.id + k; if (HM.t - (TC.who[i] ?? -99) < gap) return false; TC.who[i] = HM.t; TC.next = HM.t + 5; return true; }, B = HM.units.filter(q => (q.bot || !q.own && !q.peer) && q !== me && q.alive && q.team === me.team);
+  // someone is coming at you from outside your view, and a teammate can see them
+  if (me.alive) { const f = aimVec(me, HV()), v = HV(); for (const e of HM.units) if (e.alive && foes(e, me) && !veiled(e)) { v.subVectors(e.pos, me.pos); const d = v.length(); if (d > 75 || v.dot(f) / d > 0.35 || aimVec(e, HV()).dot(v) / d > -0.9) continue; const w = B.find(b => b.pos.distanceTo(e.pos) < 150 && hmSees(b.pos, e.pos)); if (w && may(w, 'behind', 14)) { TP.list = TP.list.filter(q => q.u !== w); TP.list.push({ u: w, k: 'foe', p: e.pos.clone(), t: e, at: HM.t, life: 4 }); HSND.play('tpFoe', null, 0.9); tmLine(w, v.dot(f) < 0 ? 'Behind you!' : 'Beside you!'); return; } } }
+  for (const u of B) { if (u.carry && may(u, 'egg', 25)) { HSND.play('tpGo', null, 0.7); tmLine(u, 'I have an egg. Cover me'); return; } if (frac(u) < 0.3 && u.hurtT < 2 && may(u, 'hurt', 30)) { tmLine(u, 'Hurt. Falling back'); return; } }
+  for (const u of B) if (u.ult >= u.H.ult.cost && u.pos.distanceTo(me.pos) < 160 && may(u, 'ult', 60)) { tmLine(u, `${u.H.ult.name} is ready`); return; }
+}
 // every frame: the ping key or button. A tap says what you are looking at, holding it opens the ring
 function tmFrame(dt) {
   if (!$('hteam')) { const e = document.createElement('div'); e.id = 'hteam'; e.setAttribute('role', 'log'); $('hh').append(e); tmSounds(); } FX.tping ??= tmFx; if (TP.ans && clock > TP.ans.at) { const a = TP.ans; TP.ans = null; if (a.u.alive && a.u.team === HM.me?.team) tmLine(a.u, a.s); }
-  const u = HM.me, on = !!u && !HM.over && !HM.menu && !HS.on && playing() && (hkOn('ping') || hT.on.ping); if (on && !TP.was) { TP.hold = 0; TP.x = TP.y = 0; } if (on) { TP.hold += dt; if (TP.hold > 0.28) TP.ring = true; }
+  if (!HM.sim && playing()) tmCalls(dt); const u = HM.me, on = !!u && !HM.over && !HM.menu && !HS.on && playing() && (hkOn('ping') || hT.on.ping); if (on && !TP.was) { TP.hold = 0; TP.x = TP.y = 0; } if (on) { TP.hold += dt; if (TP.hold > 0.28) TP.ring = true; }
   if (!on && TP.was) { const live = !!u && !HM.over && playing() && !HM.menu; if (live) { const k = TP.ring ? tmPick() : null; let ok = true; if (k) ok = tmCall(u, k); else if (!TP.ring || !isTouch) { const m = tmMean(u); ok = tmPing(u, m.k, m.p, m.t); } if (!ok) HSND.play('tick', null, 0.6); } TP.ring = false; } TP.was = on;
 }
 const tmPick = () => Math.hypot(TP.x, TP.y) < 26 ? null : TPR[Math.abs(TP.x) > Math.abs(TP.y) ? TP.x > 0 ? 1 : 3 : TP.y < 0 ? 0 : 2];

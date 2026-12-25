@@ -138,7 +138,7 @@ addEventListener('keydown', e => { // while a trial is on, R flies it again inst
 // ---------------------------------------------------------------- the run
 function trialGo(idx) {
   if (TR.map !== biomeBuilt) trPlace(); const c = TR.courses[idx]; if (!c || HM.on || building) return; const G = c.G[0], yaw = Math.atan2(G.n.x, G.n.z);
-  carryClear(); hunt.target = null; LOCK.on = false; LOCK.t = 0; LOCK.who = null; gazeRelease(0.8); if (tut.active) { tut.active = false; $('coach').hidden = true; } kc.pend = null; kc.buf.length = 0;
+  toastTimer = 0; $('toast').style.opacity = 0; carryClear(); hunt.target = null; LOCK.on = false; LOCK.t = 0; LOCK.who = null; gazeRelease(0.8); if (tut.active) { tut.active = false; $('coach').hidden = true; } kc.pend = null; kc.buf.length = 0;
   Object.assign(TR, { st: 'count', c, i: 0, t: 0, n: TR.c === c && TR.st !== 'off' ? 2.1 : 3, miss: 0, pen: 0, rec: [], sp: [], recN: 0, dead: false, want: -1, res: null, yaw }); TR.best = trBest(c); TR.rec.length = 0; trGhostNew(); trEl.card.hidden = true; document.body.classList.add('trial');
   bird.pos.copy(G.p); bird.pos.x -= Math.sin(yaw) * 45; bird.pos.z -= Math.cos(yaw) * 45; trReset(yaw); surv.energy = 1; if (surv.health <= 0) surv.health = 0.7; bird.dead = false; bird.crashT = 0; TR.last.copy(bird.pos); camSnap = true; for (const t of trails) t.fresh = true; trGates(); sfx.fx('zoom');
 }

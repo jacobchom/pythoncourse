@@ -2,7 +2,7 @@
 // The referee page owns every egg (who has it, where it lies, how long it waits); other pages read that from state() and work out what to announce.
 // Where the nests stand, in metres from the village: [Azure's, Ember's]
 const ENEST = { island: [[-10, 240], [10, -240]], desert: [[-135, -189], [135, 189]], arctic: [[-206, -97], [206, 97]], tropics: [[122, -152], [-122, 152]] };
-const EGG = { reach: 4.5, take: 0.3, slow: 0.85, back: 15, home: 5.5, let: 0.6, need: 3, time: 480, extra: 90 }; // metres and seconds
+const EGG = { fly: 60, reach: 4.5, take: 0.3, slow: 0.85, back: 15, home: 5.5, let: 0.6, need: 3, time: 480, extra: 90 }; // metres and seconds
 const EST = { home: 0, held: 1, down: 2, won: 3 }; // where an egg can be
 const _eg1 = HV(), _eg2 = HV();
 // the solid foot of a nest: a stump of rock on the highest ground or rock surface at that spot
@@ -47,7 +47,7 @@ HMODES.eggs = (hero, o = {}) => {
       if ((M.planT = (M.planT || 0) - dt) <= 0) { M.planT = 0.4; eggPlan(M, 0); eggPlan(M, 1); }
     },
     // ---- where a bird should go. For a person this is also the diamond on the arena map
-    goal(u) { return eggGoal(M, u); }, bot: (u, best) => eggBot(M, u, best), windV: u => { u.rush = 13; return HRUSH; },
+    goal(u) { return eggGoal(M, u); }, bot: (u, best) => eggBot(M, u, best), windV: u => { u.rush = 13; return EGG.fly; },
     // ready, clock, score, then every egg: 0 | 1 who | 2 x y z seconds | 3
     state: () => { const s = [hr1(M.ready), hr1(M.time), HM.score[0], HM.score[1]]; for (const e of E) { s.push(e.st); if (e.st === EST.held) s.push(e.u.sid); else if (e.st === EST.down) s.push(hr1(e.p.x), hr1(e.p.y), hr1(e.p.z), hr1(e.tm)); } s.push(M.swap ? 9 : 8); return s; },
     // the referee drew the other ends: move the nests, the banners and my own birds
