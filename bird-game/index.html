@@ -7866,7 +7866,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.82, redline: 1.23, hush: 0.895, patch: 1.155 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.75, redline: 1.35, hush: 0.905, patch: 1.125 } };
+const HTUNE = { knockout: { bastille: 0.99, ironclaw: 1.05, redline: 0.92, longshot: 0.96, hush: 0.89, patch: 0.83, snare: 1.2, squall: 1.24 }, control: { bastille: 1.01, ironclaw: 1.04, redline: 1.6, longshot: 0.83, hush: 0.75, patch: 1.07, snare: 0.62, squall: 1.26 }, escort: { bastille: 1.02, ironclaw: 1.12, redline: 1.6, longshot: 0.8, hush: 0.89, patch: 1.04, snare: 0.6, squall: 1.26 }, eggs: { bastille: 1.1, ironclaw: 0.92, redline: 1.12, longshot: 1.21, hush: 0.6, patch: 0.99, snare: 0.81, squall: 1.6 } };
 // computer birds get the whole correction (it makes up for how well they fly each hero); a person's bird stays close to what its card says
 const tuned = (src, o) => { if (!src || o.net) return 1; const k = HTUNE[HM.mode?.id]?.[src.hero] ?? 1; return src.bot ? k : clamp(k, 0.92, 1.1); };
 function hurt(t, dmg, src, o = {}) {
@@ -8864,7 +8864,6 @@ HM.PK = Object.assign(PK, { PERKS, pick: pkPick, open: pkOpen, reset: pkReset, u
 const ENEST = { island: [[-10, 240], [10, -240]], desert: [[-135, -189], [135, 189]], arctic: [[-206, -97], [206, 97]], tropics: [[122, -152], [-122, 152]] };
 const EGG = { reach: 4.5, take: 0.3, slow: 0.85, back: 15, home: 5.5, let: 0.6, need: 3, time: 480, extra: 90 }; // metres and seconds
 const EST = { home: 0, held: 1, down: 2, won: 3 }; // where an egg can be
-HTUNE.eggs = { hush: 0.66, patch: 1.42, bastille: 1.08, ironclaw: 0.96 }; // measured, as for the other modes
 const _eg1 = HV(), _eg2 = HV();
 // the solid foot of a nest: a stump of rock on the highest ground or rock surface at that spot
 function nestSpot([x, z], t) { x += HM.C.x; z += HM.C.z; let lo = 1e9, hi = -1e9; for (let i = 0; i < 13; i++) { const r = i ? i < 5 ? 2 : 3.6 : 0, a = i * 1.5708 + (i > 4 ? i * 0.3927 : 0), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = Math.max(landTop(X, 1e4, Z), hmGround(X, Z)); lo = Math.min(lo, y); hi = Math.max(hi, y); } const top = hi + 1.4; return { t, x, z, base: lo - 1.2, top, p: HV(x, top + 0.5, z) }; }
@@ -9030,7 +9029,6 @@ Object.assign(HEROES, {
 });
 HWAVE = 3;
 MOVES.hawk = { id: 'kick', name: 'Wall kick', max: 3, cd: 5 }; MOVES.gull = { id: 'hop', name: 'Updraft hop', max: 3, cd: 5 };
-Object.assign(HTUNE.knockout, { snare: 1, squall: 1 }); Object.assign(HTUNE.control, { snare: 1, squall: 1 }); Object.assign(HTUNE.escort, { snare: 1, squall: 1 });
 HFOWN.hawk = { ...SPECIES.osprey, roll: 1.0, m: 1.75, vFlap: 33, vGlide: 18, flapForce: 33, beat: 2.9 }; HFOWN.gull = { ...SPECIES.osprey, roll: 1.15, m: 1.15, S: 0.25, vFlap: 31, vGlide: 15, flapForce: 22, beat: 3.0 }; // a hawk is quick on the turn, a gull is light and floats. Neither can hover
 // the computer birds' version of the two moves (fbMove spends the charge)
 const NHFB = { kick(u, f, d) { const v = kickVel(u, d); u.vel.copy(v); f.q.premultiply(_hfq.setFromUnitVectors(_nh2.copy(f.out).lengthSq() > 1 ? _nh2.normalize() : _nh2.copy(d), _nh3.copy(v).normalize())); f.q.slerp(headingQuat(Math.atan2(v.x, v.z), Math.asin(clamp(v.y / v.length(), -1, 1))), 0.75); u.mvS = { id: 'kick', t: 0.3, d: d.clone() }; }, hop(u) { u.mvS = { id: 'hop', t: NHOP, d: HV(0, 1, 0) }; } };
@@ -10266,7 +10264,7 @@ HM.sendPush = (t, x, y, z) => hnEmit(['p', t.sid, hr1(x), hr1(y), hr1(z)]); HM.s
 const hnOwns = (peer, u) => u.peer ? u.peer === peer : HN.refPeer === peer;
 // nobody can do more to you per second than the strongest honest burst, from further than their weapon reaches
 function hnAllow(k, amt, per) { const t = hnNow() / 1000, c = HN.cap.get(k) || { v: per, t }; c.v = Math.min(per, c.v + (t - c.t) * per * 0.6); c.t = t; HN.cap.set(k, c); const q = Math.min(amt, Math.max(0, c.v)); c.v -= q; return q; }
-const HREACH = { cannon: 175, smg: 175, darts: 150, scatter: 80, rifle: 430, beam: 45, grapple: 60, mine: 9999, slam: 45, stoop: 45, sonic: 60, ram: 30, talon: 25 };
+const HREACH = { cannon: 175, smg: 175, darts: 150, scatter: 80, rifle: 430, beam: 45, grapple: 60, mine: 9999, slam: 45, stoop: 45, sonic: 60, ram: 30, talon: 25, bolts: 130, gust: 85, net: 85, wire: 9999, lockdown: 85 };
 function hnEvent(a, from) {
   if (!Array.isArray(a) || typeof a[0] !== 'string') return; const k = a[0], N = i => typeof a[i] === 'number' && isFinite(a[i]) ? a[i] : 0;
   if (k === 'm') { if (from !== HN.refPeer || !Object.hasOwn(HMODEV, a[1])) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }

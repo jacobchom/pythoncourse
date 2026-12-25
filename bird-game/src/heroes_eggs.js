@@ -4,7 +4,6 @@
 const ENEST = { island: [[-10, 240], [10, -240]], desert: [[-135, -189], [135, 189]], arctic: [[-206, -97], [206, 97]], tropics: [[122, -152], [-122, 152]] };
 const EGG = { reach: 4.5, take: 0.3, slow: 0.85, back: 15, home: 5.5, let: 0.6, need: 3, time: 480, extra: 90 }; // metres and seconds
 const EST = { home: 0, held: 1, down: 2, won: 3 }; // where an egg can be
-HTUNE.eggs = { hush: 0.66, patch: 1.42, bastille: 1.08, ironclaw: 0.96 }; // measured, as for the other modes
 const _eg1 = HV(), _eg2 = HV();
 // the solid foot of a nest: a stump of rock on the highest ground or rock surface at that spot
 function nestSpot([x, z], t) { x += HM.C.x; z += HM.C.z; let lo = 1e9, hi = -1e9; for (let i = 0; i < 13; i++) { const r = i ? i < 5 ? 2 : 3.6 : 0, a = i * 1.5708 + (i > 4 ? i * 0.3927 : 0), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = Math.max(landTop(X, 1e4, Z), hmGround(X, Z)); lo = Math.min(lo, y); hi = Math.max(hi, y); } const top = hi + 1.4; return { t, x, z, base: lo - 1.2, top, p: HV(x, top + 0.5, z) }; }

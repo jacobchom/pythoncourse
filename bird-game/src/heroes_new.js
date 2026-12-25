@@ -14,7 +14,6 @@ Object.assign(HEROES, {
 });
 HWAVE = 3;
 MOVES.hawk = { id: 'kick', name: 'Wall kick', max: 3, cd: 5 }; MOVES.gull = { id: 'hop', name: 'Updraft hop', max: 3, cd: 5 };
-Object.assign(HTUNE.knockout, { snare: 1, squall: 1 }); Object.assign(HTUNE.control, { snare: 1, squall: 1 }); Object.assign(HTUNE.escort, { snare: 1, squall: 1 });
 HFOWN.hawk = { ...SPECIES.osprey, roll: 1.0, m: 1.75, vFlap: 33, vGlide: 18, flapForce: 33, beat: 2.9 }; HFOWN.gull = { ...SPECIES.osprey, roll: 1.15, m: 1.15, S: 0.25, vFlap: 31, vGlide: 15, flapForce: 22, beat: 3.0 }; // a hawk is quick on the turn, a gull is light and floats. Neither can hover
 // the computer birds' version of the two moves (fbMove spends the charge)
 const NHFB = { kick(u, f, d) { const v = kickVel(u, d); u.vel.copy(v); f.q.premultiply(_hfq.setFromUnitVectors(_nh2.copy(f.out).lengthSq() > 1 ? _nh2.normalize() : _nh2.copy(d), _nh3.copy(v).normalize())); f.q.slerp(headingQuat(Math.atan2(v.x, v.z), Math.asin(clamp(v.y / v.length(), -1, 1))), 0.75); u.mvS = { id: 'kick', t: 0.3, d: d.clone() }; }, hop(u) { u.mvS = { id: 'hop', t: NHOP, d: HV(0, 1, 0) }; } };

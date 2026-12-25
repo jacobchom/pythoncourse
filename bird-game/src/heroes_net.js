@@ -62,7 +62,7 @@ HM.sendPush = (t, x, y, z) => hnEmit(['p', t.sid, hr1(x), hr1(y), hr1(z)]); HM.s
 const hnOwns = (peer, u) => u.peer ? u.peer === peer : HN.refPeer === peer;
 // nobody can do more to you per second than the strongest honest burst, from further than their weapon reaches
 function hnAllow(k, amt, per) { const t = hnNow() / 1000, c = HN.cap.get(k) || { v: per, t }; c.v = Math.min(per, c.v + (t - c.t) * per * 0.6); c.t = t; HN.cap.set(k, c); const q = Math.min(amt, Math.max(0, c.v)); c.v -= q; return q; }
-const HREACH = { cannon: 175, smg: 175, darts: 150, scatter: 80, rifle: 430, beam: 45, grapple: 60, mine: 9999, slam: 45, stoop: 45, sonic: 60, ram: 30, talon: 25 };
+const HREACH = { cannon: 175, smg: 175, darts: 150, scatter: 80, rifle: 430, beam: 45, grapple: 60, mine: 9999, slam: 45, stoop: 45, sonic: 60, ram: 30, talon: 25, bolts: 130, gust: 85, net: 85, wire: 9999, lockdown: 85 };
 function hnEvent(a, from) {
   if (!Array.isArray(a) || typeof a[0] !== 'string') return; const k = a[0], N = i => typeof a[i] === 'number' && isFinite(a[i]) ? a[i] : 0;
   if (k === 'm') { if (from !== HN.refPeer || !Object.hasOwn(HMODEV, a[1])) return; const Z = HM.mode.Z, v = N(2); FXq(a[1], { t: v, s: v, n: N(3), z: Z, p: HM.mode.pos || HM.C }); return; }

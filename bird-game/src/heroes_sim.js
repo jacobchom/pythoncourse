@@ -123,7 +123,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.82, redline: 1.23, hush: 0.895, patch: 1.155 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.75, redline: 1.35, hush: 0.905, patch: 1.125 } };
+const HTUNE = { knockout: { bastille: 0.99, ironclaw: 1.05, redline: 0.92, longshot: 0.96, hush: 0.89, patch: 0.83, snare: 1.2, squall: 1.24 }, control: { bastille: 1.01, ironclaw: 1.04, redline: 1.6, longshot: 0.83, hush: 0.75, patch: 1.07, snare: 0.62, squall: 1.26 }, escort: { bastille: 1.02, ironclaw: 1.12, redline: 1.6, longshot: 0.8, hush: 0.89, patch: 1.04, snare: 0.6, squall: 1.26 }, eggs: { bastille: 1.1, ironclaw: 0.92, redline: 1.12, longshot: 1.21, hush: 0.6, patch: 0.99, snare: 0.81, squall: 1.6 } };
 // computer birds get the whole correction (it makes up for how well they fly each hero); a person's bird stays close to what its card says
 const tuned = (src, o) => { if (!src || o.net) return 1; const k = HTUNE[HM.mode?.id]?.[src.hero] ?? 1; return src.bot ? k : clamp(k, 0.92, 1.1); };
 function hurt(t, dmg, src, o = {}) {
