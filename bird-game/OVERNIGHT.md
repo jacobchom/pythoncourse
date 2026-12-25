@@ -606,3 +606,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Cave wind lanes run at 29 m/s, not 46: no bird could make the bends faster without hitting rock.
 - Computer birds rarely complete an ambush after two tries (they gave up when they fired on the way in; fixed, but fights still move first). Left as it is.
 - Hush, Patch, Longshot and Redline numbers nudged; every hero now 48-52% over 600 matches.
+
+## 25 December: friends' feedback
+- Jacob asked for uploads at 08:00 London time, then every 2 hours. Builds that pass their checks wait for the next slot.
+- Order chosen: fighting feedback and first person (171), then Birdwatch 2 steps 4 to 9, with the friends' longer list (flight feel, hunting, animals, menus) worked in between.
+- First person now rides over the neck instead of sitting inside the head: from inside, real wings can't be seen, and the old view had to fake them.
