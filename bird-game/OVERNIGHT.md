@@ -650,3 +650,9 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 - Tried and dropped: drawing early while the map builds (no faster), a cheaper highlight formula (no faster).
 - High and Ultra pictures compared with v179 on 4 maps, noon and sunset: no visible difference.
 - Not proven: real frame rates, and the speed test's limits (only run on a computer without a graphics card). Ultra reached 103 textures after switching levels six times.
+
+### v182 and v183: the last two limits
+- Textures: v181 could still pass 100 on Ultra (103 after level changes, 110 in a crowded spot on Coral islands). Cause: every animal on screen has a tiny pose texture. Animals with a single joint are now plain meshes. Most seen on Ultra over a tour of each map: 91, 77, 86, 93; 40-spot tours of Red canyon and Coral islands: 90, 86. After six level changes: 85.
+- Potato on Green isle had crept to 151k triangles: shutters, chimneys and other village parts under 2.2 m are left out, and background birds stop at 450 m. Now 140k.
+- Fast, v179 to v183 (calls, triangles, MB): Green isle 569/1.30M/333 to 236/1.00M/150; Frozen fjords 399/1.03M/312 to 207/0.76M/140; Red canyon 437/1.54M/325 to 226/0.83M/138; Coral islands 435/1.40M/326 to 210/0.93M/145.
+- Full numbers: tools/bench_v183.txt (Lite, Fast and High lines from v182, matches from v181; only Potato changed after). New checks: textour.js, ultex.js, reprog.js.
