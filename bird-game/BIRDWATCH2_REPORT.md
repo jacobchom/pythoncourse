@@ -179,3 +179,78 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 - Orders ran out while the teammate was still flying there.
 - The message line covered the moves bar, the phone map covered the health readout, and on Coral islands the course's wind lane ran too close to rock.
 **Still weak:** computer teammates obey marks but never make their own. Nobody has tried the ping ring at real speed.
+
+## Step 8: Free flight trials, and the players' list of six (version 176)
+**Built: trials**
+- **12 timed courses,** three on each map, with gold, silver and bronze times set separately for each of the four birds.
+- **A ghost of your best run** flies the course with you, with splits at every gate. A missed gate costs 8 seconds. R restarts, L leaves. Best times are kept on your device.
+
+![Trials on a desk and a phone](report/v176_trials.jpg)
+
+**Built: the players' list**
+- **Four different birds.** Falcon: fastest, wide turns. Eagle: glides furthest and rides rising air 1.5 times better. Osprey: climbs hardest. Owl: slowest and turns tightest. Eagle and osprey used to be nearly the same.
+
+| Bird | Top level speed | Half turn | Glide | Dive |
+|---|---|---|---|---|
+| Falcon | 41.5 m/s | 7.7 s | 8.1 to 1 | 73 m/s |
+| Eagle | 32.1 m/s | 7.2 s | 12.8 to 1 | not measured |
+| Osprey | 31.2 m/s | 4.0 s | 8.2 to 1 | not measured |
+| Owl | 22.1 m/s | 2.7 s | 7.9 to 1 | 28 m/s |
+
+- **Wingbeat:** a beat starts by lifting the wings and finishes its stroke before gliding. It is harder and faster when slow or climbing, and eases at cruise.
+- **Hunting:** animals freeze when they notice you, then bolt; from behind they notice later. A catch struggles in the talons, then goes limp. It weighs you down, and you keep it until you eat it, take it to the nest for full points, or drop it (T). Let go early and low, it runs off alive. Bonuses for ambush, a fast stoop and catches in a row. Neighbours scatter.
+- **Small animals:** rabbits and voles sit up to look round, ducks dabble and stretch.
+- **Abilities:** every ability has its own sound, and all eight big moves their own burst. Pressing one that is still coming back shakes the button and says how long is left. Health packs and supplies are now nests of berries.
+- **Menus and flight display:** a new start screen with the start buttons always in view, a drawing of each bird's wing shape and of each place, one colour and type style for Free flight and Birdwatch, and a pause menu that fits one screen.
+
+![Menus](report/v176_menus.jpg)
+![Carrying a catch](report/v176_hunt.jpg)
+![Abilities and pickups](report/v176_abilities.jpg)
+
+**Tests:** trials 36 checks on each map; hunting 119 across four maps and birds; every ability of the first six heroes 26, Snare and Squall 45, upgrades 34: 0 failed. All 12 courses flown clean by all four birds. 37 of 40 straight dives at rabbits caught; the other three hit trees. 14 usual checks passed, and four maps load in Ultra, High and Lite with no page errors.
+**Speed against version 175 (Lite, average of both orders):** Green isle 0.89 ground, 0.98 cliff; Red canyon 0.92 ground, 0.94 cliff. Fight against Free flight: 0.92 and 0.81 Lite, 0.99 High.
+**Balance, 1,128 Normal matches on the new flight:** heroes 48.6 to 51.6% overall, 43.2 to 56.8% in every mode. Sides 534 to 556, the rest draws.
+**What the break-it pass found and I fixed**
+- Two trials ran into rock that had moved; one ended in a gate the eagle could not make.
+- The flight display vanished if a match started without passing the menu.
+- The place name covered a trial's countdown. On upright phones the timer sat on the survival bars.
+- The falcon's agility bars did not match how it turns.
+**Still weak:** nobody has felt the new weights and wingbeat at real speed. Computer birds rarely chase each other through the lanes. The sounds have been built and run, but not listened to.
+
+## Step 9: balance, and the five weakest-feeling things (version 177)
+**Balance, 1,120 Normal matches (70 of each mode on each map), all finished**
+
+| | Bastille | Ironclaw | Redline | Longshot | Hush | Patch | Snare | Squall |
+|---|---|---|---|---|---|---|---|---|
+| All | 50.6 | 49.4 | 49.4 | 48.7 | 49.0 | 50.4 | 51.9 | 50.6 |
+| Knockout | 50.5 | 49.4 | 50.0 | 48.1 | 44.4 | 53.7 | 52.0 | 52.1 |
+| Control | 49.1 | 50.9 | 50.8 | 44.4 | 51.3 | 49.7 | 54.9 | 49.0 |
+| Escort | 51.5 | 48.3 | 49.9 | 52.3 | 52.9 | 46.3 | 47.7 | 50.5 |
+| Egg heist | 51.2 | 48.8 | 46.7 | 50.1 | 47.3 | 51.9 | 53.2 | 50.8 |
+
+Win rate in %. Limits: 45 to 55 overall, 43 to 57 in a mode. Sides: 539 to 551, the rest draws. Average length in minutes: Knockout 4.1, Control 6.6, Escort 5.7, Egg heist 6.4.
+
+**The five weakest-feeling things, fixed**
+1. **Silent teammates.** Computer teammates now call out: "Behind you!" with a mark on the attacker, "I have an egg. Cover me", "Hurt. Falling back", and when a big move is ready. One call every 5 seconds at most.
+2. **Being nearly down.** A heartbeat that quickens, and a green cross showing the way to the nearest health nest.
+3. **A knockout taught you nothing.** The screen now says which hero got you, how much health it had left, and one tip against it.
+4. **Knockouts in a row went unnoticed.** Two, three and four within 7 seconds of each other are called out with a rising sound.
+5. **The long flight in Egg heist.** The opening flight is 28% faster. It helped less than I hoped: half the birds are in a fight within 5.4 seconds on Green isle and 11.2 on Coral islands (6.0 and 12.4 before).
+
+![Low health, a teammate's warning, the knockout screen](report/v177_feel.jpg)
+
+**Tests:** all five checked on a desk and in a small window, 0 failed. Online with four simulated players on two maps: the same bird is at most 0.37 m apart between pages, nothing dropped or refused. @@CHK
+@@SPD
+**What the break-it pass found and I fixed**
+- The knockout tip box was as wide as the screen allowed instead of fitting its words.
+- In a small window the round map covered the health readout.
+**Still weak**
+- On Coral islands Egg heist, one bird in ten waits 23 seconds or more for its first fight, mostly those guarding the nest.
+- Online, a page only calls out what it can work out itself, so two players may hear different calls from the same teammate.
+- Computer birds still rarely chase through wind lanes or finish an ambush.
+
+## Only real players can confirm
+- The frame rate on real machines. All speed figures here compare builds in a test browser without a graphics card.
+- Whether fights feel good at full speed, and whether hits, sounds and the new wingbeat read well.
+- Real online play over real connections. The tests used simulated players on one machine.
+- Whether 45 to 55% holds for people. The balance is measured with computer birds.

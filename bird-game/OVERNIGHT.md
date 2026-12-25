@@ -616,3 +616,8 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Step 6 (Snare and Squall) passed as version 174. Balance numbers per hero and mode now apply fully to computer birds only; a person's bird is held within 0.92 to 1.1 of its card, so abilities do what they say. Redline's correction is capped at 1.6.
 - Step 7 (team play) passed as version 175. An order lasts 20 s from when that teammate arrives (45 s at most in all), not a flat 20 s, because on the big arenas a flat 20 s ran out in the air.
 - Computer birds used to circle a goal inside their turning circle for ever. They now brake into the turn, in every mode, and every hero was balanced again.
+- Step 8 (trials) and the friends' longer list passed together as version 176, because the trial medals depend on how each bird now flies.
+- The falcon is fastest and the owl turns tightest on purpose, so no bird is best at everything.
+- Step 9 is version 177. The five weakest things were chosen by me from measurements and from playing through the screens, not from players.
+- Computer teammates' call-outs do not change balance runs: they are only made for a person.
+- The wip folder is gone: everything in it is finished and in the game.
