@@ -162,3 +162,20 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 **Balance, two rounds of 512 Normal matches:** nearly every hero was within 42 to 57% in every mode; single results outside that did not repeat.
 **What the break-it pass found and I fixed:** matches crashed when either new bird flew, because it had no wing data of its own; the updraft filled the screen from inside; several new weapons reached too short online.
 **Still weak:** computer birds get stronger correction numbers than people do, so a person's Redline or Squall may feel weaker than the computer's.
+
+## Step 7: team play (version 175)
+**Built**
+- **Pings:** tap T to mark what you are looking at (an enemy, a place, a teammate). Hold T for a ring of four: attack, defend, group up, help. Marks show in the world, on the match map and in a short log, with a sound. Phones get a ping button.
+- **Orders:** computer teammates obey attack, defend, group up and help. Each one flies there and keeps the order for 20 seconds after it arrives.
+- **Movement course in the practice range:** a timed loop of gates that uses stacking moves, a wind lane and a slipstream, with your best time kept for each hero.
+
+![Marks, ring and phone layout](report/v175_team.jpg)
+
+**Tests:** 29 team rule checks on each of the four maps, 45 for Snare and Squall, 34 for upgrades: 0 failed. Keys, mouse and phone layouts checked. Online with three simulated players: marks reach every page, only the caller's own team obeys, and 300 forged marks in a row led to one being accepted. 14 usual checks passed, and four maps load in Ultra, High and Lite with no page errors.
+**Speed against version 174 (Lite, average of both orders):** Green isle 0.90 ground, 0.96 cliff; Red canyon 0.92 ground, 0.97 cliff. Fight against Free flight: 0.87 and 0.80 Lite, 0.98 High.
+**Balance, 1,120 Normal matches:** heroes 47.7 to 52.8% overall, 44.4 to 56.0% in every mode. Sides 553 to 543, the rest draws.
+**What the break-it pass found and I fixed**
+- **Computer birds circled their goal for ever at full speed**, in every mode, because their turning circle was wider than the goal. They now brake into the turn, so they hold points and reach orders in about 15 to 18 seconds. This changed who wins, so every hero was balanced again.
+- Orders ran out while the teammate was still flying there.
+- The message line covered the moves bar, the phone map covered the health readout, and on Coral islands the course's wind lane ran too close to rock.
+**Still weak:** computer teammates obey marks but never make their own. Nobody has tried the ping ring at real speed.

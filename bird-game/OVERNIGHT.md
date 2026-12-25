@@ -614,3 +614,5 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Step 4 (upgrades) passed as version 172.
 - Step 5 (Egg heist) passed as version 173. Eggs are taken on touch (0.3 s within 4.5 m), because most birds can no longer hover over a nest.
 - Step 6 (Snare and Squall) passed as version 174. Balance numbers per hero and mode now apply fully to computer birds only; a person's bird is held within 0.92 to 1.1 of its card, so abilities do what they say. Redline's correction is capped at 1.6.
+- Step 7 (team play) passed as version 175. An order lasts 20 s from when that teammate arrives (45 s at most in all), not a flat 20 s, because on the big arenas a flat 20 s ran out in the air.
+- Computer birds used to circle a goal inside their turning circle for ever. They now brake into the turn, in every mode, and every hero was balanced again.
