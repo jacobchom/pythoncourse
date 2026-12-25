@@ -5,7 +5,7 @@ const HTEAMS = [{ name: 'Azure', css: '#58b4ff', col: 0x3fa4ff }, { name: 'Ember
 // range in metres, times in seconds, damage in health points. fall = [full damage up to, least damage from, least share]
 const HEROES = {
   bastille: { name: 'Bastille', bird: 'Golden eagle', kind: 'eagle', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 200, shield: 0, spd: 15.5, boost: 1.5, acc: 30, dive: 12, wave: 1, line: 'Walks the wall forward so nobody else has to.',
-    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 52, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
+    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 52, splash: 36, sr: 5.6, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
     a1: { id: 'barrier', name: 'Feather-steel shield', hold: true, cd: 0.6, hp: 800, regen: 95, text: 'Hold to raise a shield ahead of the wings. It blocks enemy fire.' },
     a2: { id: 'slam', name: 'Dive slam', cd: 9, text: 'Crash down where you aim. Hurts and throws everyone near the impact.' },
     ult: { id: 'dome', name: 'Iron Sky', cost: 1500, text: 'A dome that no enemy shot can enter, for 9 seconds.' }, pass: { name: 'Heavy frame', text: 'Knocked back half as far.' } },
@@ -35,6 +35,8 @@ const HEROES = {
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
     ult: { id: 'wind', name: 'Second Wind', cost: 1650, text: 'Brings fallen teammates near you back into the fight.' }, pass: { name: 'Scavenger', text: 'Heals 40 when anyone goes down nearby.' } }
 };
+// how far the area moves reach, in metres. The effects are drawn to the same sizes
+const HAREA = { slam: 13, mineTrip: 7.5, mine: 11, slow: 14, drone: 16, cleanse: 16, dome: 17, watch: 32, wind: 36, sonic: 9 };
 const HROLE = { tank: 'Tank', damage: 'Damage', support: 'Support' };
 const HM = { on: false, sim: false, mode: null, units: [], shots: [], zones: [], barriers: [], packs: [], t: 0, seed: 1, rnd: Math.random, me: null, ev: [], over: false, noCd: false, C: HV(), R: 300, ceil: 150, nextId: 1, score: [0, 0], stats: null };
 // everything worth seeing or hearing is announced here; the drawing part listens, and a simulated match simply ignores it
@@ -121,7 +123,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.96, ironclaw: 1.045, longshot: 1.012, redline: 0.988, hush: 0.97, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.95, redline: 1.065, hush: 0.89, patch: 1.15 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.86, redline: 1.17, hush: 0.92, patch: 1.1 } };
+const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.012, redline: 0.988, hush: 0.97, patch: 1.06 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.91, redline: 1.105, hush: 0.89, patch: 1.15 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.825, redline: 1.21, hush: 0.92, patch: 1.1 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
@@ -175,7 +177,7 @@ function barrierHit(b, ox, oy, oz, dx, dy, dz, max) {
   const x = ox + dx * t - b.pos.x, y = oy + dy * t - b.pos.y, z = oz + dz * t - b.pos.z, up = Math.abs(y / Math.max(0.3, Math.hypot(b.n.x, b.n.z))), sd = Math.sqrt(Math.max(0, x * x + y * y + z * z - up * up)); return sd < b.w && up < b.h ? t : Infinity;
 }
 function barrierBetween(a, b, team) { const L = a.distanceTo(b); if (L < 0.01) return null; const dx = (b.x - a.x) / L, dy = (b.y - a.y) / L, dz = (b.z - a.z) / L; for (const q of HM.barriers) if (q.team !== team && barrierHit(q, a.x, a.y, a.z, dx, dy, dz, L) < L) return q; return null; }
-function hurtBarrier(b, dmg, src, at) { if (b.hp === undefined) return; if (src && !src.own) { hmEv('barHit', { at, b }); return; } if (b.u && !b.u.own) { HM.sendBar?.(b.u, dmg, src); hmEv('barHit', { at, b }); return; } b.hp -= dmg; if (b.u) { b.u.barHp = b.hp; b.u.blocked += dmg; charge(b.u, dmg * 0.28); } hmEv('barHit', { at, b }); if (b.hp <= 0) { hmEv('barBreak', { b }); if (b.u) { b.u.barOn = false; b.u.cd1 = 5; b.u.barHp = 0; } b.dead = true; } }
+function hurtBarrier(b, dmg, src, at) { if (b.hp === undefined) return; if (src && !src.own) { hmEv('barHit', { at, b }); return; } if (b.u && !b.u.own) { HM.sendBar?.(b.u, dmg, src); hmEv('barHit', { at, b, src }); return; } b.hp -= dmg; if (b.u) { b.u.barHp = b.hp; b.u.blocked += dmg; charge(b.u, dmg * 0.28); } hmEv('barHit', { at, b, src }); if (b.hp <= 0) { hmEv('barBreak', { b }); if (b.u) { b.u.barOn = false; b.u.cd1 = 5; b.u.barHp = 0; } b.dead = true; } }
 
 // ---------------------------------------------------------------- tracing shots
 const HT = { t: 0, u: null, crit: false, bar: null, zone: null, kind: '', n: HV(), p: HV() };
@@ -247,12 +249,12 @@ function stepShots(dt) {
 
 // ---------------------------------------------------------------- abilities
 function dragTo(t, u, wire) { if (!u.own && !wire) return; if (!t.own) { HM.sendDrag?.(t, u); return; } if (t.rampT > 0) return; t.dragBy = u; t.dragT = 0.75; t.dash = null; t.barOn = false; t.stunT = Math.max(t.stunT, 0.55); hmEv('drag', { u: t, by: u }); }
-function landSlow(s, at, n) { s.landed = true; HM.zones.push({ k: 'slow', team: s.team, u: s.u, pos: at.addScaledVector(n, 0.8), r: 9.5, life: 5, t: 0, id: HM.nextId++ }); hmEv('zone', { k: 'slow', p: at }); }
+function landSlow(s, at, n) { s.landed = true; HM.zones.push({ k: 'slow', team: s.team, u: s.u, pos: at.addScaledVector(n, 0.8), r: HAREA.slow, life: 5, t: 0, id: HM.nextId++ }); hmEv('zone', { k: 'slow', p: at }); }
 function hurtZone(z, dmg, src) { if (!z.hp || src && !src.own) return; if (z.u && !z.u.own) { HM.sendZone?.(z, dmg, src); return; } z.hp -= dmg; if (src === HM.me) hmEv('mark', { dmg, u: null }); if (z.hp <= 0) { z.life = 0; z.hp = 0.001; hmEv('zoneBreak', { z }); } }
 function stepMine(s, dt) {
   s.v.multiplyScalar(Math.exp(-2.5 * dt)); s.p.addScaledVector(s.v, dt); const g = hmFloor(s.p.x, s.p.y + 1, s.p.z) + 0.6; if (s.p.y < g) s.p.y = g;
   if (s.life <= 0 || !HM.units.includes(s.u)) { s.dead = true; return; } if (s.t < 0.9 || !s.u.own) return;
-  for (const t of HM.units) if (t.alive && foes(t, s.u) && t.pos.distanceTo(s.p) < 5.2 + t.H.r * 0.5 && hmSees(s.p, t.pos)) { s.dead = true; hmEv('impact', { k: 'mine', p: s.p.clone(), n: HV(0, 1, 0), kind: 'air', team: s.team }); blast(s.p, 7, 95, s.u, { kind: 'mine', knock: 9 }); return; }
+  for (const t of HM.units) if (t.alive && foes(t, s.u) && t.pos.distanceTo(s.p) < HAREA.mineTrip + t.H.r * 0.5 && hmSees(s.p, t.pos)) { s.dead = true; hmEv('impact', { k: 'mine', p: s.p.clone(), n: HV(0, 1, 0), kind: 'air', team: s.team }); blast(s.p, HAREA.mine, 95, s.u, { kind: 'mine', knock: 9 }); return; }
 }
 const HAB = {
   barrier: { hold(u, on, dt) { const want = on && u.barHp > 0 && u.cd1 <= 0; if (want && !u.barOn) { u.barOn = true; hmEv('ability', { u, id: 'barrier' }); } if (!want && u.barOn) { u.barOn = false; u.cd1 = Math.max(u.cd1, 0.6); } if (!u.barOn) { u.barRest = (u.barRest || 0) + dt; if (u.barRest > 1.5) u.barHp = Math.min(u.H.a1.hp, u.barHp + u.H.a1.regen * dt); } else u.barRest = 0; } },
@@ -265,15 +267,15 @@ const HAB = {
   plate(u) { u.plateT = 3.5; u.extraArmor = 75; },
   hover: { hold(u, on, dt) { u.scope = damp(u.scope, on ? 1 : 0, on ? 9 : 14, dt); } },
   mine(u) { const m = clearMuzzle(u, muzzle(u, 0, _mo).clone()), d = shotDir(u, m, 0, HV()); for (const s of HM.shots) if (s.k === 'mine' && s.u === u) s.old = (s.old || 0) + 1; for (const s of HM.shots) if (s.old > 1) s.life = 0; HM.shots.push({ k: 'mine', u, team: u.team, p: m, v: d.multiplyScalar(26), life: 40, g: { pr: 0.3 }, t: 0, id: HM.nextId++ }); },
-  drone(u) { aimVec(u, _md); HM.zones.push({ k: 'drone', team: u.team, u, pos: u.pos.clone().addScaledVector(_md, 1.5).add(HV(0, 1.6, 0)), r: 11, life: 8, t: 0, hp: 110, id: HM.nextId++ }); },
-  cleanse(u) { for (const t of HM.units) { if (!t.alive) continue; const d = t.pos.distanceTo(u.pos); if (d > 11) continue; if (foes(t, u)) { _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 15, 5, _hs.z * 15); } else { heal(t, HEROES.patch.a2.heal, u); if (t.own) { t.slowT = t.weakT = t.markT = t.stunT = 0; t.slowK = 1; } else HM.sendClean?.(t); } } },
+  drone(u) { aimVec(u, _md); HM.zones.push({ k: 'drone', team: u.team, u, pos: u.pos.clone().addScaledVector(_md, 1.5).add(HV(0, 1.6, 0)), r: HAREA.drone, life: 8, t: 0, hp: 110, id: HM.nextId++ }); },
+  cleanse(u) { for (const t of HM.units) { if (!t.alive) continue; const d = t.pos.distanceTo(u.pos); if (d > HAREA.cleanse) continue; if (foes(t, u)) { _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 15, 5, _hs.z * 15); } else { heal(t, HEROES.patch.a2.heal, u); if (t.own) { t.slowT = t.weakT = t.markT = t.stunT = 0; t.slowK = 1; } else HM.sendClean?.(t); } } },
   // ultimates
-  dome(u) { HM.barriers.push({ dome: true, team: u.team, pos: u.pos.clone(), r: 13, life: 9, t: 0, src: u, id: HM.nextId++ }); },
+  dome(u) { HM.barriers.push({ dome: true, team: u.team, pos: u.pos.clone(), r: HAREA.dome, life: 9, t: 0, src: u, id: HM.nextId++ }); },
   sonic(u) { u.channel = { k: 'sonic', t: 0.55 }; },
   watch(u) { u.watchT = 6; u.watchSrc = true; },
   rampage(u) { u.rampT = 7; u.hasteT = 7; u.hasteK = 1.35; u.armor = Math.min(u.H.armor, u.armor + 100); u.ramHit = new Map(); },
   mark(u) { u.markUlt = HM.t + 8; for (const t of HM.units) if (foes(t, u) && t.alive) { if (t.own) t.markT = 8; else HM.sendMark?.(t); } },
-  wind(u) { for (const t of HM.units) { if (t.team !== u.team || t === u) continue; if (!t.alive && t.diedAt && t.diedAt.distanceTo(u.pos) < 28) { if (t.own) revive(t); else HM.sendRevive?.(t); } else if (t.alive && t.pos.distanceTo(u.pos) < 28) heal(t, 120, u, { ult: 0 }); } heal(u, 120, null); }
+  wind(u) { for (const t of HM.units) { if (t.team !== u.team || t === u) continue; if (!t.alive && t.diedAt && t.diedAt.distanceTo(u.pos) < HAREA.wind) { if (t.own) revive(t); else HM.sendRevive?.(t); } else if (t.alive && t.pos.distanceTo(u.pos) < HAREA.wind) heal(t, 120, u, { ult: 0 }); } heal(u, 120, null); }
 };
 function revive(t) { const p = t.diedAt.clone(); p.y = Math.max(p.y, hmFloor(p.x, p.y + 20, p.z) + 2); resetUnit(t); t.alive = true; t.pos.copy(p); t.hp = t.H.hp * 0.75; t.armor = t.H.armor * 0.5; t.protT = 1.5; hmEv('revive', { u: t }); HM.onRevive?.(t); }
 function useAbility(u, slot) {
@@ -294,7 +296,7 @@ function stepAbilities(u, dt) {
   if (ok && c.melee && !p.melee && u.meleeT <= 0 && !u.dash) { u.meleeT = 0.9; hmEv('melee', { u }); aimVec(u, _md); for (const t of HM.units) if (t.alive && foes(t, u)) { _hs.subVectors(t.pos, u.pos); const L = _hs.length(); if (L < 3.2 + t.H.r && _hs.dot(_md) / L > 0.5 && hmSees(u.pos, t.pos)) { hurt(t, 35, u, { kind: 'talon' }); push(t, _md.x * 4, 1.5, _md.z * 4); break; } } }
   p.a1 = c.a1; p.a2 = c.a2; p.ult = c.ult; p.melee = c.melee;
   if (u.channel) { u.channel.t -= dt; if (u.channel.t <= 0) { u.channel = null; aimVec(u, _md); const d = _md.clone(), L = Math.min(190, hmBlock(u.pos, d, 190) - 3); u.dash = { k: 'sonic', t: 0, T: Math.max(0.05, L / 135), d, sp: 135, done: new Set() }; hmEv('ability', { u, id: 'sonicGo' }); } }
-  if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < 24) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own && t.hasteK <= 1.25) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; } } }
+  if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < HAREA.watch) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own && t.hasteK <= 1.25) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; } } }
 }
 
 // ---------------------------------------------------------------- practice targets and test birds: moved straight where they are told. Players and computer birds fly in heroes_fly.js
@@ -372,13 +374,13 @@ function bump(u, v) { if (u.dash) u.dash.wall = true; if (v > 10) hmEv('bump', {
 function stepDash(u, dt) {
   const D = u.dash; D.t += dt; if (D.k === 'slam') { D.sp = Math.min(58, D.sp + 30 * dt); D.d.y -= 1.6 * dt; D.d.normalize(); } if (D.k === 'stoop') D.sp = Math.min(78, D.sp + (12 + 40 * Math.max(0, -D.d.y)) * dt);
   u.vel.copy(D.d).multiplyScalar(D.sp); let end = D.t >= D.T;
-  if (D.k === 'sonic') { for (const t of HM.units) if (t.alive && foes(t, u) && !D.done.has(t) && t.pos.distanceTo(u.pos) < 6.5 + t.H.r) { D.done.add(t); hurt(t, 165, u, { kind: 'sonic', ult: 0 }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 16, 8, _hs.z * 16); } if (D.wall && D.t > 0.05) end = true; if (end) { u.dash = null; u.vel.copy(D.d).multiplyScalar(30); hmEv('ability', { u, id: 'sonicEnd' }); } return; }
+  if (D.k === 'sonic') { for (const t of HM.units) if (t.alive && foes(t, u) && !D.done.has(t) && t.pos.distanceTo(u.pos) < HAREA.sonic + t.H.r) { D.done.add(t); hurt(t, 165, u, { kind: 'sonic', ult: 0 }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 16, 8, _hs.z * 16); } if (D.wall && D.t > 0.05) end = true; if (end) { u.dash = null; u.vel.copy(D.d).multiplyScalar(30); hmEv('ability', { u, id: 'sonicEnd' }); } return; }
   const near = u.pos.y - u.groundY < 0.5 * u.H.scale + 0.4;
   for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + (D.k === 'stoop' ? 1.3 : 0.6)) { D.hitU = t; break; }
   if (D.k === 'stoop') {
     if (D.hitU) { const dm = clamp(45 + (D.sp - 34) * 2.1, 45, 125); hurt(D.hitU, dm, u, { kind: 'stoop' }); push(D.hitU, D.d.x * 12, D.d.y * 6 + 3, D.d.z * 12); hmEv('stoopHit', { u, t: D.hitU, sp: D.sp }); u.dash = null; u.vel.set(D.d.x, 0.62, D.d.z).normalize().multiplyScalar(D.sp * 0.62); u.dodgeT = 0.3; }
     else if (end || near || D.wall) { u.dash = null; if (near) u.vel.set(D.d.x, 0.45, D.d.z).normalize().multiplyScalar(D.sp * 0.7); else u.vel.multiplyScalar(D.wall ? 0.25 : 0.7); }
-  } else if (D.hitU || near || D.wall || end) { u.dash = null; const p = u.pos.clone(); hmEv('slam', { u, p, n: HV(0, 1, 0), hit: !end || near }); if (D.hitU || near || D.wall) blast(p, 9, 85, u, { kind: 'slam', knock: 15, n: HV(0, 1, 0) }); u.vel.multiplyScalar(0.12); u.vel.y = 6; }
+  } else if (D.hitU || near || D.wall || end) { u.dash = null; const p = u.pos.clone(); hmEv('slam', { u, p, n: HV(0, 1, 0), hit: !end || near }); if (D.hitU || near || D.wall) blast(p, HAREA.slam, 85, u, { kind: 'slam', knock: 15, n: HV(0, 1, 0) }); u.vel.multiplyScalar(0.12); u.vel.y = 6; }
 }
 // ---------------------------------------------------------------- one step of the whole match
 function hmStep(dt) {
