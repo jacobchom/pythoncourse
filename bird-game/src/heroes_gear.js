@@ -151,7 +151,18 @@ function animGear(u, dt) {
 }
 // ---------------------------------------------------------------- loose props in the same metalwork
 const _props = {}, _propMats = {};
+// a woven nest of twigs with a clutch of berries: the food you pick up, and (large) the supplies that come down
+function nestModel(R, berries, col) {
+  const L = [], c = new THREE.Color(), tint = (g, hex, j) => { const n = g.index ? g.toNonIndexed() : g, N = n.attributes.position.count, a = new Float32Array(N * 3); c.set(hex).multiplyScalar(j); for (let i = 0; i < N; i++) c.toArray(a, i * 3); n.setAttribute('color', new THREE.BufferAttribute(a, 3)); n.deleteAttribute('uv'); return n; }, H = i => { const x = Math.sin(i * 127.1) * 43758.5; return x - Math.floor(x); };
+  for (let i = 0; i < 34; i++) { const a = H(i) * 6.283, len = 0.9 + H(i + 40) * 0.9, k = H(i + 80), r = R * (0.72 + 0.3 * k), y = R * (-0.34 + 0.55 * k + (H(i + 9) - 0.5) * 0.16), P = []; for (let q = 0; q <= 4; q++) { const b = a + (q / 4 - 0.5) * len; P.push(HV(Math.sin(b) * r * (1 + 0.05 * Math.sin(q * 2 + i)), y + (H(i * 5 + q) - 0.5) * R * 0.13, Math.cos(b) * r)); } L.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 6, R * (0.035 + 0.025 * H(i + 7)), 5, false), [0x7a5634, 0x94704a, 0x5e4228, 0xa88a5c][i & 3], 0.8 + 0.4 * H(i + 3))); }
+  L.push(tint(new THREE.SphereGeometry(R * 0.86, 16, 6, 0, 6.2832, 1.75, 1.39).scale(1, 0.55, 1).translate(0, R * 0.08, 0), 0x5a4530, 0.8));
+  for (let i = 0; i < berries; i++) { const a = i * 2.4, r = R * 0.56 * Math.sqrt((i + 0.4) / berries); L.push(tint(new THREE.SphereGeometry(R * 0.21, 12, 9).translate(Math.sin(a) * r, R * (0.2 - 0.12 * r / R), Math.cos(a) * r), col, 0.85 + 0.3 * H(i + 60))); }
+  for (let i = 0; i < 3; i++) { const g = new THREE.SphereGeometry(R * 0.34, 8, 6).scale(0.45, 0.07, 1).translate(0, 0, R * 0.3); g.rotateX(-0.5); g.rotateY(i * 2.1 + 0.5); g.translate(Math.sin(i * 2.1 + 0.5) * R * 0.7, R * 0.24, Math.cos(i * 2.1 + 0.5) * R * 0.7); L.push(tint(g, 0x6fae4a, 1)); }
+  return mergeGeometries(L);
+}
+let _nestMat = null; const nestMat = () => _nestMat || (_nestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: 0x3a2412, emissiveIntensity: 0.35 }));
 function propModel(k, team) {
+  if (k === 'pack') { if (!_props.pack) _props.pack = nestModel(0.48, 7, 0xd8402e); const o = new THREE.Group(), q = new THREE.Mesh(_props.pack, nestMat()); q.castShadow = true; o.add(q); return o; }
   if (!_props[k]) { const L = [];
     if (k === 'pack') { L.push(gBox(0.62, 0.42, 0.34, 1, 0.05), gAt(gBox(0.66, 0.07, 0.38, 7, 0.02), 0, 0.13, 0), gAt(gBox(0.66, 0.07, 0.38, 7, 0.02), 0, -0.13, 0)); for (const s of [1, -1]) L.push(gAt(gBox(0.2, 0.06, 0.02, 3, 0.005), 0, 0, s * 0.175), gAt(gBox(0.06, 0.2, 0.02, 3, 0.005), 0, 0, s * 0.175), gAt(gBox(0.05, 0.3, 0.3, 0, 0.012), s * 0.31, 0, 0)); L.push(gTube([[-0.14, 0.2, 0], [-0.1, 0.3, 0], [0.1, 0.3, 0], [0.14, 0.2, 0]], 0.022, 4)); }
     else if (k === 'drone') { L.push(gAt(gTurn([[-0.13, 0.06], [-0.1, 0.13], [0.06, 0.15], [0.1, 0.1], [0.12, 0.03]], 1, 20), 0, 0, 0, -1.571), gAt(gTurn([[-0.05, 0.142], [-0.02, 0.15], [0.0, 0.151]], 3, 20), 0, 0, 0, -1.571)); for (let i = 0; i < 3; i++) { const a = i * 2.094, c = Math.cos(a), s = Math.sin(a); L.push(gAt(gBox(0.03, 0.03, 0.2, 7, 0.006), s * 0.2, 0.02, c * 0.2, 0, a), gAt(gTag(new THREE.TorusGeometry(0.1, 0.012, 7, 22), 0), s * 0.34, 0.03, c * 0.34, 1.571), gAt(gTurn([[-0.02, 0.022], [0.02, 0.022]], 6, 12), s * 0.34, 0.03, c * 0.34, 1.571)); for (let q = 0; q < 3; q++) L.push(gAt(gBox(0.17, 0.004, 0.018, 4, 0.001), s * 0.34, 0.03, c * 0.34, 0, q * 1.047, 0.1)); } }

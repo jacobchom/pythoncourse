@@ -123,7 +123,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 1.04, ironclaw: 1.0, redline: 0.82, longshot: 1.07, hush: 0.97, patch: 0.8, snare: 1.21, squall: 1.17 }, control: { bastille: 1.14, ironclaw: 0.96, redline: 1.1, longshot: 1.04, hush: 1.02, patch: 0.85, snare: 0.74, squall: 1.23 }, escort: { bastille: 1.1, ironclaw: 1.04, redline: 0.98, longshot: 1.06, hush: 1.06, patch: 0.82, snare: 0.72, squall: 1.33 }, eggs: { bastille: 1.1, ironclaw: 0.94, redline: 0.74, longshot: 1.46, hush: 0.64, patch: 0.83, snare: 1.08, squall: 1.56 } };
+const HTUNE = { knockout: { bastille: 1.02, ironclaw: 1.02, redline: 0.84, longshot: 1.01, hush: 0.97, patch: 0.81, snare: 1.25, squall: 1.17 }, control: { bastille: 1.2, ironclaw: 0.91, redline: 0.99, longshot: 1.0, hush: 1.05, patch: 0.91, snare: 0.85, squall: 1.13 }, escort: { bastille: 1.09, ironclaw: 1.06, redline: 1.06, longshot: 1.01, hush: 1.05, patch: 0.86, snare: 0.7, squall: 1.29 }, eggs: { bastille: 1.02, ironclaw: 1.03, redline: 0.66, longshot: 1.54, hush: 0.62, patch: 0.95, snare: 1.13, squall: 1.43 } };
 // computer birds get the whole correction (it makes up for how well they fly each hero); a person's bird stays close to what its card says
 const tuned = (src, o) => { if (!src || o.net) return 1; const k = HTUNE[HM.mode?.id]?.[src.hero] ?? 1; return src.bot ? k : clamp(k, 0.92, 1.1); };
 function hurt(t, dmg, src, o = {}) {
