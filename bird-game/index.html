@@ -7856,7 +7856,7 @@ function trGhostDraw(dt) {
 body.trial #chip { top: calc(118px + env(safe-area-inset-top, 0px)); } body.trial #eyepill { top: auto; bottom: 10px; } body.trial #ringmark, body.trial #liftmark { display: none !important; } body.cine #trcard, body.cine #trbig { opacity: 0 !important; }
 @media (pointer: coarse) { #trhud, #trcard { top: calc(56px + env(safe-area-inset-top, 0px)); } body.trial #chip { top: calc(190px + env(safe-area-inset-top, 0px)); } }
 @media (max-height: 520px) and (pointer: coarse) { #trhud { padding: 4px 12px 5px; } #trhud em { font-size: 19px; } #trhud b { display: none; } #trhud button { padding: 4px 11px; margin-top: 3px; } #trcard { padding: 9px 14px; } #trcard dl { margin-top: 6px; padding-top: 6px; } #trcard .k { margin-top: 7px; } }
-@media (max-width: 640px) { #trhud, #trcard { top: calc(206px + env(safe-area-inset-top, 0px)); } #trhud { min-width: 0; } body.trial #chip { top: calc(178px + env(safe-area-inset-top, 0px)); } body.trial #toast { top: 44%; } }
+@media (max-width: 640px) { #trhud, #trcard { top: calc(262px + env(safe-area-inset-top, 0px)); } #trbig { top: 46%; } #trhud { min-width: 0; } body.trial #chip { top: calc(178px + env(safe-area-inset-top, 0px)); } body.trial #toast { top: 44%; } }
 `; document.head.append(st);
   const add = (id, cls, tag = 'div') => { const e = document.createElement(tag); e.id = id; e.className = cls; e.hidden = true; $('board').before(e); return e; };
   add('trhud', 'hud panel').innerHTML = '<b></b><em>0:00.0</em><div class="r"><span></span><span></span></div>' + (isTouch ? '<button type="button" data-tr="again">Restart</button><button type="button" data-tr="leave">Leave</button>' : ''); add('trbig', 'hud'); add('trcard', 'hud panel');
