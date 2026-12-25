@@ -124,7 +124,8 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
 const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.82, redline: 1.23, hush: 0.895, patch: 1.155 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.75, redline: 1.35, hush: 0.905, patch: 1.125 } };
-const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
+// computer birds get the whole correction (it makes up for how well they fly each hero); a person's bird stays close to what its card says
+const tuned = (src, o) => { if (!src || o.net) return 1; const k = HTUNE[HM.mode?.id]?.[src.hero] ?? 1; return src.bot ? k : clamp(k, 0.92, 1.1); };
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }

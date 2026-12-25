@@ -64,7 +64,7 @@ function botMove(u, t, d) {
   c.mv = true;
 }
 function botFly(u, dt, T) {
-  const b = u.bot, f = u.fb ||= fbNew(), S = SPECIES[HFLY[u.H.kind]] || SPECIES.eagle, d = b.dir, V = u.vel.length(), hl = Math.hypot(d.x, d.z), agl = u.pos.y - u.groundY, t = b.tgt;
+  const b = u.bot, f = u.fb ||= fbNew(), S = hfSp(u.H.kind), d = b.dir, V = u.vel.length(), hl = Math.hypot(d.x, d.z), agl = u.pos.y - u.groundY, t = b.tgt;
   if (hl > 0.02) f.yaw = Math.atan2(d.x, d.z); let p = Math.atan2(d.y, Math.max(hl, 0.05)); const err = V > 3 ? Math.abs(wrapPi(f.yaw - Math.atan2(u.vel.x, u.vel.z))) : 0;
   if (V < S.vGlide * 0.7) p = Math.min(p, 0.12); if (agl < 5 && !(b.goal.y - u.groundY < 2 && b.dist < 25)) p = Math.max(p, 0.1 + 0.05 * (5 - agl)); f.pitch = clamp(p, -0.95, 0.75);
   const want = b.fast ? S.vFlap : t || b.dist < 40 ? S.vGlide * 0.95 : S.vGlide * 1.2, tight = err > 0.8 && (b.dist < V * 2.2 || !b.fast || b.free < 0.9);

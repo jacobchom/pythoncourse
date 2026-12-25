@@ -7867,7 +7867,8 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
 const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.82, redline: 1.23, hush: 0.895, patch: 1.155 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.75, redline: 1.35, hush: 0.905, patch: 1.125 } };
-const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
+// computer birds get the whole correction (it makes up for how well they fly each hero); a person's bird stays close to what its card says
+const tuned = (src, o) => { if (!src || o.net) return 1; const k = HTUNE[HM.mode?.id]?.[src.hero] ?? 1; return src.bot ? k : clamp(k, 0.92, 1.1); };
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }
@@ -8327,7 +8328,7 @@ function botMove(u, t, d) {
   c.mv = true;
 }
 function botFly(u, dt, T) {
-  const b = u.bot, f = u.fb ||= fbNew(), S = SPECIES[HFLY[u.H.kind]] || SPECIES.eagle, d = b.dir, V = u.vel.length(), hl = Math.hypot(d.x, d.z), agl = u.pos.y - u.groundY, t = b.tgt;
+  const b = u.bot, f = u.fb ||= fbNew(), S = hfSp(u.H.kind), d = b.dir, V = u.vel.length(), hl = Math.hypot(d.x, d.z), agl = u.pos.y - u.groundY, t = b.tgt;
   if (hl > 0.02) f.yaw = Math.atan2(d.x, d.z); let p = Math.atan2(d.y, Math.max(hl, 0.05)); const err = V > 3 ? Math.abs(wrapPi(f.yaw - Math.atan2(u.vel.x, u.vel.z))) : 0;
   if (V < S.vGlide * 0.7) p = Math.min(p, 0.12); if (agl < 5 && !(b.goal.y - u.groundY < 2 && b.dist < 25)) p = Math.max(p, 0.1 + 0.05 * (5 - agl)); f.pitch = clamp(p, -0.95, 0.75);
   const want = b.fast ? S.vFlap : t || b.dist < 40 ? S.vGlide * 0.95 : S.vGlide * 1.2, tight = err > 0.8 && (b.dist < V * 2.2 || !b.fast || b.free < 0.9);
@@ -8547,7 +8548,7 @@ function skStep(dt) {
       else if (f) k *= u.ride ? 1 : 0; else { wishDir(u, _sk); k *= smooth(0.3, 0.8, _sk.dot(LF.t) * dir); }
       if (k > 0.02) { u.ln = k; u.lnDir = dir; const q = laneFlow(v, V, k, dir, dt, 3.6); if (me && HFL.state === 'flying') HFL.q.premultiply(q); else if (f) f.q.premultiply(q); } }
     // ---- slipstream: the pull of the bird ahead, up to 15% past flapping speed
-    if (real && u.slip > 0 && u.ln < 0.1 && V < (me ? SPEC : SPECIES[HFLY[u.H.kind]]).vFlap * (1 + 0.15 * u.slip)) v.multiplyScalar(1 + 7 * u.slip * dt / Math.max(V, 5));
+    if (real && u.slip > 0 && u.ln < 0.1 && V < (me ? SPEC : hfSp(u.H.kind)).vFlap * (1 + 0.15 * u.slip)) v.multiplyScalar(1 + 7 * u.slip * dt / Math.max(V, 5));
     // ---- a dive of a second or more, then pulling out: the speed stays for two
     const down = V > 28 && v.y < -0.34 * V && loose && !u.perched; if (down) { u.diveT += dt; u.diveV = V; } else { if (u.diveT >= 1 && loose && !u.perched) { u.holdT = 2; hmEv('held', { u }); } u.diveT = 0; }
     if (u.holdT > 0) { u.holdT -= dt; const no = me ? ab.brake > 0.25 || ab.hover > 0.25 || HFL.state !== 'flying' : f ? f.A.brake > 0.25 || f.A.hover > 0.25 : wishDir(u, _sk).dot(v) < 0.2 * V; if (no || !loose || u.perched || u.slowT > 0 || V < 16) u.holdT = 0; else if (real && u.skV > 0) { const lost = u.skV - V - 9.81 * v.y / V * dt; if (lost > 0 && lost < 40 * dt) v.multiplyScalar(1 + lost * 0.85 / V); } } // height still costs speed, the air hardly does
@@ -8567,7 +8568,7 @@ function skHit(u, t, o) {
 function skNet(u, on) { const n = performance.now(), ok = u.alive && u.perched && u.np && u.nv.lengthSq() < 1.5 && u.np.y < hmFloor(u.np.x, u.np.y, u.np.z) + 0.3 * u.H.scale + 1.2 && hmFloor(u.np.x, u.np.y, u.np.z) > hmGround(u.np.x, u.np.z) + 1.2; if (!ok) u.stillAt = 0; else if (!u.stillAt) u.stillAt = n; u.amb = SKL.on && on && ok && n - u.stillAt > 1400 && u.shotT > 0.3; }
 
 // ---------------------------------------------------------------- computer players. Lanes join the ways through the arena, priced by time
-const LNSP = u => SPECIES[HFLY[u.H.kind]].vFlap * 0.92; // what a computer player averages over a long way, sprinting when it can
+const LNSP = u => hfSp(u.H.kind).vFlap * 0.92; // what a computer player averages over a long way, sprinting when it can
 function laneNav() {
   navBuild(); const G = SKL.nav; if (G.key === HNAV.key) return G; G.key = HNAV.key; const N = G.N = HNAV.N.slice(), E = G.E = HNAV.E.map(e => e.map(([j, d]) => [j, d, 0])), I = G.I = [], n0 = G.n0 = N.length;
   for (const L of laneList()) { const m = Math.max(2, Math.round((L.len - 24) / 34)); let last = -1; for (let i = 0; i <= m; i++) { const s = 12 + (L.len - 24) * i / m, p = lanePt(L, s, HV()), k = N.length; if (Math.hypot(p.x - HM.C.x, p.z - HM.C.z) > HM.R - 6 || p.y > HM.C.y + HM.ceil - 6) { last = -1; continue; } N.push(p); I[k] = { L, s }; E.push([]); for (let j = 0; j < n0; j++) { const d = N[j].distanceTo(p); if (d < 150 && navClear(N[j], p)) { E[k].push([j, d, 0]); E[j].push([k, d, 0]); } } if (last >= 0) { const d = (L.len - 24) / m; E[k].push([last, d, 1]); E[last].push([k, d, 1]); } last = k; } }
@@ -9017,13 +9018,13 @@ function eggHud(M) {
 // Everything they leave in the world (wire, cage, wind wall, rising air) is a zone, so it ends with the round, the match and its own clock like the other fields do
 Object.assign(HEROES, {
   snare: { name: 'Snare', bird: 'Ferruginous hawk', kind: 'hawk', role: 'damage', scale: 1.7, r: 1.05, hp: 225, armor: 0, shield: 0, spd: 19, boost: 1.5, acc: 40, dive: 16, wave: 3, line: 'She measured every way out before you came in.',
-    gun: { id: 'bolts', name: 'Net carbine', type: 'proj', dmg: 13, burst: 3, rest: 0.34, rate: 14, mag: 27, reload: 1.45, speed: 165, spread: 0.009, life: 0.5, pr: 0.24, kick: 0.35 },
+    gun: { id: 'bolts', name: 'Net carbine', type: 'proj', dmg: 10.5, burst: 3, rest: 0.34, rate: 14, mag: 27, reload: 1.45, speed: 165, spread: 0.009, life: 0.5, pr: 0.24, kick: 0.35 },
     a1: { id: 'net', name: 'Net shot', cd: 9, dmg: 15, text: 'Slows whoever it hits for 2 seconds and stops their movement moves for 1.' },
-    a2: { id: 'wire', name: 'Tripwire', cd: 10, dmg: 45, text: 'Aim at a surface to string a wire to the next one. The first enemy through is hurt, slowed and marked.' },
+    a2: { id: 'wire', name: 'Tripwire', cd: 10, dmg: 40, text: 'Aim at a surface to string a wire to the next one. The first enemy through is hurt, slowed and marked.' },
     ult: { id: 'lockdown', name: 'Lockdown', cost: 1550, hp: 350, r: 12, life: 4, text: 'A cage where you aim, for 4 seconds. Enemies inside cannot leave or use moves. Its core can be shot.' }, pass: { name: 'Easy prey', text: 'Bolts do 15% more to anyone slowed.' } },
-  squall: { name: 'Squall', bird: 'Herring gull', kind: 'gull', role: 'support', scale: 1.6, r: 1.0, hp: 200, armor: 0, shield: 0, spd: 19, boost: 1.45, acc: 40, dive: 12, wave: 3, line: 'Bad weather is only a matter of whose side it is on.',
-    gun: { id: 'gust', name: 'Gust caster', type: 'proj', dmg: 20, heal: 27, crit: 1, push: 2.6, rate: 3.5, mag: 20, reload: 1.35, speed: 92, spread: 0.008, life: 0.48, pr: 0.45, hpr: 1.15, kick: 0.3 },
-    a1: { id: 'tailwind', name: 'Tailwind', cd: 8, heal: 45, r: 18, text: 'A blast of wind ahead of you. Heals and speeds up teammates, throws enemies back.' },
+  squall: { name: 'Squall', bird: 'Herring gull', kind: 'gull', role: 'support', scale: 1.6, r: 1.0, hp: 225, armor: 0, shield: 0, spd: 19, boost: 1.45, acc: 40, dive: 12, wave: 3, line: 'Bad weather is only a matter of whose side it is on.',
+    gun: { id: 'gust', name: 'Gust caster', type: 'proj', dmg: 31, heal: 44, crit: 1, push: 2.6, rate: 3.5, mag: 20, reload: 1.35, speed: 92, spread: 0.008, life: 0.48, pr: 0.45, hpr: 1.15, kick: 0.3 },
+    a1: { id: 'tailwind', name: 'Tailwind', cd: 8, heal: 70, r: 18, text: 'A blast of wind ahead of you. Heals and speeds up teammates, throws enemies back.' },
     a2: { id: 'windwall', name: 'Wind wall', cd: 12, text: 'A wall of wind for 4 seconds. It bends enemy projectiles aside and halves other enemy fire.' },
     ult: { id: 'updraft', name: 'Updraft', cost: 1550, hps: 40, r: 18, life: 5, text: 'Rising air lifts your team, heals 40 a second for 5 seconds and refills every movement move.' }, pass: { name: 'Lee side', text: 'Healing a teammate heals you for a quarter as much.' } }
 });
@@ -9125,12 +9126,6 @@ function nearSurf(p, R, n) { let b = R; for (const d of NHDIRS) { const h = hmBl
 // new speed after a kick along d: 14 m/s straight off the surface and a shove where you are going. In open air there is only the shove, and a weaker one
 function kickVel(u, d) { const n = HV(), at = nearSurf(u.pos, 6 + u.H.r * 0.5, n), v = u.vel.clone(), wall = at < 6 + u.H.r * 0.5; if (wall) { const q = v.dot(n); if (q < 0) v.addScaledVector(n, -q); v.addScaledVector(n, 14).addScaledVector(d, 13); if (v.dot(n) < 6) v.addScaledVector(n, 6 - v.dot(n)); u.kickN = n; u.kickD = at; } else { v.addScaledVector(d, 9); u.kickN = null; } const l = v.length(); if (l > 58) v.multiplyScalar(58 / l); return v; }
 const NHOP = 0.45, hopV = k => 8 + 37 * k; // 12 m in 0.45 s: hardest at the start
-const NHGO = { kick(u, d) { u.vel.copy(kickVel(u, d)); u.mvS = { id: 'kick', t: 0.32, d }; }, hop(u, d) { u.mvS = { id: 'hop', t: NHOP, d }; } };
-// the same while it lasts, for birds on the hover flight model. _mw is where they want to go
-const NHMVS = {
-  kick(u) { _mw.copy(u.vel); return 60; },
-  hop(u, S, dt, was, sp) { if (was < NHOP - 0.06 && u.vel.y < 4 || u.pos.y > HM.C.y + HM.ceil - 1) { u.mvS = null; u.vel.y = Math.min(u.vel.y, 4); return sp; } const v = S.t > 0 ? hopV(S.t / NHOP) : 5; u.vel.y = v; if (_mw.lengthSq() < 1) { _mw.x = u.vel.x * 0.9; _mw.z = u.vel.z * 0.9; } _mw.y = v; return 50; }
-};
 // the person's bird flies on its wings: the hop carries it up beside its flight, so nothing stalls
 function nhFlown(u, dt) { const S = u.mvS; if (!S || S.id !== 'hop') { if (S && (S.t -= dt) <= 0) u.mvS = null; return; } S.t -= dt; const s = Math.max(0, hopV(clamp(S.t / NHOP, 0, 1)) * dt), room = hmBlock(u.pos, AY, s + u.H.r + 0.6) - u.H.r * 0.8, top = HM.C.y + HM.ceil - u.pos.y; u.pos.y += clamp(Math.min(room, top), 0, s); if (S.t <= 0 || room < s) { u.mvS = null; u.vel.y = Math.max(u.vel.y, room < s ? 0 : 4); } if (u.fly) HFL.state = 'flying'; }
 SKILLS.hawk = { id: 'kick', name: MOVES.hawk.name, hold: false, cd: 5, go(S) { const u = HM.me, d = aimVec(u, HV()), v0 = _nh2.copy(bird.vel); if (v0.lengthSq() < 1) v0.copy(d); u.vel.copy(bird.vel); u.pos.copy(bird.pos); const v = kickVel(u, d); S.T = S.t = 0.3; u.mvS = { id: 'kick', t: 0.3, d }; HFL.q.premultiply(_hfq.setFromUnitVectors(v0.normalize(), _nh3.copy(v).normalize())); HFL.q.slerp(headingQuat(Math.atan2(v.x, v.z), Math.asin(clamp(v.y / v.length(), -1, 1))), 0.75); bird.q.copy(HFL.q); bird.vel.copy(v); ab.kick = 0.9; } };
@@ -9265,16 +9260,16 @@ function nhZone(z, dt) {
   if (z.k === 'cage') { const k = smooth(0, 0.35, z.t), end = clamp(z.life * 5, 0, 1), U = z.sh.material.uniforms; z.sh.scale.setScalar(z.r * (0.12 + 0.88 * k)); z.sh.rotation.y = (1 - k) * 2.2 + T * 0.03; U.uA.value = end * (0.55 + 0.45 * k); U.uHp.value = 0.45 + 0.55 * clamp(z.hp / HEROES.snare.ult.hp, 0, 1); U.uL.value.copy(sunDir); z.core.rotation.y = T * 1.1; if (z.hp < 200 && Math.random() < dt * 14) puffs(1, z.pos, HV(0, 1, 0), { col: 0xffc070, hot: 3, a: 1, s0: 0.1, s1: 0.02, life: 0.5, spread: 6, kind: 2, g: 7 });
     if (!LITE || z.t < 1) for (let i = 0; i < 6; i++) { const a = i * 1.047 + z.sh.rotation.y, y = i & 1 ? 0.5 : -0.5, c = Math.sqrt(1 - y * y); streak(z.pos, _uv.set(Math.cos(a) * c, y, Math.sin(a) * c).multiplyScalar(z.r * (0.12 + 0.88 * k)).add(z.pos), 0.035, 0x8c8c8c, 0.85 * end, 2, 0.8); } }
   else if (z.k === 'windwall') { const k = Math.min(1, z.t * 5) * Math.min(1, z.life * 3); z.wm.material.uniforms.uA.value = k; z.wb.material.uniforms.uA.value = k * 0.6; z.mesh.scale.set(0.35 + 0.65 * smooth(0, 0.25, z.t), 1, 1); if (Math.random() < dt * (LITE ? 9 : 26)) { const q = (Math.random() - 0.5) * 2; _uv.copy(z.pos).addScaledVector(z.s, q * NHFLOW * 0.9).addScaledVector(z.up, (Math.random() - 0.6) * NHTALL * 1.6); puff(_uv, _uw.copy(z.s).multiplyScalar(-7).addScaledVector(z.up, 1), { col: Math.random() < 0.3 ? 0x8a7a50 : 0xe6eef4, a: 0.35, s0: 0.12, s1: 0.5, life: 0.55, kind: Math.random() < 0.25 ? 3 : 1, add: 0, drag: 1.4 }); } }
-  else if (z.k === 'updraft') { const k = Math.min(1, z.t * 3) * Math.min(1, z.life * 1.5); z.wm.material.uniforms.uA.value = k * 0.8; z.wb.material.uniforms.uA.value = k * 0.6; if (Math.random() < dt * (LITE ? 14 : 40)) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * z.r; _uv.set(z.pos.x + Math.cos(a) * r, z.pos.y - 5 + Math.random() * 6, z.pos.z + Math.sin(a) * r); puff(_uv, _uw.set(-Math.sin(a) * 3, 9 + Math.random() * 5, Math.cos(a) * 3), { col: Math.random() < 0.5 ? 0xb8ffd8 : 0xf2f7fa, hot: 1.4, a: 0.5, s0: 0.1, s1: 0.3, life: 1.5, drag: 0.5, kind: Math.random() < 0.2 ? 3 : 0, add: 0.6 }); } }
+  else if (z.k === 'updraft') { const k = Math.min(1, z.t * 3) * Math.min(1, z.life * 1.5); { const c = camera.position, q = 1 - smooth(z.r + 9, z.r - 2, Math.hypot(c.x - z.pos.x, c.z - z.pos.z)) * 0.78; z.wm.material.uniforms.uA.value = k * 0.6 * q; z.wb.material.uniforms.uA.value = k * 0.38 * q; } /* from inside it must not hide the fight */ if (Math.random() < dt * (LITE ? 14 : 40)) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * z.r; _uv.set(z.pos.x + Math.cos(a) * r, z.pos.y - 5 + Math.random() * 6, z.pos.z + Math.sin(a) * r); puff(_uv, _uw.set(-Math.sin(a) * 3, 9 + Math.random() * 5, Math.cos(a) * 3), { col: Math.random() < 0.5 ? 0xb8ffd8 : 0xf2f7fa, hot: 1.4, a: 0.5, s0: 0.1, s1: 0.3, life: 1.5, drag: 0.5, kind: Math.random() < 0.2 ? 3 : 0, add: 0.6 }); } }
   else { const on = z.t > 0.5, mine = HM.me && z.team === HM.me.team; streak(z.A, z.B, on ? 0.028 : 0.02, on ? 0xa8a8a8 : 0x707070, 1, 2, 0.9); streak(z.A, z.B, 0.05, col, (mine ? 0.34 : 0.2) + 0.12 * Math.sin(T * 5 + z.id), 1, 1.3); const q = fract1(T * 0.45 + z.id * 0.37); if (on) { _uv.lerpVectors(z.A, z.B, q); puff(_uv, _uw.set(0, 0, 0), { col, hot: 2.6, a: 0.8 * Math.sin(q * 3.14159), s0: 0.24, s1: 0.1, life: 0.06 }); } }
   return true;
 }
 const fract1 = x => x - Math.floor(x);
 // shots of the new guns, in place of the shapes drawProps draws for the rest
 function nhShot(s) {
-  if (s.k === 'bolts') { _uv.copy(s.v).normalize(); _uw.copy(s.p).addScaledVector(_uv, -2.4); streak(_uw, s.p, 0.05, 0xffd2a0, 0.85, 0, 2.4); streak(_uv.multiplyScalar(-0.55).add(s.p), s.p, 0.035, 0x9a9a9a, 1, 2, 1); return true; }
-  if (s.k === 'gust') { _uv.copy(s.v).normalize(); _uw.copy(s.p).addScaledVector(_uv, -1.7); streak(_uw, s.p, 0.2, 0xd6f2f2, 0.5, 0, 1.1); puff(s.p, _uw.copy(s.v).multiplyScalar(0.2), { col: 0xe6f6f4, a: 0.3, s0: 0.42, s1: 0.95, life: 0.26, jit: 0.12, kind: 1, add: 0.3, drag: 3 }); if (!LITE && Math.random() < 0.5) puff(s.p, _uw.multiplyScalar(0.6), { col: HTEAMS[s.team].col, hot: 1.4, a: 0.4, s0: 0.14, s1: 0.05, life: 0.25, spread: 3 }); return true; }
-  if (s.k === 'net') { let m = s.mesh; if (!m) { m = s.mesh = nhProp('net', s.team); HG.add(m); HM.props.push(s); } m.position.copy(s.p); m.quaternion.setFromUnitVectors(AZ, _uv.copy(s.v).normalize()); m.rotateZ(s.t * 9); m.scale.setScalar(0.2 + 1.0 * smooth(0, 0.28, s.t)); if (s.t < 0.2) streak(muzzle(s.u, 0, HV()), s.p, 0.02, 0x9a9a9a, 0.6, 2, 0.8); return true; }
+  if (s.k === 'bolts') { _uv.copy(s.v).normalize(); _uw.copy(s.p).addScaledVector(_uv, -Math.min(5.5, s.t * s.v.length() + 0.5)); streak(_uw, s.p, 0.15, 0xff4fd8, 1, 0, 3); puff(s.p, HV(), { col: 0xff8ae6, hot: 2.4, a: 0.9, s0: 0.42, s1: 0.26, life: 0.05, add: 0.6 }); return true; }
+  if (s.k === 'gust') { _uv.copy(s.v).normalize(); _uw.copy(s.p).addScaledVector(_uv, -Math.min(4, s.t * s.v.length() + 0.5)); streak(_uw, s.p, 0.36, 0x59e6ff, 1, 0, 2.4); puff(s.p, HV(), { col: 0x9cf4ff, hot: 2.2, a: 0.95, s0: 0.85, s1: 0.5, life: 0.05, add: 0.6 }); puff(s.p, _uw.copy(s.v).multiplyScalar(0.2), { col: 0xc8f4fa, a: 0.4, s0: 0.5, s1: 1.2, life: 0.26, jit: 0.12, kind: 1, add: 0.3, drag: 3 }); if (!LITE && Math.random() < 0.5) puff(s.p, _uw.multiplyScalar(0.6), { col: HTEAMS[s.team].col, hot: 1.4, a: 0.4, s0: 0.14, s1: 0.05, life: 0.25, spread: 3 }); return true; }
+  if (s.k === 'net') { let m = s.mesh; if (!m) { m = s.mesh = nhProp('net', s.team); HG.add(m); HM.props.push(s); } m.position.copy(s.p); m.quaternion.setFromUnitVectors(AZ, _uv.copy(s.v).normalize()); m.rotateZ(s.t * 9); m.scale.setScalar(0.3 + 1.7 * smooth(0, 0.28, s.t)); if (s.t < 0.2) streak(muzzle(s.u, 0, HV()), s.p, 0.06, 0xff8ae6, 0.9, 2, 1.4); return true; }
   return false;
 }
 // what shows on a bird itself: the net round it, a mark from a wire, air under it
@@ -9302,7 +9297,7 @@ function nhBlasts(dt) { for (let i = NHBL.length - 1; i >= 0; i--) { const b = N
 // ---------------------------------------------------------------- icons, sounds and words, put into the shared lists once those exist
 function nhInstall() {
   Object.assign(HICON, { bolts: 'M3 9h15M3 16h15M3 23h15M18 9l4-3v6zM18 16l4-3v6zM18 23l4-3v6zM27 6v20', net: 'M16 4l10 6v12l-10 6-10-6V10zM16 4v24M6 10l20 12M26 10L6 22M11 7v18M21 7v18', wire: 'M4 5v22M28 5v22M4 12c8 4 16 4 24 0M4 20c8-4 16-4 24 0M9 9l2 3M21 9l-2 3', lockdown: 'M6 27V13a10 10 0 0120 0v14zM16 3v24M11 5v22M21 5v22M6 18h20', kick: 'M5 4v24M5 16l12-9M17 7l-6 0M17 7l-1 6M12 24l14-4', gust: 'M4 12h13a4 4 0 10-4-4M4 18h20a4 4 0 11-4 4M8 24h6M27 9h2', tailwind: 'M3 10h12l-4-4M15 10l-4 4M3 20h12M10 26h8a4 4 0 004-4M19 5l10 11-10 11', windwall: 'M8 4c-3 8 3 16 0 24M16 4c-3 8 3 16 0 24M24 4c-3 8 3 16 0 24M2 16h3M27 13l3 3-3 3', updraft: 'M16 28V9M10 14l6-6 6 6M6 27c-3-6 2-8 0-14M26 27c3-6-2-8 0-14M11 4h10', hop: 'M16 24V7M9 14l7-7 7 7M7 28h18' });
-  Object.assign(GUNS, NHGUNS); Object.assign(gearCols, NHCOLS); Object.assign(MUZ, { bolts: [0xffc890, 0.36, 4], gust: [0xe2f6f6, 0.42, 3] });
+  Object.assign(GUNS, NHGUNS); Object.assign(gearCols, NHCOLS); Object.assign(MUZ, { bolts: [0xff4fd8, 0.6, 6], gust: [0x59e6ff, 0.8, 8] });
   Object.assign(HGTXT, { bolts: 'Three quick bolts to a pull. Best at middle range.', gust: 'Slow puffs of wind. Heal teammates, hurt and push enemies.' }); Object.assign(HVIS, { netted: 1, wireHit: 1, move: HVIS.move });
   for (const k in NHFX) { const f = FX[k]; FX[k] = f ? d => { NHFX[k](d); f(d); } : NHFX[k]; }
   const { noise, osc, kinds: S } = HSND, J = () => 0.94 + Math.random() * 0.12;
