@@ -670,3 +670,8 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 - Pictures against v179: High and Ultra, 4 maps, noon and sunset, 64 pairs. Largest average difference 1.71 of 255. The most different ones were also checked by eye: same.
 - One final benchmark of every map and level on this build: tools/bench_v185.txt. All targets met. Closest calls: Frozen fjords High triangles -30.3%, Coral islands Lite load -30.3%.
 - Eye control files (8.8 MB) checked with tools/eyefiles.js on v185: 0 asked for after loading and flying, 0 with the eye panel open, and they load only once "Turn on camera" is pressed.
+
+### Not released yet: lighter Birdwatch matches (live version is still v185)
+- Each bird's armour and weapon are now one skinned piece (heroes_gear.js sewGear/fitGear), with a simpler copy far away. Match on Green isle: Potato 200 to 139 draw calls, Lite 273 to 214. Potato triangles went from 244k to 261k and are not explained yet; pose textures add about 7.
+- All 8 heroes looked the same as v185 on High (tools/gearshot.js).
+- Left to do: check reloads, lock plates, cloak and the far copy on Potato, find the extra triangles, run the release checks, publish.

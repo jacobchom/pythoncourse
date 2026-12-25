@@ -134,11 +134,23 @@ function heroSuit(hero) {
   }
   const M = l => { const g = mergeGeometries(l); g.computeBoundingSphere(); return g; }, armR = M(arm), handR = M(hand); Q = { T: M(T), hd: M(hd), arm: [armR, gMirror(armR)], hand: [handR, gMirror(handR)], lock, lockA: lockA && [lockA, gMirror(lockA)], guns: mounts.map(([g, x, y, z, bone, k]) => { const G = GUNS[g](); return { B: M(G.B), S: M(G.S), M: M(G.M), x, y, z, bone, k, muz: G.muz, spin: G.spin, md: G.md }; }) }; _suits.set(hero, Q); return Q;
 }
+// suit and weapon are one skin (the lock plates, seldom out, stay loose) whose joints are the groups the rig and animGear move; every piece keeps its own space, which the paint and wear are drawn in
+function sewGear(L) {
+  const g = new THREE.BufferGeometry(), names = ['position', 'normal', 'aG'], out = {}, nv = L.reduce((a, q) => a + q.attributes.position.count, 0), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), I = []; let at = 0;
+  for (const k of names) out[k] = new Float32Array(nv * L[0].attributes[k].itemSize);
+  L.forEach((q, j) => { const n = q.attributes.position.count, ix = q.index; for (const k of names) out[k].set(q.attributes[k].array, at * q.attributes[k].itemSize); for (let i = 0; i < n; i++) { si[(at + i) * 4] = j; sw[(at + i) * 4] = 255; } for (let i = 0, m = ix ? ix.count : n; i < m; i++) I.push(at + (ix ? ix.getX(i) : i)); at += n; });
+  for (const k of names) g.setAttribute(k, new THREE.BufferAttribute(out[k], L[0].attributes[k].itemSize)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(I); return g;
+}
+const _gInv = new THREE.Matrix4(), _gM = new THREE.Matrix4();
 function fitGear(u) {
-  const Q = heroSuit(u.hero), m = u.mesh, V = u.V, mat = V.gm = gearMat(u), put = (g, p) => { const o = new THREE.Mesh(g, mat); o.castShadow = true; o.receiveShadow = !LITE; p.add(o); return o; };
+  const Q = heroSuit(u.hero), m = u.mesh, V = u.V, mat = V.gm = gearMat(u), J = [], L = [], put = (g, p) => { const o = new THREE.Object3D(); p.add(o); J.push(o); L.push(g); return o; };
   put(Q.T, m.body); put(Q.hd, m.head); m.wings.forEach((w, i) => { put(Q.arm[i], w.shoulder); put(Q.hand[i], w.elbow); });
-  V.lock = Q.lock ? [put(Q.lock, m.body), ...m.wings.map((w, i) => put(Q.lockA[i], w.shoulder))] : null; V.lk = 0; if (V.lock) for (const o of V.lock) o.visible = false;
+  const plate = (g, p) => { const o = new THREE.Mesh(g, mat); o.castShadow = true; o.receiveShadow = !LITE; p.add(o); return o; };
+  V.lock = Q.lock ? [plate(Q.lock, m.body), ...m.wings.map((w, i) => plate(Q.lockA[i], w.shoulder))] : null; V.lk = 0; if (V.lock) for (const o of V.lock) o.visible = false;
   V.guns = Q.guns.map(q => { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.scale.setScalar(q.k); (q.bone ? m.wings[q.bone - 1].shoulder : m.body).add(g); put(q.B, g); const S = put(q.S, g), M = put(q.M, g), z = new THREE.Object3D(); z.position.z = q.muz; g.add(z); return { g, S, M, z, q, kick: 0, sp: 0 }; }); V.muz = V.guns.map(g => g.z); V.gun = 0;
+  const o = new THREE.SkinnedMesh(Q.sewn ||= sewGear(L), mat), sk = new THREE.Skeleton(J, J.map(() => new THREE.Matrix4()));
+  sk.update = function () { _gInv.copy(o.matrixWorld).invert(); for (let i = 0; i < J.length; i++) if (J[i].visible) _gM.multiplyMatrices(_gInv, J[i].matrixWorld).toArray(this.boneMatrices, i * 16); else this.boneMatrices.fill(0, i * 16, i * 16 + 16); if (this.boneTexture) this.boneTexture.needsUpdate = true; };
+  o.bindMode = 'detached'; o.bind(sk, new THREE.Matrix4()); o.bindMatrixInverse.identity(); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); o.castShadow = true; o.receiveShadow = !LITE; m.body.add(o); V.suit = o; m.suitLod = L => { o.geometry = L > 1 ? Q.far ||= farSkin(Q.sewn, 0.022) : Q.sewn; }; m.lod = undefined;
 }
 // per-frame movement of the metalwork
 function animGear(u, dt) {
