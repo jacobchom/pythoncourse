@@ -591,3 +591,23 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Over the limit and logged after three tries: Free flight facing Red canyon's new rock is about 8 to 12% slower than 166. Tried: a coarse far model, a cheaper surface, a separate Lite surface with fewer boulders.
 - Not fixed: flat creases on ravine walls (needs a finer ground grid); Lite and High have different house layouts, which matters online.
 - Timing note: always run both page orders (FLIP=1); the page opened second reads about 15% slower.
+
+## Version 168: Birdwatch 2, step 1 (stacking moves)
+- Released with two heroes half a point outside the balance target on the last 480 matches, because the next version replaces how computer birds fly and has to be balanced again anyway.
+- Agents stopped at the player's request; one worker from here on, who also does the reviewer's job.
+
+## Version 169: Birdwatch 2, step 2, and Free flight physics for every bird
+- The player asked for match flying to be a copy of Free flight, with hovering only for the osprey. Computer birds now run the real `physicsStep`; the old hover model remains only for practice targets.
+- Not met: Red canyon speed in Lite against 166. Logged under the two-tries rule.
+- Two heroes miss the single-mode balance band by 2 points after two tries; left for step 9.
+- One page error in 1,080 simulated matches came from the test: a leftover frame drew a match that has no on-screen display.
+
+## Version 170: Birdwatch 2, step 3, flying skill
+- Cave wind lanes run at 29 m/s, not 46: no bird could make the bends faster without hitting rock.
+- Computer birds rarely complete an ambush after two tries (they gave up when they fired on the way in; fixed, but fights still move first). Left as it is.
+- Hush, Patch, Longshot and Redline numbers nudged; every hero now 48-52% over 600 matches.
+
+## 25 December: friends' feedback
+- Jacob asked for uploads at 08:00 London time, then every 2 hours. Builds that pass their checks wait for the next slot.
+- Order chosen: fighting feedback and first person (171), then Birdwatch 2 steps 4 to 9, with the friends' longer list (flight feel, hunting, animals, menus) worked in between.
+- First person now rides over the neck instead of sitting inside the head: from inside, real wings can't be seen, and the old view had to fake them.

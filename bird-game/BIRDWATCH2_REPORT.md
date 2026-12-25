@@ -1,0 +1,128 @@
+# Birdwatch 2 report
+
+One entry per released step: what was built, pictures, tests, speed, win rates, what the reviewer found and what is still weak.
+Everything here was tested by scripts in a browser without a graphics card. **No person has played it on a real computer yet**, so fun, feel and real frame rate are unknown.
+
+## Step 1: stacking moves (version 168)
+**Built**
+- Every bird's own move holds 3 charges that come back one at a time, at the old speed. It locks only when all are gone. A dodge roll has 2 in matches, Redline's Afterburner 2. Silent cloak lasts 8 s.
+- Osprey (Longshot): hover stays unlimited. Tap a direction while hovering to dash 12 m.
+- Barn owl (Hush): silent glide stays unlimited. Tap Space while gliding for a silent swoop.
+- Ironclaw's third wingbeat lunges forward. Patch's lifts friends nearby.
+- Charges show as dots on the move strip and on the phone buttons, with a sound when one returns.
+- Computer players use charges and keep one back for escaping.
+
+**Pictures:** `report/bw2_step1.jpg`
+
+**Tests**
+All 14 usual checks passed, and all four maps loaded in Ultra, High and Lite without errors. A slow-browser test reported two misses (a 9.9 m hover dash and a second dodge roll); stepped frame by frame, dashes measured 11.9 m in all four directions. The second-roll miss was not re-tested that way.
+
+**Speed**
+Against version 167 in the test browser, Lite: Green isle ground 0.99x and 0.80x, cliffs 0.98x and 0.88x; Red canyon ground 1.00x and 0.87x, cliffs 1.08x and 0.84x (the two numbers are the two page orders; whichever page opens second reads slower). A 4v4 fight takes 0.70-0.74x of Free flight's frame time in Lite and 0.96x in High.
+
+**Win rates**
+1,080 Normal matches before the review fixes: every hero won 46.0-54.5%, blue side 53%. 480 more on the released build: Bastille 55.5, Longshot 54.9, Hush 53.5, Patch 46.5, Redline 45.2, Ironclaw 44.7; blue side 52.3%. So Bastille and Ironclaw sit about half a point outside the 45-55% target on the released build, and Longshot won 59% of Control. Step 2 changes how every computer bird flies, so balance is measured again there.
+
+**What the reviewer found, now fixed**
+- A comment in the middle of a line switched off the dash's charge cost. It would have given endless dashes.
+- Dashes were refused beside a tree or wall.
+- The repair beam stored up damage while firing at nothing: after 8 s it took a tank from 500 to 0 in one hit.
+- A player dropping out during Sound Barrier froze the match for everybody.
+- A bird inside the Escort cart could not be shot.
+- Dives and ultimates worked during the countdown, worth a head start of 35 to 190 m.
+- After a referee change in Escort the wrong team could win.
+- Changed pages could shove or revive any bird, or break a match with an odd hero name.
+- A full ultimate survived a hero swap between rounds, and Night Watch stretched Afterburner from 2.2 to 5.5 s.
+- On phones the talon button hung off the screen, and in portrait the stick covered ZOOM and BRAKE.
+
+**Still weak**
+- The dash and swoop have never been felt at real speed.
+- A dive slam or talon hit out of Silent cloak does not end the cloak; only a shot does.
+- Longshot's mines stay after a change of hero.
+
+## Step 2: Birdwatch 1 leftovers, and matches that fly like Free flight (version 169)
+**Built**
+- **Flying (asked for by the player):** every bird in a match, computer birds included, now runs on the same flight physics as Free flight. Only the osprey (Longshot) can hover. Braking slows the others but never holds them still. The match-only quick turns and the "Hover" flying option are gone.
+- Computer birds glide, bank, flap, brake into turns and circle their targets. Bodies face where they fly, not where they aim, online and in replays too.
+- **Same houses:** Lite and High now have the same ground, houses, trees and cover round the village, within 0.36 m.
+- **Ravine walls:** finer ground there, so the straight creases are gone.
+- **Sides:** which team gets which end, and who attacks first in Escort, is now drawn by lot.
+- **Waiting after a knockout:** birds come back closer to the fight.
+- Capture zones, the cart zone and health pack pickup are larger, because birds now pass through instead of parking. Damage, range and healing were retuned for moving birds.
+
+**Pictures:** `report/bw2_step2_birds.jpg` (each hero's computer bird, six frames in a row), `report/bw2_step2_walls.jpg` (ravine walls, 168 left and 169 right of each pair)
+
+**Tests**
+- All 14 usual checks passed, and all four maps loaded in Ultra, High and Lite without errors.
+- Same start, same inputs, 60 runs: a match bird and a Free flight bird end within 1 m of each other, except one owl dive at 4.6 m.
+- Brake, brake with flap, and brake with flap and nose up: no bird but the osprey ever hangs still.
+- Four simulated players online: the same bird is 0.33 m apart on different pages (median, 3.7 m at worst), and no scores disagreed.
+
+**Speed**
+Against version 167, Lite: Green isle ground 1.01x and 0.81x, cliffs 1.04x and 0.88x; Red canyon ground 1.04x and 0.86x, cliffs 1.06x and 0.88x (two page orders). A 4v4 fight takes 0.74-0.76x of Free flight's frame time in Lite, 0.81x in High.
+
+**Win rates**
+Main run, 1,080 Normal matches: every hero 45.8-53.4%, blue side 50.8%, nobody stuck. After a last tweak, 720 more: Bastille 48.2, Ironclaw 51.7, Redline 45.3, Longshot 54.3, Hush 52.5, Patch 46.8; blue 48.7%.
+Waits: 87-92% of birds are fighting again within 12 s of a knockout, against 20-28% before (480 matches). The slowest tenth wait 11-13 s.
+
+**What the reviewer tried**
+Looked for birds stuck, hanging, underground, in rock or outside the arena in 24 full matches on four maps (2.2 million bird steps): one bird hung for a moment, none got stuck, none went underground or outside. 264 runs of three moves in a row at walls, caves and the edge in Red canyon: none ended in rock.
+
+**Still weak**
+- Red canyon in Lite is no slower than 167, but still slower than 166. Logged as not met after several tries.
+- In single modes a few heroes miss the 43-57% band: Patch 41 and Redline 43 in Control, Redline 41 and Longshot 58 in Escort. Step 9 returns to this.
+- Matches are longer: Knockout about 5.8 minutes, up from 4.8.
+- Hitting a wall still pushes you off instead of crashing you, unlike Free flight. That is on purpose, because arenas are tight.
+- Whether fighting is fun without hovering is something only real players can say.
+
+## Step 3: Flying skill (version 170)
+**Built** (all of it works in Free flight and in matches, except ambush, which is for matches)
+- **Wind lanes:** two on every map, one along the open ravine and one through the cave. Ravine wind carries you at about 45 m/s with no flapping. Cave wind is slower, about 29 m/s, because the bends are tight, and it leans you into each bend. Turn away or brake to leave.
+- **Slipstream:** fly close behind any bird to be pulled along.
+- **Dive speed:** after a dive of a second or more, levelling out keeps most of the speed for 2 seconds.
+- **Ambush perches:** sit still for 2 seconds on something raised and the enemy loses your marker until close range. The first shot from there hits a third harder.
+- White streaks show the wind, and a short label says what is happening.
+
+**Pictures:** `report/bw2_step3.jpg`
+
+**Tests**
+- All 14 usual checks passed, and all four maps loaded in Ultra, High and Lite without errors.
+- Every hero was sent through every lane, both ways, on two lines, with nobody steering: all 192 runs got through. In 10 of them (Frozen fjords cave, uphill) the bird touched down gently at the steep mouth after riding the whole way.
+- Leaving a lane takes about 0.1 s with the brake and 1-5 s by turning.
+- Level from the same dive, 1.8 s later: falcon 32 m/s with the skill, 28 without; owl 24 and 17. Diving and climbing over and over gains no height, so it is not free energy.
+- Perching: hidden after 2 s, lost at once on being hit, bonus gone a second after leaving. Same on three maps.
+- Three simulated players online for two matches: same positions and scores on every page.
+
+**Speed**
+Against version 169, Lite: Green isle ground 0.94x and 0.80x, cliffs 0.97x and 0.88x; Red canyon ground 0.98x and 0.84x, cliffs 1.08x and 0.84x (two page orders; averages are all under 1.0x). A 4v4 fight takes 0.87x of Free flight's frame time in Lite on Green isle and 1.17x in High. Limit 1.25x.
+
+**Win rates**
+600 Normal matches on this build: Bastille 48.5, Ironclaw 51.5, Redline 48.3, Longshot 51.9, Hush 52.0, Patch 48.2. Blue side 49.6%. In single modes every hero is within 44.9-55.7%.
+
+**What the reviewer tried**
+- Riding caves hands off. The first version threw birds into walls and turned them round at every sharp bend, so cave wind was slowed and made to look ahead.
+- Two birds feeding each other's slipstream for ever: speed settles near normal flapping speed.
+- 36 full matches on four maps: nobody stuck, underground for more than an instant, or outside.
+
+**Still weak**
+- Computer birds rarely finish an ambush. They choose a perch, but the fight usually moves before they land. Two tries; logged.
+- Computer birds seldom ride the lanes, because few of their trips run that way.
+- The caves are dark, and the wind there can feel like being steered. Only real players can say if it is fun.
+
+## Players' first feedback (version 171)
+Friends said: hard to see shots and hits, shots look like "a black area surrounded by a white glow", area attacks too small, and the first-person bird is janky.
+
+**Built**
+- **The black blobs were a bug.** The effect rings, shield hits and tracers raised negative numbers to a power, which some graphics cards draw as black pixels that then spread through the glow. All fixed, and one broken pixel can no longer spread. My test browser never showed it, so only a real graphics card can confirm the fix.
+- **Shots:** each gun has its own colour and shape, 2 to 4 times thicker, and now covers what is behind it, so it shows against snow and sky. Bigger muzzle flashes.
+- **Hits:** damage numbers beside the bird you hit, a bigger hit marker, sparks and feathers on the target, a louder hit sound, "Blocked" on shields, and a reload ring at the crosshair.
+- **Area moves reach further (metres):** cannon blast 3.4 to 5.6, Dive slam 9 to 13, Drift mine 7 to 11, Hush field 9.5 to 14, Repair drone 11 to 16, Clean sweep 11 to 16, Iron Sky 13 to 17, Night Watch 24 to 32, Second Wind 28 to 36, Sound Barrier 6.5 to 9. The effects are drawn to the same sizes.
+- **First person, both games:** the camera rides just over the back of the bird's neck, like a camera strapped to an eagle. You see the real head, wings and guns. The old view faked the wings by moving them, which made them jump in and out.
+
+![Shots before and after](report/v171_shots.jpg)
+![First person before and after](report/v171_first_person.jpg)
+
+**Tests:** 14 usual checks passed, four maps load in Ultra, High and Lite, no page errors. Kill replay from first person checked frame by frame.
+**Speed against version 170 (Lite, lower is faster):** Green isle 0.94 ground, 0.97 cliff; Red canyon 0.91 ground, 0.94 cliff (average of both orders). Fight against Free flight: 0.81 and 0.85 Lite, 0.98 High.
+**Balance, 720 Normal matches:** heroes 47.8 to 52.1% overall, 44.4 to 56.1% by mode. Sides 339 to 380.
+**Still weak:** nobody has confirmed the black-blob fix on a real graphics card. In first person your wings cover the bottom fifth of the screen.

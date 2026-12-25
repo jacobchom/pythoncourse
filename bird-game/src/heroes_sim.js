@@ -5,40 +5,42 @@ const HTEAMS = [{ name: 'Azure', css: '#58b4ff', col: 0x3fa4ff }, { name: 'Ember
 // range in metres, times in seconds, damage in health points. fall = [full damage up to, least damage from, least share]
 const HEROES = {
   bastille: { name: 'Bastille', bird: 'Golden eagle', kind: 'eagle', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 200, shield: 0, spd: 15.5, boost: 1.5, acc: 30, dive: 12, wave: 1, line: 'Walks the wall forward so nobody else has to.',
-    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 56, splash: 36, sr: 3.4, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
+    gun: { id: 'cannon', name: 'Shoulder cannons', type: 'proj', dmg: 52, splash: 36, sr: 5.6, rate: 1.55, mag: 8, reload: 1.7, speed: 110, spread: 0.006, life: 1.6, pr: 0.35, kick: 1 },
     a1: { id: 'barrier', name: 'Feather-steel shield', hold: true, cd: 0.6, hp: 800, regen: 95, text: 'Hold to raise a shield ahead of the wings. It blocks enemy fire.' },
     a2: { id: 'slam', name: 'Dive slam', cd: 9, text: 'Crash down where you aim. Hurts and throws everyone near the impact.' },
     ult: { id: 'dome', name: 'Iron Sky', cost: 1500, text: 'A dome that no enemy shot can enter, for 9 seconds.' }, pass: { name: 'Heavy frame', text: 'Knocked back half as far.' } },
   redline: { name: 'Redline', bird: 'Peregrine falcon', kind: 'falcon', role: 'damage', scale: 1.5, r: 0.98, hp: 215, armor: 0, shield: 0, spd: 21, boost: 1.55, acc: 44, dive: 22, wave: 1, line: 'If you can read the paint, she has already passed you.',
-    gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 7.4, rate: 13, mag: 42, reload: 1.25, range: 140, fall: [28, 70, 0.4], spread: 0.017, kick: 0.25 },
+    gun: { id: 'smg', name: 'Wing guns', type: 'hit', dmg: 10.2, rate: 13, mag: 42, reload: 1.25, range: 160, fall: [42, 95, 0.4], spread: 0.017, kick: 0.25 },
     a1: { id: 'burner', name: 'Afterburner', cd: 7, max: 2, text: 'A hard shove forward and 2.2 seconds of extra speed. Holds two uses.' },
     a2: { id: 'stoop', name: 'Stoop strike', cd: 8, text: 'Dive along your aim. The faster you are going, the harder it hits.' },
     ult: { id: 'sonic', name: 'Sound Barrier', cost: 1650, text: 'One supersonic pass that hits everyone along its line.' }, pass: { name: 'Slipstream', text: 'Wing guns do up to 20% more at speed.' } },
   hush: { name: 'Hush', bird: 'Barn owl', kind: 'owl', role: 'support', scale: 1.6, r: 1.0, hp: 200, armor: 0, shield: 25, spd: 18, boost: 1.45, acc: 38, dive: 12, wave: 1, line: 'You will not hear help coming. Neither will they.',
-    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 24, heal: 32, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
+    gun: { id: 'darts', name: 'Dart caster', type: 'proj', dmg: 21, heal: 27, rate: 3.2, mag: 18, reload: 1.3, speed: 150, spread: 0.007, life: 0.8, pr: 0.22, hpr: 0.85, kick: 0.3 },
     a1: { id: 'cloak', name: 'Silent cloak', cd: 15, text: 'Fade from sight and fly faster for 8 seconds. Shooting ends it.' },
-    a2: { id: 'slow', name: 'Hush field', cd: 9, weak: 0.7, text: 'Throw a field. Enemies inside fly slower and hit softer.' },
+    a2: { id: 'slow', name: 'Hush field', cd: 12, weak: 0.7, text: 'Throw a field. Enemies inside fly slower and hit softer.' },
     ult: { id: 'watch', name: 'Night Watch', cost: 1500, text: 'Heals and speeds up every teammate near you for 6 seconds.' }, pass: { name: 'Soft feathers', text: 'Shield starts to recharge sooner.' } },
   ironclaw: { name: 'Ironclaw', bird: 'Harpy eagle', kind: 'harpy', role: 'tank', scale: 1.95, r: 1.35, hp: 300, armor: 150, shield: 0, spd: 16.5, boost: 1.5, acc: 34, dive: 12, wave: 2, line: 'Comes in close and does not leave.',
-    gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 5.3, rate: 1.7, mag: 7, reload: 1.6, range: 60, fall: [11, 30, 0.25], spread: 0.06, kick: 0.9 },
+    gun: { id: 'scatter', name: 'Scatter guns', type: 'hit', pellets: 9, dmg: 6, rate: 1.7, mag: 7, reload: 1.6, range: 75, fall: [18, 45, 0.25], spread: 0.045, kick: 0.9 },
     a1: { id: 'grapple', name: 'Grapple talon', cd: 8, text: 'Fire a claw on a cable. It drags the first enemy it hits to you.' },
     a2: { id: 'plate', name: 'Lock plates', cd: 11, text: 'Take 45% less damage and gain 75 armour for 3.5 seconds.' },
     ult: { id: 'rampage', name: 'Rampage', cost: 1500, text: 'For 7 seconds: faster, tougher, and ramming throws enemies aside.' }, pass: { name: 'Trophy hunter', text: 'Knocking someone out restores 60 armour.' } },
   longshot: { name: 'Longshot', bird: 'Osprey', kind: 'osprey', role: 'damage', scale: 1.65, r: 1.02, hp: 225, armor: 0, shield: 0, spd: 18, boost: 1.45, acc: 36, dive: 14, wave: 2, line: 'Patience, then one clean line.',
-    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 37, full: 130, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
+    gun: { id: 'rifle', name: 'Keel rifle', type: 'charge', dmg: 31, full: 107, charge: 0.75, rate: 1.7, mag: 9, reload: 1.7, range: 400, fall: [90, 130, 0.6], spread: 0.003, crit: 1.7, kick: 0.9 },
     a1: { id: 'hover', name: 'Hover aim', hold: true, cd: 0, text: 'Hold to hang still and look down the scope. The rifle charges to full power.' },
     a2: { id: 'mine', name: 'Drift mine', cd: 10, text: 'Leave a floating mine that bursts when an enemy comes near.' },
     ult: { id: 'mark', name: 'Marked', cost: 1550, text: 'See every enemy through cover for 8 seconds and charge twice as fast.' }, pass: { name: 'Steady perch', text: 'Shots are exact when still or perched.' } },
-  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 255, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
-    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 88, hps: 88, range: 24, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
+  patch: { name: 'Patch', bird: 'Vulture', kind: 'vulture', role: 'support', scale: 1.8, r: 1.12, hp: 290, armor: 0, shield: 0, spd: 17, boost: 1.45, acc: 34, dive: 12, wave: 2, line: 'Nothing is finished until he says so.',
+    gun: { id: 'beam', name: 'Repair beam', type: 'beam', dps: 112, hps: 145, range: 38, lock: 0.2, mag: 100, use: 11, reload: 1.3, rate: 1, kick: 0 },
     a1: { id: 'drone', name: 'Repair drone', cd: 12, hps: 24, text: 'Leave a drone that heals up to two hurt teammates near it for 8 seconds.' },
     a2: { id: 'cleanse', name: 'Clean sweep', cd: 11, heal: 35, text: 'Heals nearby teammates, clears slows and marks, and pushes enemies back.' },
     ult: { id: 'wind', name: 'Second Wind', cost: 1650, text: 'Brings fallen teammates near you back into the fight.' }, pass: { name: 'Scavenger', text: 'Heals 40 when anyone goes down nearby.' } }
 };
+// how far the area moves reach, in metres. The effects are drawn to the same sizes
+const HAREA = { slam: 13, mineTrip: 7.5, mine: 11, slow: 14, drone: 16, cleanse: 16, dome: 17, watch: 32, wind: 36, sonic: 9 };
 const HROLE = { tank: 'Tank', damage: 'Damage', support: 'Support' };
 const HM = { on: false, sim: false, mode: null, units: [], shots: [], zones: [], barriers: [], packs: [], t: 0, seed: 1, rnd: Math.random, me: null, ev: [], over: false, noCd: false, C: HV(), R: 300, ceil: 150, nextId: 1, score: [0, 0], stats: null };
 // everything worth seeing or hearing is announced here; the drawing part listens, and a simulated match simply ignores it
-const hmEv = (k, d) => { if (HM.tap) HM.tap(k, d); if (!HM.sim) HM.ev.push([k, d]); };
+const hmEv = (k, d) => { if (HM.tap) HM.tap(k, d); if (!HM.sim) HM.ev.push([k, d]); pkEv(k, d); };
 
 // ---------------------------------------------------------------- scenery that stops shots and birds
 const AR = { cell: 20, x0: 0, z0: 0, n: 0, grid: [], stamp: 0, all: [], extra: [] };
@@ -109,9 +111,9 @@ function newUnit(hero, team, o = {}) {
   resetUnit(u); HM.units.push(u); return u;
 }
 function resetUnit(u) {
-  const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
+  const H = u.H; Object.assign(u, { hp: H.hp, armor: H.armor, shield: H.shield, ammo: H.gun.mag, reloadT: 0, fireT: 0, charge: 0, bloom: 0, cd1: 0, cd2: 0, stam: 1, barHp: H.a1.hp || 0, barOn: false, dash: null, slowT: 0, slowK: 1, weakT: 0, hasteT: 0, hasteK: 1, protT: 0, cloakT: 0, markT: 0, stunT: 0, plateT: 0, rampT: 0, watchT: 0, revealT: 0, burnT: 0, meleeT: 0, hurtT: 99, shotT: 99, perched: false, beam: null, scope: 0, channel: null, dragBy: null, extraArmor: 0, held: false, beamT: 0, markUlt: 0, lastBy: null, deadT: 0, thrust: 0, groundY: 0, idle: 0 });
   Object.assign(u, { mvS: null, quietT: 0, snagT: 0, wireT: 0, bst: 0 }); if (u.mv && u.mv.kind === H.kind) fillCh(u.mv); else { const M = MOVES[H.kind]; u.mv = mkCh(M.max, M.cd); u.mv.kind = H.kind; } // the same object is kept from life to life: ab.skill.ch may point at it
-  u.ch1 = H.a1.max > 1 ? mkCh(H.a1.max, H.a1.cd) : null; u.hits.clear(); u.vel.set(0, 0, 0);
+  u.ch1 = H.a1.max > 1 ? mkCh(H.a1.max, H.a1.cd) : null; u.hits.clear(); u.vel.set(0, 0, 0); skReset(u);
 }
 const maxHp = u => u.H.hp + u.H.armor + u.H.shield, curHp = u => u.hp + u.armor + u.shield + u.extraArmor;
 const eyeOf = (u, out) => out.set(u.pos.x, u.pos.y + 0.32 * u.H.scale, u.pos.z);
@@ -121,14 +123,15 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { longshot: 0.97, redline: 1.03, hush: 0.96, patch: 1.04 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 1.038, redline: 0.962, hush: 1.014, patch: 0.988 }, escort: { longshot: 0.992, redline: 1.008, hush: 1.04, patch: 0.963 } };
+const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.86, redline: 1.185, hush: 0.91, patch: 1.13 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.785, redline: 1.29, hush: 0.93, patch: 1.09 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
   if (t.protT > 0) { hmEv('ping', { u: t }); return 0; }
   if (src && foes(src, t) && t.own && hfDodge(t)) { hmEv('ping', { u: t }); if (clock > (HFL.said || 0)) { HFL.said = clock + 1; HUD.say('Dodged!', 0.9); sfx.fx('dodge'); } return 0; }
   if (src && !src.own && !o.net) return 0; // someone else's shot: their page decides what it hit
-  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o); // muffled: worked out once, on the shooter's page
+  if (src && src.weakT > 0 && !o.net) dmg *= HEROES.hush.a2.weak; dmg *= tuned(src, o) * skHit(src, t, o); // muffled: worked out once, on the shooter's page
+  dmg = pkHit(t, dmg, src, o); // upgrades
   if (!t.own) { if (src && src.own) { HM.sendHit?.(t, dmg, src, o); if (foes(src, t)) { const q = Math.min(dmg, curHp(t)); src.dmgOut += q; if (o.ult !== 0) charge(src, q); } } if (src === HM.me) hmEv('mark', { crit: o.crit, dmg, u: t }); return dmg; }
   if (t.plateT > 0) dmg *= 0.55; if (t.rampT > 0) dmg *= 0.65; if (t.markT > 0) dmg *= 1.15;
   let left = dmg, done = 0;
@@ -174,7 +177,7 @@ function barrierHit(b, ox, oy, oz, dx, dy, dz, max) {
   const x = ox + dx * t - b.pos.x, y = oy + dy * t - b.pos.y, z = oz + dz * t - b.pos.z, up = Math.abs(y / Math.max(0.3, Math.hypot(b.n.x, b.n.z))), sd = Math.sqrt(Math.max(0, x * x + y * y + z * z - up * up)); return sd < b.w && up < b.h ? t : Infinity;
 }
 function barrierBetween(a, b, team) { const L = a.distanceTo(b); if (L < 0.01) return null; const dx = (b.x - a.x) / L, dy = (b.y - a.y) / L, dz = (b.z - a.z) / L; for (const q of HM.barriers) if (q.team !== team && barrierHit(q, a.x, a.y, a.z, dx, dy, dz, L) < L) return q; return null; }
-function hurtBarrier(b, dmg, src, at) { if (b.hp === undefined) return; if (src && !src.own) { hmEv('barHit', { at, b }); return; } if (b.u && !b.u.own) { HM.sendBar?.(b.u, dmg, src); hmEv('barHit', { at, b }); return; } b.hp -= dmg; if (b.u) { b.u.barHp = b.hp; b.u.blocked += dmg; charge(b.u, dmg * 0.28); } hmEv('barHit', { at, b }); if (b.hp <= 0) { hmEv('barBreak', { b }); if (b.u) { b.u.barOn = false; b.u.cd1 = 5; b.u.barHp = 0; } b.dead = true; } }
+function hurtBarrier(b, dmg, src, at) { if (b.hp === undefined) return; if (src && !src.own) { hmEv('barHit', { at, b }); return; } if (b.u && !b.u.own) { HM.sendBar?.(b.u, dmg, src); hmEv('barHit', { at, b, src }); return; } b.hp -= dmg; if (b.u) { b.u.barHp = b.hp; b.u.blocked += dmg; charge(b.u, dmg * 0.28); } hmEv('barHit', { at, b, src }); if (b.hp <= 0) { hmEv('barBreak', { b }); if (b.u) { b.u.barOn = false; b.u.cd1 = 5; b.u.barHp = 0; } b.dead = true; } }
 
 // ---------------------------------------------------------------- tracing shots
 const HT = { t: 0, u: null, crit: false, bar: null, zone: null, kind: '', n: HV(), p: HV() };
@@ -206,25 +209,25 @@ function fireGun(u, dt) {
     const rate = (u.markUlt > HM.t ? 2 : 1) / g.charge; if (can && c.fire && u.fireT <= 0) { u.charge = Math.min(1, u.charge + dt * rate * (u.scope > 0.5 ? 1 : 0.6)); u.held = true; if (u.scope <= 0.5) u.charge = Math.min(u.charge, 0.55); return; }
     if (!u.held || !can) { if (!can) { u.held = false; u.charge = 0; } return; } u.held = false;
   } else if (!can || !c.fire && !burstOn(u) || u.fireT > 0) return;
-  if (u.cloakT > 0) u.cloakT = 0; if (u.protT > 0 && !HM.range) u.protT = 0;
+  if (u.cloakT > 0) { u.cloakT = 0; u.hasteT = Math.min(u.hasteT, 2.5); } if (u.protT > 0 && !HM.range) u.protT = 0;
   u.fireT = Math.max(u.fireT, -dt) + 1 / g.rate; if (g.burst) burstNext(u, g); u.ammo--; u.shotT = 0; u.side = -(u.side || 1);
   const still = u.vel.lengthSq() < 9, sp = g.spread * (u.perched ? 0.45 : still ? 0.75 : 1 + 0.25 * smooth(12, 34, u.vel.length())) * (1 + u.bloom) * (u.hero === 'longshot' && (still || u.scope > 0.5) ? 0 : 1);
   const m = clearMuzzle(u, muzzle(u, g.id === 'rifle' ? 0 : u.side, _mo).clone());
   if (g.type === 'proj') { const d = shotDir(u, m, sp, HV()); HM.shots.push({ k: g.id, u, team: u.team, p: m.clone(), v: d.clone().multiplyScalar(g.speed), life: g.life, g, t: 0, id: HM.nextId++ }); hmEv('fire', { u, m, d }); u.bloom = Math.min(1, u.bloom + 0.15); return; }
   const n = g.pellets || 1, ends = []; let ch = 1;
   if (g.type === 'charge') { ch = lerp(g.dmg, g.full, u.charge) / g.dmg; }
-  for (let i = 0; i < n; i++) { const d = shotDir(u, m, sp, HV()), T = hmTrace(u, m, d, g.range); const dmg = g.dmg * ch * windCut(u, m, T.p) * windCut(u, m, T.p) * fallOff(g, T.t) * (u.hero === 'redline' ? 1 + 0.2 * smooth(18, 36, u.vel.length()) : 1);
+  for (let i = 0; i < n; i++) { const d = shotDir(u, m, sp, HV()), T = hmTrace(u, m, d, g.range); const dmg = g.dmg * ch * windCut(u, m, T.p) * fallOff(g, T.t) * (u.hero === 'redline' ? 1 + 0.2 * smooth(18, 36, u.vel.length()) : 1);
     ends.push({ p: T.p.clone(), n: T.n.clone(), kind: T.kind }); if (T.u) hitUnit(u, g, dmg, T, g.id); else if (T.bar) hurtBarrier(T.bar, dmg, u, T.p.clone()); else if (T.zone) hurtZone(T.zone, dmg, u); }
   hmEv('fire', { u, m, ends, ch: g.type === 'charge' ? u.charge : 0 }); u.charge = 0; u.bloom = Math.min(1.4, u.bloom + (g.id === 'smg' ? 0.09 : 0.3));
 }
 // the repair beam finds its own target near the crosshair: a hurt friend first, else an enemy
 function beamGun(u, g, dt, can) {
-  if (!can || !u.cmd.fire) { u.beam = null; if (u.ammo < g.mag) u.ammo = Math.min(g.mag, u.ammo + dt * 9); return; }
+  if (!can || !u.cmd.fire) { u.beam = null; u.beamT = 0; if (u.ammo < g.mag) u.ammo = Math.min(g.mag, u.ammo + dt * 9); return; }
   if (u.cloakT > 0) u.cloakT = 0; u.protT = HM.range ? u.protT : 0; aimVec(u, _md); eyeOf(u, _mo); let best = null, bs = Infinity;
   for (const t of HM.units) { if (t === u || !t.alive || cloaked(t) && foes(t, u)) continue; const fr = !foes(t, u); _hs.subVectors(t.pos, _mo); const L = _hs.length(); if (L > g.range + (u.beam === t ? 5 : 0)) continue; const a = Math.acos(clamp(_hs.dot(_md) / Math.max(L, 0.01), -1, 1)), lim = (fr ? g.lock * 1.5 : g.lock) + t.H.r / Math.max(L, 2); if (a > lim * (u.beam === t ? 1.8 : 1)) continue; const s = a + (fr ? (wounded(t) ? -1 : 0.5) : 0) - (u.beam === t ? 0.25 : 0); if (s < bs && hmSees(_mo, t.pos) && (fr || !barrierBetween(_mo, t.pos, u.team))) { bs = s; best = t; } }
   if (best !== u.beam) { u.beam = best; if (best) hmEv('beamOn', { u, t: best }); }
-  u.ammo -= dt * g.use; u.shotT = 0; u.beamT = (u.beamT || 0) + dt; if (!best) return;
-  if (u.beamT > 0.1) { const q = u.beamT; u.beamT = 0; if (foes(best, u)) hurt(best, g.dps * q * windCut(u, _mo, best.pos), u, { kind: 'beam' }); else heal(best, g.hps * q, u); }
+  u.ammo -= dt * g.use; u.shotT = 0; if (!best) { u.beamT = 0; return; } u.beamT += dt;
+  if (u.beamT > 0.1) { const q = Math.min(u.beamT, 0.2); u.beamT = 0; if (foes(best, u)) hurt(best, g.dps * q * windCut(u, _mo, best.pos), u, { kind: 'beam' }); else heal(best, g.hps * q, u); }
 }
 function stepShots(dt) {
   for (let i = HM.shots.length - 1; i >= 0; i--) {
@@ -237,7 +240,6 @@ function stepShots(dt) {
       if (s.k === 'cannon') { if (T.u) hitUnit(s.u, g, g.dmg, T, 'cannon'); else if (T.bar) hurtBarrier(T.bar, g.dmg + g.splash, s.u, at); else if (T.zone) hurtZone(T.zone, g.dmg, s.u); const sk = T.u; if (!T.bar) blast(at, g.sr, g.splash, s.u, { n, kind: 'cannon', skip: sk }); }
       else if (s.k === 'darts') { if (T.u && !foes(T.u, s.u)) heal(T.u, g.heal, s.u); else if (T.u) hitUnit(s.u, g, g.dmg, T, 'darts'); else if (T.bar) hurtBarrier(T.bar, g.dmg, s.u, at); else if (T.zone) hurtZone(T.zone, g.dmg, s.u); }
       else if (NHIT[s.k]) NHIT[s.k](s, T, at, n);
-      else if (NHIT[s.k]) NHIT[s.k](s, T, at, n);
       else if (s.k === 'slow') landSlow(s, at, n);
       else if (s.k === 'hook') { if (T.u) { hurt(T.u, 30, s.u, { kind: 'grapple' }); dragTo(T.u, s.u); } }
       hmEv('impact', { k: s.k, p: at, n, kind: T.u ? (foes(T.u, s.u) ? 'unit' : 'friend') : T.kind, team: s.team, u: T.u });
@@ -248,12 +250,12 @@ function stepShots(dt) {
 
 // ---------------------------------------------------------------- abilities
 function dragTo(t, u, wire) { if (!u.own && !wire) return; if (!t.own) { HM.sendDrag?.(t, u); return; } if (t.rampT > 0) return; t.dragBy = u; t.dragT = 0.75; t.dash = null; t.barOn = false; t.stunT = Math.max(t.stunT, 0.55); hmEv('drag', { u: t, by: u }); }
-function landSlow(s, at, n) { s.landed = true; HM.zones.push({ k: 'slow', team: s.team, u: s.u, pos: at.addScaledVector(n, 0.8), r: 9.5, life: 5, t: 0, id: HM.nextId++ }); hmEv('zone', { k: 'slow', p: at }); }
+function landSlow(s, at, n) { s.landed = true; HM.zones.push({ k: 'slow', team: s.team, u: s.u, pos: at.addScaledVector(n, 0.8), r: HAREA.slow, life: 5, t: 0, id: HM.nextId++ }); hmEv('zone', { k: 'slow', p: at }); }
 function hurtZone(z, dmg, src) { if (!z.hp || src && !src.own) return; if (z.u && !z.u.own) { HM.sendZone?.(z, dmg, src); return; } z.hp -= dmg; if (src === HM.me) hmEv('mark', { dmg, u: null }); if (z.hp <= 0) { z.life = 0; z.hp = 0.001; hmEv('zoneBreak', { z }); } }
 function stepMine(s, dt) {
   s.v.multiplyScalar(Math.exp(-2.5 * dt)); s.p.addScaledVector(s.v, dt); const g = hmFloor(s.p.x, s.p.y + 1, s.p.z) + 0.6; if (s.p.y < g) s.p.y = g;
   if (s.life <= 0 || !HM.units.includes(s.u)) { s.dead = true; return; } if (s.t < 0.9 || !s.u.own) return;
-  for (const t of HM.units) if (t.alive && foes(t, s.u) && t.pos.distanceTo(s.p) < 5.2 + t.H.r * 0.5 && hmSees(s.p, t.pos)) { s.dead = true; hmEv('impact', { k: 'mine', p: s.p.clone(), n: HV(0, 1, 0), kind: 'air', team: s.team }); blast(s.p, 7, 95, s.u, { kind: 'mine', knock: 9 }); return; }
+  for (const t of HM.units) if (t.alive && foes(t, s.u) && t.pos.distanceTo(s.p) < HAREA.mineTrip + t.H.r * 0.5 && hmSees(s.p, t.pos)) { s.dead = true; hmEv('impact', { k: 'mine', p: s.p.clone(), n: HV(0, 1, 0), kind: 'air', team: s.team }); blast(s.p, HAREA.mine, 95, s.u, { kind: 'mine', knock: 9 }); return; }
 }
 const HAB = {
   barrier: { hold(u, on, dt) { const want = on && u.barHp > 0 && u.cd1 <= 0; if (want && !u.barOn) { u.barOn = true; hmEv('ability', { u, id: 'barrier' }); } if (!want && u.barOn) { u.barOn = false; u.cd1 = Math.max(u.cd1, 0.6); } if (!u.barOn) { u.barRest = (u.barRest || 0) + dt; if (u.barRest > 1.5) u.barHp = Math.min(u.H.a1.hp, u.barHp + u.H.a1.regen * dt); } else u.barRest = 0; } },
@@ -266,21 +268,21 @@ const HAB = {
   plate(u) { u.plateT = 3.5; u.extraArmor = 75; },
   hover: { hold(u, on, dt) { u.scope = damp(u.scope, on ? 1 : 0, on ? 9 : 14, dt); } },
   mine(u) { const m = clearMuzzle(u, muzzle(u, 0, _mo).clone()), d = shotDir(u, m, 0, HV()); for (const s of HM.shots) if (s.k === 'mine' && s.u === u) s.old = (s.old || 0) + 1; for (const s of HM.shots) if (s.old > 1) s.life = 0; HM.shots.push({ k: 'mine', u, team: u.team, p: m, v: d.multiplyScalar(26), life: 40, g: { pr: 0.3 }, t: 0, id: HM.nextId++ }); },
-  drone(u) { aimVec(u, _md); HM.zones.push({ k: 'drone', team: u.team, u, pos: u.pos.clone().addScaledVector(_md, 1.5).add(HV(0, 1.6, 0)), r: 11, life: 8, t: 0, hp: 110, id: HM.nextId++ }); },
-  cleanse(u) { for (const t of HM.units) { if (!t.alive) continue; const d = t.pos.distanceTo(u.pos); if (d > 11) continue; if (foes(t, u)) { _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 15, 5, _hs.z * 15); } else { heal(t, HEROES.patch.a2.heal, u); if (t.own) { t.slowT = t.weakT = t.markT = t.stunT = 0; t.slowK = 1; } else HM.sendClean?.(t); } } },
+  drone(u) { aimVec(u, _md); HM.zones.push({ k: 'drone', team: u.team, u, pos: u.pos.clone().addScaledVector(_md, 1.5).add(HV(0, 1.6, 0)), r: HAREA.drone, life: 8, t: 0, hp: 110, id: HM.nextId++ }); },
+  cleanse(u) { for (const t of HM.units) { if (!t.alive) continue; const d = t.pos.distanceTo(u.pos); if (d > HAREA.cleanse) continue; if (foes(t, u)) { _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 15, 5, _hs.z * 15); } else { heal(t, HEROES.patch.a2.heal, u); if (t.own) { t.slowT = t.weakT = t.markT = t.stunT = 0; t.slowK = 1; } else HM.sendClean?.(t); } } },
   // ultimates
-  dome(u) { HM.barriers.push({ dome: true, team: u.team, pos: u.pos.clone(), r: 13, life: 9, t: 0, src: u, id: HM.nextId++ }); },
+  dome(u) { HM.barriers.push({ dome: true, team: u.team, pos: u.pos.clone(), r: HAREA.dome, life: 9, t: 0, src: u, id: HM.nextId++ }); },
   sonic(u) { u.channel = { k: 'sonic', t: 0.55 }; },
   watch(u) { u.watchT = 6; u.watchSrc = true; },
   rampage(u) { u.rampT = 7; u.hasteT = 7; u.hasteK = 1.35; u.armor = Math.min(u.H.armor, u.armor + 100); u.ramHit = new Map(); },
   mark(u) { u.markUlt = HM.t + 8; for (const t of HM.units) if (foes(t, u) && t.alive) { if (t.own) t.markT = 8; else HM.sendMark?.(t); } },
-  wind(u) { for (const t of HM.units) { if (t.team !== u.team || t === u) continue; if (!t.alive && t.diedAt && t.diedAt.distanceTo(u.pos) < 28) { if (t.own) revive(t); else HM.sendRevive?.(t); } else if (t.alive && t.pos.distanceTo(u.pos) < 28) heal(t, 120, u, { ult: 0 }); } heal(u, 120, null); }
+  wind(u) { for (const t of HM.units) { if (t.team !== u.team || t === u) continue; if (!t.alive && t.diedAt && t.diedAt.distanceTo(u.pos) < HAREA.wind) { if (t.own) revive(t); else HM.sendRevive?.(t); } else if (t.alive && t.pos.distanceTo(u.pos) < HAREA.wind) heal(t, 120, u, { ult: 0 }); } heal(u, 120, null); }
 };
 function revive(t) { const p = t.diedAt.clone(); p.y = Math.max(p.y, hmFloor(p.x, p.y + 20, p.z) + 2); resetUnit(t); t.alive = true; t.pos.copy(p); t.hp = t.H.hp * 0.75; t.armor = t.H.armor * 0.5; t.protT = 1.5; hmEv('revive', { u: t }); HM.onRevive?.(t); }
 function useAbility(u, slot) {
   const A = u.H[slot], F = HAB[A.id];
   if (slot === 'ult') { if (u.ult < A.cost - 0.01 && !HM.noCd) return; u.ult = 0; F(u); u.ultN = (u.ultN || 0) + 1; hmEv('ult', { u, id: A.id }); return; }
-  const cd = slot === 'a1' ? 'cd1' : 'cd2', ch = slot === 'a1' ? u.ch1 : null; if (u[cd] > 0 || nhHeld(u, A.id) || ch && !useCh(ch) || F(u) === false) return; u[cd] = ch ? (ch.n ? 0 : ch.t) : HM.noCd ? 0.4 : A.cd; if (u.cloakT > 0 && A.id !== 'cloak') u.cloakT = 0; hmEv('ability', { u, id: A.id });
+  const cd = slot === 'a1' ? 'cd1' : 'cd2', ch = slot === 'a1' ? u.ch1 : null; if (u[cd] > 0 || nhHeld(u, A.id) || ch && ch.n < 1) return; if (F(u) === false) return; if (ch) useCh(ch); u[cd] = ch ? (ch.n ? 0 : ch.t) : HM.noCd ? 0.4 : A.cd; if (u.cloakT > 0 && A.id !== 'cloak') u.cloakT = 0; hmEv('ability', { u, id: A.id });
 }
 // charges come back one at a time. For an ability that stacks, cd1 still means 'time until it can be used', so it is 0 while any charge is left
 function tickMoves(u, dt) {
@@ -295,10 +297,10 @@ function stepAbilities(u, dt) {
   if (ok && c.melee && !p.melee && u.meleeT <= 0 && !u.dash) { u.meleeT = 0.9; hmEv('melee', { u }); aimVec(u, _md); for (const t of HM.units) if (t.alive && foes(t, u)) { _hs.subVectors(t.pos, u.pos); const L = _hs.length(); if (L < 3.2 + t.H.r && _hs.dot(_md) / L > 0.5 && hmSees(u.pos, t.pos)) { hurt(t, 35, u, { kind: 'talon' }); push(t, _md.x * 4, 1.5, _md.z * 4); break; } } }
   p.a1 = c.a1; p.a2 = c.a2; p.ult = c.ult; p.melee = c.melee;
   if (u.channel) { u.channel.t -= dt; if (u.channel.t <= 0) { u.channel = null; aimVec(u, _md); const d = _md.clone(), L = Math.min(190, hmBlock(u.pos, d, 190) - 3); u.dash = { k: 'sonic', t: 0, T: Math.max(0.05, L / 135), d, sp: 135, done: new Set() }; hmEv('ability', { u, id: 'sonicGo' }); } }
-  if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < 24) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = Math.max(t.hasteK, 1.25); } } }
+  if (u.watchT > 0) { u.watchT -= dt; for (const t of HM.units) if (t.alive && t.team === u.team && t.pos.distanceTo(u.pos) < HAREA.watch) { heal(t, 42 * dt, u, { ult: 0 }); if (t.own && t.hasteK <= 1.25) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; } } }
 }
 
-// ---------------------------------------------------------------- flight: point where you look, W along it, let go and you hover. Dives build speed, climbs cost it
+// ---------------------------------------------------------------- practice targets and test birds: moved straight where they are told. Players and computer birds fly in heroes_fly.js
 const _mw = HV(), _mf = HV(), _ms = HV(), _mq = HV();
 // where the controls ask a hovering bird to go, at most 1 long
 function wishDir(u, out) { const c = u.cmd; aimVec(u, _mf); hmRight(u, _ms); out.set(0, 0, 0).addScaledVector(_mf, c.f).addScaledVector(_ms, c.s); out.y += c.v * 0.85; const l = out.length(); if (l > 1) out.divideScalar(l); return out; }
@@ -306,12 +308,12 @@ function wishDir(u, out) { const c = u.cmd; aimVec(u, _mf); hmRight(u, _ms); out
 const HBEAT = 0.45; // seconds per wingbeat
 function startMv(u) {
   if (!useCh(u.mv)) return; const id = MOVES[u.H.kind].id, d = wishDir(u, HV()); if (d.lengthSq() < 0.05) aimVec(u, d); d.normalize(); u.mvN = (u.mvN || 0) + 1; u.perched = false;
-  if (NHGO[id]) NHGO[id](u, d); else if (id === 'burst') { u.mvS = { id, t: 1, d }; u.vel.addScaledVector(d, 12); } else if (id === 'beat') u.mvS = { id, t: HBEAT * 3, d }; else if (id === 'hoverdash') u.mvS = { id, t: 0.35, d, v: Math.min(u.vel.length(), 12) }; else { u.mvS = { id, t: 0.5, d }; u.quietT = 1.6; }
+  if (id === 'burst') { u.mvS = { id, t: 1, d }; u.vel.addScaledVector(d, 12); } else if (id === 'beat') u.mvS = { id, t: HBEAT * 3, d }; else if (id === 'hoverdash') u.mvS = { id, t: 0.35, d, v: Math.min(u.vel.length(), 12) }; else { u.mvS = { id, t: 0.5, d }; u.quietT = 1.6; }
   if (id === 'beat' && u.H.kind === 'vulture' && typeof mvLift === 'function') mvLift(u); hmEv('move', { u, id });
 }
 // adds the move to the wanted velocity in _mw. Returns the speed this bird may hold while it lasts
 function stepMv(u, dt, sp) {
-  const S = u.mvS, d = S.d, was = S.t; S.t -= dt; if (S.t <= 0) u.mvS = null; if (NHMVS[S.id]) return NHMVS[S.id](u, S, dt, was, sp); if (NHMVS[S.id]) return NHMVS[S.id](u, S, dt, was, sp);
+  const S = u.mvS, d = S.d, was = S.t; S.t -= dt; if (S.t <= 0) u.mvS = null;
   if (S.id !== 'hoverdash' && S.id !== 'beat' && _mw.lengthSq() < 1) _mw.addScaledVector(d, sp); // hands off the controls: it still goes
   if (S.id === 'burst') { u.vel.addScaledVector(d, 28 * Math.min(1, was * 2.2) * dt); return sp; }
   if (S.id === 'swoop') { u.vel.addScaledVector(d, 44 * dt); return sp; }
@@ -327,17 +329,18 @@ function moveUnit(u, dt) {
   u.hurtT += dt; u.shotT += dt; for (const k of ['slowT', 'weakT', 'hasteT', 'protT', 'cloakT', 'markT', 'stunT', 'plateT', 'rampT', 'revealT', 'burnT', 'meleeT', 'quietT']) if (u[k] > 0) u[k] -= dt; if (u.hasteT <= 0) u.hasteK = 1; if (u.slowT <= 0) u.slowK = 1; if (u.plateT <= 0 && u.extraArmor > 0) u.extraArmor = Math.max(0, u.extraArmor - 60 * dt);
   if (H.shield && u.hurtT > (u.hero === 'hush' ? 2.2 : 3)) u.shield = Math.min(H.shield, u.shield + 30 * dt);
   charge(u, dt * 4.5);
-  if (u.dash || u.dragT > 0 || u.stunT > 0) u.mvS = null; const go = c.mv && !u.prev.mv; u.prev.mv = c.mv;
+  if (u.dash || u.dragT > 0 || u.stunT > 0) u.mvS = null; if (u.fb && u.mvS && (u.mvS.t -= dt) <= 0) u.mvS = null; const go = c.mv && !u.prev.mv; u.prev.mv = c.mv;
   if (u.dragT > 0 && u.dragBy) { u.dragT -= dt; const b = u.dragBy; aimVec(b, _mf); _mw.copy(b.pos).addScaledVector(_mf, 4.2); _ms.subVectors(_mw, u.pos); const L = _ms.length(); if (L < 1.2 || !b.alive) u.dragT = 0; u.vel.copy(_ms).multiplyScalar(Math.min(1, 46 / Math.max(L * 6, 1)) * 6); if (u.dragT <= 0) { u.dragBy = null; u.vel.multiplyScalar(0.25); } }
   else if (u.dash) stepDash(u, dt);
   else if (u.fly) { u.dragT = 0; flyUnit(u, dt); hmEdge(u, dt); return; }
+  else if (u.bot) { u.dragT = 0; if (go && turn && !u.mvS && HM.canFight(u)) fbMove(u, u.bot.mvd || aimVec(u, _mf)); flyBot(u, dt); hmEdge(u, dt); return; }
   else {
     if (go && turn && !u.mvS && HM.canFight(u)) startMv(u); aimVec(u, _mf); hmRight(u, _ms); const f = turn * c.f, s = turn * c.s, v = turn * c.v;
     _mw.set(0, 0, 0).addScaledVector(_mf, f).addScaledVector(_ms, s); _mw.y += v * 0.85; const wl = _mw.length(); if (wl > 1) _mw.divideScalar(wl);
     const bo = c.boost && (f > 0.1 || s || v) && u.stam > 0.02 && u.slowT <= 0 && u.scope < 0.3; u.boosting = bo; u.stam = clamp(u.stam + (bo && u.burnT <= 0 ? -dt / 3.6 : u.boostRest > 0.6 ? dt / 4.2 : 0), 0, 1); u.boostRest = bo ? 0 : (u.boostRest || 0) + dt; if (u.stam <= 0.02) u.stam = 0;
     let sp = H.spd * (bo ? H.boost : 1) * u.hasteK * (u.slowT > 0 ? u.slowK : 1) * (u.barOn ? 0.72 : 1) * (1 - 0.72 * u.scope) * (f < -0.1 ? 0.85 : 1) * (HM.mode?.speedK?.(u) || 1);
     const dv = f > 0 ? -_mf.y * f : 0; sp *= dv < 0 ? 1 + dv * 0.3 : 1; sp += dv > 0 ? H.dive * dv : 0;
-    if (u.rush > 0 && wl > 0.05 && rushOn(u, dt)) { sp = Math.max(sp, u.rushV); u.boosting = true; }
+    sp = skSp(u, dt, sp); if (u.rush > 0 && wl > 0.05 && rushOn(u, dt)) { sp = Math.max(sp, u.rushV); u.boosting = true; }
     _mw.multiplyScalar(sp); let mv = !!u.mvS; if (mv) { sp = stepMv(u, dt, sp); u.boosting = true; } const now = u.vel.length(), want = wl > 0.05 || mv; let acc = H.acc * (bo ? 1.25 : 1);
     if (want && now > sp + 1 && _mw.lengthSq() > 0.01) { // carrying speed out of a dive or a burst: turn it quickly, lose it slowly
       const keep = Math.max(sp, now - 11 * dt); _mw.normalize().multiplyScalar(keep); acc *= 1.5; }
@@ -345,16 +348,19 @@ function moveUnit(u, dt) {
     u.idle = want || c.fire ? 0 : u.idle + dt;
   }
   if (u.fly) { HFL.state = 'flying'; const v = u.vel, l = v.length(); if (l > 2) HFL.q.slerp(headingQuat(Math.atan2(v.x, v.z), Math.asin(clamp(v.y / l, -1, 1))), 1 - Math.exp(-12 * dt)); bird.ext = 1; HFL.out.copy(v); } // thrown or dashing: carry on from there
+  else if (u.bot) fbThrown(u, dt);
   hmEdge(u, dt); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt);
 }
 // soft walls: the arena edge and the ceiling push back
 function hmEdge(u, dt) {
   { const x = u.pos.x - HM.C.x, z = u.pos.z - HM.C.z, r = Math.hypot(x, z), o = r - HM.R; if (o > 0) { const k = Math.min(o, 40) * 2.2 * dt; u.vel.x -= x / r * k; u.vel.z -= z / r * k; const out = (u.vel.x * x + u.vel.z * z) / r; if (o > 25 && out > 0) { u.vel.x -= x / r * out; u.vel.z -= z / r * out; } } u.out = o > 0; const top = HM.C.y + HM.ceil - u.pos.y; if (top < 0) u.vel.y = Math.min(u.vel.y, 0) + top * 0.6 * dt; }
 }
+const _cartL = [null], _noL = [];
 function hitScenery(u, dt) {
   const p = u.pos, R = u.H.r * 0.72, wasPerched = u.perched; u.perched = false;
   const i = Math.floor((p.x - AR.x0) / AR.cell), j = Math.floor((p.z - AR.z0) / AR.cell), seen = ++AR.stamp; let fl = hmGround(p.x, p.z);
-  for (let b = -0; b <= 0; b++) if (i >= 0 && j >= 0 && i < AR.n && j < AR.n) for (const o of AR.grid[j * AR.n + i]) {
+  _cartL[0] = AR.mov; // the cart is solid too: nobody hides inside it
+  for (let b = 0; b < 2; b++) for (const o of b ? (AR.mov ? _cartL : _noL) : i >= 0 && j >= 0 && i < AR.n && j < AR.n ? AR.grid[j * AR.n + i] : _noL) {
     if (o.st === seen) continue; o.st = seen; const px = p.x - o.x, pz = p.z - o.z; if (p.y < o.base - R) continue;
     if (o.box) { const lx = px * o.c - pz * o.s, lz = px * o.s + pz * o.c, ax = Math.abs(lx), az = Math.abs(lz); if (ax > o.hw + R || az > o.hd + R) continue; const top = o.roof > 1 ? o.top + o.roof * Math.max(0, 1 - ax / o.hw) : o.top; if (p.y > top + R) continue;
       if (p.y > top - 0.9) { fl = Math.max(fl, top); continue; } // came down on it: stand on top
@@ -369,13 +375,13 @@ function bump(u, v) { if (u.dash) u.dash.wall = true; if (v > 10) hmEv('bump', {
 function stepDash(u, dt) {
   const D = u.dash; D.t += dt; if (D.k === 'slam') { D.sp = Math.min(58, D.sp + 30 * dt); D.d.y -= 1.6 * dt; D.d.normalize(); } if (D.k === 'stoop') D.sp = Math.min(78, D.sp + (12 + 40 * Math.max(0, -D.d.y)) * dt);
   u.vel.copy(D.d).multiplyScalar(D.sp); let end = D.t >= D.T;
-  if (D.k === 'sonic') { for (const t of HM.units) if (t.alive && foes(t, u) && !D.done.has(t) && t.pos.distanceTo(u.pos) < 6.5 + t.H.r) { D.done.add(t); hurt(t, 165, u, { kind: 'sonic', ult: 0 }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 16, 8, _hs.z * 16); } if (D.wall && D.t > 0.05) end = true; if (end) { u.dash = null; u.vel.copy(D.d).multiplyScalar(30); hmEv('ability', { u, id: 'sonicEnd' }); } return; }
+  if (D.k === 'sonic') { for (const t of HM.units) if (t.alive && foes(t, u) && !D.done.has(t) && t.pos.distanceTo(u.pos) < HAREA.sonic + t.H.r) { D.done.add(t); hurt(t, 165, u, { kind: 'sonic', ult: 0 }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 16, 8, _hs.z * 16); } if (D.wall && D.t > 0.05) end = true; if (end) { u.dash = null; u.vel.copy(D.d).multiplyScalar(30); hmEv('ability', { u, id: 'sonicEnd' }); } return; }
   const near = u.pos.y - u.groundY < 0.5 * u.H.scale + 0.4;
   for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + (D.k === 'stoop' ? 1.3 : 0.6)) { D.hitU = t; break; }
   if (D.k === 'stoop') {
     if (D.hitU) { const dm = clamp(45 + (D.sp - 34) * 2.1, 45, 125); hurt(D.hitU, dm, u, { kind: 'stoop' }); push(D.hitU, D.d.x * 12, D.d.y * 6 + 3, D.d.z * 12); hmEv('stoopHit', { u, t: D.hitU, sp: D.sp }); u.dash = null; u.vel.set(D.d.x, 0.62, D.d.z).normalize().multiplyScalar(D.sp * 0.62); u.dodgeT = 0.3; }
     else if (end || near || D.wall) { u.dash = null; if (near) u.vel.set(D.d.x, 0.45, D.d.z).normalize().multiplyScalar(D.sp * 0.7); else u.vel.multiplyScalar(D.wall ? 0.25 : 0.7); }
-  } else if (D.hitU || near || D.wall || end) { u.dash = null; const p = u.pos.clone(); hmEv('slam', { u, p, n: HV(0, 1, 0), hit: !end || near }); if (D.hitU || near || D.wall) blast(p, 9, 85, u, { kind: 'slam', knock: 15, n: HV(0, 1, 0) }); u.vel.multiplyScalar(0.12); u.vel.y = 6; }
+  } else if (D.hitU || near || D.wall || end) { u.dash = null; const p = u.pos.clone(); hmEv('slam', { u, p, n: HV(0, 1, 0), hit: !end || near }); if (D.hitU || near || D.wall) blast(p, HAREA.slam, 85, u, { kind: 'slam', knock: 15, n: HV(0, 1, 0) }); u.vel.multiplyScalar(0.12); u.vel.y = 6; }
 }
 // ---------------------------------------------------------------- one step of the whole match
 function hmStep(dt) {
@@ -387,24 +393,24 @@ function hmStep(dt) {
   for (const u of L) {
     if (!u.own) { u.remote?.(u, dt); continue; }
     if (!u.alive) { u.deadT += dt; u.vel.y -= 14 * dt; u.vel.multiplyScalar(Math.exp(-0.6 * dt)); u.pos.addScaledVector(u.vel, dt); const f = hmFloor(u.pos.x, u.pos.y, u.pos.z) + 0.3; if (u.pos.y < f) { u.pos.y = f; u.vel.multiplyScalar(0.4); u.vel.y = 0; } u.respawnT -= dt; if (u.respawnT <= 0 && !HM.over) spawnUnit(u); continue; }
-    if (u.bot) botThink(u, dt); if (u.drive) u.drive(u, dt);
-    if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = false; }
+    if (u.bot) { botThink(u, dt); pkBot(u, dt); } if (u.drive) u.drive(u, dt);
+    if (HM.over || M?.frozen?.(u)) { u.cmd.f = u.cmd.s = u.cmd.v = 0; u.cmd.fire = u.cmd.mv = u.cmd.a1 = u.cmd.a2 = u.cmd.ult = u.cmd.melee = false; }
     act.push(u); }
+  skStep(dt);
   for (const u of act) if (u.alive) stepAbilities(u, dt);
   for (const u of act) if (u.alive) moveUnit(u, dt);
-  nhStep(dt); // Snare's and Squall's cage, wire and wind
-  nhStep(dt); // Snare's and Squall's cage, wire and wind
   for (const u of act) { if (!u.alive) continue; fireGun(u, dt);
-    if (u.rampT > 0) for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + 0.8 && (u.ramHit.get(t.id) || -9) < HM.t - 1.1) { u.ramHit.set(t.id, HM.t); hurt(t, 48, u, { kind: 'ram' }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 20, 7, _hs.z * 20); hmEv('ram', { u, t }); }
+    if (u.rampT > 0) for (const t of HM.units) if (t.alive && foes(t, u) && t.pos.distanceTo(u.pos) < u.H.r + t.H.r + 0.8 && ((u.ramHit ||= new Map()).get(t.id) || -9) < HM.t - 1.1) { u.ramHit.set(t.id, HM.t); hurt(t, 48, u, { kind: 'ram' }); _hs.subVectors(t.pos, u.pos).normalize(); push(t, _hs.x * 20, 7, _hs.z * 20); hmEv('ram', { u, t }); }
   }
   // birds do not pass through each other
   const U = HM.units; for (let i = 0; i < U.length; i++) for (let j = i + 1; j < U.length; j++) { const a = U[i], b = U[j]; if (!a.alive || !b.alive) continue; const r = (a.H.r + b.H.r) * 0.8; if (Math.abs(a.pos.x - b.pos.x) > r || Math.abs(a.pos.z - b.pos.z) > r) continue; _hs.subVectors(b.pos, a.pos); const d = _hs.length(); if (d < r && d > 1e-3) { _hs.multiplyScalar((r - d) / d * 0.5 * Math.min(1, dt * 12)); if (a.own) a.pos.sub(_hs); if (b.own) b.pos.add(_hs); } }
   stepShots(dt);
   for (let i = HM.zones.length - 1; i >= 0; i--) { const z = HM.zones[i]; z.t += dt; z.life -= dt; if (z.life <= 0) { HM.zones.splice(i, 1); hmEv('zoneEnd', { z }); continue; }
     let mend = 2; for (const t of HM.units) { if (!t.alive || t.pos.distanceTo(z.pos) > z.r) continue; if (z.k === 'slow' && t.team !== z.team && t.own) { t.slowT = Math.max(t.slowT, 0.35); t.slowK = 0.55; t.weakT = 0.35; if (z.u && !t.hits.has(z.u.id)) t.hits.set(z.u.id, HM.t); } if (z.k === 'drone' && t.team === z.team && mend > 0 && curHp(t) < maxHp(t) && mend--) heal(t, HEROES.patch.a1.hps * dt, z.u); } }
-  for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 9) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
-  M?.step?.(dt);
+  for (const p of HM.packs) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) hmEv('pack', { p, on: true }); continue; } for (const u of HM.units) if (u.alive && u.own && wounded(u) && u.pos.distanceToSquared(p.pos) < 25) { heal(u, p.big ? 200 : 80, null); p.t = p.big ? 20 : 12; HM.sendPack?.(p); hmEv('pack', { p, on: false, u }); break; } }
+  nhStep(dt); // Snare's and Squall's cage, wire and wind
+  M?.step?.(dt); pkStep(dt);
 }
 function addShield(u) { const n = aimVec(u, HV()); HM.barriers.push({ u, team: u.team, n, w: 3.3, h: 2.5, hp: u.barHp, pos: u.pos.clone().addScaledVector(n, 2.1 * u.H.scale * 0.72).add(HV(0, 0.15, 0)) }); }
-function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.flyOk = 0; u.rush = HM.mode && HM.R > 500 ? 9 : 0; u.rushV = 0; u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
+function spawnUnit(u) { const s = HM.mode ? HM.mode.spawn(u) : { p: HM.C.clone(), yaw: 0 }; if (u.nextHero && u.nextHero !== u.hero) { u.hero = u.nextHero; u.H = HEROES[u.hero]; if (u === HM.me && !HM.sim) u.skin = hSkin(u.hero); u.ult *= 0.3; hmEv('swap', { u }); } u.nextHero = null; resetUnit(u); u.flyOk = 0; if (u.fb) u.fb.ok = false; u.rush = HM.mode && HM.R > 500 ? 9 : 0; u.rushV = 0; u.alive = true; u.pos.copy(s.p); u.yaw = u.cmd.yaw = s.yaw; u.pitch = u.cmd.pitch = 0; u.protT = 3; if (u.bot) botReset(u); hmEv('spawn', { u }); }
 HM.canFight = () => true;
