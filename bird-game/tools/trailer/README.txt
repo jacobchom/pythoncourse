@@ -1,0 +1,1 @@
+Trailer scripts: film.js renders a shot from a.js (Updraft) or b.js (Birdwatch) frame by frame, music.py writes the score, titles.js the title cards, edit.py cuts it together. film.js needs a copy of the game in game/ with window.__updraft given an ev: s => eval(s) entry.
