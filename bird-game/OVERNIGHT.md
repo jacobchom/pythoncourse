@@ -669,3 +669,4 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 - Sixteen map changes, MB on Green isle at the start and after each round of four: Lite 73, 79, 81, 81, 81; High 136, 145, 149, 148, 149. Textures steady (Lite 50-51, High 54). A snapshot comparison shows the small rise still left is mostly the browser's compiled code.
 - Pictures against v179: High and Ultra, 4 maps, noon and sunset, 64 pairs. Largest average difference 1.71 of 255. The most different ones were also checked by eye: same.
 - One final benchmark of every map and level on this build: tools/bench_v185.txt. All targets met. Closest calls: Frozen fjords High triangles -30.3%, Coral islands Lite load -30.3%.
+- Eye control files (8.8 MB) checked with tools/eyefiles.js on v185: 0 asked for after loading and flying, 0 with the eye panel open, and they load only once "Turn on camera" is pressed.
