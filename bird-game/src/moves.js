@@ -22,7 +22,7 @@ function edge(name, now) { const was = ab.prev[name]; ab.prev[name] = !!now; ret
 // expanding shock rings (burst, supersonic flight) and the vapour cone
 const ringPool = [];
 for (let i = 0; i < 10; i++) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 44), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 44), new THREE.MeshBasicMaterial({ forceSinglePass: true, color: 0xcfeaff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   m.visible = false; m.frustumCulled = false; scene.add(m); ringPool.push({ m, life: 0, L: 1, size: 1 });
 }
 let ringI = 0;
@@ -31,11 +31,11 @@ function spawnRing(pos, dir, size, L, color = 0xcfeaff) {
   r.m.position.copy(pos); r.m.quaternion.setFromUnitVectors(AZ, dir); r.m.material.color.set(color); r.life = r.L = L; r.size = size; r.m.visible = true;
 }
 const machGeo = new THREE.ConeGeometry(1, 3, 28, 1, true); machGeo.translate(0, -1.5, 0);
-const machCone = new THREE.Mesh(machGeo, new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+const machCone = new THREE.Mesh(machGeo, new THREE.MeshBasicMaterial({ forceSinglePass: true, color: 0xe8f4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
 machCone.visible = false; machCone.frustumCulled = false; scene.add(machCone);
 function fxPuff(pos, color, n, spd, size, life = 0.7) {
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ forceSinglePass: true, color, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.position.copy(pos); m.scale.setScalar(size); scene.add(m);
     const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(spd * (0.4 + Math.random() * 0.6));
     parts.push({ m, v, life: life * (0.6 + Math.random() * 0.4), spin: new THREE.Vector3(Math.random() * 6, Math.random() * 6, 0), feather: false, grav: 0, drag: 2.2 });
