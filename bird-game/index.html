@@ -7999,7 +7999,7 @@ function clearWorld() {
   obstacles.clear();
   for (const a of [thermals, cloudMats, cloudSprites, flock, prey, preyFlocks, rings, raptors]) a.length = 0;
   ringIdx = 0; courseDone = false; hunt.target = null; carryClear(); for (const f of CAR.falls) f.m.g.parent?.remove(f.m.g); CAR.falls.length = 0;
-  for (const [k, e] of _crGeo) if (!k.startsWith('pb:')) { for (const g of e.lod) g?.dispose(); e.shell?.dispose(); _crGeo.delete(k); } // the old map's animals; birds you can play as are kept
+  for (const [k, e] of _crGeo) if (!k.startsWith('pb:')) { for (const g of e.lod) g?.dispose(); e.shell?.dispose(); _crGeo.delete(k); } // the old map's animals; dropKits sees to the birds
 }
 function seedBiome() {
   B = BIOMES[settings.biome] || BIOMES.island;
@@ -8058,12 +8058,19 @@ function inSlices(it) {
   if (!it || typeof it.next !== 'function') return it;
   return new Promise((ok, no) => { breathGo = () => { try { const t = performance.now(); do { const r = it.next(); if (r.done) return ok(); if (r.value && r.value.then) { r.value.then(breathGo); return; } } while (performance.now() - t < 24); BREATH.port2.postMessage(0); } catch (e) { no(e); } }; breathGo(); });
 }
+// feathers and skins of bird kinds nobody is wearing any more; run once a new map stands, so kinds both maps share are not made twice
+function dropKits() {
+  const worn = new Set(); scene.traverse(o => { if (o.material) worn.add(o.material); }); const maps = new Set(); for (const k of _birdKit.values()) if (worn.has(k.mat)) maps.add(k.mat.map);
+  for (const [kind, k] of _birdKit) { if (worn.has(k.mat) || birdMesh.kit === k) continue; const e = _crGeo.get('pb:' + kind);
+    for (const g of [k.arm, k.hand, k.tailC, ...k.fingers || [], ...k.tailG, ...k.sewn || [], ...k.far || [], ...e ? [...e.lod, e.shell] : []]) g?.dispose?.();
+    if (k.mat.map && !maps.has(k.mat.map)) k.mat.map.dispose(); k.mat.dispose(); _birdKit.delete(kind); _crGeo.delete('pb:' + kind); }
+}
 function buildWorld(done) {
   building = true; syncPickers();
   let si = 0;
   const next = () => {
     if (si < steps.length) { loading.textContent = steps[si][0] + '…'; setTimeout(() => { Promise.resolve(inSlices(steps[si][1]())).then(() => { if (si > 1 && si < steps.length - 1) try { primeShaders(); } catch (e) { /* the last step does them all */ } si++; next(); }); }, 16); return; }
-    loading.textContent = ''; building = false; biomeBuilt = settings.biome; for (const t of texWait) texFree(t); texWait.length = 0;
+    loading.textContent = ''; building = false; biomeBuilt = settings.biome; for (const t of texWait) texFree(t); texWait.length = 0; dropKits();
     resetToStart(); camSnap = true; syncPickers(); done?.();
     netStart(); netJoin();
   };

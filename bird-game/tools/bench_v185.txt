@@ -1,0 +1,99 @@
+# v185, all on one build, 25 Dec 2026
+island potato free {"menu":161,"ready":6869,"stall":2179,"start":[120,138524],"low":[104,123311],"high":[107,113172],"geos":182,"tex":30,"progs":51,"js":3.38,"frames":150,"allocKB":227,"heap":70}
+island lite free {"menu":144,"ready":7924,"stall":1953,"start":[196,371884],"low":[193,415617],"high":[202,363000],"geos":277,"tex":48,"progs":57,"js":5.05,"frames":150,"allocKB":286,"heap":77}
+island low free {"menu":171,"ready":15084,"stall":3577,"start":[236,990446],"low":[202,981112],"high":[244,1019295],"geos":298,"tex":40,"progs":60,"js":5.57,"frames":150,"allocKB":88,"heap":142}
+island high free {"menu":157,"ready":16658,"stall":4006,"start":[344,1580040],"low":[366,2657461],"high":[286,1309097],"geos":333,"tex":47,"progs":70,"js":7.09,"frames":150,"allocKB":89,"heap":144}
+arctic potato free {"menu":196,"ready":6967,"stall":1360,"start":[95,102636],"low":[80,97683],"high":[83,91361],"geos":159,"tex":29,"progs":48,"js":3.65,"frames":150,"allocKB":187,"heap":65}
+arctic lite free {"menu":156,"ready":8394,"stall":1383,"start":[161,264535],"low":[149,290079],"high":[174,264728],"geos":243,"tex":46,"progs":52,"js":5.08,"frames":150,"allocKB":268,"heap":70}
+arctic low free {"menu":169,"ready":15205,"stall":2937,"start":[207,757284],"low":[154,646397],"high":[177,677248],"geos":265,"tex":44,"progs":55,"js":6.02,"frames":151,"allocKB":64,"heap":131}
+arctic high free {"menu":146,"ready":13197,"stall":3482,"start":[288,1263302],"low":[300,2206138],"high":[211,861473],"geos":318,"tex":51,"progs":65,"js":6.65,"frames":151,"allocKB":26,"heap":132}
+desert potato free {"menu":188,"ready":6847,"stall":1234,"start":[106,105534],"low":[74,86132],"high":[98,98646],"geos":180,"tex":28,"progs":48,"js":3.64,"frames":150,"allocKB":207,"heap":71}
+desert lite free {"menu":159,"ready":8644,"stall":1808,"start":[191,311084],"low":[139,321369],"high":[194,289938],"geos":279,"tex":48,"progs":52,"js":5.37,"frames":150,"allocKB":268,"heap":75}
+desert low free {"menu":184,"ready":13742,"stall":2849,"start":[226,819254],"low":[143,637289],"high":[95,444899],"geos":308,"tex":33,"progs":52,"js":5.19,"frames":150,"allocKB":143,"heap":138}
+desert high free {"menu":152,"ready":16386,"stall":3256,"start":[317,1312659],"low":[303,2298365],"high":[138,655369],"geos":348,"tex":40,"progs":63,"js":6.63,"frames":150,"allocKB":144,"heap":139}
+tropics potato free {"menu":161,"ready":6601,"stall":1798,"start":[108,115877],"low":[87,97932],"high":[116,118177],"geos":200,"tex":29,"progs":51,"js":4.83,"frames":150,"allocKB":254,"heap":70}
+tropics lite free {"menu":210,"ready":7324,"stall":2174,"start":[197,354040],"low":[177,356275],"high":[255,396546],"geos":326,"tex":55,"progs":56,"js":5.7,"frames":150,"allocKB":331,"heap":77}
+tropics low free {"menu":174,"ready":14380,"stall":3515,"start":[210,923583],"low":[171,814772],"high":[252,924588],"geos":306,"tex":45,"progs":57,"js":5.57,"frames":151,"allocKB":21,"heap":136}
+tropics high free {"menu":168,"ready":15458,"stall":3870,"start":[311,1702921],"low":[319,2464636],"high":[301,1691254],"geos":339,"tex":51,"progs":68,"js":7.16,"frames":149,"allocKB":33,"heap":137}
+island potato match {"menu":158,"ready":6746,"stall":1891,"start":[200,244274],"geos":227,"tex":38,"progs":50,"js":5.37,"frames":66,"allocKB":309,"heap":79}
+island lite match {"menu":132,"ready":8202,"stall":1978,"start":[273,519737],"geos":339,"tex":49,"progs":57,"js":10.39,"frames":12,"allocKB":354,"heap":88}
+island low match {"menu":138,"ready":14634,"stall":3649,"start":[329,1335279],"geos":361,"tex":40,"progs":59,"js":9.29,"frames":48,"allocKB":169,"heap":164}
+island high match {"menu":137,"ready":16347,"stall":3741,"start":[448,3163873],"geos":408,"tex":52,"progs":71,"js":10.5,"frames":81,"allocKB":78,"heap":161}
+# load times against v179, one browser at a time
+island lite scratchpad/base179 ready 12600 first frame 12959 longest stall 5718 [[12600,12959,5974],[12946,13321,5718]]
+island lite scratchpad/fz ready 7798 first frame 8015 longest stall 2245 [[7798,8015,2245],[8068,8238,2276]]
+island low scratchpad/base179 ready 26202 first frame 27222 longest stall 10874 [[27585,28674,11115],[26202,27222,10874]]
+island low scratchpad/fz ready 13894 first frame 14801 longest stall 3609 [[13894,14801,3609],[14120,15015,3797]]
+island high scratchpad/base179 ready 29614 first frame 31432 longest stall 11411 [[29614,31432,11411],[33325,35135,11603]]
+island high scratchpad/fz ready 16195 first frame 17916 longest stall 4476 [[16195,17916,4476],[17515,18984,4829]]
+arctic lite scratchpad/base179 ready 11031 first frame 11405 longest stall 4835 [[11222,11603,4835],[11031,11405,4910]]
+arctic lite scratchpad/fz ready 7207 first frame 7383 longest stall 1518 [[7207,7383,1572],[7304,7497,1518]]
+arctic low scratchpad/base179 ready 26447 first frame 27798 longest stall 9995 [[26947,28312,9995],[26447,27798,10525]]
+arctic low scratchpad/fz ready 15017 first frame 16175 longest stall 3207 [[15091,16199,3207],[15017,16175,3246]]
+arctic high scratchpad/base179 ready 32794 first frame 34737 longest stall 11045 [[35306,37368,13213],[32794,34737,11045]]
+arctic high scratchpad/fz ready 15645 first frame 17371 longest stall 3798 [[18099,19887,3798],[15645,17371,3940]]
+desert lite scratchpad/base179 ready 11959 first frame 12308 longest stall 5014 [[11959,12308,5014],[12046,12363,5156]]
+desert lite scratchpad/fz ready 7656 first frame 7825 longest stall 1521 [[7656,7825,1546],[7818,8043,1521]]
+desert low scratchpad/base179 ready 25214 first frame 26477 longest stall 9851 [[26531,27809,10900],[25214,26477,9851]]
+desert low scratchpad/fz ready 14000 first frame 15029 longest stall 3052 [[14000,15029,3052],[14283,15316,3122]]
+desert high scratchpad/base179 ready 29887 first frame 31826 longest stall 10508 [[29887,31826,10573],[30900,32756,10508]]
+desert high scratchpad/fz ready 15536 first frame 17201 longest stall 3688 [[15536,17201,3688],[17022,18586,3788]]
+tropics lite scratchpad/base179 ready 10971 first frame 11157 longest stall 5191 [[10971,11157,5191],[10997,11179,5267]]
+tropics lite scratchpad/fz ready 7563 first frame 7735 longest stall 2342 [[7751,7916,2455],[7563,7735,2342]]
+tropics low scratchpad/base179 ready 25562 first frame 26709 longest stall 10814 [[25668,26709,10814],[25562,26725,10920]]
+tropics low scratchpad/fz ready 14446 first frame 15572 longest stall 3583 [[14552,15678,3583],[14446,15572,3659]]
+tropics high scratchpad/base179 ready 29849 first frame 31862 longest stall 11022 [[32484,34489,11022],[29849,31862,11095]]
+tropics high scratchpad/fz ready 17926 first frame 19800 longest stall 4366 [[18297,19991,4366],[17926,19800,4457]]
+DONE
+# v179 > v185
+island potato [120, 138524] 30 70 3.38
+| island | lite | 506>196 (-61%) | 423k>372k (-12.2%) | 612>48 | 130>77 (-41%) | 12.8>7.9 (-37.9%) | stall 5.8>2.3 | js 8.79>5.05
+| island | low | 569>236 (-59%) | 1298k>990k (-23.7%) | 609>40 | 333>142 (-57%) | 26.9>14.0 (-47.9%) | stall 11.0>3.7 | js 8.82>5.57
+| island | high | 762>344 (-55%) | 2312k>1580k (-31.6%) | 617>47 | 335>144 (-57%) | 31.5>16.9 (-46.4%) | stall 11.5>4.7 | js 10.93>7.09
+arctic potato [95, 102636] 29 65 3.65
+| arctic | lite | 350>161 (-54%) | 355k>265k (-25.5%) | 559>46 | 122>70 (-43%) | 11.1>7.3 (-34.8%) | stall 4.9>1.5 | js 6.5>5.08
+| arctic | low | 399>207 (-48%) | 1033k>757k (-26.7%) | 559>44 | 312>131 (-58%) | 26.7>15.1 (-43.6%) | stall 10.3>3.2 | js 11.48>6.02
+| arctic | high | 560>288 (-49%) | 1813k>1263k (-30.3%) | 566>51 | 313>132 (-58%) | 34.0>16.9 (-50.4%) | stall 12.1>3.9 | js 11.3>6.65
+desert potato [106, 105534] 28 71 3.64
+| desert | lite | 413>191 (-54%) | 539k>311k (-42.3%) | 562>48 | 131>75 (-43%) | 12.0>7.7 (-35.5%) | stall 5.1>1.5 | js 10.77>5.37
+| desert | low | 437>226 (-48%) | 1537k>819k (-46.7%) | 553>33 | 325>138 (-58%) | 25.9>14.1 (-45.3%) | stall 10.4>3.1 | js 10.38>5.19
+| desert | high | 604>317 (-48%) | 2325k>1313k (-43.5%) | 561>40 | 327>139 (-57%) | 30.4>16.3 (-46.4%) | stall 10.5>3.7 | js 14.31>6.63
+tropics potato [108, 115877] 29 70 4.83
+| tropics | lite | 364>197 (-46%) | 408k>354k (-13.1%) | 74>55 | 130>77 (-41%) | 11.0>7.7 (-30.3%) | stall 5.2>2.4 | js 14.2>5.7
+| tropics | low | 435>210 (-52%) | 1402k>924k (-34.1%) | 54>45 | 326>136 (-58%) | 25.6>14.5 (-43.4%) | stall 10.9>3.6 | js 21.46>5.57
+| tropics | high | 623>311 (-50%) | 3145k>1703k (-45.9%) | 63>51 | 327>137 (-58%) | 31.2>18.1 (-41.9%) | stall 11.1>4.4 | js 11.41>7.16
+# memory over 16 map changes (script + buffers MB, [textures, geometries, programs]): Lite, High
+island 32.9+39.6
+arctic 32.9+38.1 [39,217,50]
+desert 37.3+40.4 [48,259,52]
+tropics 36.3+43.8 [42,317,56]
+island 36.4+42.8 [50,260,56]
+arctic 35.7+40.2 [39,222,50]
+desert 38.6+41.3 [48,260,52]
+tropics 37.8+43.8 [42,317,56]
+island 37.9+42.8 [51,261,56]
+arctic 36.4+40.2 [39,221,50]
+desert 39.6+41.3 [48,260,52]
+tropics 37.7+43.8 [42,317,56]
+island 38.2+42.8 [50,261,56]
+arctic 36.4+40.2 [39,222,50]
+desert 40.1+41.3 [48,260,52]
+tropics 38.1+43.8 [41,315,56]
+island 38.6+42.8 [51,261,56]
+island 42.0+93.5
+arctic 42.9+86.4 [43,290,63]
+desert 48.5+89.2 [56,337,62]
+tropics 44.8+92.7 [45,329,68]
+island 46.8+97.9 [54,315,69]
+arctic 46.2+89.9 [43,297,64]
+desert 51.3+91.7 [56,337,62]
+tropics 47.3+94.4 [45,329,68]
+island 49.1+99.5 [54,315,69]
+arctic 48.0+91.1 [43,297,64]
+desert 52.3+91.9 [56,337,62]
+tropics 47.9+94.4 [45,329,68]
+island 48.9+99.1 [54,315,69]
+arctic 48.1+90.5 [43,297,64]
+desert 52.8+91.9 [56,337,62]
+tropics 48.3+94.4 [45,330,68]
+island 49.5+99.1 [54,315,69]

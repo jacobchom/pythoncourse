@@ -663,3 +663,9 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 - Real leak fixed: the drifting pollen's picture was kept at every map change on High.
 - Still true: the first trip round the maps adds 11 MB on Lite and 21 MB on High. It does not repeat. Most of it looks like the models of the other maps' birds, kept because you can play as them.
 - Load time against v179, one browser at a time: Lite -33, -33, -35, -31% (Coral islands from six runs each; two runs gave -29.9%); High -50, -48, -46, -50%.
+
+### v185: memory over map changes, final benchmark
+- Bird kinds nobody in the world is wearing are dropped once a new map stands, and rebuilt if picked. This was the last thing piling up.
+- Sixteen map changes, MB on Green isle at the start and after each round of four: Lite 73, 79, 81, 81, 81; High 136, 145, 149, 148, 149. Textures steady (Lite 50-51, High 54). A snapshot comparison shows the small rise still left is mostly the browser's compiled code.
+- Pictures against v179: High and Ultra, 4 maps, noon and sunset, 64 pairs. Largest average difference 1.71 of 255. The most different ones were also checked by eye: same.
+- One final benchmark of every map and level on this build: tools/bench_v185.txt. All targets met. Closest calls: Frozen fjords High triangles -30.3%, Coral islands Lite load -30.3%.
