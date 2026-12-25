@@ -9,7 +9,7 @@ const _eg1 = HV(), _eg2 = HV();
 // the solid foot of a nest: a stump of rock on the highest ground or rock surface at that spot
 function nestSpot([x, z], t) { x += HM.C.x; z += HM.C.z; let lo = 1e9, hi = -1e9; for (let i = 0; i < 13; i++) { const r = i ? i < 5 ? 2 : 3.6 : 0, a = i * 1.5708 + (i > 4 ? i * 0.3927 : 0), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = Math.max(landTop(X, 1e4, Z), hmGround(X, Z)); lo = Math.min(lo, y); hi = Math.max(hi, y); } const top = hi + 1.4; return { t, x, z, base: lo - 1.2, top, p: HV(x, top + 0.5, z) }; }
 HMODES.eggs = (hero, o = {}) => {
-  arenaSetup(); const swap = HM.rnd() < 0.5, spots = () => { const L = ENEST[biomeBuilt]; return [0, 1].map(t => nestSpot(L[M_swap ? 1 - t : t], t)); }; let M_swap = swap; const N = spots(); // who has which end is drawn by lot for (const n of N) AR.extra.push({ x: n.x, z: n.z, r: 3.7, base: n.base, top: n.top, kind: 'nest', st: 0 }); buildArenaGrid(HM.C, HM.R + 60);
+  arenaSetup(); const swap = HM.rnd() < 0.5, spots = () => { const L = ENEST[biomeBuilt]; return [0, 1].map(t => nestSpot(L[M_swap ? 1 - t : t], t)); }; let M_swap = swap; const N = spots(); /* who has which end is drawn by lot */ for (const n of N) AR.extra.push({ x: n.x, z: n.z, r: 3.7, base: n.base, top: n.top, kind: 'nest', st: 0 }); buildArenaGrid(HM.C, HM.R + 60);
   HM.packs = HM.packs.filter(p => N.every(n => p.pos.distanceTo(n.p) > 26)); // no health pack within a nest's own fight
   const E = []; for (const t of [0, 1]) for (let k = 0; k < 3; k++) E.push({ i: E.length, t, k, st: EST.home, u: null, p: HV(), v: 0, tm: 0, lock: null, lockT: 0 });
   // eggs lie in a ring; eggs brought in lie outside the nest's own
