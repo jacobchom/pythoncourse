@@ -3456,7 +3456,7 @@ function buildMotes() {
 let drift = null;
 const driftN = 150, driftP = new Float32Array(driftN * 3);
 function buildDrift() {
-  if (drift) { scene.remove(drift); drift.geometry.dispose(); drift = null; }
+  if (drift) { scene.remove(drift); drift.geometry.dispose(); drift.material.map.dispose(); drift.material.dispose(); drift = null; }
   if (LITE) return;
   for (let i = 0; i < driftN; i++) { driftP[i * 3] = (rand() - 0.5) * 120; driftP[i * 3 + 1] = (rand() - 0.5) * 50; driftP[i * 3 + 2] = (rand() - 0.5) * 120; }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(driftN * 3), 3));
@@ -7999,6 +7999,7 @@ function clearWorld() {
   obstacles.clear();
   for (const a of [thermals, cloudMats, cloudSprites, flock, prey, preyFlocks, rings, raptors]) a.length = 0;
   ringIdx = 0; courseDone = false; hunt.target = null; carryClear(); for (const f of CAR.falls) f.m.g.parent?.remove(f.m.g); CAR.falls.length = 0;
+  for (const [k, e] of _crGeo) if (!k.startsWith('pb:')) { for (const g of e.lod) g?.dispose(); e.shell?.dispose(); _crGeo.delete(k); } // the old map's animals; birds you can play as are kept
 }
 function seedBiome() {
   B = BIOMES[settings.biome] || BIOMES.island;
@@ -8026,12 +8027,18 @@ const steps = [
     if (PF.wait) pfSeal();
     for (const b of [...flock.map(f => f.b), ...raptors.map(r => r.mesh)]) { b.G.get(1); birdLod(b, 1e4); }
     // draw one frame out of sight and wait for the card to finish it: whatever it still had to prepare is done before the menu says ready, without holding the page up
-    return primeShaders(true).then(cardIdle).then(() => { resetToStart(); render(); return cardIdle(); }).catch(() => {});
+    return primeShaders(true).then(cardIdle).then(() => { resetToStart(); const put = sendAll(); render(); put(); return cardIdle(); }).catch(() => {});
   } catch (e) { /* purely an optimisation */ } }],
 ];
 // Shaders are handed to the graphics card as soon as the things that need them exist, so it works on them while the next part of the map is being built.
 // They have to be the very ones the first frame will ask for: a scene drawn into the picture-effects buffer needs other ones than a scene drawn straight to the screen.
 const primed = new Set();
+// everything out of view goes to the graphics card with the hidden first frame too (drawn as nothing), so its copy in memory is let go now and not when you first look that way
+function sendAll() {
+  const L = []; scene.updateMatrixWorld(); world.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled || (g.index || g.attributes.position).count < 1000) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (_sendF.setFromProjectionMatrix(_sendM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsObject(o)) return; const d = g.drawRange; L.push([o, d.start, d.count]); o.frustumCulled = false; g.setDrawRange(0, 0); });
+  return () => { for (const [o, a, n] of L) { o.frustumCulled = true; o.geometry.setDrawRange(a, n); } };
+}
+const _sendF = new THREE.Frustum(), _sendM = new THREE.Matrix4();
 function primeShaders(last) {
   const L = []; scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return; const k = m.id + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? o.instanceColor ? 'c' : 'i' : '') + ':' + m.version + ':' + qual.level; if (!primed.has(k)) { primed.add(k); L.push(o); } });
   const viaPost = qual.level === 0 && settings.bloom !== false || qual.ultra; if (viaPost && !post.rt) sizePost();

@@ -656,3 +656,10 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 - Potato on Green isle had crept to 151k triangles: shutters, chimneys and other village parts under 2.2 m are left out, and background birds stop at 450 m. Now 140k.
 - Fast, v179 to v183 (calls, triangles, MB): Green isle 569/1.30M/333 to 236/1.00M/150; Frozen fjords 399/1.03M/312 to 207/0.76M/140; Red canyon 437/1.54M/325 to 226/0.83M/138; Coral islands 435/1.40M/326 to 210/0.93M/145.
 - Full numbers: tools/bench_v183.txt (Lite, Fast and High lines from v182, matches from v181; only Potato changed after). New checks: textour.js, ultex.js, reprog.js.
+
+### v184: changing map again and again
+- Twelve map changes in a row (tools/maplong.js), MB on Green isle at the start and after each round of four: Lite 73, 84, 84, 85; High 136, 157, 160, 160. Before: Lite 75, 93, 94, 95; High 148, 183, 183, 184. Textures on High: 54, 54, 54 (before: 58, 62, 66).
+- Three attempts: (1) things not yet seen are sent to the graphics card in the hidden first frame, so their copies go at once: 23 MB less on High; (2) the same for meshes without an index list: no change; (3) the old map's animals are released: about 2 MB less.
+- Real leak fixed: the drifting pollen's picture was kept at every map change on High.
+- Still true: the first trip round the maps adds 11 MB on Lite and 21 MB on High. It does not repeat. Most of it looks like the models of the other maps' birds, kept because you can play as them.
+- Load time against v179, one browser at a time: Lite -33, -33, -35, -31% (Coral islands from six runs each; two runs gave -29.9%); High -50, -48, -46, -50%.
