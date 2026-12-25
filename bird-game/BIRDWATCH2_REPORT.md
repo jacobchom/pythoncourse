@@ -147,3 +147,18 @@ Friends said: hard to see shots and hits, shots look like "a black area surround
 **Balance, 300 Normal matches:** heroes 47 to 52%, all matches finished. Middle length about 5 to 7 minutes, first egg stolen after about 30 seconds.
 **What the break-it pass found and I fixed:** one end won more often on the Green isle and Coral islands (nests moved, ends drawn by lot); the nest and egg shapes were missing from the merged page, which broke drawing; a comment had switched off the code that makes nests solid.
 **Still weak:** about 1 match in 20 is a draw. The control bar covers the nest a little when you hover right over it. Phone play was checked for layout only by the usual phone check, not in this mode.
+
+## Step 6: two new heroes, Snare and Squall (version 174)
+**Built:** eight heroes now, all original.
+- **Snare** (hawk, damage): a three-bolt crossbow, a net that stops moves, a tripwire stretched between two walls, and a cage as its ultimate. Its own move is a wall kick.
+- **Squall** (gull, support): gusts that heal friends and hurt enemies, a tailwind that speeds the team up, a wind wall that stops shots, and an updraft as its ultimate that lifts friends and refills their moves.
+- Both have two pairs of upgrades, sounds, effects, menu cards and computer pilots, and work online.
+
+![Snare above, Squall below](report/v174_heroes.jpg)
+
+**Tests:** 45 rule checks for the two heroes, 34 for upgrades: 0 failed (one old expectation was changed, because the card's own sum gives 27.4). 14 usual checks passed; four maps load in Ultra, High and Lite.
+**Online:** three simulated players, with the referee crashing, leaving and a late join: same match on every page. Under heavy load a few messages were refused while the referee changed.
+**Speed against version 173 (Lite, average of both orders):** Green isle 0.98 ground, 1.00 cliff; Red canyon 0.94 ground, 0.96 cliff. Fight against Free flight: 0.97 and 0.77 Lite, 0.81 High.
+**Balance, two rounds of 512 Normal matches:** nearly every hero was within 42 to 57% in every mode; single results outside that did not repeat.
+**What the break-it pass found and I fixed:** matches crashed when either new bird flew, because it had no wing data of its own; the updraft filled the screen from inside; several new weapons reached too short online.
+**Still weak:** computer birds get stronger correction numbers than people do, so a person's Redline or Squall may feel weaker than the computer's.
