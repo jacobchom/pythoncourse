@@ -1,0 +1,9 @@
+lib/
+shots/
+bq/
+base*/
+o_*.txt
+ab_*.txt
+*.lock
+syn.mjs
+*.out
