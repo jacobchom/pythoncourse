@@ -87,6 +87,9 @@ body.cine #scope, body.cine #hyper, body.cine #machflash, body.cine #abil { opac
 #rings .hl { color: #ff9d8c; }
 #gazeDot { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; display: none; --p: 0; background: conic-gradient(#ffd76a calc(var(--p) * 360deg), rgba(255,255,255,.55) 0); -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); transition: opacity .2s; }
 #gazeDot.lock { background: #ff5a4a; }
+#carry { position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 9px; padding: 8px 14px; border: 1px solid var(--glass-edge); border-radius: 22px; color: var(--ink); font: 13px var(--f-ui, inherit); cursor: pointer; pointer-events: auto; white-space: nowrap; background: linear-gradient(90deg, rgba(255,205,98,.34) calc(var(--k, 0) * 100%), rgba(10,18,28,.62) calc(var(--k, 0) * 100%)); }
+#carry[hidden] { display: none; } #carry b { font-weight: 650; } #carry span { color: var(--ink-dim); } #carry i { font-style: normal; } #carry kbd { font: 11px var(--f-data); border: 1px solid var(--glass-edge); border-radius: 4px; padding: 0 5px; }
+@media (pointer: coarse) { #carry { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); } #carry kbd { display: none; } } @media (max-width: 640px) { #carry { top: calc(262px + env(safe-area-inset-top, 0px)); } #carry span { white-space: normal; } } body.cine #carry, body.hero #carry { display: none; } body.trial #carry { display: none; }
 #eyepill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 20px; background: rgba(8,14,22,.72); color: #dfeaf5; font: 600 12px var(--f-data); pointer-events: none; }
 #eyepill::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff5a4a; }
 #eyepill.lost { color: #ffb0a4; } #eyepill[hidden], .eyeset[hidden], #eyebtn[hidden], #eye[hidden], #eyecard[hidden], #eyedot[hidden], #eyeprev[hidden], #eye2[hidden] { display: none !important; }
@@ -307,7 +310,7 @@ body.hero.hfly #abil { left: 28px; right: auto; transform: none; bottom: calc(14
 <div id="liftmark" class="marker lift"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="threatmark" class="marker threat"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
 <div id="nestmark" class="marker nest"><div class="tri"></div><div class="dot"></div><div class="lbl"></div></div>
-<div id="gazeDot"></div><div id="eyepill" hidden><span id="eyetxt">Eye control</span></div>
+<button id="carry" hidden><b></b><span></span><kbd>T</kbd><i>drop</i></button><div id="gazeDot"></div><div id="eyepill" hidden><span id="eyetxt">Eye control</span></div>
 <div id="eye" hidden><div id="eyetip"></div><div id="eyedot" hidden></div><div id="eyecard"><div id="eyeprev" hidden></div><h2 id="eyeh"></h2><p id="eyep"></p><button id="eye1"></button><button id="eye2" hidden></button><button id="eye0">Use the mouse</button></div></div>
 <div id="reticle"></div><div id="heading"></div>
 <div id="pullup" class="hud">PULL UP</div>
@@ -4196,7 +4199,7 @@ const ANIM = {
 // then a quick upstroke with the wrist folded in and the hand trailing, so it spills air instead of pushing it
 function wingBase(S, AK, out) {
   const a = S.flapAmp, ph = S.flapPhase, pw = ph + 0.24 * Math.sin(ph), sn = Math.sin(pw), cs = Math.cos(pw), dn = Math.max(0, -cs), up = Math.max(0, cs), late = Math.cos(pw - 0.6), lu = Math.max(0, late), ld = Math.max(0, -late); // the hand follows the arm: still folded and hanging as the arm tops out, then flung open on the way down
-  const eff = lerp(1.22, 0.82, smooth(8, 34, S.speed));  // big beats when slow, shallow ones at speed
+  const eff = lerp(1.22, 0.82, smooth(8, 34, S.speed)) * (S.effort === undefined ? 1 : 0.78 + 0.4 * S.effort);  // big beats when slow, shallow ones at speed
   out.flap = (0.1 + sn * (sn > 0 ? 0.84 : 0.92) * AK.amp * eff) * a;
   out.elbow = (ld * 0.34 - lu * 0.8) * a * AK.elbow * eff + AK.glide * (1 - a) + clamp((S.gload || 1) - 1, 0, 3) * 0.05;
   out.sweep = (1 - S.ext) * 1.3 + (1 - a) * clamp((S.speed - 18) / 30, 0, 0.35) + smooth(85, 900, S.fx || 0) * 0.45 * (1 - a) + a * (up * 0.1 - dn * 0.1);
@@ -4302,6 +4305,8 @@ const SPECIES = {
   owl: { name: 'Barn owl', blurb: 'Silent flight: prey and predators notice you late. Mice and voles are worth double.', kind: 'owl', scale: 0.74, m: 0.5, S: 0.17, flapForce: 11, gMax: 8, bodyCdA: 0.0028, tuck: 0.32, roll: 1.4, vGlide: 12, vFlap: 19, stealth: 0.5, threat: 1, tough: 0.9, diet: { bird: 0.8, rabbit: 1.8, fish: 0, fox: 0, duck: 0.5, mouse: 2.2, snake: 0.7 }, stats: [1, 5, 2, 5, 2] }
 };
 // on the ground: wingbeats per second, seconds of flapping needed to get airborne, walking and running speed (m/s)
+// each bird's own air: drag when gliding (cd0), drag when pulling hard (k), how far it can bank, how strongly it rides rising air
+Object.assign(SPECIES.falcon, { cd0: 0.022, k: 0.075, bank: 1, soar: 0.85 }); Object.assign(SPECIES.eagle, { cd0: 0.006, k: 0.026, bank: 0.93, soar: 1.5, flapForce: 50, vFlap: 31 }); Object.assign(SPECIES.osprey, { cd0: 0.024, k: 0.05, bank: 1.07, soar: 1, flapForce: 32, roll: 1.15, vFlap: 29 }); Object.assign(SPECIES.owl, { cd0: 0.019, k: 0.05, bank: 1.05, soar: 1.1 });
 Object.assign(SPECIES.falcon, { beat: 4.3, launch: 0.6, walk: 1.2, run: 3.2 }); Object.assign(SPECIES.eagle, { beat: 2.5, launch: 1.1, walk: 1.5, run: 3.8 });
 Object.assign(SPECIES.osprey, { beat: 3.1, launch: 0.8, walk: 1.1, run: 2.8 }); Object.assign(SPECIES.owl, { beat: 3.3, launch: 0.5, walk: 1, run: 2.6 });
 const vLand = () => Math.max(15, SPEC.vGlide * 1.05) + (settings.assist === 'easy' ? 3 : 0); // touch the ground below this speed and you land
@@ -4309,18 +4314,18 @@ let SPEC = SPECIES.falcon;
 const P = { m: 0.9, g: 9.81, rho: 1.225, S: 0.12, cl0: 0.35, cla: 4.6, cd0: 0.02, k: 0.065, bodyCdA: 0.0009, flapForce: 17, gMax: 10, aoaTrim: -0.015 };
 const bird = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(),
-  state: 'flying', stamina: 1, flapPhase: 0, flapAmp: 0, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, crashT: 0, landY: 0, onWater: false,
+  state: 'flying', stamina: 1, flapPhase: 0, flapAmp: 0, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, crashT: 0, landY: 0, onWater: false, wAmp: 0, effort: 0.5,
   safe: { pos: new THREE.Vector3(), q: new THREE.Quaternion() }, safeT: 0, vario: 0, lastGamma: 0, flapping: false, gs: 0, landT: 9, tkT: 0, tkAir: 0, climbT: 0, flare: 0
 };
 let birdMesh = buildBirdMesh(0.68, 'falcon'); // drawn slightly larger than life so it reads on screen
 scene.add(birdMesh.group);
 function applySpecies(id) {
   SPEC = SPECIES[id] || SPECIES.falcon;
-  for (const k of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA']) P[k] = SPEC[k];
+  for (const k of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA', 'cd0', 'k']) P[k] = SPEC[k];
   scene.remove(birdMesh.group);
   birdMesh.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   birdMesh = buildBirdMesh(SPEC.scale, SPEC.kind); scene.add(birdMesh.group);
-  if (hunt.carry) hunt.carry = null;
+  carryClear();
   Object.assign(ab.skill, { t: 0, cd: 0, on: false }); ab.hover = ab.silent = ab.brake = 0; ab.roll.t = 0;
   trails.forEach(t => { t.fresh = true; });
 }
@@ -4570,7 +4575,7 @@ function updateAbilityFx(dt) {
   ab.flash = Math.max(0, ab.flash - dt * 2.6); abDom.flash.style.opacity = (ab.flash * 0.55).toFixed(3);
   const zf = smooth(1.15, 2.2, zoom.k); abDom.scope.style.opacity = zf.toFixed(3);
   if (zf > 0.01) abDom.scopeTxt.textContent = `×${zoom.k.toFixed(1)}`;
-  drawAbil();
+  drawAbil(); drawCarry();
 }
 
 const F = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), right = new THREE.Vector3(), va = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
@@ -4629,7 +4634,7 @@ function physicsStep(dt) {
 
   // ---- flying
   const gh = terrainH(bird.pos.x, bird.pos.z);
-  const wind = windAt(bird.pos, gh);
+  const wind = windAt(bird.pos, gh); if (wind.y > 0) wind.y *= SPEC.soar; // broad wings make more of rising air
   va.copy(bird.vel).sub(wind);
   const V = va.length();
   { // flap boost: keep flapping and you keep getting faster; gliding bleeds it off slowly, braking fast
@@ -4682,7 +4687,7 @@ function physicsStep(dt) {
     }
     const pitchRate = clamp((cmd - aoa) * 5.5 * auth, -2.2, 2.2);
     rotLocal(AX, -pitchRate * dt);
-    const bankCmd = input.roll * (0.9 + 0.5 * ab.brake); // braking wings bite the air: a much harder bank
+    const bankCmd = input.roll * (0.9 * SPEC.bank + 0.5 * ab.brake); // braking wings bite the air: a much harder bank
     const rollRate = clamp(wrapPi(bankCmd - bank) * 3.6 * SPEC.roll * (1 + 0.8 * ab.brake), -3.2 * SPEC.roll * (1 + 0.8 * ab.brake), 3.2 * SPEC.roll * (1 + 0.8 * ab.brake));
     rotLocal(AZ, rollRate * dt);
     rotLocal(AY, -clamp(beta * 4 * auth, -2, 2) * dt);
@@ -4695,13 +4700,18 @@ function physicsStep(dt) {
   { const agl = bird.pos.y - Math.max(gh, SEA), T = hunt.target, wetK = gh < SEA ? smooth(15, 12, V) : 1, on = !input.flap && !input.dive && !input.strike && ab.hover < 0.3 && ab.boost < 1.3 && !bird.pull && bird.tkAir <= 0 && !(T && T.alive && T.pos.distanceToSquared(bird.pos) < 1600);
     bird.flare = damp(bird.flare, on ? smooth(7, 2.5, agl) * smooth(vLand() + 2, vLand() - 5, V) * smooth(2, 0, bird.vel.y) * wetK : 0, 6, dt);
     if (bird.flare > 0.01 && V > 0.5) { F.addScaledVector(tmp.copy(va).divideScalar(V), -P.m * 6.5 * bird.flare * smooth(4, 9, V)); if (bird.vel.y < -1.5) F.y += P.m * P.g * 0.9 * bird.flare; } }
+  if (CAR.load > 0 && hunt.carry && !HM.on) F.y -= P.m * P.g * 0.22 * Math.min(CAR.load, 1); // the catch weighs you down
   // ---- flapping
   const canFlap = (input.flap || ab.hover > 0.3) && bird.ext > 0.5;
   if (bird.tkAir > 0) { bird.tkAir -= dt; if (canFlap) { F.y += P.m * P.g * 1.15 * Math.max(0, -Math.cos(bird.flapPhase)) * 2; F.addScaledVector(fwd, P.m * 3); } }
   if (canFlap) bird.flapAmp = damp(bird.flapAmp, 1, 10, dt); else bird.flapAmp = damp(bird.flapAmp, 0, 14, dt);
-  if (bird.flapAmp > 0.02) {
+  // the wings you see: a beat starts by lifting the wings, works harder when slow or climbing, eases off at cruising speed, and always finishes its stroke before settling into a glide
+  bird.effort = damp(bird.effort, canFlap ? clamp(0.5 + (SPEC.vFlap * 0.8 - V) / 22 + clamp(bird.vel.y, -4, 6) * 0.07 + input.pitch * 0.2, 0, 1) : 0.4, 3, dt);
+  if (canFlap) { if (bird.wAmp < 0.08) bird.flapPhase = 0.35; bird.wAmp = damp(bird.wAmp, 1, 9, dt); }
+  else if (bird.wAmp > 0.01) { bird.flapPhase += dt * Math.PI * 2 * SPEC.beat * 0.8; bird.wAmp = damp(bird.wAmp, 0, bird.ext < 0.6 ? 12 : Math.cos(bird.flapPhase) > 0 ? 7 : 1.5, dt); } else bird.wAmp = 0;
+  if (canFlap && bird.flapAmp > 0.02) {
     const prev = Math.sin(bird.flapPhase);
-    bird.flapPhase += dt * Math.PI * 2 * (SPEC.beat * (1 + 0.3 * smooth(16, 5, V)) * (1 - ab.hover) + 7 * ab.hover); // faster beats when slow
+    bird.flapPhase += dt * Math.PI * 2 * (SPEC.beat * (0.8 + 0.38 * bird.effort + 0.15 * smooth(16, 5, V)) * (1 - ab.hover) + 7 * ab.hover); // faster beats when slow
     const down = Math.max(0, -Math.cos(bird.flapPhase)); // power stroke while wings travel down
     const weak = surv.energy > 0.01 ? 1 : 0.55; // tired: flapping still works, just weaker
     const lowSpeed = 1 + 0.9 * clamp(1 - V / 14, 0, 1);
@@ -4819,17 +4829,16 @@ function landAt(y, water, perched) {
   bird.state = 'landed'; bird.onWater = water; bird.perched = perched; bird.landY = y;
   bird.gs = perched ? 0 : Math.min(Math.hypot(bird.vel.x, bird.vel.z) * 0.55, 6); bird.landT = 0; bird.tkT = 0; bird.tkAir = 0; // runs out the last of its speed
   if (perched === 'nest' || bird.vel.lengthSq() < 1) bird.q.copy(headingQuat(yawOf(bird.q), 0));
-  bird.vel.set(0, 0, 0); bird.flapAmp = 0;
+  bird.vel.set(0, 0, 0); bird.flapAmp = bird.wAmp = 0;
 }
 function takeoff() {
-  if (hunt.carry && hunt.carryT > 0) hunt.carryT = Math.min(hunt.carryT, 0.01);
   axes();
   bird.state = 'flying';
   bird.q.copy(headingQuat(yawOf(bird.q), 0.35));
   axes();
   bird.vel.copy(fwd).multiplyScalar(5 + bird.gs * 0.4).add(new THREE.Vector3(0, 3.2, 0)); bird.tkAir = 1.3; bird.climbT = 5; bird.tkT = 0; bird.gs = 0;
   bird.pos.y += 0.4;
-  bird.flapAmp = 1; bird.ext = 1;
+  bird.flapAmp = bird.wAmp = 1; bird.effort = 1; bird.ext = 1;
   if (bird.onWater && !HFL.bot) spawnSplash(bird.pos, 0.6);
   bird.onWater = false; bird.perched = false;
 }
@@ -5171,9 +5180,10 @@ function updatePrey(dt) {
       p.phase += dt * (p.fleeT > 0 ? 26 : 15);
       flapWings(p.mesh, p.phase, 0.9);
     } else if (p.type === 'rabbit') {
-      if (hd < 45 * stealth && fp.y - p.pos.y < 70 && fs > 6 && p.mode !== 'run') { p.mode = 'run'; p.modeT = 3.5; p.heading = Math.atan2(dx, dz); p.zig = 0; }
+      if (p.mode !== 'run' && wary(p, fs > 6 && fp.y - p.pos.y < 70 && sees(p, dx, dz, hd, 45 * stealth), dt)) { p.mode = 'run'; p.modeT = 3.5; p.hw = Math.atan2(dx, dz); p.zig = 0.35; }
+      if (p.al > 0 && p.mode !== 'run') { p.mode = 'graze'; p.modeT = Math.max(p.modeT, 0.6); }
       p.modeT -= dt;
-      if (p.mode === 'run') { p.speed = 8.5; p.zig -= dt; if (p.zig <= 0) { p.zig = 0.4 + rand() * 0.4; p.heading = Math.atan2(dx, dz) + (rand() - 0.5) * 1.8; } if (p.modeT <= 0) { p.mode = 'graze'; p.modeT = 2 + rand() * 3; } }
+      if (p.mode === 'run') { p.speed = 8.5; p.zig -= dt; if (p.zig <= 0) { p.zig = 0.4 + rand() * 0.4; p.hw = Math.atan2(dx, dz) + (rand() - 0.5) * 1.8; } p.heading = nearYaw(p.heading, p.hw ?? p.heading, 9 * dt); if (p.modeT <= 0) { p.mode = 'graze'; p.modeT = 2 + rand() * 3; } }
       else if (p.mode === 'hop') { p.speed = 1.8; if (p.modeT <= 0) { p.mode = 'graze'; p.modeT = 2 + rand() * 4; } }
       else { p.speed = 0; if (p.modeT <= 0) { p.mode = 'hop'; p.modeT = 0.8 + rand() * 1.5; p.heading += (rand() - 0.5) * 2.5; } }
       const nx = p.pos.x + Math.sin(p.heading) * p.speed * dt, nz = p.pos.z + Math.cos(p.heading) * p.speed * dt, nh = terrainH(nx, nz);
@@ -5184,7 +5194,8 @@ function updatePrey(dt) {
       g.rotation.y = p.heading;
       const hb = p.mesh.b, hs = p.speed > 0 ? Math.sin(p.hop * 2) : 0, amp = p.mode === 'run' ? 1 : 0.6; // bound: hind legs drive back as the forelegs reach
       g.rotation.x = -hs * 0.22 * amp; hb.fL.rotation.x = hb.fR.rotation.x = -hs * 0.9 * amp; hb.hL.rotation.x = hb.hR.rotation.x = hs * 0.8 * amp; hb.hkL.rotation.x = hb.hkR.rotation.x = Math.max(0, hs) * 0.8 * amp;
-      hb.head.rotation.x = p.speed > 0 ? 0 : 0.35 + Math.sin(clock * 5 + p.pos.x) * 0.03; const er = p.mode === 'run' ? -1.1 : Math.sin(clock * 0.7 + p.pos.z) * 0.12; hb.earL.rotation.x = er; hb.earR.rotation.x = er * 0.8;
+      p.sit = damp(p.sit || 0, p.al > 0 ? 1 : p.speed === 0 && Math.sin(clock * 0.31 + p.pos.x) > 0.8 ? 0.7 : 0, 9, dt); if (p.sit > 0.02) { g.rotation.x = -0.75 * p.sit; hb.fL.rotation.x = hb.fR.rotation.x = 0.9 * p.sit; hb.hL.rotation.x = hb.hR.rotation.x = 0.7 * p.sit; } // sits up to look, for you or just now and then
+      hb.head.rotation.x = p.speed > 0 ? 0 : lerp(0.35 + Math.sin(clock * 5 + p.pos.x) * 0.03, 0.55, p.sit); hb.head.rotation.y = p.al > 0 ? clamp(wrapPi(Math.atan2(-dx, -dz) - p.heading), -1, 1) : 0; const er = p.mode === 'run' ? -1.1 : Math.sin(clock * 0.7 + p.pos.z) * 0.12; hb.earL.rotation.x = er; hb.earR.rotation.x = er * 0.8;
     } else if (p.type === 'fox' || p.type === 'bear') {
       updateFox(p, dt, dx, dz, hd, fs);
     } else if (p.type === 'snake') {
@@ -5229,14 +5240,11 @@ function updatePrey(dt) {
     }
     hunt.target = best;
   }
-  if (hunt.carry) {
-    hunt.carryT -= dt;
-    if (hunt.carryT <= 0 && bird.state === 'flying') { hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; }
-  }
+  updateCarry(dt);
 }
 function updateDuck(p, dt, dx, dz, dist, fs, stealth) {
   const g = p.mesh.g; p.modeT -= dt;
-  if (p.mode === 'swim' && dist < 60 * stealth && fs > 7) {
+  if (p.mode === 'swim' && wary(p, fs > 7 && sees(p, dx, dz, dist, 60 * stealth), dt)) {
     p.mode = 'fly'; p.modeT = 6 + rand() * 4; p.heading = Math.atan2(dx, dz) + (rand() - 0.5) * 0.8;
     p.vel.set(Math.sin(p.heading) * 9, 7, Math.cos(p.heading) * 9); if (g.visible) spawnSplash(p.pos, 0.35);
   }
@@ -5263,18 +5271,20 @@ function updateDuck(p, dt, dx, dz, dist, fs, stealth) {
 function updateMouse(p, dt, dx, dz, hd, fs, stealth) {
   const g = p.mesh.g; p.modeT -= dt;
   if (p.mode === 'hide') { p.speed = 0; if (p.modeT <= 0) { p.mode = 'sniff'; p.modeT = 1 + rand() * 2; p.hidden = false; } return; }
-  if (p.mode !== 'run' && hd < 32 * stealth && bird.pos.y - p.pos.y < 45 && fs > 5) { p.mode = 'run'; p.modeT = 1.2 + rand() * 1.2; p.heading = Math.atan2(dx, dz) + (rand() - 0.5) * 1.5; }
+  if (p.mode !== 'run' && wary(p, bird.pos.y - p.pos.y < 45 && fs > 5 && sees(p, dx, dz, hd, 32 * stealth), dt * 1.4)) { p.mode = 'run'; p.modeT = 1.2 + rand() * 1.2; p.heading = Math.atan2(dx, dz) + (rand() - 0.5) * 1.5; }
   if (p.mode === 'run') { p.speed = 6.5; p.heading += Math.sin(clock * 9 + p.pos.x) * 4 * dt; if (p.modeT <= 0) { p.mode = 'hide'; p.modeT = 3 + rand() * 3; p.hidden = true; g.visible = false; return; } }
+  else if (p.al > 0) p.speed = 0; // frozen
   else if (p.mode === 'dash') { p.speed = 3.2; if (p.modeT <= 0) { p.mode = 'sniff'; p.modeT = 1 + rand() * 3; } }
   else { p.speed = 0; if (p.modeT <= 0) { p.mode = 'dash'; p.modeT = 0.3 + rand() * 0.6; p.heading += (rand() - 0.5) * 3; } }
   const nx = p.pos.x + Math.sin(p.heading) * p.speed * dt, nz = p.pos.z + Math.cos(p.heading) * p.speed * dt, nh = terrainH(nx, nz);
   if (nh > 2 && Math.abs(nh - p.pos.y) < 1) { p.vel.set(nx - p.pos.x, nh - p.pos.y, nz - p.pos.z).divideScalar(Math.max(dt, 1e-4)); p.pos.set(nx, nh, nz); } else { p.heading += 2.5; p.vel.set(0, 0, 0); }
   if (!g.visible) return;
   g.position.set(p.pos.x, p.pos.y + (p.speed > 0 ? Math.abs(Math.sin(clock * 30)) * 0.04 : 0), p.pos.z); g.rotation.y = p.heading;
+  p.sit = damp(p.sit || 0, p.al > 0 || (p.speed === 0 && Math.sin(clock * 0.6 + p.pos.x) > 0.75) ? 1 : 0, 10, dt); g.rotation.x = -0.65 * p.sit; const mb = p.mesh.b; if (mb?.head) mb.head.rotation.x = 0.4 * p.sit + (p.speed ? 0 : Math.sin(clock * 11 + p.pos.z) * 0.05); // stands up to sniff the air
 }
 function updateHerd(p, dt, dx, dz, hd, fs) {
   const g = p.mesh.g, H = p.herd; p.modeT -= dt;
-  if (hd < 45 && bird.pos.y - p.pos.y < 25 && fs > 9 && H.flee <= 0) { H.flee = 5; H.away.set(dx, 0, dz).normalize(); }
+  if (H.flee <= 0 && wary(p, bird.pos.y - p.pos.y < 25 && fs > 9 && sees(p, dx, dz, hd, 45), dt)) { H.flee = 5; H.away.set(dx, 0, dz).normalize(); }
   if (H.flee > 0) { H.flee -= dt / 8; p.mode = 'run'; } // shared by the herd (each animal ticks it)
   if (p.mode === 'run') {
     p.speed = 9; const want = Math.atan2(H.away.x, H.away.z) + Math.sin(p.gait * 0.3) * 0.2;
@@ -5288,7 +5298,7 @@ function updateHerd(p, dt, dx, dz, hd, fs) {
   p.gait += dt * (1.5 + p.speed * 1.4);
   const sw = Math.min(p.speed / 3, 1) * 0.55;
   walkLegs(p.mesh, p.gait, sw, p.speed > 6);
-  const up = p.mode !== 'graze' || Math.sin(clock * 0.23 + p.pos.x) > 0.55, nk = up ? (p.mode === 'run' ? 0.25 : 0.05) : p.mesh.graze + Math.sin(clock + p.gait) * 0.04; p.nk = damp(p.nk ?? nk, nk, 2.5, dt); // heads go down to graze and come up now and then to look around
+  const up = p.al > 0 || p.mode !== 'graze' || Math.sin(clock * 0.23 + p.pos.x) > 0.55, nk = up ? (p.mode === 'run' ? 0.25 : 0.05) : p.mesh.graze + Math.sin(clock + p.gait) * 0.04; p.nk = damp(p.nk ?? nk, nk, 2.5, dt); // heads go down to graze and come up now and then to look around
   p.mesh.neck.rotation.x = p.nk; p.mesh.head.rotation.x = -p.nk * 0.3; p.mesh.head.rotation.y = up ? Math.sin(clock * 0.6 + p.pos.z) * 0.35 : 0;
   g.position.set(p.pos.x, p.pos.y + (p.speed > 6 ? Math.abs(Math.sin(p.gait)) * 0.25 : 0), p.pos.z); g.rotation.y = p.heading;
 }
@@ -5299,7 +5309,7 @@ function updateSnake(p, dt, dx, dz, hd, fs, stealth) {
   if (predatorsOn() && bird.state === 'landed' && !bird.perched && !bird.onWater && hd < 3.2 && Math.abs(bird.pos.y - p.pos.y) < 2 && p.cool <= 0) {
     p.cool = 10; p.strike = 0.35; hurtPlayer(0.15, `${B.prey.snake.name} bit you!`); if (bird.state === 'landed') { takeoff(); bird.vel.y += 2; }
   }
-  if (p.mode !== 'flee' && hd < 22 * stealth && fs > 6 && bird.pos.y - p.pos.y < 30) { p.mode = 'flee'; p.modeT = 2.5; p.heading = Math.atan2(dx, dz); }
+  if (p.mode !== 'flee' && wary(p, fs > 6 && bird.pos.y - p.pos.y < 30 && sees(p, dx, dz, hd, 22 * stealth), dt)) { p.mode = 'flee'; p.modeT = 2.5; p.heading = Math.atan2(dx, dz); }
   if (p.mode === 'flee') { p.speed = 2.6; if (p.modeT <= 0) { p.mode = 'bask'; p.modeT = 3 + rand() * 4; } }
   else if (p.mode === 'slither') { p.speed = 0.9; p.heading += Math.sin(clock * 0.4 + p.phase) * 0.5 * dt; if (p.modeT <= 0) { p.mode = 'bask'; p.modeT = 3 + rand() * 6; } }
   else { p.speed = 0; if (p.modeT <= 0) { p.mode = 'slither'; p.modeT = 3 + rand() * 5; } }
@@ -5367,7 +5377,7 @@ function updateFox(p, dt, dx, dz, hd, fs) {
   p.cool = Math.max(0, p.cool - dt); p.modeT -= dt;
   const exposed = predatorsOn() && !eagle && bird.state === 'landed' && !bird.perched && !bird.onWater && p.cool <= 0 && Math.abs(p.pos.y - bird.pos.y) < 6;
   const toBird = Math.atan2(-dx, -dz);
-  if (eagle && hd < 60 * SPEC.stealth * ab.stealthK && fs > 8 && p.mode !== 'run') { p.mode = 'run'; p.modeT = 4; }
+  if (eagle && p.mode !== 'run' && wary(p, fs > 8 && sees(p, dx, dz, hd, 60 * SPEC.stealth * ab.stealthK), dt)) { p.mode = 'run'; p.modeT = 4; }
   if (p.mode === 'run') { p.speed = 10; p.heading = Math.atan2(dx, dz) + Math.sin(clock * 3 + p.pos.x) * 0.5; if (p.modeT <= 0) { p.mode = 'wander'; p.modeT = 3; } }
   else if (exposed && hd < (D.range || 75) * Math.sqrt(SPEC.stealth * ab.stealthK)) {
     p.mode = hd < 16 ? 'pounce' : 'stalk';
@@ -5407,25 +5417,19 @@ function checkCatch() {
 function onCatch(p) {
   const kmh = bird.vel.length() * 3.6, name = preyName(p.type), mult = SPEC.diet[p.type];
   maybeKillCam(p, kmh);
-  const pts = Math.round(PREY_BASE[p.type] * mult * (0.6 + kmh / 150));
+  const G = strikeGrade(p, kmh), pts = Math.round(PREY_BASE[p.type] * mult * (0.6 + Math.min(kmh, 400) / 150) * G.k);
   hunt.count++; hunt.score += pts;
   p.alive = false; p.mesh.g.visible = false; p.respawnT = p.type === 'fox' ? 60 : 25;
   if (hunt.target === p) hunt.target = null;
   spawnSplash(p.pos, 0.9, p.type !== 'fish');
   sfx.catch(); shake = 0.3;
   const food = PREY_FOOD[p.type] * clamp(mult, 0.7, 1.4);
-  surv.food = Math.min(1, surv.food + food); surv.energy = Math.min(1, surv.energy + 0.3);
+  surv.food = Math.min(1, surv.food + food * 0.45); surv.energy = Math.min(1, surv.energy + 0.3);
   if (p.type === 'fish') surv.water = Math.min(1, surv.water + 0.1);
-  const best = !settings.bestHunt || hunt.score > settings.bestHunt; if (best) { settings.bestHunt = hunt.score; saveSettings(); }
-  toast(`${name} · ${Math.round(kmh)} km/h strike · +${pts}`, 2.6);
+  huntBest();
+  toast(`${G.txt ? G.txt + ' · ' : ''}${name} · ${Math.round(kmh)} km/h · +${pts}`, 2.8);
   // carry the catch in the talons
-  if (hunt.carry) hunt.carry.parent?.remove(hunt.carry);
-  const c = ({ bird: makePigeon, rabbit: makeRabbit, fox: makeFox, duck: makeDuck, mouse: makeMouse, snake: makeSnake }[p.type] || makeFish)().g;
-  c.scale.multiplyScalar(1 / birdMesh.group.scale.x * (p.type === 'fox' ? 0.28 : 0.45));
-  c.position.set(0, -0.34, 0.05);
-  if (p.type === 'bird' || p.type === 'duck') c.rotation.z = Math.PI;
-  if (GROUNDED[p.type]) { c.position.y = p.type === 'fox' ? -0.45 : -0.3; c.rotation.y = Math.PI / 2; }
-  birdMesh.body.add(c); hunt.carry = c; hunt.carryT = 5;
+  carryStart(p, food * 0.8, pts);
   if (GROUNDED[p.type] && bird.vel.length() >= 14) { // fast strike: no landing, pull straight out of the dive with the same speed
     const sp = bird.vel.length(), hv = Math.hypot(bird.vel.x, bird.vel.z), yaw = hv > 1 ? Math.atan2(bird.vel.x, bird.vel.z) : yawOf(bird.q), p0 = 0.2;
     bird.pull = { t: 0, dur: 0.5, yaw, p0, p1: 0.5, spd: sp, q0: bird.q.clone() };
@@ -5526,7 +5530,7 @@ function die(msg) {
   surv.health = 0; bird.dead = true;
   bird.state = 'crashed'; bird.crashT = 3; toast(msg, 3); shake = 1;
   bird.vel.multiplyScalar(0.3); bird.vel.y = 2;
-  if (hunt.carry) { hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; }
+  carryClear();
 }
 
 // ---------------------------------------------------------------- survival: food, water, warmth, energy, health (gentle by design)
@@ -6281,6 +6285,8 @@ const sfx = (() => {
     thump() { burst(0.35, 160, 'lowpass', 0.9); },
     beep(v) { tone(640 + v * 120, 0.07, 0.07); },
     catch() { burst(0.25, 300, 'lowpass', 0.7); tone(523, 0.18, 0.14, 0.05); tone(784, 0.3, 0.14, 0.16); },
+    peck() { burst(0.05, 900, 'bandpass', 0.16); },
+    prey(t) { if (t === 'bird' || t === 'duck') { for (let i = 0; i < 5; i++) burst(0.05, 700, 'bandpass', 0.22); tone(t === 'duck' ? 310 : 480, 0.09, 0.1, 0.03); tone(t === 'duck' ? 260 : 410, 0.1, 0.09, 0.14); } else if (t === 'fish') { burst(0.22, 1500, 'highpass', 0.25); } else if (t === 'snake') { burst(0.35, 5200, 'highpass', 0.14); } else { const f = t === 'mouse' ? 2900 : t === 'fox' ? 720 : 1500; tone(f, 0.08, 0.07, 0.02); tone(f * 1.12, 0.1, 0.06, 0.11); } },
     step() { tone(880, 0.12, 0.12); tone(1320, 0.2, 0.1, 0.09); },
     rain(a) { if (rainGain) rainGain.gain.setTargetAtTime(clamp(a, 0, 1) * 0.22, ctx.currentTime, 0.5); },
     whoosh(v) {
@@ -6345,7 +6351,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG' && playing()) { setSetting('view', settings.view === 'eye' ? 'chase' : 'eye'); toast(settings.view === 'eye' ? 'Bird\'s-eye view (G to go back)' : 'Chase view', 1.4); }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
   if (e.code === 'KeyB' && playing()) eyeRecentre();
-  if (e.code === 'KeyT' && tut.active) skipTutorial();
+  if (e.code === 'KeyT' && tut.active) skipTutorial(); else if (e.code === 'KeyT' && !e.repeat) carryDrop();
   if (e.code === 'Tab') e.preventDefault();
   if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
     const cur = Number(settings.speedMul) || 1, up = e.code === 'BracketRight';
@@ -6920,7 +6926,7 @@ function updateHud(dt) {
   const r = rings[ringIdx];
   placeMarker(ringMark, started && r && !courseDone ? r.position : null, r ? `${Math.round(r.position.distanceTo(bird.pos))} m` : '');
   const T = hunt.target;
-  placeMarker(preyMark, started && T && bird.state === 'flying' ? T.pos : null, T ? `${preyName(T.type).toLowerCase()} ${Math.round(T.pos.distanceTo(bird.pos))} m${LOCK.on ? ' · locked' : ''}` : '');
+  placeMarker(preyMark, started && T && bird.state === 'flying' ? T.pos : null, T ? `${preyName(T.type).toLowerCase()} ${Math.round(T.pos.distanceTo(bird.pos))} m${LOCK.on ? ' · locked' : ''}${preyMood(T) ? ' · ' + preyMood(T) : ''}` : '');
   preyMark.el.style.setProperty('--k', LOCK.on ? 1 : (LOCK.t / LOCK.need).toFixed(2)); preyMark.el.classList.toggle('lock', LOCK.on);
   if (bird.state === 'flying') hunt.top = Math.max(hunt.top, bird.airspeed);
   const showLift = started && lift.t && !lift.inside && bird.state === 'flying' && (lift.dist < 900 || (tut.active && tut.i === 3));
@@ -6987,7 +6993,7 @@ function updateBirdVisual(dt) {
   }
   else if (bird.state === 'crashed') { flap = Math.sin(clock * 30) * 0.6; sweep = 0.3; }
   else {
-    wingBase({ flapAmp: bird.flapAmp, flapPhase: bird.flapPhase, ext: bird.ext, speed: bird.airspeed, fx: bird.fxSpeed, gload: bird.gload, aoa: bird.aoa, t: clock }, AK, _wb);
+    wingBase({ flapAmp: bird.wAmp, effort: bird.effort, flapPhase: bird.flapPhase, ext: bird.ext, speed: bird.airspeed, fx: bird.fxSpeed, gload: bird.gload, aoa: bird.aoa, t: clock }, AK, _wb);
     flap = _wb.flap; elbow = _wb.elbow; sweep = _wb.sweep;
     if (bird.flare > 0.02) { const e = bird.flare, w = {}; wingBase({ flapAmp: 0.8, flapPhase: clock * 19, ext: 1, speed: 6, fx: 0, gload: 1, aoa: 0, t: clock }, AK, w); flap = lerp(flap, w.flap * 0.75 + 0.3, e); elbow = lerp(elbow, w.elbow, e); sweep = lerp(sweep, -0.2, e); for (const k of ['twist', 'wrist', 'fbend', 'surge']) _wb[k] = lerp(_wb[k], w[k], e); } // braking beats before touch-down
     // ability poses
@@ -7000,7 +7006,7 @@ function updateBirdVisual(dt) {
   }
   // what the bird is doing, for head, tail and legs
   const agl = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA), tg = hunt.target;
-  const St = { mode: landed ? 'land' : flying ? 'fly' : 'crash', flap, elbow, sweep, fold, flapAmp: bird.flapAmp, flapPhase: bird.flapPhase, bank: flying ? bankAngle() : 0, pitchAng: Math.asin(clamp(fwd.y, -1, 1)),
+  const St = { mode: landed ? 'land' : flying ? 'fly' : 'crash', flap, elbow, sweep, fold, flapAmp: bird.wAmp, flapPhase: bird.flapPhase, bank: flying ? bankAngle() : 0, pitchAng: Math.asin(clamp(fwd.y, -1, 1)),
     pIn: input.pitch, rIn: input.roll, brake: ab.brake, hover: ab.hover, ext: bird.ext, speed: bird.airspeed, onWater: bird.onWater, takeoff: input.flap && landed && bird.tkT < 0.16, carry: !!hunt.carry, twist: _wb.twist, wrist: _wb.wrist, fbend: _wb.fbend, surge: _wb.surge, launch: landed ? smooth(0, 0.14, bird.tkT) : 0, scale: SPEC.scale, runK: landed && !bird.onWater ? smooth(SPEC.walk * 1.15, SPEC.run * 0.8, bird.gs) : 0,
     walkSpeed: landed && !bird.perched ? bird.gs : 0, gload: bird.gload || 1,
     landK: flying ? Math.max(bird.flare, 0) || smooth(10, 2.5, agl) * smooth(40, 16, bird.airspeed) * (input.dive ? 0 : 1) * (bird.vel.y < 2 ? 1 : 0) : 0, strike: 0 };
@@ -7265,7 +7271,7 @@ function netUpdate(dt) {
     net.sendT = 1 / 15;
     const r2 = x => Math.round(x * 100) / 100, r3 = x => Math.round(x * 1000) / 1000, b = bird;
     const pres = { p: [r2(b.pos.x), r2(b.pos.y), r2(b.pos.z)], v: [r2(b.vel.x), r2(b.vel.y), r2(b.vel.z)], q: [r3(b.q.x), r3(b.q.y), r3(b.q.z), r3(b.q.w)],
-      sp: settings.species, st: b.state === 'landed' ? 'l' : b.state === 'crashed' ? 'c' : 'f', fl: r2(b.flapAmp || 0), hp: r2(clamp(surv.health, 0, 1)), k: net.kills, d: net.deaths,
+      sp: settings.species, st: b.state === 'landed' ? 'l' : b.state === 'crashed' ? 'c' : 'f', fl: r2(b.wAmp || 0), hp: r2(clamp(surv.health, 0, 1)), k: net.kills, d: net.deaths,
       rl: ab.roll.t > 0 ? r2(ab.roll.dir * (1 - ab.roll.t / ab.roll.T) || ab.roll.dir * 0.01) : 0, br: r2(ab.brake), hv: r2(ab.hover), ex: r2(b.ext),
       safe: b.state === 'landed' && b.perched === 'nest' };
     if (net.cur === net.room) pres.map = biomeBuilt;
@@ -7601,7 +7607,7 @@ function frame(now) {
   if (playing()) {
     readInput(dt);
     updateAbilities(dt);
-    acc += dt; while (acc >= FIXED) { physicsStep(FIXED); acc -= FIXED; }
+    acc += CAR.stop > 0 ? dt * 0.25 : dt; CAR.stop = Math.max(0, CAR.stop - dt); while (acc >= FIXED) { physicsStep(FIXED); acc -= FIXED; }
     updateSurvival(dt);
     updateRaptors(dt);
   } else updateTravel();
@@ -7656,7 +7662,7 @@ function clearWorld() {
   for (const k of ['uHeights', 'uGround']) if (grassU[k].value) { grassU[k].value.dispose(); grassU[k].value = null; }
   obstacles.clear();
   for (const a of [thermals, cloudMats, cloudSprites, flock, prey, preyFlocks, rings, raptors]) a.length = 0;
-  ringIdx = 0; courseDone = false; hunt.target = null; hunt.carry = null;
+  ringIdx = 0; courseDone = false; hunt.target = null; carryClear(); for (const f of CAR.falls) f.m.g.parent?.remove(f.m.g); CAR.falls.length = 0;
 }
 function seedBiome() {
   B = BIOMES[settings.biome] || BIOMES.island;
@@ -7741,6 +7747,88 @@ $('go').addEventListener('click', () => {
   else toast(`${B.name} · ${SPECIES[settings.species].name}`, 2.5);
 });
 try { if (sessionStorage.getItem('updraft.eyeAsk')) { sessionStorage.removeItem('updraft.eyeAsk'); if (!isTouch) eyeOpen(); } } catch (e) { /* ignore */ } // allowing the camera reloads the page: carry on where we were
+// <hunt>
+// Hunting: animals notice you before they bolt, a catch struggles in your talons, and then it is yours to eat, take home or drop.
+// ---- noticing. An animal looks up and freezes first; how long depends on the animal. Coming from behind, high and quiet gives you more time.
+function sees(p, dx, dz, hd, R) { // dx, dz: from the bird to the animal
+  if (hd > R * 1.35) return false; const a = Math.abs(wrapPi(Math.atan2(-dx, -dz) - (p.heading || 0))); return hd < R * 1.35 * (a > 2.2 ? 0.6 : a > 1.5 ? 0.85 : 1);
+}
+function wary(p, seen, dt) { // true when it has seen enough and runs
+  if (seen) { if (!p.al) { p.al = 0; p.nerve = 0.3 + rand() * 0.45; } p.al += dt; if (p.al >= p.nerve) { p.al = 0; return true; } } else if (p.al) p.al = Math.max(0, p.al - dt * 0.6);
+  return false;
+}
+const preyMood = p => p.mode === 'run' || p.mode === 'flee' || p.mode === 'fly' || p.mode === 'deep' || p.fleeT > 0 ? 'bolting' : p.al > 0 ? 'has seen you' : '';
+const nearYaw = (from, to, max) => from + clamp(wrapPi(to - from), -max, max);
+
+// ---- the catch
+const PREY_KG = { bird: 0.3, rabbit: 1.5, fish: 0.9, fox: 4.5, duck: 1, mouse: 0.03, snake: 0.5 }, CARRY_K = { rabbit: 0.36, fox: 0.28, duck: 0.4, fish: 0.32 };
+const CAR = { m: null, type: '', t: 0, live: 0, eat: 0, food: 0, pts: 0, load: 0, peck: 0, streak: 0, streakT: 0, stop: 0, falls: [] };
+const PREY_MAKE = { bird: makePigeon, rabbit: makeRabbit, fox: makeFox, duck: makeDuck, mouse: makeMouse, snake: makeSnake, fish: makeFish };
+const EAT_T = 4; // seconds on the ground to eat a catch
+function strikeGrade(p, kmh) { // what made this a good strike
+  const sur = !preyMood(p) || p.al > 0; let k = 1; const w = [];
+  if (sur) { k *= 1.25; w.push('Ambush'); } if (kmh >= 150) { k *= 1.25; w.push('Stoop'); }
+  CAR.streak = clock < CAR.streakT ? Math.min(CAR.streak + 1, 6) : 1; CAR.streakT = clock + 75; if (CAR.streak > 1) { k *= 1 + 0.1 * (CAR.streak - 1); w.push(`${CAR.streak} in a row`); }
+  return { k, txt: w.join(' · ') };
+}
+function carryClear() { if (hunt.carry) hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; CAR.m = null; CAR.load = 0; }
+function carryStart(p, food, pts) {
+  carryClear(); const m = PREY_MAKE[p.type](), c = m.g; c.scale.multiplyScalar((CARRY_K[p.type] || 0.45) / birdMesh.group.scale.x);
+  c.position.set(0, p.type === 'fox' ? -0.45 : p.type === 'fish' ? -0.36 : -0.32, 0.05); birdMesh.body.add(c); hunt.carry = c;
+  Object.assign(CAR, { m, type: p.type, t: 0, live: { mouse: 1, bird: 1.6, fish: 5, snake: 3.5, fox: 3 }[p.type] || 2.4, gnd: 0, eat: 0, food, pts, load: clamp(PREY_KG[p.type] / SPEC.m, 0, 1.1), peck: 0, by: c.position.y });
+  CAR.stop = 0.1; preySound(p.type);
+  for (const q of prey) if (q !== p && q.alive && q.pos.distanceToSquared(p.pos) < 2025) { if (q.type === 'rabbit') { q.mode = 'run'; q.modeT = 2.5 + rand() * 2; q.heading = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z); q.zig = 0.5; } else if (q.type === 'mouse' && q.mode !== 'hide') { q.mode = 'run'; q.modeT = 1; } else if (q.type === 'herd') { q.herd.flee = Math.max(q.herd.flee, 2.5); q.herd.away.set(q.pos.x - p.pos.x, 0, q.pos.z - p.pos.z).normalize(); } } // the neighbours scatter
+}
+function preySound(t) { const s = sfx.prey; if (s) s(t); }
+function poseCatch(m, type, t, k) { // k: 1 fighting, 0 limp
+  const g = m.g, b = m.b || {}, w = Math.sin(t * 27) * k, w2 = Math.sin(t * 19 + 1) * k, hang = 1 - k, R = (n, x) => { if (b[n]) b[n].rotation.x = x; };
+  if (type === 'bird' || type === 'duck') { g.rotation.set(0.25 * hang + w2 * 0.15, 0, Math.PI + w * 0.22); if (k > 0.05) flapWings(m, t * 34, 0.35 + 0.6 * k); else restWings(m, 0.35 + Math.sin(t * 3) * 0.03); return; }
+  if (type === 'fish') { g.rotation.set(0.1 * hang, w * 0.45, w2 * 0.2); return; } // held head first, the way an osprey does
+  if (type === 'snake') { m.segs.forEach((s, i) => { const u = i / 13; s.position.x = Math.sin(t * 13 - i * 0.7) * 0.16 * k * Math.min(1, i / 3); s.position.y = 0.04 - u * u * 0.5 * (0.55 + 0.45 * hang) + Math.sin(t * 9 - i * 0.5) * 0.05 * k; }); g.rotation.set(0, Math.PI / 2, 0); return; }
+  g.rotation.set(w2 * 0.12 + 0.18 * hang, w * 0.16, w * 0.14);
+  R('hL', 0.35 * hang + w * 0.9); R('hR', 0.45 * hang - w * 0.8); R('hkL', 0.2 * hang + Math.max(0, -w) * 0.9); R('hkR', 0.3 * hang + Math.max(0, w) * 0.9); R('fL', 0.3 * hang + w2 * 0.6); R('fR', 0.22 * hang - w2 * 0.6); R('head', 0.55 * hang + w2 * 0.35); R('tail', 0.4 * hang + w * 0.3);
+}
+const _cw = new THREE.Vector3();
+function updateCarry(dt) {
+  for (let i = CAR.falls.length - 1; i >= 0; i--) { // things you dropped
+    const f = CAR.falls[i], g = f.m.g; f.t += dt;
+    if (!f.down) {
+      f.v.y -= 9.81 * dt; f.v.multiplyScalar(Math.exp(-0.25 * dt)); g.position.addScaledVector(f.v, dt); g.rotation.x += f.spin * dt; if (f.k > 0) poseLegs(f.m, f.t);
+      const gh = terrainH(g.position.x, g.position.z), y = Math.max(gh, SEA); if (g.position.y <= y) { g.position.y = y; f.down = true; f.t = 0; g.rotation.set(0, f.yaw, f.k > 0 ? 0 : Math.PI / 2); if (gh < SEA) { spawnSplash(g.position, 0.4); f.t = 99; } else { spawnSplash(g.position, 0.25, true); if (f.k > 0 && f.v.y > -11) { freed(f); f.t = 99; } } }
+    }
+    if (f.down && f.t > 14) { g.parent?.remove(g); CAR.falls.splice(i, 1); }
+  }
+  if (!hunt.carry || !CAR.m) return;
+  CAR.t += dt; const k = clamp((CAR.live - CAR.t) / 0.7, 0, 1) * (0.55 + 0.45 * Math.max(0, Math.sin(CAR.t * 5.2))); poseCatch(CAR.m, CAR.type, CAR.t, k);
+  CAR.gnd = damp(CAR.gnd || 0, bird.state === 'landed' ? 1 : 0, 8, dt); // on the ground it lies in front of the beak
+  hunt.carry.position.set(Math.sin(CAR.t * 23) * 0.025 * k, lerp(CAR.by - 0.03 * clamp((bird.gload || 1) - 1, 0, 3), CAR.type === 'fox' ? -0.2 : -0.13, CAR.gnd), lerp(0.05, 0.4, CAR.gnd));
+  const landed = bird.state === 'landed' && !bird.onWater && !input.flap && Math.abs(bird.gs) < 0.6;
+  if (landed && playing() && bird.landT > 0.5) { // eat: head down, tearing, a tuft every peck
+    CAR.t = Math.max(CAR.t, CAR.live); CAR.eat += dt; CAR.peck -= dt; surv.food = Math.min(1, surv.food + CAR.food * dt / EAT_T); surv.energy = Math.min(1, surv.energy + 0.05 * dt);
+    if (CAR.peck <= 0) { CAR.peck = 0.42 + Math.random() * 0.3; hunt.carry.getWorldPosition(_cw); spawnSplash(_cw, 0.1, CAR.type !== 'fish'); sfx.peck?.(); }
+    if (CAR.eat >= EAT_T) { const home = bird.perched === 'nest', pts = Math.round(CAR.pts * (home ? 1 : 0.4)); hunt.score += pts; toast(`${home ? 'Brought home and eaten' : 'Eaten'} · +${pts}`, 2.4); sfx.step?.(); huntBest(); carryClear(); }
+  }
+}
+function poseLegs(m, t) { const w = Math.sin(t * 25); if (m.wings) flapWings(m, t * 34, 0.9); else for (const n of ['hL', 'hR', 'fL', 'fR']) if (m.b?.[n]) m.b[n].rotation.x = w * (n[1] === 'L' ? 0.8 : -0.8); }
+function huntBest() { if (!settings.bestHunt || hunt.score > settings.bestHunt) { settings.bestHunt = hunt.score; saveSettings(); } }
+function carryDrop() {
+  if (!hunt.carry || !CAR.m || !playing() || HM.on) return; const g = hunt.carry, m = CAR.m, k = clamp((CAR.live - CAR.t) / 0.7, 0, 1);
+  g.getWorldPosition(_cw); const q = new THREE.Quaternion(), s = new THREE.Vector3(); g.getWorldQuaternion(q); g.getWorldScale(s); g.parent.remove(g); g.position.copy(_cw); g.quaternion.copy(q); g.scale.copy(s); world.add(g);
+  if (m.wings && k > 0.05) { // a bird let go alive flies off
+    const p = prey.find(p => !p.alive && p.type === CAR.type && p.respawnT < 1e4); if (p) { p.alive = true; p.pos.copy(_cw); p.vel.copy(bird.vel).multiplyScalar(0.6); p.fleeT = 4; if (p.type === 'duck') { p.mode = 'fly'; p.modeT = 6; } g.parent.remove(g); toast('It flies free', 1.6); hunt.carry = null; carryClear(); return; }
+  }
+  CAR.falls.push({ m, type: CAR.type, v: bird.vel.clone(), t: 0, k, spin: 2 + Math.random() * 3, yaw: yawOf(bird.q), down: false }); hunt.carry = null; carryClear(); toast(k > 0 ? 'Let go' : 'Dropped', 1.2);
+}
+function freed(f) { // still alive and not dropped from high up: it runs for it
+  const p = prey.find(p => !p.alive && p.type === f.type); if (!p) return; p.alive = true; p.hidden = false; p.pos.copy(f.m.g.position); p.heading = f.yaw; p.mode = p.type === 'snake' ? 'flee' : 'run'; p.modeT = 4; p.zig = 0.6; f.m.g.visible = false; if (bird.pos.distanceTo(p.pos) < 200) toast('It got away', 1.6);
+}
+function drawCarry() {
+  const e = $('carry'), on = !!hunt.carry && !!CAR.m && started && playing() && !HM.on && !kc.active; if (e.hidden === on) e.hidden = !on; if (!on) return;
+  const eat = CAR.eat > 0, t = eat ? `Eating · ${Math.round(CAR.eat / EAT_T * 100)}%` : bird.state === 'landed' ? (bird.onWater ? 'Too wet to eat here' : 'Stand still to eat') : 'Land to eat, or take it to your nest';
+  const s = preyName(CAR.type) + '|' + t; if (CAR.s === s) return; CAR.s = s; e.querySelector('b').textContent = preyName(CAR.type); e.querySelector('span').textContent = t; e.style.setProperty('--k', eat ? CAR.eat / EAT_T : 0);
+}
+$('carry').addEventListener('click', e => { e.stopPropagation(); carryDrop(); });
+// </hunt>
 // <trials>
 // ================================================================ FREE FLIGHT TRIALS: three timed courses per map through the landforms, medals per bird, and your own best run as a ghost.
 // Everything lives here: gates, clock, ghost, storage, menus. The rest of the game only calls trialStep (one per physics step), trialFrame (one per frame) and trialStop (when a match starts).
@@ -7748,21 +7836,21 @@ try { if (sessionStorage.getItem('updraft.eyeAsk')) { sessionStorage.removeItem(
 // the same place on every setting. m: gold, silver, bronze in seconds for each bird, from flown simulations. After moving a landform, run the gate check again.
 const TRIALS = {
  island: [
-  { id: 'round', name: 'Village round', text: 'A gentle lap over the houses.', g: [[90,57,-70,10],[10,59,-155,10],[-95,50,-225,10],[-205,55.5,-215,10],[-275,43.5,-115,10],[-270,63,5,10],[-205,74.5,115,10],[-95,63.5,190,10],[20,56,225,10],[120,58,240,8],[215,74,180,10],[240,79,20,10]], m: { falcon: [72.5, 85.5, 108.5], eagle: [74.5, 88, 111.5], osprey: [72, 85, 108], owl: [77, 91, 115.5] } },
-  { id: 'gorge', name: 'Gorge run', text: 'Down into the ravine and through its bends.', g: [[-120,53.5,-130,8],[-240,62,-235,8],[-370,71.5,-320,8],[-490,73.5,-350,8],[-572,44,-278,9],[-500,23.5,-190,7],[-445,23.5,-95,7],[-410,25.5,-22,7],[-424,23.5,75,7],[-416.5,23.5,164.5,7],[-384.5,24.5,260,7],[-333,22.5,328,7],[-258,26.5,408,8],[-160,61,440,8],[-50,62.5,390,8],[20,59.5,300,8]], m: { falcon: [88.5, 104.5, 133], eagle: [91.5, 108.5, 137.5], osprey: [90, 106.5, 135.5], owl: [96.5, 114, 144.5] } },
-  { id: 'stones', name: 'Falling stones', text: 'Off a floating island and through the cave.', g: [[-250,190,-420,8],[-215,186,-320,8],[-150,120,-250,8],[-95,50,-165,8],[0,62,-105,8],[110,92,-30,8],[155,122,110,8],[120,152,240,8],[200,83.5,345,8],[320,92.5,235,8],[387.5,98,103,7],[409.5,79.5,30,5.5],[382.5,72,-28,6],[393.5,58.5,-84,6],[369,77.5,-151,7],[270,94,-225,8],[150,103.5,-200,8]], m: { falcon: [102.5, 121.5, 154], eagle: [107.5, 127, 161], osprey: [105.5, 124.5, 158], owl: [109.5, 129, 164] } } ],
+  { id: 'round', name: 'Village round', text: 'A gentle lap over the houses.', g: [[90,57,-70,10],[10,59,-155,10],[-95,50,-225,10],[-205,55.5,-215,10],[-275,43.5,-115,10],[-270,63,5,10],[-205,74.5,115,10],[-95,63.5,190,10],[20,56,225,10],[120,58,240,8],[215,74,180,10],[240,79,20,10]], m: { falcon: [72.5, 86, 109], eagle: [76, 90, 114], osprey: [69.5, 82.5, 104.5], owl: [76.5, 90.5, 115] } },
+  { id: 'gorge', name: 'Gorge run', text: 'Down into the ravine and through its bends.', g: [[-120,53.5,-130,8],[-240,62,-235,8],[-370,71.5,-320,8],[-490,73.5,-350,8],[-572,44,-278,9],[-500,23.5,-190,7],[-445,23.5,-95,7],[-410,25.5,-22,7],[-424,23.5,75,7],[-416.5,23.5,164.5,7],[-384.5,24.5,260,7],[-333,22.5,328,7],[-258,26.5,408,8],[-160,61,440,8],[-50,62.5,390,8],[20,59.5,300,8]], m: { falcon: [89, 105, 133.5], eagle: [94, 111, 140.5], osprey: [87.5, 103.5, 131], owl: [95.5, 113, 143.5] } },
+  { id: 'stones', name: 'Falling stones', text: 'Off a floating island and through the cave.', g: [[-250,190,-420,8],[-215,186,-320,8],[-150,120,-250,8],[-95,50,-165,8],[0,62,-105,8],[110,92,-30,8],[155,122,110,8],[120,152,240,8],[200,83.5,345,8],[320,92.5,235,8],[387.5,98,103,7],[409.5,79.5,30,5.5],[382.5,72,-28,6],[393.5,58.5,-84,6],[369,77.5,-151,7],[270,94,-225,8],[150,103.5,-200,8]], m: { falcon: [103, 121.5, 154.5], eagle: [112, 132.5, 168.5], osprey: [102, 120.5, 153], owl: [108.5, 128.5, 163] } } ],
  desert: [
-  { id: 'round', name: 'Mesa morning', text: 'A gentle lap round the adobe town.', g: [[60,59.5,110,10],[125,58,235,10],[90,70,345,10],[-10,74.5,395,10],[-130,66,360,10],[-250,67,310,10],[-335,60.5,220,10],[-350,64,100,10],[-320,67,-30,10],[-260,61,-140,10],[-150,61.5,-215,10],[10,56,-245,10],[110,70,-170,10]], m: { falcon: [80.5, 95, 121], eagle: [83.5, 98.5, 125], osprey: [81, 95.5, 121.5], owl: [86.5, 102.5, 130] } },
-  { id: 'sisters', name: 'Three sisters', text: 'Two arches, then a cave.', g: [[30,72.5,320,8],[-60,65.5,365,8],[-92,43,441,7],[-130,69.5,520,8],[-212,63.5,530,8],[-189.5,47,410.5,8],[-245,63,320,8],[-303,50.5,372,8],[-370,68,440,8],[-455,64,390,8],[-480,54.5,270,8],[-448,43.5,160,8],[-440,40,85,8],[-436,41,16,6.5],[-424,43.5,-57,6],[-445.5,45.5,-108,6.5],[-433,41.5,-165,6],[-446,57.5,-224,7],[-380,62.5,-320,8]], m: { falcon: [96, 113.5, 144], eagle: [100, 118, 149.5], osprey: [99, 116.5, 148], owl: [102.5, 121, 153.5] } },
-  { id: 'slot', name: 'Slot canyon', text: 'A dive into the narrow canyon.', g: [[-400,185,-300,8],[-300,180,-330,8],[-157,56,-452,8],[-30,70,-540,8],[90,86,-600,8],[184,51.5,-559,8],[249,31.5,-429,6.5],[319,27.5,-369,6.5],[368.5,33.5,-301,6.5],[352.5,33.5,-229.5,6.5],[348.5,32,-164.5,6.5],[379,35.5,-126,6.5],[440,70,-40,8],[535,24,45,7],[590,40,130,8]], m: { falcon: [85.5, 101.5, 128.5], eagle: [88.5, 104.5, 133], osprey: [87, 103, 131], owl: [89.5, 105.5, 134] } } ],
+  { id: 'round', name: 'Mesa morning', text: 'A gentle lap round the adobe town.', g: [[60,59.5,110,10],[125,58,235,10],[90,70,345,10],[-10,74.5,395,10],[-130,66,360,10],[-250,67,310,10],[-335,60.5,220,10],[-350,64,100,10],[-320,67,-30,10],[-260,61,-140,10],[-150,61.5,-215,10],[10,56,-245,10],[110,70,-170,10]], m: { falcon: [81, 95.5, 121.5], eagle: [86, 101.5, 129], osprey: [78.5, 92.5, 117.5], owl: [86, 102, 129] } },
+  { id: 'sisters', name: 'Three sisters', text: 'Two arches, then a cave.', g: [[30,72.5,320,8],[-60,65.5,365,8],[-92,43,441,7],[-130,69.5,520,8],[-212,63.5,530,8],[-189.5,47,410.5,8],[-245,63,320,8],[-303,50.5,372,8],[-370,68,440,8],[-455,64,390,8],[-480,54.5,270,8],[-448,43.5,160,8],[-440,40,85,8],[-436,41,16,6.5],[-424,43.5,-57,6],[-445.5,45.5,-108,6.5],[-433,41.5,-165,6],[-446,57.5,-224,7],[-380,62.5,-320,8]], m: { falcon: [99, 117, 148.5], eagle: [101.5, 120, 152.5], osprey: [95, 112, 142], owl: [102, 120.5, 153] } },
+  { id: 'slot', name: 'Slot canyon', text: 'A dive into the narrow canyon.', g: [[-400,185,-300,8],[-300,180,-330,8],[-157,56,-452,8],[-30,70,-540,8],[90,86,-600,8],[184,51.5,-559,8],[249,31.5,-429,6.5],[319,27.5,-369,6.5],[368.5,33.5,-301,6.5],[352.5,33.5,-229.5,6.5],[348.5,32,-164.5,6.5],[379,35.5,-126,6.5],[440,70,-40,8],[535,24,45,7],[590,40,130,8]], m: { falcon: [85.5, 101, 128.5], eagle: [90, 106, 135], osprey: [84, 99.5, 126], owl: [88.5, 104.5, 132.5] } } ],
  arctic: [
-  { id: 'round', name: 'Fjord view', text: 'A gentle lap over the bay.', g: [[60,66.5,70,10],[180,56.5,40,10],[300,48.5,30,10],[385,36,85,10],[395,28,195,10],[325,33,280,10],[225,42,370,10],[100,53.5,395,10],[-20,64.5,320,10],[-140,73.5,225,10],[-262,58,108,10],[-250,56.5,-15,10],[-150,55.5,-95,10]], m: { falcon: [78, 92, 116.5], eagle: [82, 97, 123], osprey: [80, 94.5, 120], owl: [88.5, 104.5, 132.5] } },
-  { id: 'ice', name: 'Blue ice', text: 'Through the ice cave, then along the gorge.', g: [[-210,60,-120,8],[-320,106.5,-185,8],[-440,135.5,-215,8],[-442,96.5,-160.5,6],[-418.5,47.5,-96,6],[-434,33.5,-49,6],[-413,38.5,15,6],[-445.5,58.5,62,6.5],[-438,62,122,8],[-392,27,192,8],[-334,19,225,7],[-260,23.5,285,7],[-190,23.5,330,7],[-120,23.5,370,7],[-49,23.5,410,7],[20,23.5,440,7],[100,23.5,468,7],[210,20,490,8],[300,24,440,8],[339,14.5,357,8],[395,30,290,8]], m: { falcon: [96, 113.5, 144], eagle: [98.5, 116, 147.5], osprey: [98.5, 116, 147.5], owl: [105.5, 125, 158.5] } },
-  { id: 'ridge', name: 'Off the ridge', text: 'A long dive to the ice arch and back up the gorge.', g: [[-20,130,-190,8],[60,66.5,-125,8],[160,55,-80,8],[290,93,-40,8],[385,136,85,8],[400,58,230,8],[339,14.5,359,8],[265,60,450,8],[170,60,500,8],[90,23.5,465,7],[15,23.5,438,7],[-49,23.5,410,7],[-130,40,365,8],[-210,100,270,8]], m: { falcon: [87.5, 103, 131], eagle: [95, 112, 142], osprey: [89.5, 105.5, 134], owl: [92, 108.5, 138] } } ],
+  { id: 'round', name: 'Fjord view', text: 'A gentle lap over the bay.', g: [[60,66.5,70,10],[180,56.5,40,10],[300,48.5,30,10],[385,36,85,10],[395,28,195,10],[325,33,280,10],[225,42,370,10],[100,53.5,395,10],[-20,64.5,320,10],[-140,73.5,225,10],[-262,58,108,10],[-250,56.5,-15,10],[-150,55.5,-95,10]], m: { falcon: [77.5, 91.5, 116], eagle: [85, 100.5, 127.5], osprey: [79.5, 94, 119.5], owl: [88, 104, 132] } },
+  { id: 'ice', name: 'Blue ice', text: 'Through the ice cave, then along the gorge.', g: [[-210,60,-120,8],[-320,106.5,-185,8],[-440,135.5,-215,8],[-442,96.5,-160.5,6],[-418.5,47.5,-96,6],[-434,33.5,-49,6],[-413,38.5,15,6],[-445.5,58.5,62,6.5],[-438,62,122,8],[-392,27,192,8],[-334,19,225,7],[-260,23.5,285,7],[-190,23.5,330,7],[-120,23.5,370,7],[-49,23.5,410,7],[20,23.5,440,7],[100,23.5,468,7],[210,20,490,8],[300,24,440,8],[339,14.5,357,8],[395,30,290,8]], m: { falcon: [96.5, 114.5, 145], eagle: [104.5, 123, 156.5], osprey: [95, 112.5, 142.5], owl: [104.5, 123.5, 157] } },
+  { id: 'ridge', name: 'Off the ridge', text: 'A long dive to the ice arch and back up the gorge.', g: [[-20,130,-190,8],[60,66.5,-125,8],[160,55,-80,8],[290,93,-40,8],[385,136,85,8],[400,58,230,8],[339,14.5,359,8],[265,60,450,8],[170,60,500,8],[90,23.5,465,7],[15,23.5,438,7],[-49,23.5,410,7],[-130,40,365,8],[-210,100,270,8]], m: { falcon: [88.5, 104.5, 133], eagle: [101.5, 120, 152], osprey: [86, 101.5, 129], owl: [91.5, 108, 137] } } ],
  tropics: [
-  { id: 'round', name: 'Lagoon tour', text: 'A gentle lap over the water.', g: [[45,52,-130,10],[45,28,-235,10],[10,26,-320,10],[-14,23,-397,9],[-55,28,-475,10],[-75,46,-560,10],[-20,44,-650,10],[90,36,-680,10],[175,34,-610,10],[175,32,-500,10],[130,49.5,-400,10],[115,45,-290,10],[80,45,-190,10]], m: { falcon: [69.5, 82, 104], eagle: [71.5, 84.5, 107], osprey: [69.5, 82.5, 104.5], owl: [73.5, 87, 110.5] } },
-  { id: 'river', name: 'River gorge', text: 'Low along the river, wall to wall.', g: [[-120,122.5,300,8],[-200,149,390,8],[-245,177.5,490,8],[-190,128.5,533,8],[-120,27.5,465,7],[-60,23.5,410,7],[-10,23.5,370,7],[40.5,23.5,351,7],[100,23.5,322,7],[165,23.5,310,7],[240,23.5,325,7],[305,23.5,340,7],[345,25.5,382,8]], m: { falcon: [58, 68.5, 87], eagle: [61, 72, 91.5], osprey: [61, 72, 91], owl: [63, 74.5, 94.5] } },
-  { id: 'cave', name: 'Sky to sea', text: 'From the floating islands down through the cave.', g: [[20,205,225,8],[-70,200,220,8],[-200,150.5,190,8],[-330,198,200,8],[-396,165,186,9],[-432,111,152,8],[-437.5,90,88.5,8],[-423,68,44,6],[-423,38.5,14.5,6],[-432,11.5,-27,5],[-417.5,14.5,-80,5],[-428.5,50,-129,7.5],[-441,66,-158,8]], m: { falcon: [58.5, 69.5, 88], eagle: [64.5, 76.5, 97], osprey: [60.5, 71, 90.5], owl: [63, 74, 94] } } ]
+  { id: 'round', name: 'Lagoon tour', text: 'A gentle lap over the water.', g: [[45,52,-130,10],[45,28,-235,10],[10,26,-320,10],[-14,23,-397,9],[-55,28,-475,10],[-75,46,-560,10],[-20,44,-650,10],[90,36,-680,10],[175,34,-610,10],[175,32,-500,10],[130,49.5,-400,10],[115,45,-290,10],[80,45,-190,10]], m: { falcon: [69, 81.5, 103.5], eagle: [73.5, 86.5, 110], osprey: [68.5, 81, 103], owl: [73.5, 86.5, 110] } },
+  { id: 'river', name: 'River gorge', text: 'Low along the river, wall to wall.', g: [[-120,122.5,300,8],[-200,149,390,8],[-245,177.5,490,8],[-190,128.5,533,8],[-120,27.5,465,7],[-60,23.5,410,7],[-10,23.5,370,7],[40.5,23.5,351,7],[100,23.5,322,7],[165,23.5,310,7],[240,23.5,325,7],[305,23.5,340,7],[345,25.5,382,8]], m: { falcon: [59, 70, 88.5], eagle: [65.5, 77, 98], osprey: [58.5, 69, 87.5], owl: [62.5, 74, 93.5] } },
+  { id: 'cave', name: 'Sky to sea', text: 'From the floating islands down through the cave.', g: [[20,205,225,8],[-70,200,220,8],[-200,150.5,190,8],[-330,198,200,8],[-396,165,186,9],[-432,111,152,8],[-437.5,90,88.5,8],[-423,68,44,6],[-423,38.5,14.5,6],[-432,11.5,-27,5],[-417.5,14.5,-80,5],[-433.5,50,-129.5,7.5]], m: { falcon: [56, 66.5, 84.5], eagle: [76, 90, 114], osprey: [55, 65, 82.5], owl: [59, 70, 89] } } ]
 };
 const TR_R = 8, TR_Q = 0.2, TR_HZ = 5, TR_SKIP = 8, TR_KEY = 'updraft.trials', TR_CAP = 40000; // gate radius of the ring course, ghost step in metres, ghost points a second, seconds for a missed gate, storage limit in characters
 const TR = { st: 'off', c: null, i: 0, t: 0, n: 0, cool: 0, miss: 0, pen: 0, rec: [], sp: [], last: new THREE.Vector3(), dead: false, want: -1, map: '', menu: '', cards: 0, courses: [], ghost: null, best: null, res: null, mem: null, ver: 0 };
@@ -7882,7 +7970,7 @@ addEventListener('keydown', e => { // while a trial is on, R flies it again inst
 // ---------------------------------------------------------------- the run
 function trialGo(idx) {
   if (TR.map !== biomeBuilt) trPlace(); const c = TR.courses[idx]; if (!c || HM.on || building) return; const G = c.G[0], yaw = Math.atan2(G.n.x, G.n.z);
-  if (hunt.carry) { hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; } hunt.target = null; LOCK.on = false; LOCK.t = 0; LOCK.who = null; gazeRelease(0.8); if (tut.active) { tut.active = false; $('coach').hidden = true; } kc.pend = null; kc.buf.length = 0;
+  carryClear(); hunt.target = null; LOCK.on = false; LOCK.t = 0; LOCK.who = null; gazeRelease(0.8); if (tut.active) { tut.active = false; $('coach').hidden = true; } kc.pend = null; kc.buf.length = 0;
   Object.assign(TR, { st: 'count', c, i: 0, t: 0, n: TR.c === c && TR.st !== 'off' ? 2.1 : 3, miss: 0, pen: 0, rec: [], sp: [], recN: 0, dead: false, want: -1, res: null, yaw }); TR.best = trBest(c); TR.rec.length = 0; trGhostNew(); trEl.card.hidden = true; document.body.classList.add('trial');
   bird.pos.copy(G.p); bird.pos.x -= Math.sin(yaw) * 45; bird.pos.z -= Math.cos(yaw) * 45; trReset(yaw); surv.energy = 1; if (surv.health <= 0) surv.health = 0.7; bird.dead = false; bird.crashT = 0; TR.last.copy(bird.pos); camSnap = true; for (const t of trails) t.fresh = true; trGates(); sfx.fx('zoom');
 }
@@ -8353,7 +8441,7 @@ HM.canFight = () => true;
 // abilities change it, and only the osprey can hover. Crashing is replaced by the arena's own walls and landings. moveUnit in heroes_sim.js now only moves practice targets and test birds.
 const HFL = { q: new THREE.Quaternion(), state: 'flying', kind: '', out: HV(), on: false, dt: 1 / 120, slide: 0, bot: false, setup: k => hfSpec(k), dodge: d => doRoll(d) };
 const _hfq = new THREE.Quaternion(), HFLY = { eagle: 'eagle', harpy: 'eagle', vulture: 'eagle', falcon: 'falcon', osprey: 'osprey', owl: 'owl' }; // the harpy eagle and the vulture are not in Free flight: they fly as the golden eagle
-const hfWear = sp => { SPEC = sp; for (const q of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA']) P[q] = sp[q]; };
+const hfWear = sp => { SPEC = sp; for (const q of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA', 'cd0', 'k']) P[q] = sp[q]; };
 const HFOWN = {}, hfSp = k => HFOWN[k] || SPECIES[HFLY[k] || 'eagle']; // birds with wings of their own come with their hero
 function hfSpec(kind) { // your hero's bird: weight, wings, speeds and special move
   if (HFL.kind === kind) return; HFL.kind = kind; hfWear(kind ? hfSp(kind) : SPECIES[settings.species] || SPECIES.falcon);
@@ -8375,10 +8463,10 @@ function hfInput(u, dt) {
 // one simulation step, in place of moveUnit
 function flyUnit(u, dt) {
   HM.frozenMe = !!(HM.over || HM.mode?.frozen?.(u)); if (!u.flyOk || HM.frozenMe) { // just came back, or waiting for the start: held in the air, then launched at gliding speed
-    HFL.state = 'flying'; HFL.q.copy(headingQuat(u.yaw, 0)); bird.pull = null; bird.ext = 1; bird.flapAmp = HM.frozenMe ? damp(bird.flapAmp, 0.8, 5, dt) : 1; bird.flapPhase += dt * 6.283 * SPEC.beat; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = HM.frozenMe ? 1 : 0; input.pitch = input.roll = 0;
+    HFL.state = 'flying'; HFL.q.copy(headingQuat(u.yaw, 0)); bird.pull = null; bird.ext = 1; bird.flapAmp = bird.wAmp = HM.frozenMe ? damp(bird.flapAmp, 0.8, 5, dt) : 1; bird.flapPhase += dt * 6.283 * SPEC.beat; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = HM.frozenMe ? 1 : 0; input.pitch = input.roll = 0;
     if (HM.frozenMe) { u.vel.multiplyScalar(Math.exp(-6 * dt)); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt); u.perched = false; HFL.out.copy(u.vel); u.flyOk = 0; return; }
     aimVec(u, u.vel).multiplyScalar(SPEC.vGlide); u.flyOk = 1; HFL.out.copy(u.vel); }
-  if (HFL.state === 'landed' && u.vel.distanceToSquared(HFL.out) > 12) { HFL.state = 'flying'; bird.flapAmp = 1; bird.ext = 1; } // knocked off your feet
+  if (HFL.state === 'landed' && u.vel.distanceToSquared(HFL.out) > 12) { HFL.state = 'flying'; bird.flapAmp = bird.wAmp = 1; bird.ext = 1; } // knocked off your feet
   bird.state = HFL.state; bird.q.copy(HFL.q); bird.pos.copy(u.pos); bird.vel.copy(u.vel); HFL.u = u; HFL.on = true; const e0 = surv.energy, tgt = hunt.target, sH = u.stunT > 0; surv.energy = 1; hunt.target = null; input.strike = false; bird.safeT = 9;
   for (let left = dt; left > 1e-6 && u.alive;) { const h = Math.min(left, 1 / 120); left -= h; HFL.dt = h; updateTravel();
     let p = HFL.p, r = HFL.r; const walk = bird.state === 'landed' && Math.abs(r) < 0.05; aim.yaw = u.yaw; aim.pitch = u.pitch; if (!HFL.man || walk) { const a = autopilot(); r = a.r; p = bird.state === 'flying' ? a.p : walk ? p : 0; } HFL.slide = 0; if (ab.hover > 0.4 && bird.state === 'flying') { HFL.slide = sH ? 0 : HFL.r; p = HFL.p; r = clamp(-wrapPi(u.yaw - yawOf(bird.q)) * 2.6, -1, 1); } if (sH) p = r = 0;
@@ -8394,8 +8482,8 @@ function hfForces(u, dt, fly) {
   const rush = u.rush > 0 && fly && ab.brake < 0.2 && rushOn(u, dt); if (rush && V < u.rushV && V > 1) u.vel.addScaledVector(u.vel, 34 * dt / V); return rush;
 }
 // ---- computer birds: the same physics with the bird's own copy of everything the step remembers between calls
-const FB_K = ['state', 'flapPhase', 'flapAmp', 'ext', 'aoa', 'airspeed', 'fxSpeed', 'landY', 'onWater', 'perched', 'vario', 'lastGamma', 'flapping', 'gs', 'landT', 'tkT', 'tkAir', 'climbT', 'flare', 'gload', 'pull', 'safeT'], FB_A = ['boost', 'brake', 'hover', 'silent'], FB_I = ['pitch', 'roll', 'flap', 'dive', 'strike'];
-const fbNew = () => ({ q: new THREE.Quaternion(), out: HV(), ok: false, top: null, B: { state: 'flying', flapPhase: 0, flapAmp: 0, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, landY: 0, onWater: false, perched: false, vario: 0, lastGamma: 0, flapping: false, gs: 0, landT: 9, tkT: 0, tkAir: 0, climbT: 0, flare: 0, gload: 1, pull: null, safeT: 9 }, A: { boost: 1, brake: 0, hover: 0, silent: 0 }, I: { pitch: 0, roll: 0, flap: false, dive: false, strike: false }, skill: { t: 0, T: 1, phase: 0, on: false }, dart: { t: 0, T: 1, hov: false, pk: 0, end: 0, last: 0, d: HV(), c: HV() },
+const FB_K = ['state', 'flapPhase', 'flapAmp', 'wAmp', 'effort', 'ext', 'aoa', 'airspeed', 'fxSpeed', 'landY', 'onWater', 'perched', 'vario', 'lastGamma', 'flapping', 'gs', 'landT', 'tkT', 'tkAir', 'climbT', 'flare', 'gload', 'pull', 'safeT'], FB_A = ['boost', 'brake', 'hover', 'silent'], FB_I = ['pitch', 'roll', 'flap', 'dive', 'strike'];
+const fbNew = () => ({ q: new THREE.Quaternion(), out: HV(), ok: false, top: null, B: { state: 'flying', flapPhase: 0, flapAmp: 0, wAmp: 0, effort: 0.5, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, landY: 0, onWater: false, perched: false, vario: 0, lastGamma: 0, flapping: false, gs: 0, landT: 9, tkT: 0, tkAir: 0, climbT: 0, flare: 0, gload: 1, pull: null, safeT: 9 }, A: { boost: 1, brake: 0, hover: 0, silent: 0 }, I: { pitch: 0, roll: 0, flap: false, dive: false, strike: false }, skill: { t: 0, T: 1, phase: 0, on: false }, dart: { t: 0, T: 1, hov: false, pk: 0, end: 0, last: 0, d: HV(), c: HV() },
   yaw: 0, pitch: 0, flap: false, dive: false, brake: false, hover: false }); // the last six are its controls: where it wants to fly, and the keys it holds
 const FB_S = { B: {}, A: {}, I: {}, q: new THREE.Quaternion(), pos: HV(), vel: HV() };
 function flyBot(u, dt) {
@@ -8403,11 +8491,11 @@ function flyBot(u, dt) {
   for (const k of FB_K) { S.B[k] = bird[k]; bird[k] = f.B[k]; } for (const k of FB_A) { S.A[k] = ab[k]; ab[k] = f.A[k]; } for (const k of FB_I) { S.I[k] = input[k]; input[k] = f.I[k]; } S.q.copy(bird.q); S.pos.copy(bird.pos); S.vel.copy(bird.vel);
   const sp0 = SPEC, sk0 = ab.skill, dt0 = ab.dart, as0 = settings.assist, e0 = surv.energy, tg0 = hunt.target, u0 = HFL.u, top0 = HFL.top, ay = aim.yaw, ap = aim.pitch;
   hfWear(hfSp(u.H.kind)); ab.skill = f.skill; ab.dart = f.dart; settings.assist = 'easy'; surv.energy = 1; hunt.target = null; input.strike = false; bird.safeT = 9; bird.pull = null; HFL.u = u; HFL.bot = true; HFL.top = f.top;
-  if (held || !f.ok) { bird.state = 'flying'; f.q.copy(headingQuat(u.yaw, 0)); bird.ext = 1; bird.flapAmp = held ? 0.8 : 1; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = ab.brake = 0; input.pitch = input.roll = 0; f.skill.t = f.dart.t = 0; f.yaw = u.yaw; f.pitch = 0; }
+  if (held || !f.ok) { bird.state = 'flying'; f.q.copy(headingQuat(u.yaw, 0)); bird.ext = 1; bird.flapAmp = bird.wAmp = held ? 0.8 : 1; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = ab.brake = 0; input.pitch = input.roll = 0; f.skill.t = f.dart.t = 0; f.yaw = u.yaw; f.pitch = 0; }
   if (held) { bird.flapPhase += dt * 6.283 * SPEC.beat; u.vel.multiplyScalar(Math.exp(-6 * dt)); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt); u.perched = false; f.ok = false; }
   else {
     if (!f.ok) { aimVec(u, u.vel).multiplyScalar(SPEC.vGlide); f.ok = true; f.out.copy(u.vel); }
-    if (bird.state === 'landed' && u.vel.distanceToSquared(f.out) > 12) { bird.state = 'flying'; bird.flapAmp = 1; bird.ext = 1; }
+    if (bird.state === 'landed' && u.vel.distanceToSquared(f.out) > 12) { bird.state = 'flying'; bird.flapAmp = bird.wAmp = 1; bird.ext = 1; }
     bird.q.copy(f.q); bird.pos.copy(u.pos); bird.vel.copy(u.vel); const stun = u.stunT > 0, K = f.skill; aim.yaw = f.yaw; aim.pitch = f.pitch;
     ab.brake = damp(ab.brake, f.brake && !stun && bird.state === 'flying' ? 1 : 0, 7, dt); { const h = f.hover && !stun && u.H.kind === 'osprey' && bird.state === 'flying', was = K.on; K.on = h; ab.hover = damp(ab.hover, h ? 1 : 0, 5, dt); if (was && !h && bird.state === 'flying') { axes(); bird.vel.addScaledVector(tmp.set(fwd.x, 0, fwd.z).normalize(), 6); } }
     if (K.t > 0) { K.t -= dt; K.phase += dt * Math.PI * 2 / 0.45; if (u.H.kind === 'harpy' && K.lunge && K.t <= 0.32) { K.lunge = false; bird.vel.addScaledVector(f.dart.d, 14); } }
@@ -8433,7 +8521,7 @@ const _hfv = HV();
 // a computer bird on screen: its body goes where it is flying, its head and guns where it is aiming
 function fbPose(u, V, g) {
   const f = u.fb, d = _uv.set(0, 0, 1).applyQuaternion(f.q); V.yaw = Math.atan2(d.x, d.z); V.pitch = Math.asin(clamp(d.y, -1, 1)); V.roll = f.bank || 0; V.hov = f.A.hover; g.quaternion.copy(f.q); if (V.kick > 0.01) g.rotateX(-V.kick * 0.13); const beat = f.skill.t > 0 && MOVES[u.H.kind].id === 'beat';
-  abilityXform(g, 0, 1, u.perched ? 0 : -0.6 * f.A.hover - 0.42 * f.A.brake - 0.6 * f.B.flare * (1 - f.A.brake)); V.flapA = u.perched ? 0 : beat ? 1 : f.B.flapAmp; V.ph = beat ? f.skill.phase : f.B.flapPhase; V.ext = f.B.ext;
+  abilityXform(g, 0, 1, u.perched ? 0 : -0.6 * f.A.hover - 0.42 * f.A.brake - 0.6 * f.B.flare * (1 - f.A.brake)); V.flapA = u.perched ? 0 : beat ? 1 : f.B.wAmp; V.ph = beat ? f.skill.phase : f.B.flapPhase; V.ext = f.B.ext;
 }
 const hfPlace = u => { u.pos.copy(bird.pos); u.vel.copy(bird.vel); };
 // called by physicsStep after every small move: arena walls instead of crashing, and the usual slow touch-down
@@ -8450,7 +8538,7 @@ function heroHit(dt) {
 function hfPose(u, V, g, dt) {
   const f = _uv.set(0, 0, 1).applyQuaternion(HFL.q), sk = ab.skill, beat = sk.t > 0 && skillOf().id === 'beat'; V.yaw = Math.atan2(f.x, f.z); V.pitch = Math.asin(clamp(f.y, -1, 1)); g.quaternion.copy(HFL.q); bird.q.copy(HFL.q); axes(); V.roll = bankAngle(); V.hov = ab.hover;
   if (V.kick > 0.01) g.rotateX(-V.kick * 0.13); abilityXform(g, ab.roll.t > 0 ? 1 - ab.roll.t / ab.roll.T : 0, ab.roll.dir, u.perched ? 0 : -0.6 * ab.hover - 0.42 * ab.brake - 0.6 * bird.flare * (1 - ab.brake) + (beat ? -0.25 * Math.max(0, Math.sin(sk.phase)) : 0));
-  V.flapA = u.perched ? bird.tkT > 0.12 ? 1 : 0 : beat ? 1 : bird.flapAmp; V.ph = beat ? sk.phase : bird.flapPhase; V.ext = bird.ext;
+  V.flapA = u.perched ? bird.tkT > 0.12 ? 1 : 0 : beat ? 1 : bird.wAmp; V.ph = beat ? sk.phase : bird.flapPhase; V.ext = bird.ext;
 }
 // ================================================================ HERO MODE: computer players. They press the same controls as people, see only what is in plain view, and miss
 const BLVL = {

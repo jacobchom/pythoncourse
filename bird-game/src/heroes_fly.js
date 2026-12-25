@@ -3,7 +3,7 @@
 // abilities change it, and only the osprey can hover. Crashing is replaced by the arena's own walls and landings. moveUnit in heroes_sim.js now only moves practice targets and test birds.
 const HFL = { q: new THREE.Quaternion(), state: 'flying', kind: '', out: HV(), on: false, dt: 1 / 120, slide: 0, bot: false, setup: k => hfSpec(k), dodge: d => doRoll(d) };
 const _hfq = new THREE.Quaternion(), HFLY = { eagle: 'eagle', harpy: 'eagle', vulture: 'eagle', falcon: 'falcon', osprey: 'osprey', owl: 'owl' }; // the harpy eagle and the vulture are not in Free flight: they fly as the golden eagle
-const hfWear = sp => { SPEC = sp; for (const q of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA']) P[q] = sp[q]; };
+const hfWear = sp => { SPEC = sp; for (const q of ['m', 'S', 'flapForce', 'gMax', 'bodyCdA', 'cd0', 'k']) P[q] = sp[q]; };
 const HFOWN = {}, hfSp = k => HFOWN[k] || SPECIES[HFLY[k] || 'eagle']; // birds with wings of their own come with their hero
 function hfSpec(kind) { // your hero's bird: weight, wings, speeds and special move
   if (HFL.kind === kind) return; HFL.kind = kind; hfWear(kind ? hfSp(kind) : SPECIES[settings.species] || SPECIES.falcon);
@@ -25,10 +25,10 @@ function hfInput(u, dt) {
 // one simulation step, in place of moveUnit
 function flyUnit(u, dt) {
   HM.frozenMe = !!(HM.over || HM.mode?.frozen?.(u)); if (!u.flyOk || HM.frozenMe) { // just came back, or waiting for the start: held in the air, then launched at gliding speed
-    HFL.state = 'flying'; HFL.q.copy(headingQuat(u.yaw, 0)); bird.pull = null; bird.ext = 1; bird.flapAmp = HM.frozenMe ? damp(bird.flapAmp, 0.8, 5, dt) : 1; bird.flapPhase += dt * 6.283 * SPEC.beat; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = HM.frozenMe ? 1 : 0; input.pitch = input.roll = 0;
+    HFL.state = 'flying'; HFL.q.copy(headingQuat(u.yaw, 0)); bird.pull = null; bird.ext = 1; bird.flapAmp = bird.wAmp = HM.frozenMe ? damp(bird.flapAmp, 0.8, 5, dt) : 1; bird.flapPhase += dt * 6.283 * SPEC.beat; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = HM.frozenMe ? 1 : 0; input.pitch = input.roll = 0;
     if (HM.frozenMe) { u.vel.multiplyScalar(Math.exp(-6 * dt)); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt); u.perched = false; HFL.out.copy(u.vel); u.flyOk = 0; return; }
     aimVec(u, u.vel).multiplyScalar(SPEC.vGlide); u.flyOk = 1; HFL.out.copy(u.vel); }
-  if (HFL.state === 'landed' && u.vel.distanceToSquared(HFL.out) > 12) { HFL.state = 'flying'; bird.flapAmp = 1; bird.ext = 1; } // knocked off your feet
+  if (HFL.state === 'landed' && u.vel.distanceToSquared(HFL.out) > 12) { HFL.state = 'flying'; bird.flapAmp = bird.wAmp = 1; bird.ext = 1; } // knocked off your feet
   bird.state = HFL.state; bird.q.copy(HFL.q); bird.pos.copy(u.pos); bird.vel.copy(u.vel); HFL.u = u; HFL.on = true; const e0 = surv.energy, tgt = hunt.target, sH = u.stunT > 0; surv.energy = 1; hunt.target = null; input.strike = false; bird.safeT = 9;
   for (let left = dt; left > 1e-6 && u.alive;) { const h = Math.min(left, 1 / 120); left -= h; HFL.dt = h; updateTravel();
     let p = HFL.p, r = HFL.r; const walk = bird.state === 'landed' && Math.abs(r) < 0.05; aim.yaw = u.yaw; aim.pitch = u.pitch; if (!HFL.man || walk) { const a = autopilot(); r = a.r; p = bird.state === 'flying' ? a.p : walk ? p : 0; } HFL.slide = 0; if (ab.hover > 0.4 && bird.state === 'flying') { HFL.slide = sH ? 0 : HFL.r; p = HFL.p; r = clamp(-wrapPi(u.yaw - yawOf(bird.q)) * 2.6, -1, 1); } if (sH) p = r = 0;
@@ -44,8 +44,8 @@ function hfForces(u, dt, fly) {
   const rush = u.rush > 0 && fly && ab.brake < 0.2 && rushOn(u, dt); if (rush && V < u.rushV && V > 1) u.vel.addScaledVector(u.vel, 34 * dt / V); return rush;
 }
 // ---- computer birds: the same physics with the bird's own copy of everything the step remembers between calls
-const FB_K = ['state', 'flapPhase', 'flapAmp', 'ext', 'aoa', 'airspeed', 'fxSpeed', 'landY', 'onWater', 'perched', 'vario', 'lastGamma', 'flapping', 'gs', 'landT', 'tkT', 'tkAir', 'climbT', 'flare', 'gload', 'pull', 'safeT'], FB_A = ['boost', 'brake', 'hover', 'silent'], FB_I = ['pitch', 'roll', 'flap', 'dive', 'strike'];
-const fbNew = () => ({ q: new THREE.Quaternion(), out: HV(), ok: false, top: null, B: { state: 'flying', flapPhase: 0, flapAmp: 0, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, landY: 0, onWater: false, perched: false, vario: 0, lastGamma: 0, flapping: false, gs: 0, landT: 9, tkT: 0, tkAir: 0, climbT: 0, flare: 0, gload: 1, pull: null, safeT: 9 }, A: { boost: 1, brake: 0, hover: 0, silent: 0 }, I: { pitch: 0, roll: 0, flap: false, dive: false, strike: false }, skill: { t: 0, T: 1, phase: 0, on: false }, dart: { t: 0, T: 1, hov: false, pk: 0, end: 0, last: 0, d: HV(), c: HV() },
+const FB_K = ['state', 'flapPhase', 'flapAmp', 'wAmp', 'effort', 'ext', 'aoa', 'airspeed', 'fxSpeed', 'landY', 'onWater', 'perched', 'vario', 'lastGamma', 'flapping', 'gs', 'landT', 'tkT', 'tkAir', 'climbT', 'flare', 'gload', 'pull', 'safeT'], FB_A = ['boost', 'brake', 'hover', 'silent'], FB_I = ['pitch', 'roll', 'flap', 'dive', 'strike'];
+const fbNew = () => ({ q: new THREE.Quaternion(), out: HV(), ok: false, top: null, B: { state: 'flying', flapPhase: 0, flapAmp: 0, wAmp: 0, effort: 0.5, ext: 1, aoa: 0, airspeed: 0, fxSpeed: 0, landY: 0, onWater: false, perched: false, vario: 0, lastGamma: 0, flapping: false, gs: 0, landT: 9, tkT: 0, tkAir: 0, climbT: 0, flare: 0, gload: 1, pull: null, safeT: 9 }, A: { boost: 1, brake: 0, hover: 0, silent: 0 }, I: { pitch: 0, roll: 0, flap: false, dive: false, strike: false }, skill: { t: 0, T: 1, phase: 0, on: false }, dart: { t: 0, T: 1, hov: false, pk: 0, end: 0, last: 0, d: HV(), c: HV() },
   yaw: 0, pitch: 0, flap: false, dive: false, brake: false, hover: false }); // the last six are its controls: where it wants to fly, and the keys it holds
 const FB_S = { B: {}, A: {}, I: {}, q: new THREE.Quaternion(), pos: HV(), vel: HV() };
 function flyBot(u, dt) {
@@ -53,11 +53,11 @@ function flyBot(u, dt) {
   for (const k of FB_K) { S.B[k] = bird[k]; bird[k] = f.B[k]; } for (const k of FB_A) { S.A[k] = ab[k]; ab[k] = f.A[k]; } for (const k of FB_I) { S.I[k] = input[k]; input[k] = f.I[k]; } S.q.copy(bird.q); S.pos.copy(bird.pos); S.vel.copy(bird.vel);
   const sp0 = SPEC, sk0 = ab.skill, dt0 = ab.dart, as0 = settings.assist, e0 = surv.energy, tg0 = hunt.target, u0 = HFL.u, top0 = HFL.top, ay = aim.yaw, ap = aim.pitch;
   hfWear(hfSp(u.H.kind)); ab.skill = f.skill; ab.dart = f.dart; settings.assist = 'easy'; surv.energy = 1; hunt.target = null; input.strike = false; bird.safeT = 9; bird.pull = null; HFL.u = u; HFL.bot = true; HFL.top = f.top;
-  if (held || !f.ok) { bird.state = 'flying'; f.q.copy(headingQuat(u.yaw, 0)); bird.ext = 1; bird.flapAmp = held ? 0.8 : 1; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = ab.brake = 0; input.pitch = input.roll = 0; f.skill.t = f.dart.t = 0; f.yaw = u.yaw; f.pitch = 0; }
+  if (held || !f.ok) { bird.state = 'flying'; f.q.copy(headingQuat(u.yaw, 0)); bird.ext = 1; bird.flapAmp = bird.wAmp = held ? 0.8 : 1; bird.tkAir = 0; bird.climbT = 2; bird.lastGamma = 0; bird.onWater = bird.perched = false; ab.hover = ab.brake = 0; input.pitch = input.roll = 0; f.skill.t = f.dart.t = 0; f.yaw = u.yaw; f.pitch = 0; }
   if (held) { bird.flapPhase += dt * 6.283 * SPEC.beat; u.vel.multiplyScalar(Math.exp(-6 * dt)); u.pos.addScaledVector(u.vel, dt); hitScenery(u, dt); u.perched = false; f.ok = false; }
   else {
     if (!f.ok) { aimVec(u, u.vel).multiplyScalar(SPEC.vGlide); f.ok = true; f.out.copy(u.vel); }
-    if (bird.state === 'landed' && u.vel.distanceToSquared(f.out) > 12) { bird.state = 'flying'; bird.flapAmp = 1; bird.ext = 1; }
+    if (bird.state === 'landed' && u.vel.distanceToSquared(f.out) > 12) { bird.state = 'flying'; bird.flapAmp = bird.wAmp = 1; bird.ext = 1; }
     bird.q.copy(f.q); bird.pos.copy(u.pos); bird.vel.copy(u.vel); const stun = u.stunT > 0, K = f.skill; aim.yaw = f.yaw; aim.pitch = f.pitch;
     ab.brake = damp(ab.brake, f.brake && !stun && bird.state === 'flying' ? 1 : 0, 7, dt); { const h = f.hover && !stun && u.H.kind === 'osprey' && bird.state === 'flying', was = K.on; K.on = h; ab.hover = damp(ab.hover, h ? 1 : 0, 5, dt); if (was && !h && bird.state === 'flying') { axes(); bird.vel.addScaledVector(tmp.set(fwd.x, 0, fwd.z).normalize(), 6); } }
     if (K.t > 0) { K.t -= dt; K.phase += dt * Math.PI * 2 / 0.45; if (u.H.kind === 'harpy' && K.lunge && K.t <= 0.32) { K.lunge = false; bird.vel.addScaledVector(f.dart.d, 14); } }
@@ -83,7 +83,7 @@ const _hfv = HV();
 // a computer bird on screen: its body goes where it is flying, its head and guns where it is aiming
 function fbPose(u, V, g) {
   const f = u.fb, d = _uv.set(0, 0, 1).applyQuaternion(f.q); V.yaw = Math.atan2(d.x, d.z); V.pitch = Math.asin(clamp(d.y, -1, 1)); V.roll = f.bank || 0; V.hov = f.A.hover; g.quaternion.copy(f.q); if (V.kick > 0.01) g.rotateX(-V.kick * 0.13); const beat = f.skill.t > 0 && MOVES[u.H.kind].id === 'beat';
-  abilityXform(g, 0, 1, u.perched ? 0 : -0.6 * f.A.hover - 0.42 * f.A.brake - 0.6 * f.B.flare * (1 - f.A.brake)); V.flapA = u.perched ? 0 : beat ? 1 : f.B.flapAmp; V.ph = beat ? f.skill.phase : f.B.flapPhase; V.ext = f.B.ext;
+  abilityXform(g, 0, 1, u.perched ? 0 : -0.6 * f.A.hover - 0.42 * f.A.brake - 0.6 * f.B.flare * (1 - f.A.brake)); V.flapA = u.perched ? 0 : beat ? 1 : f.B.wAmp; V.ph = beat ? f.skill.phase : f.B.flapPhase; V.ext = f.B.ext;
 }
 const hfPlace = u => { u.pos.copy(bird.pos); u.vel.copy(bird.vel); };
 // called by physicsStep after every small move: arena walls instead of crashing, and the usual slow touch-down
@@ -100,5 +100,5 @@ function heroHit(dt) {
 function hfPose(u, V, g, dt) {
   const f = _uv.set(0, 0, 1).applyQuaternion(HFL.q), sk = ab.skill, beat = sk.t > 0 && skillOf().id === 'beat'; V.yaw = Math.atan2(f.x, f.z); V.pitch = Math.asin(clamp(f.y, -1, 1)); g.quaternion.copy(HFL.q); bird.q.copy(HFL.q); axes(); V.roll = bankAngle(); V.hov = ab.hover;
   if (V.kick > 0.01) g.rotateX(-V.kick * 0.13); abilityXform(g, ab.roll.t > 0 ? 1 - ab.roll.t / ab.roll.T : 0, ab.roll.dir, u.perched ? 0 : -0.6 * ab.hover - 0.42 * ab.brake - 0.6 * bird.flare * (1 - ab.brake) + (beat ? -0.25 * Math.max(0, Math.sin(sk.phase)) : 0));
-  V.flapA = u.perched ? bird.tkT > 0.12 ? 1 : 0 : beat ? 1 : bird.flapAmp; V.ph = beat ? sk.phase : bird.flapPhase; V.ext = bird.ext;
+  V.flapA = u.perched ? bird.tkT > 0.12 ? 1 : 0 : beat ? 1 : bird.wAmp; V.ph = beat ? sk.phase : bird.flapPhase; V.ext = bird.ext;
 }
