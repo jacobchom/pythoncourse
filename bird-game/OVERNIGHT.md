@@ -611,3 +611,4 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Jacob asked for uploads at 08:00 London time, then every 2 hours. Builds that pass their checks wait for the next slot.
 - Order chosen: fighting feedback and first person (171), then Birdwatch 2 steps 4 to 9, with the friends' longer list (flight feel, hunting, animals, menus) worked in between.
 - First person now rides over the neck instead of sitting inside the head: from inside, real wings can't be seen, and the old view had to fake them.
+- Step 4 (upgrades) passed as version 172.
