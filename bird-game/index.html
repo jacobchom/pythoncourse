@@ -647,6 +647,10 @@ function saveAuto() { try { localStorage.setItem('updraft.auto', JSON.stringify(
 if (AUTO) saveAuto();
 const TIER = (AUTO ? AUTO.pick : SAVED_QUALITY), POTATO = TIER === 'potato'; // Potato: Lite with everything that isn't needed to play taken out
 const LITE = POTATO || TIER === 'lite';
+// Lite reads the sky's reflection once per use instead of twice: the soft light from all round is the same number, a reflection takes the nearest blur step. Shorter shaders, so the first frame is ready sooner too
+if (LITE) { const K = 'envmap_physical_pars_fragment', R = (a, b) => { THREE.ShaderChunk[K] = THREE.ShaderChunk[K].replace(a, b); };
+  R('textureCubeUV( envMap, worldNormal, 1.0 )', 'vec4( bilinearCubeUV( envMap, worldNormal, cubeUV_m0 ), 1.0 )');
+  R('textureCubeUV( envMap, reflectVec, roughness )', 'vec4( bilinearCubeUV( envMap, reflectVec, floor( clamp( roughnessToMip( roughness ), cubeUV_m0, CUBEUV_MAX_MIP ) + .5 ) ), 1.0 )'); }
 const WORLD = 18000, HALF = WORLD / 2, SEG = LITE ? 575 : 1150, STEP = WORLD / SEG, SEA = 0, AREA = LITE ? 1.5 : 3.6, EDGE_R = HALF - 700;
 let ISLAND_R = 6500;
 const PEAK = new THREE.Vector2(700, -650);
