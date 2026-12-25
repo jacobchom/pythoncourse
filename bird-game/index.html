@@ -642,7 +642,7 @@ function speedTest() {
   const T = ['potato', 'lite', 'low', 'med', 'high']; let i = !g || soft || gf < 40 ? 0 : gf < 120 ? 1 : gf < 350 ? 2 : gf < 700 ? 3 : 4; if (cpu > 14 && i) i--; if (WEAK_DEVICE) i = Math.min(i, 1);
   return { pick: T[i], gf: Math.round(gf), cpu: +cpu.toFixed(1), bad: {} };
 }
-const AUTO = SAVED_QUALITY === undefined || SAVED_QUALITY === 'auto' ? (() => { let a = null; try { a = JSON.parse(localStorage.getItem('updraft.auto')); } catch (e) { /* storage blocked */ } if (!a || a.v !== 1) { try { a = { v: 1, ...speedTest() }; } catch (e) { a = { v: 1, pick: WEAK_DEVICE ? 'lite' : 'med', bad: {} }; } } return a; })() : null;
+let AUTO = SAVED_QUALITY === undefined || SAVED_QUALITY === 'auto' ? (() => { let a = null; try { a = JSON.parse(localStorage.getItem('updraft.auto')); } catch (e) { /* storage blocked */ } if (!a || a.v !== 1) { try { a = { v: 1, ...speedTest() }; } catch (e) { a = { v: 1, pick: WEAK_DEVICE ? 'lite' : 'med', bad: {} }; } } return a; })() : null;
 function saveAuto() { try { localStorage.setItem('updraft.auto', JSON.stringify(AUTO)); } catch (e) { /* ignore */ } }
 if (AUTO) saveAuto();
 const TIER = (AUTO ? AUTO.pick : SAVED_QUALITY), POTATO = TIER === 'potato'; // Potato: Lite with everything that isn't needed to play taken out
@@ -934,6 +934,9 @@ const texWait = []; // while a map is being built a texture may still be painted
 function texFree(t) { t.onUpdate = null; const { width, height, depth } = t.source.data; t.source.data = { data: null, width, height, depth }; }
 function upOnlyTex(t) { t.onUpdate = () => { if (!building) texFree(t); else if (!texWait.includes(t)) texWait.push(t); }; return t; }
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload()); // the copies are gone with the card's memory, so start afresh
+// the shadow pass would share one plain material between ordinary, instanced and skinned things and set it up afresh at every switch between them: give each kind its own
+{ const own = () => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), K = {}, plain = o => { const m = o.material; return m && !m.map && !m.alphaMap && !(m.alphaTest > 0) && !m.displacementMap; };
+  for (const [P, f] of [[THREE.SkinnedMesh.prototype, () => 'skin'], [THREE.InstancedMesh.prototype, o => o.instanceColor ? 'instc' : 'inst']]) Object.defineProperty(P, 'customDepthMaterial', { configurable: true, get() { if (this._depthM || !plain(this)) return this._depthM; const k = f(this) + (this.material.shadowSide ?? this.material.side); return K[k] ||= own(); }, set(v) { this._depthM = v; } }); }
 function lazy(g) { const u = THREE.Object3D.prototype.updateMatrixWorld; g.updateMatrixWorld = function (f) { if (this.visible) u.call(this, f); }; return g; }
 const FOG_COLOR = new THREE.Color(0xa9c6e2);
 scene.fog = new THREE.FogExp2(FOG_COLOR, 0.00017); scene.fog.color = FOG_COLOR; // the constructor copies the colour: share it, so haze follows the time of day and weather
@@ -2079,7 +2082,7 @@ function buildWater() {
       }`
   });
   // near the camera the sea is a real moving surface: a disc of rings that follows you, fine at the centre, coarse at the horizon
-  let wg; if (LITE) wg = new THREE.PlaneGeometry(60000, 60000, POTATO ? 24 : 60, POTATO ? 24 : 60).rotateX(-Math.PI / 2); /* one huge square has such coarse depth that it covered beaches 2 m above it */ else { const rs = [0]; for (let r = 1.2; r < 900; r *= 1.047) rs.push(r); for (let r = 1000; r < 60000; r *= 1.5) rs.push(r); const NA = 176, V = [], I = []; for (const r of rs) for (let a = 0; a < NA; a++) V.push(Math.cos(a / NA * 6.28318530718) * r, 0, Math.sin(a / NA * 6.28318530718) * r); for (let i = 0; i < rs.length - 1; i++) for (let a = 0; a < NA; a++) { const b = (a + 1) % NA, k = i * NA, m = k + NA; I.push(k + a, m + b, m + a, k + a, k + b, m + b); } wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); wg.setIndex(I); }
+  let wg; if (LITE) wg = new THREE.PlaneGeometry(60000, 60000, POTATO ? 24 : 60, POTATO ? 24 : 60).rotateX(-Math.PI / 2); /* one huge square has such coarse depth that it covered beaches 2 m above it */ else { const rs = [0]; for (let r = 1.2; r < 900; r *= 1.056) rs.push(r); for (let r = 1000; r < 60000; r *= 1.5) rs.push(r); const NA = 176, V = [], I = []; for (const r of rs) for (let a = 0; a < NA; a++) V.push(Math.cos(a / NA * 6.28318530718) * r, 0, Math.sin(a / NA * 6.28318530718) * r); for (let i = 0; i < rs.length - 1; i++) for (let a = 0; a < NA; a++) { const b = (a + 1) % NA, k = i * NA, m = k + NA; I.push(k + a, m + b, m + a, k + a, k + b, m + b); } wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); wg.setIndex(I); }
   const water = new THREE.Mesh(wg, mat); water.frustumCulled = false; water.position.y = SEA;
   if (!LITE) water.onBeforeRender = () => { const u = mat.uniforms, m = sun.shadow.map; u.uSh.value = m ? m.texture : null; u.uShK.value = m && renderer.shadowMap.enabled && sunDir.y > 0.02 ? clamp(sun.intensity / Math.max(envBase.sunI, 0.01), 0, 1) * (1 - 0.6 * EVE_U.value) : 0; u.uShR.value = clamp(0.0046 * Math.max(0, bird.pos.y) / Math.max(sunDir.y, 0.15), 0.16, 1.1) / (sc.right - sc.left); };
   world.add(fixed(water));
@@ -7403,7 +7406,7 @@ function syncMenu() {
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
   if (key === 'tod') { applyTimeOfDay(v); villageShade(); _tsX = 1e9; }
-  if (key === 'quality') { const at = POTATO ? 'potato' : LITE ? 'lite' : 'full', to = v === 'lite' || v === 'potato' ? v : v === 'auto' ? 'test' : 'full'; if (to === 'test') try { localStorage.removeItem('updraft.auto'); } catch (e) { /* ignore */ } if (to !== at) { toast(to === 'test' ? 'Testing this device…' : to === 'full' ? 'Leaving ' + (POTATO ? 'Potato' : 'Lite') + ' mode…' : 'Switching to ' + (to === 'lite' ? 'Lite' : 'Potato') + ' mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
+  if (key === 'quality') { const at = POTATO ? 'potato' : LITE ? 'lite' : 'full', to = v === 'lite' || v === 'potato' ? v : v === 'auto' && LITE ? 'test' : 'full'; if (v === 'auto' && !LITE) { AUTO = { v: 1, pick: ['high', 'med', 'low'][Math.max(0, qual.level)], bad: {} }; saveAuto(); } /* carries on from here and adjusts as you fly */ if (to === 'test') try { localStorage.removeItem('updraft.auto'); } catch (e) { /* ignore */ } if (to !== at) { toast(to === 'test' ? 'Testing this device…' : to === 'full' ? 'Leaving ' + (POTATO ? 'Potato' : 'Lite') + ' mode…' : 'Switching to ' + (to === 'lite' ? 'Lite' : 'Potato') + ' mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
   if (key === 'sound') sfx.refresh();
   if (key === 'control') { aim.engaged = false; if (v === 'eyes') eyeOpen(); else eyeStop(); }
   if (key === 'online') netJoin();
@@ -8058,7 +8061,7 @@ function boot() {
   buildPickers(); syncPickers();
   buildWorld(() => {
     $('go').focus();
-    window.__updraft = { monitorQuality, qual, AUTO, bench, benchStart, POTATO, PF, TR, TRIALS, trialGo, trialStop, trPack, trUnpack, trRead, trWrite, trBest, trPlace, physicsStep, updateStand, standAll, landN, terrainNormal, SKL, LANES, LF, laneList, laneAt, laneWay, laneNav, skStep, skFrame, skNet, get clock() { return clock; }, fwdSpawn, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
+    window.__updraft = { monitorQuality, qual, bench, benchStart, POTATO, get AUTO() { return AUTO; }, PF, TR, TRIALS, trialGo, trialStop, trPack, trUnpack, trRead, trWrite, trBest, trPlace, physicsStep, updateStand, standAll, landN, terrainNormal, SKL, LANES, LF, laneList, laneAt, laneWay, laneNav, skStep, skFrame, skNet, get clock() { return clock; }, fwdSpawn, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
       HM, HFL, HEROES, HTUNE, HUD, HP, HSET, setWave(n) { HWAVE = n; }, hmEnter, hmLeave, hmStep, hmTick, spawnUnit, knockout, hurt, AR, hmBlock, hmFloor,
       LAND, FINE, packN, landD, landTop, landRay, footH, nearTrees: (x, z, r) => { let n = 0; nearObstacles(x, z, o => { if ((o.leafy || o.kind === "tree") && Math.hypot(o.x - x, o.z - z) < r) n++; }); return n; },
       weeds: () => weeds, boats: () => boats, lines: () => lineAt,
