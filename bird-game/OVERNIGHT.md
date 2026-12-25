@@ -612,3 +612,5 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Order chosen: fighting feedback and first person (171), then Birdwatch 2 steps 4 to 9, with the friends' longer list (flight feel, hunting, animals, menus) worked in between.
 - First person now rides over the neck instead of sitting inside the head: from inside, real wings can't be seen, and the old view had to fake them.
 - Step 4 (upgrades) passed as version 172.
+- Step 5 (Egg heist) passed as version 173. Eggs are taken on touch (0.3 s within 4.5 m), because most birds can no longer hover over a nest.
+- Step 6 (Snare and Squall) passed as version 174. Balance numbers per hero and mode now apply fully to computer birds only; a person's bird is held within 0.92 to 1.1 of its card, so abilities do what they say. Redline's correction is capped at 1.6.
