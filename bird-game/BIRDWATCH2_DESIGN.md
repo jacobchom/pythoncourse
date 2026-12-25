@@ -12,7 +12,7 @@ A respawn refills everything. A 0.35 s gap between uses stops one key press spen
 |---|---|---|
 | Falcon power burst (V) | 1 use, 7 s | 3 charges, 7 s each |
 | Eagle heavy wingbeats (V): Bastille, Ironclaw, Patch | 1 use, 5 s | 3 charges, 5 s each |
-| Osprey hover (V) | no time limit | stays unlimited, plus **hover dash**: tap a direction while hovering to dart 12 m; 3 charges, 5 s each |
+| Osprey hover (V), the only bird that hovers | no time limit | stays unlimited, plus **hover dash**: tap a direction while hovering to dart 12 m; 3 charges, 5 s each |
 | Barn owl silent glide (V) | no time limit | stays unlimited, plus **ghost swoop**: tap Space during a glide for a silent dart; 3 charges, 6 s each |
 | Dodge roll (Q / E) | 1 use, about 2.4 s in matches | 2 charges in matches. Not 3: part of a roll cannot be hit |
 | Redline Afterburner (1) | 1 use, 7 s | 2 charges, 7 s each |
