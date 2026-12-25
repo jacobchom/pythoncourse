@@ -108,3 +108,21 @@ Against version 169, Lite: Green isle ground 0.94x and 0.80x, cliffs 0.97x and 0
 - Computer birds rarely finish an ambush. They choose a perch, but the fight usually moves before they land. Two tries; logged.
 - Computer birds seldom ride the lanes, because few of their trips run that way.
 - The caves are dark, and the wind there can feel like being steered. Only real players can say if it is fun.
+
+## Players' first feedback (version 171)
+Friends said: hard to see shots and hits, shots look like "a black area surrounded by a white glow", area attacks too small, and the first-person bird is janky.
+
+**Built**
+- **The black blobs were a bug.** The effect rings, shield hits and tracers raised negative numbers to a power, which some graphics cards draw as black pixels that then spread through the glow. All fixed, and one broken pixel can no longer spread. My test browser never showed it, so only a real graphics card can confirm the fix.
+- **Shots:** each gun has its own colour and shape, 2 to 4 times thicker, and now covers what is behind it, so it shows against snow and sky. Bigger muzzle flashes.
+- **Hits:** damage numbers beside the bird you hit, a bigger hit marker, sparks and feathers on the target, a louder hit sound, "Blocked" on shields, and a reload ring at the crosshair.
+- **Area moves reach further (metres):** cannon blast 3.4 to 5.6, Dive slam 9 to 13, Drift mine 7 to 11, Hush field 9.5 to 14, Repair drone 11 to 16, Clean sweep 11 to 16, Iron Sky 13 to 17, Night Watch 24 to 32, Second Wind 28 to 36, Sound Barrier 6.5 to 9. The effects are drawn to the same sizes.
+- **First person, both games:** the camera rides just over the back of the bird's neck, like a camera strapped to an eagle. You see the real head, wings and guns. The old view faked the wings by moving them, which made them jump in and out.
+
+![Shots before and after](report/v171_shots.jpg)
+![First person before and after](report/v171_first_person.jpg)
+
+**Tests:** 14 usual checks passed, four maps load in Ultra, High and Lite, no page errors. Kill replay from first person checked frame by frame.
+**Speed against version 170 (Lite, lower is faster):** Green isle 0.94 ground, 0.97 cliff; Red canyon 0.91 ground, 0.94 cliff (average of both orders). Fight against Free flight: 0.81 and 0.85 Lite, 0.98 High.
+**Balance, 720 Normal matches:** heroes 47.8 to 52.1% overall, 44.4 to 56.1% by mode. Sides 339 to 380.
+**Still weak:** nobody has confirmed the black-blob fix on a real graphics card. In first person your wings cover the bottom fifth of the screen.
