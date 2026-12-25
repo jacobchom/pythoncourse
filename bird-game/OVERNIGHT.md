@@ -627,3 +627,26 @@ All test numbers and overlays are in one panel, toggled with the backtick key (`
 - Bench (synthetic face, real tracker, 4 faces): typical miss 6.4% -> 2.5% of the screen with the head still, 11.0% -> 8.2% with the head moving.
 - Simulated flights: straight-ahead drift 33 -> 3 degrees in 14 s; looking down with heavy lids misread 85% -> 0%; hunting crashes 6 of 30 -> 3 of 30, catches 16 -> 18; wandering 20 runs, no crash.
 - Not better: glances still pull the bird about 10 degrees over 14 s (was 13), landing by eye worked in 3 of 6 tries. Never tried with a real person's eyes.
+
+### v180 and v181: much easier to run (all 8 steps of the performance goal)
+Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, memory or load time):
+1. 600 textures: every reed of grass, animal and village part kept its own small pictures. 2. 300 MB of script memory: copies of meshes and textures already on the graphics card. 3. Plants: 204 calls, 242k triangles, one call per kind per square. 4. Birds and animals drawn as dozens of loose balls and boxes each (over 200 calls). 5. Ground and landforms: 497k triangles, never simplified far away. 6. Village parts drawn one by one. 7. Shadows drawn from the full models. 8. Clouds sculpted at load on the page (longest stall 13 s). 9. Shaders built one at a time, each waited for. 10. Skinned birds at full detail at any distance (144k triangles).
+
+| | calls v179 | v181 | triangles v179 | v181 | textures v179 | v181 | MB v179 | v181 | ready s v179 | v181 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Green isle Lite | 506 | 196 | 423k | 377k | 612 | 54 | 130 | 79 | 14.4 | 9.8 |
+| Frozen fjords Lite | 350 | 161 | 355k | 274k | 559 | 57 | 122 | 73 | 11.9 | 8.1 |
+| Red canyon Lite | 413 | 191 | 539k | 319k | 562 | 55 | 131 | 76 | 12.9 | 8.8 |
+| Coral islands Lite | 364 | 197 | 408k | 355k | 74 | 67 | 130 | 80 | 12.5 | 8.5 |
+| Green isle High | 762 | 344 | 2.31M | 1.59M | 617 | 59 | 335 | 151 | 36.8 | 19.1 |
+| Frozen fjords High | 560 | 288 | 1.81M | 1.27M | 566 | 69 | 313 | 141 | 34.3 | 18.6 |
+| Red canyon High | 604 | 317 | 2.33M | 1.32M | 561 | 46 | 327 | 140 | 39.6 | 19.9 |
+| Coral islands High | 623 | 311 | 3.15M | 1.71M | 63 | 57 | 327 | 147 | 36.9 | 20.3 |
+
+- Potato: 119/146k, 95/113k, 108/114k, 107/122k calls/triangles. In a match 184-207 calls and 241-263k: over the free-flight limit.
+- Map changes, Lite: 80, 80, 90, 95, 98, 91, 97 MB. High: 155, 153, 165, 170, 191, 174, 185. Rises on the first round, then levels off.
+- Memory is measured after a forced clean-up; the goal text's v179 figures (167/364 MB) were read without one, so this table uses v179 measured the same way.
+- Choices: steps 1-8 went out together as v180, not one by one, because each touched the same drawing code. v181 only shortens Lite shaders. Auto carries on in mid-flight from High, Medium, Fast or Ultra, and reloads to test the device only from Lite or Potato.
+- Tried and dropped: drawing early while the map builds (no faster), a cheaper highlight formula (no faster).
+- High and Ultra pictures compared with v179 on 4 maps, noon and sunset: no visible difference.
+- Not proven: real frame rates, and the speed test's limits (only run on a computer without a graphics card). Ultra reached 103 textures after switching levels six times.
