@@ -4921,12 +4921,24 @@ function toNest() {
 // ---------------------------------------------------------------- particles (feathers / spray)
 const parts = [];
 const partGeo = new THREE.PlaneGeometry(0.12, 0.05);
+// a loose body feather: curved, with a bare quill, a soft split vane and fluff at the base
+const looseGeo = new THREE.PlaneGeometry(0.15, 0.056, 6, 1); { const q = looseGeo.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.075; q.setZ(i, 0.022 * u * u); } looseGeo.computeVertexNormals(); }
+let looseMap = null;
+function looseTex() {
+  if (looseMap) return looseMap;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 48; const g = c.getContext('2d');
+  const wide = u => 19 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.9)), 0.62) * (1 - 0.3 * u);
+  g.lineCap = 'round';
+  for (let i = 0; i < 230; i++) { const u = i / 230, x = 22 + u * 92, w = wide(u); for (const sd of [-1, 1]) { const n = Math.sin(i * 12.9898 + sd * 4.1) * 43758.5453, r = n - Math.floor(n); if (r > 0.94) continue; const l = w * (sd < 0 ? 0.8 : 1) * (0.88 + 0.16 * r), v = 205 + 45 * r - 30 * u; g.strokeStyle = `rgba(${v | 0},${v | 0},${(v + 4) | 0},${u < 0.16 ? 0.4 : 0.92})`; g.lineWidth = u < 0.16 ? 0.7 : 1.1; g.beginPath(); g.moveTo(x, 24); g.quadraticCurveTo(x + l * 0.35, 24 + sd * l * 0.6, x + l * 0.75, 24 + sd * l); g.stroke(); } }
+  g.strokeStyle = 'rgba(238,230,212,1)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(3, 25.5); g.quadraticCurveTo(60, 22.5, 122, 24); g.stroke();
+  looseMap = new THREE.CanvasTexture(c); looseMap.colorSpace = THREE.SRGBColorSpace; looseMap.anisotropy = 4; return looseMap;
+}
 function spawnSplash(p, amt, feathers = false) {
   const n = Math.round(14 * amt);
   for (let i = 0; i < n; i++) {
     const water = !feathers && terrainH(p.x, p.z) < SEA;
-    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color: feathers ? 0xf4f4f0 : water ? 0xeaf6ff : 0xc9b38a, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    m.position.copy(p); m.scale.setScalar(feathers ? 1 : 1.6);
+    const m = new THREE.Mesh(feathers ? looseGeo : partGeo, new THREE.MeshBasicMaterial({ map: feathers ? looseTex() : null, color: feathers ? [0xe4e6e8, 0xb4bac2, 0x8f97a2][i % 3] : water ? 0xeaf6ff : 0xc9b38a, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    m.position.copy(p); m.scale.setScalar(feathers ? 0.7 + Math.random() * 0.7 : 1.6); if (feathers) m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     scene.add(m);
     parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 4, (Math.random() - 0.5) * 4), life: 1.2 + Math.random(), spin: new THREE.Vector3(Math.random() * 8, Math.random() * 8, 0), feather: feathers, splash: true });
   }
