@@ -3736,10 +3736,11 @@ const coatPatch = shell => sh => {
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float rim = pow(max(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * rim * .16 * furry; }`);
 };
-let coatMat = null, shellMat = null;
+let coatMat = null, shellMat = null, coatOne = null, shellOne = null;
 function makeCoats() {
   coatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, envMapIntensity: 0.7 }); coatMat.onBeforeCompile = coatPatch(false); coatMat.customProgramCacheKey = () => 'coat';
   shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, envMapIntensity: 0.6 }); shellMat.onBeforeCompile = coatPatch(true); shellMat.customProgramCacheKey = () => 'coatShell';
+  [coatOne, shellOne] = [coatMat, shellMat].map(m => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }); // for animals that move as one piece
 }
 const _crM = new THREE.Matrix4(), _crI = new THREE.Matrix4();
 // one animal: a group the game moves, bones the game rotates, one skinned mesh. Bone matrices are kept relative to the animal,
@@ -3748,19 +3749,20 @@ function creature(key, make, scale) {
   const G = creatureGeo(key, make), g = new THREE.Group(), S = G.S, bones = [], by = {};
   for (const b of S.bones) { const o = new THREE.Bone(), pa = b.p >= 0 ? S.bones[b.p].at : [0, 0, 0]; o.position.set(b.at[0] - pa[0], b.at[1] - pa[1], b.at[2] - pa[2]); (b.p >= 0 ? bones[b.p] : g).add(o); bones.push(o); by[b.n] = o; }
   g.updateMatrixWorld(true);
-  const sk = new THREE.Skeleton(bones); sk.update = function () { _crI.copy(g.matrixWorld).invert(); for (let i = 0; i < bones.length; i++) { _crM.multiplyMatrices(_crI, bones[i].matrixWorld).multiply(this.boneInverses[i]); _crM.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; };
-  const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.bindMode = 'detached'; m.bind(sk, new THREE.Matrix4()); m.bindMatrixInverse.identity(); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, S.cy || 0.5, 0), S.br || 2); return m; };
-  const body = mk(G.get(2), coatMat); body.castShadow = body.receiveShadow = true; g.add(body); g.scale.setScalar(scale);
+  const one = bones.length === 1, sk = one ? null : new THREE.Skeleton(bones); if (sk) sk.update = function () { _crI.copy(g.matrixWorld).invert(); for (let i = 0; i < bones.length; i++) { _crM.multiplyMatrices(_crI, bones[i].matrixWorld).multiply(this.boneInverses[i]); _crM.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; };
+  // an animal with a single joint is a plain mesh hung on that joint, so it needs no pose texture
+  const mk = one ? (geo, mat) => { const m = new THREE.Mesh(geo, mat === coatMat ? coatOne : shellOne); geo.boundingSphere ||= new THREE.Sphere(new THREE.Vector3(0, S.cy || 0.5, 0), S.br || 2); m.position.fromArray(S.bones[0].at).negate(); return m; } : (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.bindMode = 'detached'; m.bind(sk, new THREE.Matrix4()); m.bindMatrixInverse.identity(); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, S.cy || 0.5, 0), S.br || 2); return m; };
+  const body = mk(G.get(2), coatMat); body.castShadow = body.receiveShadow = true; (one ? bones[0] : g).add(body); g.scale.setScalar(scale);
   g.userData.cr = { G, body, shell: null, mk, lod: 2, sk }; g.visible = false; // hidden until it is in range: each animal's joints are a texture on the card
   return { g, b: by };
 }
 const dropBones = sk => { if (sk?.boneTexture) { sk.boneTexture.dispose(); sk.boneTexture = null; } }; // made again the next time it is drawn
 function creatureLod(g, dist) {
   const c = g.userData.cr; if (!c) return; const z = (camera.fov < 40 ? camera.fov / 65 : 1) * dist, L = POTATO ? 2 : LITE ? (z < 22 ? 1 : 2) : z < 26 ? 0 : z < 130 ? 1 : 2;
-  if (c.lod !== L) { c.lod = L; c.body.geometry = c.G.get(L); }
+  if (c.lod !== L) { c.lod = L; const o = c.body.geometry; c.body.geometry = c.G.get(L); if (!c.sk) c.body.geometry.boundingSphere ||= o.boundingSphere; }
   if (c.wm && c.wf !== (z > 100)) { c.wf = z > 100; const F = c.wg[c.wf ? 1 : 0]; c.wm.forEach((m, i) => { m.geometry = F[i & 1]; m.visible = !c.wf; }); }
   const near = !LITE && qual.level < 2 && c.G.S.fur > 0 && z < (qual.level ? 10 : 18);
-  if (near && !c.shell) { c.shell = c.mk(c.G.getShell(), shellMat); c.shell.receiveShadow = true; g.add(c.shell); }
+  if (near && !c.shell) { c.shell = c.mk(c.G.getShell(), shellMat); c.shell.receiveShadow = true; c.body.parent.add(c.shell); }
   if (c.shell) c.shell.visible = near;
 }
 const hexc = h => new THREE.Color(h), _crC = new THREE.Color();
