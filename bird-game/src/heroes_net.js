@@ -36,7 +36,7 @@ function hnMove(u, dt) {
   if (!u.np) return; const age = Math.min((hnNow() - u.nt) / 1000 + 0.05, 0.35); _hnp.copy(u.np).addScaledVector(u.nv, u.perched ? 0 : age); const f = hmGround(_hnp.x, _hnp.z) + 0.3 * u.H.scale; if (_hnp.y < f) _hnp.y = f; const d = u.pos.distanceTo(_hnp);
   if (d > 25) u.pos.copy(_hnp); else { u.pos.addScaledVector(u.nv, u.perched ? 0 : dt); u.pos.lerp(_hnp, 1 - Math.exp(-11 * dt)); } u.vel.lerp(u.nv, 1 - Math.exp(-16 * dt)); u.yaw += wrapPi(u.nyaw - u.yaw) * (1 - Math.exp(-16 * dt)); u.pitch = damp(u.pitch, u.npitch, 16, dt); u.scope = damp(u.scope, u.nscope || 0, 9, dt); u.groundY = hmFloor(u.pos.x, u.pos.y, u.pos.z); u.cmd.yaw = u.yaw; u.cmd.pitch = u.pitch;
   if (u.nfire) { u.cmd.fire = true; u.ammo = u.H.gun.mag; u.reloadT = 0; fireGun(u, dt); u.cmd.fire = false; } else { u.fireT = 0; if (u.beam) u.shotT = 0; }
-  if (u.watchT > 0) for (const t of HM.units) if (t.own && t.alive && t.team === u.team && t.hasteK <= 1.25 && t.pos.distanceTo(u.pos) < 24) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; }
+  if (u.watchT > 0) for (const t of HM.units) if (t.own && t.alive && t.team === u.team && t.hasteK <= 1.25 && t.pos.distanceTo(u.pos) < HAREA.watch) { t.hasteT = Math.max(t.hasteT, 0.3); t.hasteK = 1.25; }
 }
 // ---------------------------------------------------------------- moments: numbered, repeated for about 1.5 seconds, each counted once
 function hnEmit(a) { if (HN.on) HN.log.push({ t: hnNow(), n: ++HN.seq, a }); }

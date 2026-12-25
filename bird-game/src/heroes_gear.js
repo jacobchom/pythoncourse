@@ -66,7 +66,7 @@ function gearMat(u) {
         diffuseColor.rgb = c + vec3(uHurt) * .5; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRo, .05, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMe;')
       .replace('#include <normal_fragment_maps>', '{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1) * faceDirection; vec3 gd = sign(dt) * (clamp(dFdx(gHt), -.002, .002) * r1 + clamp(dFdy(gHt), -.002, .002) * r2) * 1.7; normal = normalize(abs(dt) * normal - gd); }')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEm + uTeam * uFoe * .55 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5) + uHurt * vec3(1., .35, .2) * .6;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEm + uTeam * uFoe * .55 * pow(max(1. - abs(dot(normal, normalize(vViewPosition))), 0.), 2.5) + uHurt * vec3(1., .35, .2) * .6;');
   }; m.customProgramCacheKey = () => 'gear'; return m;
 }
 
