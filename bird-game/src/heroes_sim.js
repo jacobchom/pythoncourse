@@ -123,7 +123,7 @@ const cloaked = u => u.cloakT > 0 && u.revealT <= 0;
 
 // ---------------------------------------------------------------- damage and healing
 // each way of playing suits some heroes better, so a hero's damage and healing are nudged per mode. Worked out once, on the page of whoever shoots or heals
-const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.86, redline: 1.185, hush: 0.91, patch: 1.13 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.785, redline: 1.29, hush: 0.93, patch: 1.09 } };
+const HTUNE = { knockout: { bastille: 0.975, ironclaw: 1.03, longshot: 1.03, redline: 0.995, hush: 1.03, patch: 1.0 }, control: { bastille: 0.985, ironclaw: 1.01, longshot: 0.82, redline: 1.23, hush: 0.895, patch: 1.155 }, escort: { bastille: 0.97, ironclaw: 1.03, longshot: 0.75, redline: 1.35, hush: 0.905, patch: 1.125 } };
 const tuned = (src, o) => src && !o.net ? HTUNE[HM.mode?.id]?.[src.hero] ?? 1 : 1;
 function hurt(t, dmg, src, o = {}) {
   if (!t.alive || dmg <= 0 || HM.over && !HM.range) return 0;
@@ -202,7 +202,7 @@ function clearMuzzle(u, m) { eyeOf(u, _hh); _hd2.subVectors(m, _hh); const L = _
 function fireGun(u, dt) {
   const g = u.H.gun, c = u.cmd; u.fireT -= dt; u.bloom = Math.max(0, u.bloom - dt * 2.2);
   if (u.reloadT > 0) { u.reloadT -= dt * (u.watchT > 0 ? 1.3 : 1); if (u.reloadT <= 0) { u.ammo = g.mag; hmEv('reloaded', { u }); } u.charge = 0; u.beam = null; return; }
-  const can = u.alive && u.stunT <= 0 && !u.dash && !u.channel && !u.barOn && HM.canFight(u);
+  const can = u.alive && u.stunT <= 0 && !u.dash && !u.channel && !u.barOn && !u.carry && HM.canFight(u);
   if ((c.reload || u.ammo < (g.type === 'beam' ? 1 : 1)) && u.ammo < g.mag) { u.reloadT = g.reload; u.charge = 0; u.beam = null; hmEv('reload', { u }); return; }
   if (g.type === 'beam') { beamGun(u, g, dt, can); return; }
   if (g.type === 'charge') {
