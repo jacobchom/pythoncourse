@@ -430,7 +430,7 @@ body.home .hud:not(#toast), body.home #abil, body.home .marker, body.home #pause
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
       <span>Time of day</span><div class="seg" data-key="tod"><button data-v="morning">Morning</button><button data-v="noon">Noon</button><button data-v="sunset">Sunset</button><button data-v="dusk">Dusk</button></div>
-      <span>Graphics</span><div class="seg" data-key="quality"><button data-v="auto">Auto</button><button data-v="ultra">Ultra</button><button data-v="high">High</button><button data-v="low">Fast</button><button data-v="lite">Lite</button><button data-v="potato">Potato</button></div>
+      <span>Graphics</span><div class="seg" data-key="quality"><button data-v="auto">Auto</button><button data-v="ultra">Ultra</button><button data-v="high">High</button><button data-v="low">Fast</button><button data-v="lite">Lite</button><button data-v="potato">Luca</button></div>
       <span>Pitch</span><div class="seg" data-key="invert"><button data-v="false">Up = climb</button><button data-v="true">Up = dive</button></div>
       <span>Sound</span><div class="seg" data-key="sound"><button data-v="true">On</button><button data-v="false">Off</button></div>
     </div>
@@ -7373,7 +7373,7 @@ function monitorQuality(rawDt) {
       if (Math.abs(ns - liteScale) > 0.01) { liteScale = ns; renderer.setPixelRatio(liteScale); renderer.setSize(innerWidth, innerHeight); if (post.rt) sizePost(); }
     }
     if (settings.quality === 'auto') { qual.since += rawDt; const slow = qual.ema > 42 && liteScale <= SCALE1 + 0.01, easy = qual.ema < 17.6 && liteScale >= 0.99; qual.slowT = slow ? (qual.slowT || 0) + rawDt : 0; qual.easyT = easy ? (qual.easyT || 0) + rawDt : 0;
-      if (slow && qual.slowT > 8 && !POTATO) autoTier('potato', 'Potato'); else if (easy && qual.easyT > 45) autoTier(POTATO ? 'lite' : 'low', POTATO ? 'Lite' : 'Fast', true); }
+      if (slow && qual.slowT > 8 && !POTATO) autoTier('potato', 'Luca'); else if (easy && qual.easyT > 45) autoTier(POTATO ? 'lite' : 'low', POTATO ? 'Lite' : 'Fast', true); }
     return;
   }
   if (qual.ultra && playing() && !document.hidden && !settings.holdUltra) { // Ultra is a luxury: if it can't keep about 30 frames a second for several seconds, go back to High
@@ -7399,7 +7399,7 @@ function monitorQuality(rawDt) {
 const assistText = { easy: 'Easy: no stalls, hold your pointer in the red diamond for a second to lock on, and your bird helps a little in the last 70 m of a strike, bigger catch radius, flare before touchdown, gentler landings, slower predators.', real: 'Realistic: you manage speed, stalls and landings yourself.' };
 function syncMenu() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(settings[seg.dataset.key]) === b.dataset.v))));
-  { const b = document.querySelector('.seg[data-key="quality"] [data-v="auto"]'); b.textContent = settings.quality === 'auto' && AUTO ? 'Auto (' + (POTATO ? 'Potato' : LITE ? 'Lite' : ['High', 'Medium', 'Fast'][Math.max(0, qual.level)]) + ')' : 'Auto'; }
+  { const b = document.querySelector('.seg[data-key="quality"] [data-v="auto"]'); b.textContent = settings.quality === 'auto' && AUTO ? 'Auto (' + (POTATO ? 'Luca' : LITE ? 'Lite' : ['High', 'Medium', 'Fast'][Math.max(0, qual.level)]) + ')' : 'Auto'; }
   $('assisthint').textContent = assistText[settings.assist] + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
   document.querySelectorAll('.eyeset').forEach(e => { e.hidden = settings.control !== 'eyes'; }); $('eyebtn').hidden = isTouch;
   const kp = $('keys');
@@ -7410,7 +7410,7 @@ function syncMenu() {
 function setSetting(key, v) {
   settings[key] = v; saveSettings(); syncMenu();
   if (key === 'tod') { applyTimeOfDay(v); villageShade(); _tsX = 1e9; }
-  if (key === 'quality') { const at = POTATO ? 'potato' : LITE ? 'lite' : 'full', to = v === 'lite' || v === 'potato' ? v : v === 'auto' && LITE ? 'test' : 'full'; if (v === 'auto' && !LITE) { AUTO = { v: 1, pick: ['high', 'med', 'low'][Math.max(0, qual.level)], bad: {} }; saveAuto(); } /* carries on from here and adjusts as you fly */ if (to === 'test') try { localStorage.removeItem('updraft.auto'); } catch (e) { /* ignore */ } if (to !== at) { toast(to === 'test' ? 'Testing this device…' : to === 'full' ? 'Leaving ' + (POTATO ? 'Potato' : 'Lite') + ' mode…' : 'Switching to ' + (to === 'lite' ? 'Lite' : 'Potato') + ' mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
+  if (key === 'quality') { const at = POTATO ? 'potato' : LITE ? 'lite' : 'full', to = v === 'lite' || v === 'potato' ? v : v === 'auto' && LITE ? 'test' : 'full'; if (v === 'auto' && !LITE) { AUTO = { v: 1, pick: ['high', 'med', 'low'][Math.max(0, qual.level)], bad: {} }; saveAuto(); } /* carries on from here and adjusts as you fly */ if (to === 'test') try { localStorage.removeItem('updraft.auto'); } catch (e) { /* ignore */ } if (to !== at) { toast(to === 'test' ? 'Testing this device…' : to === 'full' ? 'Leaving ' + (POTATO ? 'Luca' : 'Lite') + ' mode…' : 'Switching to ' + (to === 'lite' ? 'Lite' : 'Luca') + ' mode…', 3); setTimeout(() => location.reload(), 500); return; } qual.level = -1; applyQuality(); }
   if (key === 'sound') sfx.refresh();
   if (key === 'control') { aim.engaged = false; if (v === 'eyes') eyeOpen(); else eyeStop(); }
   if (key === 'online') netJoin();
@@ -7862,7 +7862,7 @@ function benchEnd(cut) {
   bench.on = false; const k = bench.keep; bird.pos.copy(k.p); bird.vel.copy(k.v); bird.q.copy(k.q); bird.state = k.s; if (cut) { toast('Benchmark stopped', 2); return; }
   const f = bench.f.slice().sort((a, b) => b - a), n = f.length || 1, sum = f.reduce((a, b) => a + b, 0) || 1, w = f.slice(0, Math.max(1, Math.round(n / 100))), gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), q = renderer.getDrawingBufferSize(new THREE.Vector2());
   bench.text = ['Updraft benchmark, ' + B.name + ', ' + settings.tod + ', ' + wx.kind, `average ${(n / sum * 1000).toFixed(1)} fps, worst 1% ${(w.length / w.reduce((a, b) => a + b, 0) * 1000).toFixed(1)} fps, slowest frame ${f[0]?.toFixed(0)} ms, ${n} frames`,
-    `graphics ${POTATO ? 'Potato' : LITE ? 'Lite' : qual.ultra ? 'Ultra' : ['High', 'Medium', 'Fast'][Math.max(0, qual.level)]}${settings.quality === 'auto' ? ' (Auto)' : ''}, drawn at ${q.x}x${q.y} for a ${innerWidth}x${innerHeight} window`, `about ${Math.round(bench.calls / n)} draw calls and ${Math.round(bench.tris / n / 1000)}k triangles a frame` + (stress > 1 ? `, load test x${stress}` : ''),
+    `graphics ${POTATO ? 'Luca' : LITE ? 'Lite' : qual.ultra ? 'Ultra' : ['High', 'Medium', 'Fast'][Math.max(0, qual.level)]}${settings.quality === 'auto' ? ' (Auto)' : ''}, drawn at ${q.x}x${q.y} for a ${innerWidth}x${innerHeight} window`, `about ${Math.round(bench.calls / n)} draw calls and ${Math.round(bench.tris / n / 1000)}k triangles a frame` + (stress > 1 ? `, load test x${stress}` : ''),
     `graphics chip: ${gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)}`, `processor threads ${navigator.hardwareConcurrency || '?'}, memory ${navigator.deviceMemory ? navigator.deviceMemory + ' GB or more' : 'not told'}, screen ${screen.width}x${screen.height} at ${devicePixelRatio}`, navigator.userAgent].join('\n');
   toggleDebug(true); $('benchOut').textContent = bench.text; $('benchOut').hidden = $('benchCopy').hidden = false; $('benchCopy').textContent = 'Copy result'; $('dbg').scrollTop = 1e4;
 }
@@ -7901,7 +7901,7 @@ function updateDebug(dt) {
   $('dbgOut').textContent = [
     `fps ${fpsMeter.f ?? '--'}  ${fpsMeter.ms ? fpsMeter.ms.toFixed(1) : '--'} ms  worst ${fpsMeter.w ? fpsMeter.w.toFixed(0) : '--'} ms`,
     `draw calls ${ri.calls}   triangles ${(ri.triangles / 1e6).toFixed(2)}M`,
-    `quality ${POTATO ? 'Potato' : LITE ? 'Lite' : qual.ultra ? 'Ultra' : ['High', 'Medium', 'Low'][Math.max(qual.level, 0)]} ${Math.round(qual.rs * 100)}%   load x${stress}`,
+    `quality ${POTATO ? 'Luca' : LITE ? 'Lite' : qual.ultra ? 'Ultra' : ['High', 'Medium', 'Low'][Math.max(qual.level, 0)]} ${Math.round(qual.rs * 100)}%   load x${stress}`,
     `memory ${renderer.info.memory.geometries} geos  ${renderer.info.memory.textures} textures`,
     '',
     `bird ${bird.state}   ${bird.pos.x.toFixed(0)}, ${bird.pos.z.toFixed(0)}`,

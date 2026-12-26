@@ -163,7 +163,7 @@ Pause menu, Steering: Eyes (or "Fly with your eyes" on the start screen). Needs 
 - Tests: `tools/eye/README.txt`.
 
 ## Speed and graphics levels
-- Levels: Ultra, High, Fast (`low`), Lite and Potato. Lite and Potato are built differently from the start (`LITE`, `POTATO` near the top of `index.html`), so switching to or from them reloads the page. `POTATO` also sets `LITE`.
+- Levels: Ultra, High, Fast (`low`), Lite and Luca (called `potato` in the code and saved settings). Lite and Potato are built differently from the start (`LITE`, `POTATO` near the top of `index.html`), so switching to or from them reloads the page. `POTATO` also sets `LITE`.
 - Auto runs `speedTest()` once and keeps its pick in `updraft.auto`. `monitorQuality` steps down fast and up slowly; a step up that fails is not tried again. Lite and Potato are changed at the next visit, never in mid-flight. A level picked by hand never moves.
 - The speed test's limits are estimates. They have only been run on a computer without a graphics card.
 - Plants: `PF`, `pfFill` and `updateTreeLod` draw every nearby plant of a kind together and only those in view. Potato draws all far trees in one go (`PF.one`).

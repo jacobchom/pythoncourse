@@ -675,3 +675,6 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 - Each bird's armour and weapon are now one skinned piece (heroes_gear.js sewGear/fitGear), with a simpler copy far away. Match on Green isle: Potato 200 to 139 draw calls, Lite 273 to 214. Potato triangles went from 244k to 261k and are not explained yet; pose textures add about 7.
 - All 8 heroes looked the same as v185 on High (tools/gearshot.js).
 - Left to do: check reloads, lock plates, cloak and the far copy on Potato, find the extra triangles, run the release checks, publish.
+
+### v186: Potato graphics level is now called Luca
+- Only the name on screen changed; the code and saved settings still say `potato`. Built from v185, so the lighter-match change above is still not live.
