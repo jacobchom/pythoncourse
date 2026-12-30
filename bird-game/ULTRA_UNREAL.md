@@ -27,7 +27,7 @@ One shared "air" field that follows the bird. Each downstroke pushes a pulse dow
 - **Water:** rings and shivering ripples under a hover, a V behind a low pass, a line of drops from a dipped wingtip or talon.
 - **Everything else light:** smoke, mist, petals, seeds, embers and rain bend round the bird.
 
-## 2. Clouds you can touch
+## 2. Clouds you can touch  [x] built (wake, curls, white inside, muffled sound, glory; beads come with wet feathers in 4, mist parting in 6)
 - Flying through a cloud carves a hole along the path that swirls and slowly fills in. Wingtips curl the edges. A fast dive punches a clean tunnel.
 - Inside: light goes soft and white, sound is muffled, beads form on the feathers, and the view opens suddenly on the way out.
 - Skimming the top throws up wisps and shows the bird's shadow with a pale rainbow ring round it when the sun is behind.

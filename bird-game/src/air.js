@@ -112,9 +112,9 @@ function printAdd(k, x, z, yaw, size, a, life, lz = 1) {
 }
 function stepPrints(dt) { const A = PR.mesh.geometry.attributes.aK, a = A.array; let any = false; for (let i = 0; i < PRINT_N; i++) { const q = PR.L[i], j = i * 4; if (q.t < q.L) { q.t += dt * (1 + 2.5 * clamp(wx.p.wet, 0, 1)); any = true; } a[j] = q.k; a[j + 1] = q.t < q.L ? q.a * Math.min(1, (1 - q.t / q.L) * 2) : 0; a[j + 3] = q.r || 0; } PR.mesh.visible = any; if (any) A.needsUpdate = true; }
 // ---------------------------------------------------------------- each frame: turn what the bird is doing into pushes of air
-function airOff() { if (!AIR.on) return; AIR.on = false; AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
+function airOff() { if (!AIR.on) return; AIR.on = false; AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
 function updateAirField(dt) {
-  if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.05);
+  if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.1);
   const p = bird.pos, v = bird.vel, S = airSize(), fly = bird.state === 'flying' && started, spd = fly ? v.length() : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, span = SPEC.scale * 1.7;
   let live = 0; for (let i = 0; i < PUFF_N; i++) { const a = AIR_U.uAP.value[i], d = AIR_U.uAD.value[i]; if (d.w <= 0) continue; a.w += dt; if (a.w > 2.4) d.w = 0; else live = 1; } AIR_U.uAB.value.set(p.x, p.y, p.z, live ? 17 + Math.min(spd, 60) * 0.8 : 0);
   live = 0; for (const a of AIR_U.uWP.value) if (a.w > 0) { a.z += dt; if (a.z > 5) a.w = 0; else live = 1; } AIR_U.uWB.value.set(p.x, p.z, 0, live ? 14 + spd * 5 : 0);
@@ -133,7 +133,7 @@ function updateAirField(dt) {
   const st = bird.state + (bird.perched || ''); if (st !== AIR.was) { const land = bird.state === 'landed' && AIR.was.startsWith('flying'); if (land) { airPulse(p.x, p.y, p.z, 0, -0.5, 0, S * 1.5); if (!bird.perched) airSkirt(p.x, p.z, span * 0.35, S * 0.9); }
     if (bird.perched === 'tree') { AIR.dv = 1.5 * Math.sqrt(SPEC.m); AIR.perch = true; AIR_U.uDip.value.set(p.x, p.y - 0.15, p.z, 0); airShake(p, 1.2); } else if (AIR.perch) { AIR.perch = false; AIR.dv -= 1.1 * Math.sqrt(SPEC.m); airShake(p, 1); } AIR.was = st; }
   { const rest = AIR.perch ? 0.05 + 0.055 * SPEC.m : 0, w = 8.5 - 0.6 * SPEC.m; AIR.dv += (-w * w * (AIR.dip - rest) - 0.34 * w * AIR.dv) * dt; AIR.dip += AIR.dv * dt; if (!AIR.perch && Math.abs(AIR.dip) + Math.abs(AIR.dv) < 0.004) AIR.dip = AIR.dv = 0; AIR_U.uDip.value.w = AIR.dip; }
-  stepLoose(dt); stepPrints(dt);
+  updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
 }
 // leaves torn from the crowns the push reaches, or powder shaken off them where it snows
 function airShake(p, s) {
@@ -141,4 +141,34 @@ function airShake(p, s) {
     const k = s * (1 - clamp(d, 0, 6) / 7), a = Math.atan2(-dz, -dx), y = clamp(p.y, base + 1.5, o.top); if (o.palm || Math.random() > k * 1.6) return;
     if (B === BIOMES.arctic) { for (let i = Math.round(8 + 20 * k); i--;) { const b = a + (Math.random() - 0.5) * 1.6, r = o.r * (0.5 + Math.random() * 0.7); loose(i % 3 ? 2 : 0, o.x + Math.cos(b) * r, y - Math.random() * 1.2, o.z + Math.sin(b) * r, Math.random() - 0.5, -0.4 - Math.random(), Math.random() - 0.5, i % 3 ? 0.008 + Math.random() * 0.012 : 0.16, 2.2 + Math.random(), i % 3 ? 0.9 : 0.4, WHITE_C, { dr: 1.4, gr: 0.9, grow: i % 3 ? 0 : 0.5 }); } }
     else for (let i = Math.round(1 + 4 * k), j = 0; i-- && j < leaves.length;) { while (j < leaves.length && leaves[j].life > 0 && !(leaves[j].rest > 3)) j += 7; const l = leaves[j]; if (!l) break; const b = a + (Math.random() - 0.5) * 1.8, r = o.r * (0.6 + Math.random() * 0.5); l.p.set(o.x + Math.cos(b) * r, y + Math.random() - 0.5, o.z + Math.sin(b) * r); l.life = 9 + Math.random() * 5; l.w = 0; l.s = 1; l.rest = 0; l.sp = 0.8 + Math.random() * 0.6; l.size = 0.14 + Math.random() * 0.14; l.vx = -Math.cos(a) * 0; l.torn = 1; leafMesh.setColorAt(j, _ac.setHex(B === BIOMES.desert ? 0x7d7a3a : 0x5f8a2e).multiplyScalar(0.7 + Math.random() * 0.6)); leafMesh.instanceColor.needsUpdate = true; j += 7; } });
+}
+// ---------------------------------------------------------------- clouds you can touch: a wake that opens, curls and closes, your shadow with its glory, and the white inside
+const HOLE_N = 14, CLD_U = { uHT: { value: v4s(HOLE_N) }, uHB: { value: new THREE.Vector4(0, 0, 0, 0) }, uHD: { value: new THREE.Vector4(0, 0, 1, 0) }, uBd: { value: new THREE.Vector4(0, 0, 0, 0) }, uIn: { value: 0 } };
+const HOLE = { i: 0, d: 0, k: 0, edge: 0, was: 0, L: Array.from({ length: HOLE_N }, () => ({ a: 99, r: 0, s: 0 })), v: new THREE.Vector3(), w: new THREE.Vector3() };
+const CLD_GLSL = `uniform vec4 uHT[${HOLE_N}], uHB, uHD, uBd;
+    vec2 hole(vec3 p, float n){ vec2 o = vec2(0.); // x: how much is carved away, y: how much is thrown up round the rim
+      if (uHB.w <= 0. || distance(p, uHB.xyz) > uHB.w) return o; vec3 ax = uHD.xyz, sx = normalize(cross(ax, vec3(.001, 1., 0.))), sy = cross(sx, ax);
+      for (int i = 0; i < ${HOLE_N}; i++) { float w = uHT[i].w; if (w <= 0.) continue; float s = fract(w), R = floor(w) * .1; vec3 r = p - uHT[i].xyz; if (dot(r, r) > R * R * 9.) continue; float al = dot(r, ax); r -= ax * al * .35; float l = length(r) / R; if (l > 2.) continue;
+        float an = atan(dot(r, sy), abs(dot(r, sx)) - R * .35); l *= 1. + .24 * sin(an * 2. + l * 5. - uHD.w * 1.6 + al * .04) + (n - .5) * .55; // each wingtip winds the edge into a curl
+        o = max(o, s * vec2(smoothstep(1.15, .55, l), smoothstep(1.75, 1.25, l) * smoothstep(.85, 1.15, l) * smoothstep(.4, .62, n))); } return o; }`;
+// the same cloud the graphics card draws, worked out for one point
+function noiseN(c, x, y, z) { const D = VC.noise.image.data, N = 64, X = x * N - 0.5, Y = y * N - 0.5, Z = z * N - 0.5, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), u = X - i, v = Y - j, w = Z - k, at = (a, b, e) => D[((((e % N) + N) % N) * N * N + (((b % N) + N) % N) * N + (((a % N) + N) % N)) * 2 + c] / 255;
+  const f = e => lerp(lerp(at(i, j, e), at(i + 1, j, e), u), lerp(at(i, j + 1, e), at(i + 1, j + 1, e), u), v); return lerp(f(k), f(k + 1), w); }
+function cloudAt(p) {
+  if (!VC.ready || p.y < 380 || p.y > 3200) return 0; const u = VC.u, fair = u.uFair.value, qx = p.x - u.uW.value.x, qz = p.z - u.uW.value.y; let m = 0, mb = 0, mh = 0, d = -1;
+  for (const sp of cloudSprites) { const s = sp.s, l = Math.hypot(p.x - sp.pos.x, p.z - sp.pos.z) / (s * 0.53); if (l >= 1) continue; const e = 1 - l, w = e * e * (3 - 2 * e) * (sp.thin || 1) * 1.25; m += w; mb += w * (sp.pos.y - s * 0.2); mh += w * s * (s > 1800 ? 0.46 : 0.5); }
+  if (m * fair > 0.015) { const b = mb / m, H = Math.max(mh / m, 20), h = (p.y - b) / H; if (h > -0.08 && h < 1.5) { const k = Math.min(m * fair, 1.1), big = smooth(260, 700, H), tw = lerp(noiseN(0, qx / 1100, qz / 1100, p.y / 1500), noiseN(0, qx / 2900, qz / 2900, p.y / 3500), big), n = lerp(noiseN(0, qx / 430, p.y / 430, qz / 430), noiseN(0, qx / 1050, p.y / 1050, qz / 1050), big);
+    const top = Math.pow(k, 0.55) * (0.18 + 1.05 * tw), rim = k * 1.5 - 0.34, up = smooth(0.02, 0.3, h); d = Math.min((top - h) * 2.3, rim) + (n - 0.6) * lerp(0.3, 0.95, up); d = Math.min(d, rim + 0.5) * smooth(-0.02, 0.03, h); } }
+  const cv = u.uCover.value; if (cv > 0.01) { const a = noiseN(0, qx / 7000, qz / 7000, 0.3), a2 = noiseN(0, qx / 2300, qz / 2300, 0.7), top = lerp(500, 1250, a), b = 900 - 190 * a2 * cv - 90 * u.uOver.value, h = (p.y - b) / top; if (h > -0.02 && h < 1.05) d = Math.max(d, ((cv * 1.75 - 0.95) + (a - 0.5) * 1.6 + (noiseN(0, qx / 1150, p.y / 1150, qz / 1150) - 0.5) * 0.9) * smooth(0, 0.1, h) * (1 - smooth(0.55, 1.02, h)) - 0.06); }
+  return clamp((d - 0.1) * 5, 0, 1);
+}
+function updateCloudTouch(dt) {
+  const p = bird.pos, v = bird.vel, spd = v.length(), high = p.y > 380 && bird.state === 'flying' && started, c = high ? cloudAt(p) : 0; HOLE.k = damp(HOLE.k, c, c > HOLE.k ? 5 : 8, dt); CLD_U.uIn.value = damp(CLD_U.uIn.value, high ? 0.6 * cloudAt(camera.position) : 0, 8, dt); CLD_U.uBd.value.set(p.x, p.y, p.z, high ? SPEC.scale * 0.95 : 0);
+  if (!high && HOLE.d > 9e3) return; if (high) { HOLE.v.copy(fwd); CLD_U.uHD.value.set(fwd.x, fwd.y, fwd.z, clock); HOLE.d += spd * dt; const step = Math.max(10, spd * 0.22); if (HOLE.d > step) { HOLE.d %= step; const near = c > 0.02 || cloudAt(HOLE.w.copy(p).addScaledVector(up, -14)) > 0.05; HOLE.edge = near && c < 0.6 ? 1 : 0;
+    if (near) { const i = HOLE.i = (HOLE.i + 1) % HOLE_N, q = HOLE.L[i]; q.a = 0; q.r = (8 + 6 * airSize()) * (1 + clamp(spd - 20, 0, 90) / 80); q.s = clamp(0.55 + spd / 70, 0, 0.98); CLD_U.uHT.value[i].set(p.x, p.y - 1, p.z, 0); } } }
+  let live = 0; for (let i = 0; i < HOLE_N; i++) { const q = HOLE.L[i], n = CLD_U.uHT.value[i]; if (q.a > 12) { n.w = 0; continue; } q.a += dt; const s = q.s * Math.min(1, q.a * 5) * (1 - smooth(4, 12, q.a)), R = q.r * (0.75 + 0.6 * (1 - Math.exp(-q.a * 0.55))); n.y -= dt * 0.5; n.x += WIND.x * dt * 1.6; n.z += WIND.z * dt * 1.6; n.w = s > 0.02 ? Math.floor(R * 10) + clamp(s, 0, 0.98) : 0; if (n.w) live = Math.max(live, Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z) + R * 1.8); }
+  CLD_U.uHB.value.set(p.x, p.y, p.z, live); if (!high && !live) HOLE.d = 1e4; else if (HOLE.d > 9e3) HOLE.d = 0;
+  sfx.muffle(HOLE.k);
+  // inside: no sun, soft white light from all round, sound turned down; out of it again all at once
+  if (HOLE.k > 0.01) { sun.intensity *= 1 - 0.82 * HOLE.k; hemi.intensity *= 1 + 0.9 * HOLE.k; }
 }
