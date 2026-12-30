@@ -51,7 +51,7 @@ async function recStop() {
   let out = null; try { out = await recLoop(raw, T, run); } catch (e) { out = null; } if (run !== REC.run) return;
   const seam = !out; REC.blob = out || raw; if (REC.url) URL.revokeObjectURL(REC.url); REC.url = URL.createObjectURL(REC.blob); const v = $('wallvid'); v.src = REC.url; v.play().catch(() => {});
   REC.st = 'view'; $('wall').classList.add('ready'); $('wallsay').textContent = `${seam ? 'Saved without the blend, so you may see a jump. ' : ''}${REC.cv.width} × ${REC.cv.height}, ${(REC.blob.size / 1048576).toFixed(1)} MB ${REC.ext.toUpperCase()}${Math.max(REC.cv.width, REC.cv.height) < 1200 ? '. Raise Graphics in the pause menu for a sharper one' : ''}`;
-  const d = await REC.dl; if (run === REC.run) { $('wallsave').hidden = !d; if (!d) $('wallsay').textContent += '. Saving is not available here: open the game in a browser, signed in to Claude'; } $('wallsave').focus();
+  const d = await REC.dl; if (run === REC.run) { $('wallsave').hidden = !d; if (!d) $('wallsay').textContent += '. Claude does not let people on a shared link save files. Press Full screen and record your screen to keep it'; } $('wallsave').focus();
 }
 // plays the recording back once. It starts X seconds in, and over the last X seconds the opening fades in on top, so the last frame is the first
 async function recLoop(raw, T, run) {
@@ -73,7 +73,7 @@ function recHow() {
 function recClose(again) { REC.run++; REC.st = 'off'; const v = $('wallvid'); v.pause(); v.removeAttribute('src'); v.load(); if (REC.url) URL.revokeObjectURL(REC.url); REC.url = REC.blob = null; $('wall').hidden = true; $('wall').classList.remove('full'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); resume(); if (again) recStart(); }
 async function recSave() {
   const d = await REC.dl; if (!d || !REC.blob) return; try { await d.save({ filename: `updraft-${settings.biome}-loop.${REC.ext}`, data: REC.blob }); $('wallsay').textContent = 'Saved'; }
-  catch (e) { const c = e && e.code; $('wallsay').textContent = c === 'declined' ? 'Not saved' : c === 'rate_limited' ? 'A save is already open. Wait a moment and try again' : c === 'too_large' ? 'Too big to save here. Record a shorter loop' : 'This view cannot save files. Open the game in a browser, signed in to Claude'; }
+  catch (e) { const c = e && e.code; $('wallsay').textContent = c === 'declined' ? 'Not saved' : c === 'rate_limited' ? 'A save is already open. Wait a moment and try again' : c === 'too_large' ? 'Too big to save here. Record a shorter loop' : 'This view cannot save files. Press Full screen and record your screen to keep it'; }
 }
 function recFull() { const v = $('wallvid'), w = $('wall'), css = () => { w.classList.add('full'); }; try { const q = v.requestFullscreen ? v.requestFullscreen() : null; if (q) q.catch(css); else css(); } catch (e) { css(); } }
 $('wallsave').addEventListener('click', recSave); $('wallfull').addEventListener('click', recFull); $('wallagain').addEventListener('click', () => recClose(true)); $('wallclose').addEventListener('click', () => recClose(false));

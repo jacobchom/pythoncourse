@@ -732,3 +732,8 @@ Each line: what round one showed as fakest, then what round two showed after the
 - Section 1, wings move air (Green isle tree, Red canyon take-off, Frozen fjord snow, Coral islands palm close-up; 6 frames each). Round one, fakest: pink petals like cut paper falling off a palm; a broad tree that hardly moved as the eagle passed; dust as an even haze. Round two: leaves are leaf-sized and leaf-coloured, near branches lift and swing back twice as far, sand and snow roll out as an uneven ring with a clear patch under the bird. Still fake: the trunk never moves, dust clumps are soft-edged.
 - With v191 (sections 0 and 7) and v192 (sections 2 to 6), every section has now had two filmed rounds on a current build.
 - Release checks pass, all shaders build on all six levels. Cost against v186 (tools/bench_v193.txt): Ultra 1.07 to 1.11, High 1.00 to 1.02, Lite 1.00 to 1.02, Luca 0.99 to 1.01. Two High first readings were over 1.05 and came back in line with more rounds.
+
+### v194 and v195 (FPV flight, wallpaper loops), live
+- FPV flight setting (J): stick sets turn rates, no levelling or help. Checked: normal flight gives the same path as v193; full rolls, loops, inverted flight, stalls and yaw in simulation; keys and mouse in the browser; works in Knockout and leaves computer birds alone.
+- Wallpaper recorder (K): 3 to 30 s, end blended into the start, MP4 in Chromium. Seam 3.1 to 3.3 against 13.8 to 14.6 between unrelated frames. Page now declares `downloads`; people on the public link cannot save (platform rule), so they are told to use Full screen.
+- v194 passed all release checks; v195 changes two messages only (recorder test re-run). Untested: real save on claude.ai, feel, a gamepad, touch.
