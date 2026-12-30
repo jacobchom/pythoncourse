@@ -68,7 +68,7 @@ class Game {
     $('loadText').textContent = 'Baking the sky';
     this.sky = new Sky(this.r, map, w.sunDir, q.sky); await this.run(this.sky.bake(), 0.78, 0.94);
     w.scene.add(this.sky.mesh); w.scene.environment = this.sky.env.texture; w.scene.environmentIntensity = map.sky.night ? 1.25 : 1.0;
-    this.map = map; this.course = course; this.sim = new Rider(course); this.view = new RiderView(w.U, this.tex); w.scene.add(this.view.root);
+    this.map = map; this.course = course; this.sim = new Rider(course); w.crowd = this.sim.crowd; this.view = new RiderView(w.U, this.tex); w.scene.add(this.view.root);
     const amb = map.sky.night ? new THREE.Vector3(0.05, 0.065, 0.10) : new THREE.Vector3(0.30, 0.36, 0.46);
     this.fx = new Effects(w, q.parts, amb);
     this.post = new Post(this.r, q); this.resize(); this.post.setMap(map, this.sky, w);
@@ -79,13 +79,27 @@ class Game {
   }
 
   restart(quiet) {
-    this.sim.reset(); this.cams.reset(); this.view.first = true; this.world.resetTracks(new THREE.Vector3(this.sim.x, this.sim.y, this.sim.z)); this.fx.life.fill(0); this.post.cut = true; this.fade = 0; this.drops = 0.25; this.count = quiet ? 0 : 2.2; this.toast = 0; $('trick').classList.remove('on');
+    this.sim.reset(); this.cams.reset(); this.view.first = true; this.world.resetTracks(new THREE.Vector3(this.sim.x, this.sim.y, this.sim.z)); this.fx.life.fill(0); this.post.cut = true; this.fade = 0; this.drops = 0.25; this.count = quiet ? 0 : quiet === false ? 1.15 : 2.2; this.toast = 0; $('trick').classList.remove('on');
   }
 
-  menu() { this.state = 'menu'; document.body.dataset.state = 'menu'; this.restart(true); this.menuT = 0; $('play').focus({ preventScroll: true }); }
+  // One life: every ride of a survival course is a numbered attempt.
+  attempt(quick) {
+    this.restart(quick ? false : undefined);
+    if (this.map.hard) { const r = this.record(); r.tries++; this.saveRecord(r); $('tries').textContent = 'Attempt ' + r.tries; }
+    else $('tries').textContent = '';
+    this.marks();
+  }
+  record() { return { tries: 0, best: 0, clear: 0, ...store.get('survival', {})[this.map.id] }; }
+  saveRecord(r) { const all = store.get('survival', {}); all[this.map.id] = r; store.set('survival', all); }
+  marks() { const b = this.map.hard ? this.record().best : 0; $('bestMark').hidden = !(b > 0 && b < 1); $('bestMark').style.top = b * 100 + '%'; }
+  again() { const s = this.sim; if (this.state === 'run' && this.map.hard && s.mode !== 'done' && this.count <= 0) { this.reach(); this.attempt(true); } }
+  skipFall() { if (this.sim?.hard && this.sim.mode === 'crash' && this.sim.crashT > 0.35) { this.again(); this.input.clear(); } }
+  reach() { const r = this.record(), p = Math.min(0.99, this.sim.far / this.map.length), rec = p > r.best && !r.clear; if (p > r.best) { r.best = p; this.saveRecord(r); } return { p, rec }; }
+
+  menu() { this.bests(); this.state = 'menu'; document.body.dataset.state = 'menu'; this.restart(true); this.menuT = 0; $('play').focus({ preventScroll: true }); }
   play() {
     this.audio.start(); this.audio.mute(!this.opt.sound);
-    const id = MAPS[this.sel].id, go = () => { this.restart(); this.cams.view = this.opt.view; this.setState('run'); $('view').focus(); };
+    const id = MAPS[this.sel].id, go = () => { this.attempt(); this.cams.view = this.opt.view; this.setState('run'); $('view').focus(); };
     this.loaded === id ? go() : this.load(id, go);
   }
   setState(s) { this.state = s; document.body.dataset.state = s; this.input.clear(); $('viewName').textContent = VIEW_NAMES[this.cams.view]; }
@@ -104,16 +118,17 @@ class Game {
     $('maps').innerHTML = MAPS.map((m, i) => {
       const c = new Course(m), N = 60, L = m.length, top = c.base(0), bot = c.base(L), y = (s) => 6 + 58 * (top - c.base(s)) / (top - bot);
       const line = Array.from({ length: N + 1 }, (_, k) => `${(k / N * 300).toFixed(1)},${y(k / N * L).toFixed(1)}`).join(' ');
-      return `<button class="run" role="radio" aria-checked="${!i}" data-i="${i}" id="run-${m.id}"><span class="nm">${m.name}</span><span class="pl">${m.place}</span><svg viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,72 ${line} 300,72"/><polyline points="${line}"/>${m.kickers.map((k) => `<circle cx="${k.s / L * 300}" cy="${y(k.s)}" r="2.6"/>`).join('')}</svg><span class="st">${(L / 1000).toFixed(1)} km · ${Math.round(top - bot)} m drop<b class="best"></b></span></button>`;
+      return `<button class="run" role="radio" aria-checked="${!i}" data-i="${i}" id="run-${m.id}"><span class="nm">${m.name}</span><span class="pl">${m.place}</span><svg viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,72 ${line} 300,72"/><polyline points="${line}"/>${c.kickers.map((k) => `<circle cx="${k.s / L * 300}" cy="${y(k.s)}" r="2.6"/>`).join('')}</svg><span class="st">${(L / 1000).toFixed(1)} km · ${Math.round(top - bot)} m drop<b class="best"></b></span></button>`;
     }).join('');
-    const pick = (i) => { this.sel = (i + MAPS.length) % MAPS.length; document.querySelectorAll('.run').forEach((b, k) => { b.setAttribute('aria-checked', k === this.sel); b.tabIndex = k === this.sel ? 0 : -1; }); $('blurb').textContent = MAPS[this.sel].blurb; };
+    const pick = (i) => { this.sel = i; document.querySelectorAll('.run').forEach((b, k) => { b.setAttribute('aria-checked', k === this.sel); b.tabIndex = k === this.sel ? 0 : -1; b.hidden = !!MAPS[k].hard !== !!MAPS[this.sel].hard; }); document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.set === 'hard') === !!MAPS[this.sel].hard)); store.set('last', MAPS[this.sel].id); $('blurb').textContent = MAPS[this.sel].blurb; };
     this.pick = pick;
     $('maps').addEventListener('click', (e) => { const b = e.target.closest('.run'); if (b) pick(+b.dataset.i); });
     $('maps').addEventListener('dblclick', (e) => { if (e.target.closest('.run')) this.play(); });
-    $('maps').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); pick(this.sel + d); document.querySelectorAll('.run')[this.sel].focus(); } });
+    $('maps').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const set = MAPS.map((m, i) => i).filter((i) => !!MAPS[i].hard === !!MAPS[this.sel].hard); pick(set[(set.indexOf(this.sel) + d + set.length) % set.length]); document.querySelectorAll('.run')[this.sel].focus(); } });
+    document.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => pick(MAPS.findIndex((m) => !!m.hard === (b.dataset.set === 'hard'))); });
     pick(0); this.bests();
     $('play').onclick = () => this.play(); $('resume').onclick = () => this.pause(); $('pauseBtn').onclick = () => this.pause();
-    for (const b of document.querySelectorAll('[data-act=retry]')) b.onclick = () => { this.restart(); this.setState('run'); };
+    for (const b of document.querySelectorAll('[data-act=retry]')) b.onclick = () => { this.attempt(); this.setState('run'); };
     for (const b of document.querySelectorAll('[data-act=menu]')) b.onclick = () => { this.menu(); };
     document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => this.setView(b.dataset.view); b.setAttribute('aria-pressed', b.dataset.view === this.opt.view); });
     const o = this.opt, sync = () => { $('q').value = this.quality; $('blur').checked = o.blur > 0; $('motion').checked = o.motion >= 1; $('sound').checked = o.sound; this.cams.motion = o.motion; };
@@ -123,13 +138,14 @@ class Game {
     $('sound').onchange = (e) => { o.sound = e.target.checked; this.audio.mute(!o.sound); store.set('options', o); };
     $('q').onchange = (e) => { this.quality = o.quality = e.target.value; store.set('options', o); this.dyn = 1; const id = this.loaded; this.load(id, () => this.menu()); };
   }
-  bests() { const b = store.get('best', {}); document.querySelectorAll('.run').forEach((el, i) => { const x = b[MAPS[i].id]; el.querySelector('.best').textContent = x ? `Best ${x.score.toLocaleString('en-US')}` : ''; }); }
+  bests() { const b = store.get('best', {}), sv = store.get('survival', {}); document.querySelectorAll('.run').forEach((el, i) => { const m = MAPS[i], x = b[m.id], h = sv[m.id]; el.querySelector('.best').textContent = m.hard ? (h?.clear ? `Cleared on try ${h.clear}` : h?.best ? `Best ${Math.floor(h.best * 100)}% · ${h.tries} tries` : 'Not cleared') : x ? `Best ${x.score.toLocaleString('en-US')}` : ''; }); }
 
   finish() {
     const s = this.sim, all = store.get('best', {}), old = all[this.map.id]; const rec = !old || s.score > old.score;
     if (rec) { all[this.map.id] = { score: s.score, time: s.time }; store.set('best', all); this.bests(); }
-    $('fTitle').textContent = rec && old ? 'New best run' : this.map.name;
-    $('fStats').innerHTML = [['Score', s.score.toLocaleString('en-US')], ['Time', clock(s.time)], ['Top speed', Math.round(s.top * 3.6) + ' km/h'], ['Longest air', s.bestAir.toFixed(1) + ' s'], ['Tricks', s.tricks], ['Falls', s.crashes]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    let h = null; if (this.map.hard) { h = this.record(); h.first = !h.clear; if (h.first) h.clear = h.tries; h.best = 1; this.saveRecord({ tries: h.tries, best: 1, clear: h.clear }); this.bests(); }
+    $('fTitle').textContent = h ? (h.first ? `Cleared on attempt ${h.tries}` : 'Cleared again') : rec && old ? 'New best run' : this.map.name;
+    $('fStats').innerHTML = [['Score', s.score.toLocaleString('en-US')], ['Time', clock(s.time)], ['Top speed', Math.round(s.top * 3.6) + ' km/h'], ['Longest air', s.bestAir.toFixed(1) + ' s'], ['Tricks', s.tricks], h ? ['Attempts', h.tries] : ['Falls', s.crashes]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     setTimeout(() => { if (this.state === 'run' && s.mode === 'done') { this.setState('finish'); document.querySelector('#finish [data-act=retry]').focus(); } }, 1900);
   }
 
@@ -138,7 +154,8 @@ class Game {
     for (const e of s.events) {
       if (e.type === 'land') { const k = sat(e.impact / 12); this.fx.burst(s, k); this.cams.kick(-1.6 * k - 0.4, (Math.random() - 0.5) * 2.5 * k); if (live) this.audio.hit(0.25 + k * 0.7); this.drops = Math.min(1, this.drops + k * 0.45); }
       if (e.type === 'takeoff') { this.cams.kick(0.5); if (live && e.popped) this.audio.hit(0.25, 150); }
-      if (e.type === 'crash') { this.fx.burst(s, 1); this.cams.kick(-5, 7); this.flash = 0.35; this.drops = 1; if (live) { this.audio.hit(1, 70); this.say(e.why, 'Wipeout', false, true); } }
+      if (e.type === 'crash') { this.fx.burst(s, 1); this.cams.kick(-5, 7); this.flash = 0.35; this.drops = 1; if (live) { this.audio.hit(1, 70); const h = this.map.hard && this.reach(); this.say(e.why, h ? `${Math.floor(h.p * 100)}% down${h.rec ? ' · furthest yet' : ''}` : 'Wipeout', false, true); } }
+      if (e.type === 'fail') { live ? this.attempt(true) : this.restart(true); break; }
       if (e.type === 'thud') { this.fx.burst(s, 0.5); if (live) this.audio.hit(0.5); }
       if (e.type === 'grind' && live) this.audio.hit(0.5, 420);
       if (e.type === 'recover') { this.post.cut = true; this.cams.reset(); this.fade = 0; this.view.first = true; this.world.tPrev = null; }
@@ -212,11 +229,11 @@ class Game {
 }
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-let game;
+let game; const last = store.get('last', '');
 try { game = window.game = new Game(); } catch (e) { $('loading').hidden = false; $('loadText').textContent = 'This game needs WebGL 2. Turn on hardware acceleration in your browser settings, then reload.'; console.error(e); }
 if (game) {
   const want = new URLSearchParams(location.search); if (Q[want.get('q')]) { game.quality = want.get('q'); $('q').value = game.quality; }
-  const i = Math.max(0, MAPS.findIndex((m) => m.id === want.get('map'))); game.pick(i); if (want.has('manual')) game.manual = true;
+  const i = Math.max(0, MAPS.findIndex((m) => m.id === (want.get('map') || last))); game.pick(i); if (want.has('manual')) game.manual = true;
   game.load(MAPS[i].id, () => { game.menu(); game.ready = true; }).catch((e) => { console.error(e); game.fail('Could not start the 3D view: ' + e.message); });
   game.loop();
 }

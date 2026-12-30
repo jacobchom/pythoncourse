@@ -215,7 +215,7 @@ export function impostorMaterial(U, tex) {
 }
 
 // Boulders and other props with snow caught on upward faces.
-export function rockMaterial(U) {
+export function rockMaterial(U, bark) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -230,7 +230,7 @@ export function rockMaterial(U) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWn2;\n' + SNOW_COMMON)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `
-        vec3 N=normalize(vWn2);vec3 bw=pow(abs(N),vec3(4.));bw/=bw.x+bw.y+bw.z;vec3 q=vWp/2.6;
+        vec3 N=normalize(vWn2);vec3 bw=pow(abs(N),vec3(4.));bw/=bw.x+bw.y+bw.z;vec3 q=vWp/${bark ? '1.1' : '2.6'};
         vec3 nx=nm(uRockN,q.zy),ny=nm(uRockN,q.xz),nz=nm(uRockN,q.xy);
         vec3 rr=texture2D(uRockR,q.zy).rgb*bw.x+texture2D(uRockR,q.xz).rgb*bw.y+texture2D(uRockR,q.xy).rgb*bw.z;
         vec3 Nd=normalize(N+(vec3(0.,nx.y,nx.x)*bw.x+vec3(ny.x,0.,ny.y)*bw.y+vec3(nz.x,nz.y,0.)*bw.z)*.9);
@@ -238,10 +238,11 @@ export function rockMaterial(U) {
         vec3 sN=normalize(N+vec3(nm(uSnowN,vWp.xz/2.).x,0.,nm(uSnowN,vWp.xz/2.).y)*.4);
         N=normalize(mix(Nd,sN,sn));normal=normalize((viewMatrix*vec4(N,0.)).xyz);
         vec2 gu=(vec2(vWp.x,-vWp.z)-uGrid.xy+.5)*uGrid.zw;gFarMix=smoothstep(uShadowFar*.72,uShadowFar,distance(vWp.xz,uFocus.xy));gBaked=texture2D(uMask,gu).g;
-        diffuseColor.rgb=mix(mix(vec3(.10,.095,.092),vec3(.30,.27,.245),rr.b*rr.g*1.5),vec3(.92,.94,.96),sn);
+        diffuseColor.rgb=mix(${bark ? 'mix(vec3(.045,.030,.020),vec3(.23,.155,.10),rr.b*rr.g*1.6)' : 'mix(vec3(.10,.095,.092),vec3(.30,.27,.245),rr.b*rr.g*1.5)'},vec3(.92,.94,.96),sn);
         roughnessFactor=mix(.5+.4*rr.r,.7,sn);
         gScatter=vec3(.16,.26,.42)*sn;gThin=vec3(.3,.55,.9)*sn*.3;`);
   };
+  m.customProgramCacheKey = () => 'rock' + !!bark;
   return m;
 }
 

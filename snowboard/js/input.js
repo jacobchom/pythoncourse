@@ -13,7 +13,8 @@ export class Input {
       if (KEYS[e.code]) { this.k[KEYS[e.code]] = true; e.preventDefault(); }
       if (e.repeat) return;
       if (e.code === 'KeyC' || e.code === 'Tab') { e.preventDefault(); game.nextView(); }
-      if (e.code === 'KeyR') { if (game.sim.mode !== 'done') { game.sim.recover(); game.sim.combo = 1; } }
+      if (e.code === 'Space') game.skipFall();
+      if (e.code === 'KeyR') { if (game.sim.hard) game.again(); else if (game.sim.mode !== 'done') { game.sim.recover(); game.sim.combo = 1; } }
       if (/^Digit[123]$/.test(e.code)) game.setView(['chase', 'pov', 'front'][e.code[5] - 1]);
     });
     addEventListener('keyup', (e) => { if (KEYS[e.code]) this.k[KEYS[e.code]] = false; });
@@ -25,7 +26,7 @@ export class Input {
     for (const t of ['pointerup', 'pointercancel']) stick.addEventListener(t, (e) => { if (e.pointerId === id) { id = null; this.touch.s = 0; this.touch.u = this.touch.d = false; } });
     document.querySelectorAll('[data-t]').forEach((b) => {
       const n = b.dataset.t;
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (n === 'view') return game.nextView(); this.touch[n] = true; b.setPointerCapture(e.pointerId); });
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (n === 'view') return game.nextView(); if (n === 'jump') game.skipFall(); this.touch[n] = true; b.setPointerCapture(e.pointerId); });
       for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { this.touch[n] = false; });
     });
   }

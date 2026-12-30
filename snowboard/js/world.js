@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { rng, smooth, sat, lerp, clamp, makeNoise } from './noise.js';
 import { W, S0 } from './terrain.js';
 import { rt, Pass } from './gfx.js';
+import { People } from './people.js';
 import { sharedUniforms, snowMaterial, lakeMaterial, treeMaterial, impostorMaterial, rockMaterial, TRACK_SIZE } from './materials.js';
 
 const CH = 64;                        // chunk size, metres
@@ -158,7 +159,7 @@ export class World {
     for (const [k, n] of [['uSnow', 'snow'], ['uCord', 'cord'], ['uRock', 'rock'], ['uIce', 'ice']]) { U[k + 'N'].value = tex[n].normal; U[k + 'R'].value = tex[n].rough; }
     U.uIce.value = this.map.ice; U.uForest.value = this.map.trees > 0.3 ? this.map.trees : 0;
     U.uGrid.value.set(-W / 2, S0, 1 / course.cols, 1 / course.rows);
-    this.nearLen = quality.trees; this.lodAnchor = v3(1e9, 0, 0); this.disposables = [];
+    this.tex = tex; this.nearLen = quality.trees; this.lodAnchor = v3(1e9, 0, 0); this.disposables = [];
   }
 
   *build() {
@@ -180,6 +181,8 @@ export class World {
     this.buildLakes(); yield 0.35;
     yield* this.buildTrees(); yield 0.7;
     this.buildRocks(); yield 0.8;
+    if (c.logs) this.buildLogs();
+    if (c.hz?.people.length) this.people = new People(this.scene, U, this.tex, c.hz.people, merge);
     this.buildProps(); yield 0.9;
     this.buildTracks();
     this.setLight();
@@ -309,6 +312,32 @@ export class World {
     }
   }
 
+  // Storm-felled trunks: tapered, knotted, with snapped branches and a torn end.
+  buildLogs() {
+    if (!this.c.logs.length) return;
+    const parts = [];
+    this.c.logs.forEach((l, i) => {
+      const n = makeNoise(i + 50), r = rng(i * 13 + 9), one = [], g = new THREE.CylinderGeometry(1, 1, l.len, 16, 30, false).toNonIndexed(), p = g.attributes.position;
+      const dir = v3(l.dx, (l.yb - l.ya) / 2, -l.ds).normalize(), q = new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), dir), flip = i % 2 ? 1 : -1;
+      for (let k = 0; k < p.count; k++) {
+        const x = p.getX(k), y = p.getY(k), z = p.getZ(k), u = y / l.len, e = Math.hypot(x, z), a = Math.atan2(z, x), torn = Math.abs(u) > 0.499 ? 0.22 * n.noise(x * 3, z * 3) : 0;
+        const R = l.r * (1 - 0.22 * u * flip) * (1 + 0.10 * n.noise(Math.cos(a) * 1.4 + 5, y * 0.8 + Math.sin(a)) + 0.05 * n.noise(a * 3, y * 4)) * (e > 0.01 ? 1 : 0);
+        p.setXYZ(k, Math.cos(a) * R + 0.10 * Math.sin(u * 5 + i), y + torn, Math.sin(a) * R);
+      }
+      one.push(g);
+      for (let k = 0; k < 7; k++) { // branch stubs
+        const L = 0.25 + r() * 0.7, y = (r() - 0.5) * l.len * 0.9, a = r() * 6.28, b = new THREE.CylinderGeometry(0.018, 0.05, L, 6, 1).toNonIndexed();
+        b.translate(0, L / 2 + l.r * 0.8, 0).rotateX(Math.PI / 2 - 0.5 * flip).rotateY(a).translate(0, y, 0); if (Math.cos(a) * 0 + r() < 0.9) one.push(b);
+      }
+      for (const b of one) { b.deleteAttribute('uv'); b.applyQuaternion(q).translate(l.x, l.y, -l.s); b.computeVertexNormals(); }
+      parts.push(...one);
+    });
+    const g = merge(parts), p = g.attributes.position, N = g.attributes.normal, acc = new Map(), key = (i) => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
+    for (let i = 0; i < p.count; i++) { const k = key(i), a = acc.get(k) || v3(); a.x += N.getX(i); a.y += N.getY(i); a.z += N.getZ(i); acc.set(k, a); } // round off the facets
+    for (let i = 0; i < p.count; i++) { const a = acc.get(key(i)), L = a.length() || 1; N.setXYZ(i, a.x / L, a.y / L, a.z / L); }
+    const m = new THREE.Mesh(g, rockMaterial(this.U, true)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m);
+  }
+
   buildProps() {
     const c = this.c, map = this.map, scene = this.scene;
     const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -343,6 +372,14 @@ export class World {
     this.flagMat = std({ color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
     this.flagMat.onBeforeCompile = (sh) => { sh.uniforms.uTime = this.U.uTime; sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=sin(position.x*8.-uTime*9.+instanceMatrix[3].x)*.09*position.x;transformed.y-=position.x*.08;'); };
     const fm = new THREE.InstancedMesh(fg, this.flagMat, flags.length); flags.forEach((p, i) => { fm.setMatrixAt(i, M.makeRotationY(-0.6).setPosition(p[0], p[1], p[2])); fm.setColorAt(i, new THREE.Color(i % 4 < 2 ? 0x0c6fb8 : 0xd8481a)); }); fm.castShadow = true; fm.frustumCulled = false; scene.add(fm);
+
+    // crossed poles: the ski patrol's sign for a hole or crevasse
+    if (c.hz?.markers.length) {
+      const cane = (a) => tint(new THREE.CylinderGeometry(0.045, 0.045, 2.3, 8).translate(0, 0.9, 0).rotateZ(a), 1), tape = (a) => tint(new THREE.CylinderGeometry(0.054, 0.054, 0.36, 8).translate(0, 1.72, 0).rotateZ(a), 0.06);
+      const xg = merge([cane(0.42), cane(-0.42), tape(0.42), tape(-0.42)].map((g, i) => g.translate(i % 2 ? -0.38 : 0.38, 0, i % 2 ? 0.05 : -0.05)));
+      const xm = new THREE.InstancedMesh(xg, std({ color: 0xff5a10, vertexColors: true, roughness: 0.5, emissive: 0xff4a08, emissiveIntensity: map.lamps ? 0.12 : 0.3 }), c.hz.markers.length);
+      c.hz.markers.forEach(([x, s], i) => xm.setMatrixAt(i, M.makeRotationY((i % 5 - 2) * 0.08).setPosition(x, c.h(x, -s), -s))); xm.castShadow = xm.receiveShadow = true; xm.frustumCulled = false; scene.add(xm);
+    }
 
     // finish arch
     {
@@ -479,6 +516,7 @@ export class World {
   update(time, rider, cam) {
     this.U.uTime.value = time;
     this.updateLod(rider);
+    if (this.people && this.crowd) this.people.update(this.crowd, time, -rider.z, (x, z) => this.c.normalAt(x, z, 0.8));
     this.U.uFocus.value.set(rider.x, rider.z, 0, 0);
     // Shadow frustum follows the rider, snapped to whole texels so edges do not crawl.
     const f = this._f || (this._f = v3()); f.copy(rider).add(v3(0, 0, -this.q.shadowRange * 0.45));

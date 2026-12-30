@@ -69,3 +69,51 @@ export const MAPS = [
     grade_: { lift: [0.0, 0.006, 0.02], gain: [1.02, 1.0, 1.0], gamma: [1.0, 1.0, 1.03], shadows: [0.82, 0.98, 1.2], highs: [1.1, 1.0, 0.88], sat: 1.12, contrast: 1.08 },
   },
 ];
+
+// Survival courses: one life, back to the top after any crash. Each borrows the light and
+// weather of a cruise map. "sections" are [hazard, from, to, options]; see hazards.js.
+const [dawn, forest, glacier, night] = MAPS;
+const hard = (base, o) => ({ ...base, hard: true, kickers: [], rails: [], moguls: [], pipes: undefined, treeIn: 0, curve: 26, ...o });
+MAPS.push(
+  hard(dawn, {
+    id: 'rush', name: 'Rush Hour', place: 'Packed piste, first chair', blurb: 'Everyone in the valley is on this run. Skiers cut across, walkers stop dead, nobody looks uphill.',
+    seed: 23, length: 1500, grade: 0.36, width: 18, trees: 0.6, lakes: [{ s: 930, len: 100, w: 50 }],
+    sections: [
+      ['people', 110, 330, { ski: 4, stand: 2 }], ['rocks', 340, 450, { d: 0.65 }], ['people', 350, 450, { walk: 3 }],
+      ['ditches', 465, 590, { gap: 60, w: [5, 7], bridge: 0.5 }], ['people', 600, 860, { ski: 8, walk: 4, stand: 3 }], ['kicker', 690, 710, { h: 2.0 }],
+      ['people', 880, 980, { walk: 7 }], ['canyon', 1010, 1050, { w: 13, h: 2.5 }], ['logs', 1120, 1200, { gap: 46, wall: 0.5 }],
+      ['people', 1210, 1440, { ski: 9, walk: 5, stand: 2 }], ['holes', 1230, 1430, { cell: 15, d: 0.6 }], ['trees', 1220, 1440, { cell: 13, d: 0.6 }],
+    ],
+  }),
+  hard(forest, {
+    id: 'timber', name: 'Widowmaker Woods', place: 'Tight trees, fallen logs', blurb: 'The storm brought half the forest down across the run. Jump the logs, thread the rest.',
+    seed: 41, length: 1350, grade: 0.34, width: 17, treeH: 1.25, lakes: [{ s: 790, len: 90, w: 44 }],
+    sections: [
+      ['trees', 110, 260, { cell: 11, d: 0.6, clear: 3.4 }], ['logs', 190, 330, { gap: 52, wall: 0.2 }], ['rocks', 260, 350, { d: 0.4 }],
+      ['trees', 360, 560, { cell: 7.5, d: 0.85 }], ['people', 380, 540, { walk: 3 }], ['ditches', 575, 700, { gap: 56, w: [5, 6.5] }], ['trees', 590, 720, { d: 0.5 }],
+      ['people', 740, 850, { walk: 4, stand: 1 }], ['logs', 875, 1040, { gap: 44, wall: 0.6 }], ['trees', 880, 1060, { cell: 9, d: 0.7 }],
+      ['canyon', 1075, 1115, { w: 12, h: 2.3 }], ['trees', 1160, 1320, { cell: 6.8, d: 0.9, clear: 2.3 }], ['logs', 1215, 1300, { gap: 42, wall: 0.4 }],
+    ],
+  }),
+  hard(glacier, {
+    id: 'crevasse', name: 'Crevasse Field', place: 'Open cracks, bare ice', blurb: 'The glacier has split. Hit the gaps with speed or you are going in.',
+    seed: 83, length: 1500, grade: 0.42, width: 20, ice: 0.45, lakes: [{ s: 760, len: 110, w: 60 }],
+    sections: [
+      ['holes', 110, 240, { cell: 14, d: 0.6, clear: 3.2 }], ['ditches', 250, 440, { gap: 54, w: [5, 7], bridge: 0.3 }], ['rocks', 280, 440, { d: 0.45 }],
+      ['canyon', 470, 510, { w: 15, h: 2.8 }], ['rocks', 560, 690, { d: 0.8 }], ['people', 710, 820, { walk: 5, stand: 2 }],
+      ['holes', 840, 1010, { cell: 10, d: 0.9, clear: 1.7 }], ['people', 850, 1000, { walk: 2 }], ['ditches', 1025, 1200, { gap: 46, w: [5.5, 7.2] }],
+      ['rocks', 1040, 1200, { d: 0.5 }], ['canyon', 1235, 1275, { w: 17, h: 3.0 }], ['holes', 1345, 1460, { cell: 11, d: 0.9 }], ['rocks', 1330, 1460, { cell: 9, d: 0.5 }],
+    ],
+  }),
+  hard(night, {
+    id: 'blackout', name: 'Blackout', place: 'Everything, in the dark', blurb: 'Every hazard on the mountain, lit by a few lamps. The hardest run here.',
+    seed: 131, length: 1600, grade: 0.38, width: 17, trees: 0.6, pipes: [], lakes: [{ s: 1010, len: 90, w: 46 }],
+    sections: [
+      ['trees', 110, 230, { cell: 10, d: 0.65, clear: 3 }], ['logs', 170, 290, { gap: 50, wall: 0.3 }], ['ditches', 300, 420, { gap: 50, w: [5, 7] }], ['rocks', 300, 430, { d: 0.6 }],
+      ['people', 440, 620, { ski: 6, walk: 4, stand: 2 }], ['holes', 450, 620, { cell: 14, d: 0.6 }], ['canyon', 640, 680, { w: 15, h: 2.7 }],
+      ['trees', 735, 940, { cell: 7, d: 0.9, clear: 2.3 }], ['logs', 760, 940, { gap: 44, wall: 0.5 }], ['people', 960, 1060, { walk: 6 }],
+      ['ditches', 1080, 1230, { gap: 44, w: [5.5, 7.2] }], ['trees', 1090, 1230, { cell: 10, d: 0.6 }], ['holes', 1240, 1390, { cell: 10.5, d: 0.9 }], ['people', 1240, 1390, { walk: 4 }],
+      ['canyon', 1405, 1445, { w: 16, h: 2.9 }], ['rocks', 1500, 1575, { cell: 6.5, d: 0.85 }],
+    ],
+  }),
+);

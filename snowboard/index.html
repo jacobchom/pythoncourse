@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fall Line</title>
-<meta name="claude:search" content="Fall Line is a realistic 3D snowboarding game in the browser. Pick one of four mountains, carve downhill at speed, hit kickers and rails, and land spins, flips and grabs for points. It has a view from behind, a first-person view that moves with the rider's head, and a front view. Similar to freeride snowboard video games.">
+<meta name="claude:search" content="Fall Line is a realistic 3D snowboarding game in the browser. Pick one of four free-ride mountains or four one-life survival courses full of trees, rocks, fallen logs, crevasses and moving skiers, carve downhill at speed, hit kickers and rails, and land spins, flips and grabs for points. It has a view from behind, a first-person view that moves with the rider's head, and a front view. Similar to freeride snowboard video games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
@@ -14,6 +14,7 @@
 
 <section id="menu" aria-label="Choose a run">
   <header><h1>Fall Line</h1><p id="blurb"></p></header>
+  <div class="views sets" role="group" aria-label="Kind of run"><button data-set="cruise">Free ride</button><button data-set="hard">One life</button></div>
   <div id="maps" role="radiogroup" aria-label="Mountain"></div>
   <footer>
     <button id="play" class="go">Drop in</button>
@@ -28,9 +29,9 @@
 
 <div id="hud" aria-hidden="true">
   <div class="sp"><span id="speed">0</span><small>km/h</small><i><b id="charge"></b></i></div>
-  <div class="tm"><span id="time">0:00.0</span></div>
+  <div class="tm"><span id="time">0:00.0</span><small id="tries"></small></div>
   <div class="sc"><span id="score">0</span><em id="combo"></em><i><b id="comboBar"></b></i></div>
-  <div class="line"><b id="prog"></b></div>
+  <div class="line"><u id="bestMark" hidden></u><b id="prog"></b></div>
   <div id="viewName"></div><div id="air"></div><div id="ready"></div>
   <div id="trick"><strong id="trickName"></strong><span id="trickPts"></span></div>
   <p id="hint"><span><kbd>A</kbd><kbd>D</kbd> carve, spin</span><span><kbd>W</kbd> tuck, front flip</span><span><kbd>S</kbd> brake, back flip</span><span><kbd>Space</kbd> hold, release to jump</span><span><kbd>Q</kbd><kbd>E</kbd><kbd>F</kbd><kbd>Z</kbd><kbd>X</kbd> grabs</span><span><kbd>C</kbd> camera</span></p>
@@ -40,7 +41,7 @@
 <div id="touch"><div id="stick"></div><div class="btns"><button data-t="view">View</button><button data-t="grab">Grab</button><button data-t="jump">Jump</button></div></div>
 
 <section id="pause" class="panel" aria-label="Paused"><h2>Paused</h2>
-  <dl class="keys"><div><dt>Carve / spin in the air</dt><dd>A D or ← →</dd></div><div><dt>Tuck / front flip</dt><dd>W or ↑</dd></div><div><dt>Brake / back flip</dt><dd>S or ↓</dd></div><div><dt>Jump (hold to load)</dt><dd>Space</dd></div><div><dt>Indy, melon, method, nose, tail</dt><dd>Q E F Z X</dd></div><div><dt>Camera</dt><dd>C or 1 2 3</dd></div><div><dt>Back on the piste</dt><dd>R</dd></div></dl>
+  <dl class="keys"><div><dt>Carve / spin in the air</dt><dd>A D or ← →</dd></div><div><dt>Tuck / front flip</dt><dd>W or ↑</dd></div><div><dt>Brake / back flip</dt><dd>S or ↓</dd></div><div><dt>Jump (hold to load)</dt><dd>Space</dd></div><div><dt>Indy, melon, method, nose, tail</dt><dd>Q E F Z X</dd></div><div><dt>Camera</dt><dd>C or 1 2 3</dd></div><div><dt>Back on the piste (one life: start over)</dt><dd>R</dd></div></dl>
   <div class="row"><button id="resume" class="go">Resume</button><button data-act="retry">Restart</button><button data-act="menu">Change run</button></div></section>
 <section id="finish" class="panel" aria-label="Run complete"><h2 id="fTitle"></h2><dl id="fStats"></dl>
   <div class="row"><button class="go" data-act="retry">Ride again</button><button data-act="menu">Change run</button></div></section>

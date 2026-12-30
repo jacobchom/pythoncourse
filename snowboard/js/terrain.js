@@ -1,6 +1,7 @@
 // Course heightfield: generation, baked lighting data and sampling. No rendering here,
 // so physics and tests can run it without a GPU. The run goes towards -Z; s = -z.
 import { makeNoise, rng, sat, smooth, lerp, clamp } from './noise.js';
+import { plan, dig } from './hazards.js';
 
 export const W = 512;          // width of the detailed strip, metres (1 m grid)
 export const S0 = -120;        // first row, uphill of the start gate
@@ -15,6 +16,9 @@ export class Course {
     this.buildProfile();
     this.lakes = map.lakes.map((l) => ({ ...l, x: this.cx(l.s), y: this.base(l.s) - 0.15 }));
     this.kickers = map.kickers.map((k) => ({ ...k, wx: this.cx(k.s) + k.x }));
+    this.s0 = S0;
+    this.hz = map.hard ? plan(this) : null;
+    if (this.hz) this.kickers.push(...this.hz.kickers);
   }
 
   // Elevation along the fall line, integrated from a varying gradient that goes flat on lakes.
@@ -47,6 +51,12 @@ export class Course {
   cx(s) {
     const c = this.map.curve, r = this.map.seed;
     return smooth(20, 260, s) * c * (Math.sin(s / 118 + r) * 0.62 + Math.sin(s / 61 + r * 2.7) * 0.3) * (1 - 0.7 * smooth(this.map.length - 200, this.map.length, s));
+  }
+
+  // The way down that survival hazards leave open.
+  line(s) {
+    const r = this.map.seed;
+    return this.cx(s) + smooth(30, 140, s) * this.half(s) * 0.62 * (0.62 * Math.sin(s / 43 + r) + 0.38 * Math.sin(s / 26 + r * 1.9));
   }
 
   half(s) { return this.map.width * (1 + 0.28 * this.n.noise(s / 95, 41)); }
@@ -129,6 +139,7 @@ export class Course {
       for (let i = 0; i < cols; i++) H[j * cols + i] = this.height(i - cols / 2, j + S0);
       if (j % 220 === 219) yield 0.45 * (j / rows);
     }
+    if (this.hz) dig(this);
     this.features();
     yield 0.5;
 
@@ -170,6 +181,7 @@ export class Course {
         const steep = 1 - inv;
         mask[q * 4 + 3] = 255 * sat(smooth(0.13, 0.32, steep + 0.16 * n.fbm(x / 22, s / 22, 3)) * smooth(6, 24, e) * (0.35 + map.rocks) + 0);
         mask[q * 4 + 2] = 255;
+        if (this.cut?.[q] > 0) { const k = sat(this.cut[q] / 2.6); surf[q * 4 + 2] *= 1 - 0.88 * k; mask[q * 4] *= 1 - k; }
         let vis = 1;
         for (let t = 2; t < 260; t *= 1.22) {
           const X = i + ux * t, Y = j + us * t;
@@ -217,6 +229,7 @@ export class Course {
     const { map, n } = this, r = rng(map.seed * 7 + 1);
     this.trees = []; this.rocks = []; this.lamps = [];
     const blocked = (x, s, m) => {
+      if (this.hz?.pits.some((p) => Math.abs(s - p.s) < p.reach + 2 && x > p.x0 && x < p.x1 && p.inside(x, s) > -1.2)) return true;
       for (const l of this.lakes) if (this.lakeR(l, x, s) < 1.15) return true;
       for (const k of this.kickers) if (Math.abs(x - k.wx) < k.w / 2 + m && s > k.s - 45 && s < k.s + 75) return true;
       for (const k of this.rails) if (Math.abs(x - k.x) < 5 && s > k.s0 - 40 && s < k.s1 + 40) return true;
@@ -244,17 +257,25 @@ export class Course {
       const x = this.cx(s) + side * (this.half(s) + 2.5 + (map.pipes.some((p) => s > p[0] && s < p[1]) ? 4 : 0));
       this.lamps.push({ x, s, y: this.h(x, -s), side });
     }
+    if (this.hz) {
+      for (const t of this.hz.trees) this.trees.push({ ...t, y: this.h(t.x, -t.s), rot: r() * 6.283, v: Math.floor(r() * 3), tilt: (r() - 0.5) * 0.09 });
+      for (const t of this.hz.rocks) this.rocks.push({ ...t, y: this.h(t.x, -t.s), rot: r() * 6.283, v: Math.floor(r() * 3), sq: lerp(0.6, 1, r()) });
+      this.logs = this.hz.logs.map((l) => { // rest each trunk on the snow at both ends
+        const dx = Math.cos(l.yaw) * l.len / 2, ds = -Math.sin(l.yaw) * l.len / 2, a = this.h(l.x - dx, -(l.s - ds)), b = this.h(l.x + dx, -(l.s + ds));
+        const mid = this.h(l.x, -l.s); return { ...l, dx, ds, ya: a, yb: b, y: Math.max((a + b) / 2, mid) + l.r * 0.72 };
+      });
+    }
     // Spatial hash for collisions.
     this.grid = new Map();
-    const add = (o, rad) => {
-      const c = { x: o.x, z: -o.s, y: o.y, r: rad, h: o.h || o.r * 1.1 };
+    const add = (o, rad, what) => {
+      const c = { x: o.x, z: -o.s, y: o.y, r: rad, h: o.h || o.r * 1.1, what };
       const key = Math.floor(c.x / 8) + ',' + Math.floor(c.z / 8);
       if (!this.grid.has(key)) this.grid.set(key, []);
       this.grid.get(key).push(c);
     };
-    this.trees.forEach((t) => add(t, 0.18 + t.h * 0.018));
-    this.rocks.forEach((t) => add(t, t.r * 0.72));
-    this.lamps.forEach((t) => add({ ...t, h: 9 }, 0.2));
+    this.trees.forEach((t) => add(t, 0.18 + t.h * 0.018, 'Hit a tree'));
+    this.rocks.forEach((t) => add(t, t.r * 0.72, 'Hit a rock'));
+    this.lamps.forEach((t) => add({ ...t, h: 9 }, 0.2, 'Hit a lamp post'));
   }
 
   obstacles(x, z) {
@@ -280,6 +301,13 @@ export class Course {
     const l = 1 / Math.hypot(gx, 1, gz);
     out[0] = -gx * l; out[1] = l; out[2] = -gz * l;
     return out;
+  }
+
+  // Depth of a dug pit at this point (0 on open snow).
+  cutAt(x, z) {
+    if (!this.cut) return 0;
+    const { cols, rows, cut } = this, X = clamp(x + cols / 2, 0, cols - 1.001), Y = clamp(-z - S0, 0, rows - 1.001), i = X | 0, j = Y | 0, u = X - i, v = Y - j, q = j * cols + i;
+    return (cut[q] * (1 - u) + cut[q + 1] * u) * (1 - v) + (cut[q + cols] * (1 - u) + cut[q + cols + 1] * u) * v;
   }
 
   // Surface under the board: 0..1 weights.

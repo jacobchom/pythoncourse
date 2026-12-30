@@ -1,14 +1,15 @@
 // Rider simulation: edge grip, carving, jumps, spins, flips, grabs, grinds, crashes and scoring.
 import { clamp, sat, lerp, damp, wrapPi } from './noise.js';
+import { Crowd } from './hazards.js';
 
 const G = 9.81, H = 1 / 120, TAU = Math.PI * 2;
 export const GRABS = { indy: 'Indy', melon: 'Melon', method: 'Method', nose: 'Nose grab', tail: 'Tail grab' };
 
 export class Rider {
-  constructor(course) { this.c = course; this.reset(); }
+  constructor(course) { this.c = course; this.crowd = new Crowd(course); this.hard = !!course.map.hard; this.reset(); }
 
   reset() {
-    const c = this.c;
+    const c = this.c; this.crowd.reset(); this.failed = false; this.far = 0;
     this.x = c.cx(0); this.z = 0; this.y = c.h(this.x, 0);
     this.vx = 0; this.vy = 0; this.vz = -3;
     this.yaw = Math.PI / 2;      // board nose is local +X, so PI/2 points it down the hill (-Z)
@@ -33,7 +34,7 @@ export class Rider {
   emit(type, data = {}) { this.events.push({ type, ...data }); }
 
   update(dt, input) {
-    this.acc += Math.min(dt, 0.1);
+    this.acc += Math.min(dt, 0.1); this.crowd.update(Math.min(dt, 0.1), this.s);
     while (this.acc >= H) { this.acc -= H; this.step(H, input); }
   }
 
@@ -53,6 +54,7 @@ export class Rider {
     else if (this.mode === 'air') this.airStep(dt, inp);
     else this.groundStep(dt, inp);
     if (this.mode !== 'crash') this.collide();
+    if (this.mode !== 'crash') this.far = Math.max(this.far, this.s);
     this.x = clamp(this.x, -246, 246);
     this.top = Math.max(this.top, this.speed);
     if (this.mode !== 'done' && this.s > this.c.map.length && this.mode === 'ground') { this.mode = 'done'; this.emit('finish'); }
@@ -274,10 +276,26 @@ export class Rider {
   }
 
   collide() {
-    for (const o of this.c.obstacles(this.x, this.z)) {
+    const c = this.c, hot = this.speed > (this.hard ? 2.6 : 5.5) && this.mode !== 'done';
+    if (this.hard && this.mode !== 'done') {
+      const cut = c.cutAt(this.x, this.z);
+      if (cut > 0.5 && this.y < c.h(this.x, this.z) + cut - 0.45) { this.vx *= 0.35; this.vz *= 0.35; return this.crash('Fell in'); }
+      for (const l of c.logs) {
+        if (Math.abs(l.s - this.s) > 6 || this.y > l.y + l.r + 0.04) continue;
+        const px = this.x - l.x, ps = this.s - l.s, h2 = l.dx * l.dx + l.ds * l.ds, t = clamp((px * l.dx + ps * l.ds) / h2, -1, 1);
+        const ex = px - l.dx * t, es = ps - l.ds * t, d = Math.hypot(ex, es);
+        if (d < l.r + 0.22) { if (hot) return this.crash('Hit a log', ex / (d || 1), -es / (d || 1)); const k = (l.r + 0.22 - d) / (d || 1); this.x += ex * k; this.z -= es * k; this.vx *= 0.5; this.vz *= 0.5; }
+      }
+      for (const p of this.crowd.list) {
+        const dx = this.x - p.x, dz = this.z + p.s, d = Math.hypot(dx, dz);
+        if (p.hit || d > 0.72 || this.y > p.y + 1.7) continue;
+        p.hit = true; p.vx = this.vx * 0.35; p.vs = -this.vz * 0.35; return this.crash('Hit someone', dx / (d || 1), dz / (d || 1));
+      }
+    }
+    for (const o of c.obstacles(this.x, this.z)) {
       const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz);
       if (d > o.r + 0.28 || this.y > o.y + o.h) continue;
-      if (this.speed > 5.5 && this.mode !== 'done') return this.crash('Hit something solid', dx / (d || 1), dz / (d || 1));
+      if (hot) return this.crash(o.what || 'Hit something solid', dx / (d || 1), dz / (d || 1));
       const k = (o.r + 0.28 - d) / (d || 1); this.x += dx * k; this.z += dz * k;
       this.vx *= 0.6; this.vz *= 0.6;
     }
@@ -306,6 +324,8 @@ export class Rider {
     }
     this.flip += this.crashSpin * dt; this.yaw += this.crashSpin * 0.35 * dt;
     this.grabMix = damp(this.grabMix, 0, 8, dt);
+    // Survival courses give one life: the run is over and the next attempt starts at the top.
+    if (this.hard) { if (this.crashT > 1.7 && !this.failed) { this.failed = true; this.emit('fail'); } return; }
     if (this.crashT > 2.3) this.recover();
   }
 
