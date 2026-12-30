@@ -41,14 +41,14 @@ One shared "air" field that follows the bird. Each downstroke pushes a pulse dow
 - Fur and feathers ruffle in the airflow; fish are wet, shine and drip.
 - Eating on the ground: wings half spread over the catch, head down to tear, looking up between bites.
 
-## 4. A living bird
+## 4. A living bird  [x] built (src/alive.js)
 - Wings: the wrist leads, feathers separate on the downstroke and close on the upstroke, tips bend up under load, coverts lift at slow speed just before a stall, the thumb feathers open on landing.
 - Head stays level and steady while the body rolls, with small quick turns towards sound and movement. The third eyelid sweeps across, pupils react to light.
 - Body feathers ripple with airspeed, puff up in cold, slick down in a dive. Wet feathers darken and clump; the bird shakes itself dry with a spray of drops.
 - Each species moves like itself: falcon quick and stiff, eagle slow with spread fingers, owl deep and silent, osprey with bent wrists.
 - Landing: body upright, wings braking, legs reaching, a small hop to balance. On the ground: preening, stretching, shifting weight.
 
-## 5. A world that notices you
+## 5. A world that notices you  [x] built (src/notice.js)
 - Small birds flush and flocks turn like one body; rabbits freeze, then bolt; deer lift their heads; insects go quiet, then start again.
 - Animals leave tracks in sand and snow, and so does the bird. Tracks fade with wind.
 - Fallen leaves, seeds and insects drift in the light. Fish shapes turn under clear water.
