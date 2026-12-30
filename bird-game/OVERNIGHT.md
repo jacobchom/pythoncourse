@@ -742,3 +742,8 @@ Each line: what round one showed as fakest, then what round two showed after the
 - FPV turning now has momentum, comes only from airflow, and is limited by lift: slow flight goes soft, hard pulls stall, a vertical climb ends in a tail slide, upside down it falls. Without flapping it never gained energy against the air in 168 random half seconds (tools/fpvsim.js).
 - J no longer changes the camera. Views: chase (level, through a whole loop at most 9 degrees a frame in the test browser), bird's eye, and Rolling (the old FPV camera). G steps through them.
 - Fixed: the Ultra camera lean was still acting in FPV, because the v194 fix had gone into a generated block. All release checks pass. Feel, gamepad and touch untested.
+
+### v197 (wallpaper is now a film of the flight), live
+- K no longer records the screen. It notes the flight, then replays it from outside with cinematic cameras (six kinds of shot, a new one about every 4 seconds, slow motion around a catch) and records that. The end fades into the start. Filming takes as long as the flight and can be cancelled.
+- Checked by looking at frames of the saved files: Green isle and Red canyon on Lite, Green isle on Ultra, falcon and eagle, plus an owl walking. Last frame against first 1.8 to 2.4, unrelated frames 48 to 66. Cancelling puts the bird and scene back exactly.
+- All release checks pass. Weak spots: a tower or roof can still cross the shot in the village, and the wide shot shows a small bird. Untested: real speed, a real save on claude.ai, a hidden tab during filming, phones, other players in the shot.
