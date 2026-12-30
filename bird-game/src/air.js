@@ -39,7 +39,7 @@ function buildLoose() {
     fragmentShader: FOG_GLSL + `uniform vec3 uSky, uSun, uFogC2, uSD; uniform float uFD, uT; varying vec2 vU; varying vec4 vC; varying float vK, vR, vG; varying vec3 vRay;
       void main(){ float r = length(vU), a = 0.; vec3 L = uSky * .85 + uSun * .75, c = vC.rgb; float fw = pow(max(dot(normalize(vRay), uSD), 0.), 5.);
         if (r > 1.) discard;
-        if (vK < .5) { float n = csNoise(vU * 1.7 + vR * 40.) * .6 + csNoise(vU * 4.3 + vR * 17.) * .4; a = smoothstep(.95, .25, r + (n - .5) * 1.5) * (.35 + .9 * n) * smoothstep(-.04, .22, vG); L = (uSky * .8 + uSun * (.5 + .45 * n + 1.5 * fw)) * (c.b > .9 ? 1.75 : 1.); }
+        if (vK < .5) { float n = csNoise(vU * 1.7 + vR * 40.) * .6 + csNoise(vU * 4.3 + vR * 17.) * .4; a = smoothstep(.95, .25, r + (n - .5) * 1.5) * (.35 + .9 * n) * smoothstep(-.04, .22, vG); L = (uSky * .8 + uSun * (.5 + .45 * n + 1.5 * fw)) * (c.b > .9 ? 1.75 : 1.); L = mix(vec3(dot(L, vec3(.3, .55, .15))), L, .55); }
         else if (vK < 1.5) { a = smoothstep(1., .5, r); L += uSun * fw; }
         else if (vK < 2.5) { a = smoothstep(1., .2, r); float tw = pow(.5 + .5 * sin(uT * (7. + vR * 9.) + vR * 80.), 9.); L += uSun * (tw * 5. + 2. * fw); }
         else if (vK < 3.5) { a = smoothstep(1., .35, r) * (.45 + .55 * smoothstep(.2, .9, r)); L = uSky * 1.1 + uSun * (.35 + 2.4 * fw + 2.2 * smoothstep(.35, .0, length(vU - vec2(-.3, .35)))); }
