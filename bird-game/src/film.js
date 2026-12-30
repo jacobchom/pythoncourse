@@ -1,5 +1,5 @@
-// ================================================================ LIGHT AND SURFACES: procedural noise, normal and roughness maps, HDR sky, and High's shading passes (corners, water mirror, sunbeams, motion blur, colour grade)
-// Fast, Lite and Luca use none of it. Medium has the maps and the sky; High adds the passes; Ultra has its own fuller corner shading, sunbeams and clouds, and shares the rest.
+// ================================================================ LIGHT AND SURFACES: procedural noise, normal and roughness maps, HDR sky, motion blur and colour grade
+// All of it is for Ultra. The other levels keep the plain sky light, plain surfaces and the simple grade.
 const FILM_OK = !LITE && renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
 const FILM_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const film = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), on: false, prev: new THREE.Matrix4(), cur: new THREE.Matrix4(), pos: new THREE.Vector3(), t: 0, cut: true, kc: false };
@@ -26,7 +26,7 @@ function bakeSurf() {
       if (uL == 6) { float a = fb(u, vec2(6.), 1.), d = fb(u, vec2(60.), 3.); vec3 c = cel(u, 26., 5.); float p = smoothstep(.2, .06, c.x) * step(.75, c.z); ro = .56 + .3 * a; return a * .4 + d * .35 - p * .3 + .25; } // fired clay and slate
       float w = .04 * fb(u, vec2(4.), 3.), r = rg(u + vec2(w, 0.), vec2(9., 2.), 1.), g = fb(u, vec2(50., 24.), 4.); ro = .97 - .14 * r; return r * .72 + g * .24; } // bark: ridges up the trunk
     void main(){ float e = 1. / ${S}.; float h = H(vUv), r = ro, k = uL == 3 ? 5. : uL == 2 ? 11. : uL == 7 ? 12. : uL == 5 ? 5. : 8.; vec2 g = vec2(H(vUv + vec2(e, 0.)) - H(vUv - vec2(e, 0.)), H(vUv + vec2(0., e)) - H(vUv - vec2(0., e))) * k; vec3 n = normalize(vec3(-g, 1.)); gl_FragColor = vec4(n.xy * .5 + .5, clamp(r, 0., 1.), clamp(h, 0., 1.)); }` });
-  const old = renderer.getRenderTarget(); film.quad.material = m; for (let i = 0; i < N; i++) { m.uniforms.uL.value = i; m.uniformsNeedUpdate = true; if (i === N - 1) t.generateMipmaps = true; renderer.setRenderTarget(rt, i); renderer.render(film.scene, film.cam); } renderer.setRenderTarget(old); m.dispose(); SURF_U.uSurfT.value = t;
+  const old = renderer.getRenderTarget(); film.quad.material = m; for (let i = 0; i < N; i++) { m.uniforms.uL.value = i; m.uniformsNeedUpdate = true; renderer.setRenderTarget(rt, i); renderer.render(film.scene, film.cam); } renderer.setRenderTarget(old); m.dispose(); { const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); renderer.state.unbindTexture(); } SURF_U.uSurfT.value = t; // the engine only makes the smaller sizes for flat pictures, so ask the card directly
 }
 // ---------------------------------------------------------------- HDR sky: the whole sky, sun, clouds and the ground's bounce as one 360 degree picture with real brightness (the sun is hundreds of times brighter than the blue).
 // Taken again whenever the time of day changes, so everything is lit by and mirrors the sky that is really there
@@ -41,45 +41,6 @@ function bakeHDRI() {
     HDRI.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...su, uGnd: HDRI.gnd }, vertexShader: FILM_VERT, fragmentShader: src }); }
   const g = typeof B === 'undefined' ? null : { island: [0.09, 0.125, 0.045], desert: [0.42, 0.24, 0.13], arctic: [0.42, 0.45, 0.5], tropics: [0.09, 0.14, 0.07] }[settings.biome]; if (g) HDRI.gnd.value.setRGB(...g);
   const old = renderer.getRenderTarget(); film.quad.material = HDRI.m; renderer.setRenderTarget(HDRI.rt); renderer.render(film.scene, film.cam); renderer.setRenderTarget(old); return HDRI.rt.texture;
-}
-// ---------------------------------------------------------------- High's passes over the finished picture
-const filmOn = () => FILM_OK && qual.level === 0 && !qual.ultra;
-const FPX = { ready: false };
-function buildFilm() {
-  FPX.ready = true; const V = vcU();
-  FPX.u = { tDepth: V.tDepth, tCol: { value: null }, uInvP: V.uInvP, uP: { value: new THREE.Matrix4() }, uAsp: { value: 1 } };
-  // soft shade where surfaces meet: how much of the half-sphere above each point is blocked by what the picture shows round it, plus the colour that bounces across
-  FPX.ao = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: FPX.u, vertexShader: FS_VERT, fragmentShader: `precision highp float; uniform sampler2D tDepth, tCol; uniform mat4 uInvP, uP; uniform float uAsp; varying vec2 vUv;
-    vec3 P(vec2 u){ vec4 v = uInvP * vec4(u * 2. - 1., texture2D(tDepth, u).r * 2. - 1., 1.); return v.xyz / v.w; }
-    void main(){ float z = texture2D(tDepth, vUv).r; if (z >= 1.) { gl_FragColor = vec4(1., 1., 1., 60000.); return; } vec3 p = P(vUv); float d = length(p); if (d > 1400.) { gl_FragColor = vec4(1., 1., 1., d); return; }
-      vec2 px = 1.5 / vec2(textureSize(tDepth, 0)); vec3 a = P(vUv + vec2(px.x, 0.)) - p, b = p - P(vUv - vec2(px.x, 0.)), c = P(vUv + vec2(0., px.y)) - p, e = p - P(vUv - vec2(0., px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(e.z) ? c : e));
-      vec2 g = mod(floor(gl_FragCoord.xy), 4.); float j = fract((g.x * 4. + g.y) * .618034 + g.x * .25), rot = j * 6.2832, r = clamp(d * .07, .6, 40.), ru = r * uP[1][1] * .5 / max(-p.z, .1), bias = .08 + d * .00005, occ = 0.; vec3 bo = vec3(0.);
-      for (int i = 0; i < 9; i++) { float f = (float(i) + .5 + (j - .5) * .8) / 9., an = float(i) * 2.39996 + rot; vec2 u = vUv + vec2(cos(an) / uAsp, sin(an)) * ru * f * f * 1.6 + vec2(cos(an), sin(an)) * px * .7; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) continue;
-        vec3 v = P(u) - p; float l = length(v), k = max(dot(n, v) / max(l, 1e-4) - bias, 0.) * smoothstep(2.6 * r, .6 * r, l); occ += k; bo += min(texture2D(tCol, u).rgb, vec3(2.)) * k; }
-      occ /= 9.; bo /= 9.; float ao = pow(clamp(1. - occ * 2.3, .1, 1.), 1.35); vec3 col = texture2D(tCol, vUv).rgb; float lum = dot(col, vec3(.25, .6, .15)); // sunlit ground keeps most of its light: only light from the sky is blocked
-      vec3 k = vec3(mix(ao, 1., .3 * smoothstep(.3, 1.2, lum))) + bo * .9 / max(lum, .06) * (1. - ao) * .6; gl_FragColor = vec4(mix(vec3(1.), min(k, vec3(1.3)), 1. - smoothstep(350., 1300., d)), d); }` });
-  FPX.bu = { tC: { value: null }, uPx: { value: new THREE.Vector2() }, uKd: { value: 1 } }; FPX.blur = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: FPX.bu, vertexShader: FS_VERT, fragmentShader: LG_BLUR });
-  FPX.cu = { tC: { value: null }, tDepth: V.tDepth, uInvP: V.uInvP, uPx: FPX.bu.uPx }; FPX.comp = new THREE.ShaderMaterial({ ...LG_MUL, uniforms: FPX.cu, vertexShader: FS_VERT, fragmentShader: LG_COMP });
-  // volumetric light: the haze between you and everything is lit where the sun gets through the drifting clouds, and beams stream past ridges and trees that stand against the sun
-  FPX.su = { tDepth: V.tDepth, tCol: FPX.u.tCol, uInvP: V.uInvP, uCamW: V.uCamW, uCam: V.uCam, uSunD: { value: sunDir }, uCS: CS_U.uCS, uTShadow: TS_U.uTShadow, uSunUv: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color() }, uAsp: FPX.u.uAsp, uAir: { value: 0 }, uBri: { value: 1 } };
-  FPX.beam = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: FPX.su, vertexShader: FS_VERT, fragmentShader: `precision highp float; uniform sampler2D tDepth, tCol, uTShadow; uniform mat4 uInvP, uCamW; uniform vec3 uCam, uSunUv, uCol, uSunD; uniform float uAsp, uAir, uBri; varying vec2 vUv; ${CSH_GLSL}
-    void main(){ float z = texture2D(tDepth, vUv).r; vec4 v = uInvP * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 rd = mat3(uCamW) * (v.xyz / v.w); float far = z >= 1. ? 7000. : min(length(rd), 7000.); rd = normalize(rd); float cs = dot(rd, uSunD); vec2 g = mod(floor(gl_FragCoord.xy), 4.); float j = fract((g.x * 4. + g.y) * .618034 + g.x * .25) + .03;
-      float s = 0.; if (uSunUv.z > 0.) { vec2 to = uSunUv.xy - vUv; float l = length(to * vec2(uAsp, 1.)); to *= min(1., .7 / max(l, 1e-3)); float w = 0.; for (int i = 0; i < 18; i++) { float f = (float(i) + j) / 18.; vec2 u = vUv + to * f; float in1 = step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.), o = in1 > .5 ? step(1., texture2D(tDepth, u).r) * smoothstep(.5, 1.3, dot(texture2D(tCol, u).rgb, vec3(.33)) * uBri) : .3, k = .35 + f; s += o * k; w += k; } s = pow(s / w, 1.6) * uSunUv.z * exp(-l * 1.8) * (.42 + .5 * smoothstep(.45, .1, uSunD.y)); if (z >= 1.) s *= .3; }
-      float b = 0.; if (uAir > .00001) { float t = 25., T = 1.; for (int i = 0; i < 12; i++) { float dt = 60. + t * .5, tm = t + dt * j; if (tm > far) break; vec3 p = uCam + rd * tm; if (p.y > 900. && rd.y > 0.) break; float at = exp(-dt * uAir * exp(-max(p.y, 0.) / 600.)), sh = csh(p.xz + uSunD.xz / max(uSunD.y, .16) * -max(p.y, 0.)); sh = max(sh, step(max(abs(p.x), abs(p.z)), ${HALF.toFixed(1)}) * texture2D(uTShadow, (p.xz + ${HALF.toFixed(1)}) / ${WORLD.toFixed(1)}).r * smoothstep(90., 10., p.y)); b += T * (1. - at) * (.8 - .8 * sh); T *= at; t += dt; } b *= .14 + 1. * pow(max(cs, 0.), 4.) + 1.3 * pow(max(cs, 0.), 30.); }
-      gl_FragColor = vec4(uCol * (s + b), 1.); }` });
-  FPX.addU = { tC: { value: null } }; FPX.add = new THREE.ShaderMaterial({ ...LG_ADD, uniforms: FPX.addU, vertexShader: FS_VERT, fragmentShader: 'uniform sampler2D tC; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tC, vUv).rgb, 1.); }' });
-}
-function filmPasses() {
-  if (!FPX.ready) buildFilm(); const v = post.rt, w = Math.ceil(v.width / 2), h = Math.ceil(v.height / 2), T = { type: THREE.HalfFloatType, depthBuffer: false }, V = vcU(), ac = renderer.autoClear;
-  if (!FPX.a || FPX.a.width !== w || FPX.a.height !== h) { for (const k of ['a', 'b', 'c', 'd']) FPX[k]?.dispose(); FPX.a = new THREE.WebGLRenderTarget(w, h, { ...T, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); FPX.b = FPX.a.clone(); FPX.c = new THREE.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), T); FPX.d = FPX.c.clone(); }
-  camera.updateMatrixWorld(); V.tDepth.value = v.depthTexture; V.uInvP.value.copy(camera.projectionMatrixInverse); V.uCamW.value.copy(camera.matrixWorld); V.uCam.value.setFromMatrixPosition(camera.matrixWorld); V.uDens.value = scene.fog.density;
-  FPX.u.tCol.value = v.texture; FPX.u.uP.value.copy(camera.projectionMatrix); FPX.u.uAsp.value = w / h; renderer.autoClear = false;
-  FPX.bu.uPx.value.set(1 / w, 1 / h); FPX.bu.uKd.value = 1; pass(FPX.ao, FPX.a); FPX.bu.tC.value = FPX.a.texture; pass(FPX.blur, FPX.b); FPX.cu.tC.value = FPX.b.texture; pass(FPX.comp, v);
-  renderer.autoClear = ac; ultraReflect(); renderer.autoClear = false;
-  const s = FPX.su, o = wx.p.over, p = _p.copy(camera.position).addScaledVector(sunDir, 1000).project(camera), f = _filmV.set(0, 0, -1).transformDirection(camera.matrixWorld).dot(sunDir), k = (1 - smooth(0.4, 0.9, o)) * smooth(-0.02, 0.05, sunDir.y);
-  if (k > 0.01) { s.uSunUv.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, f > 0.15 ? smooth(0.15, 0.5, f) * k : 0); s.uAir.value = (0.00007 + scene.fog.density * 0.5) * k; s.uCol.value.copy(sun.color).multiplyScalar(sun.intensity * 0.3); s.uBri.value = renderer.toneMappingExposure;
-    FPX.bu.uPx.value.set(1 / FPX.c.width, 1 / FPX.c.height); FPX.bu.uKd.value = 0; pass(FPX.beam, FPX.c); FPX.bu.tC.value = FPX.c.texture; pass(FPX.blur, FPX.d); FPX.addU.tC.value = FPX.d.texture; pass(FPX.add, v); }
-  renderer.autoClear = ac; renderer.setRenderTarget(v);
 }
 const _filmV = new THREE.Vector3();
 // ---------------------------------------------------------------- motion blur: each bit of the picture is smeared along the path it really took since the last frame (from its distance and how the camera moved), so the ground streams by and the horizon stays sharp. Your bird stays sharp too
@@ -105,7 +66,7 @@ const GRADE_GLSL = `uniform vec3 uSh, uHi; uniform vec2 uSC;
 // ---------------------------------------------------------------- how the materials use the surface pictures, and light that sinks in and comes out again (subsurface scattering)
 const SURF_ON = FILM_OK ? SURF_GLSL : 'const float uSurf = 0.;\n';
 // buildings, bu and bv being metres across and down the face: turn, metres per picture, layer, normal strength
-const SURF_BLD = { tile: [0, 0.7, 6, 0.3], slate: [0, 0.8, 6, 0.35], thatch: [0, 1.1, 5, 0.5], plaster: [0, 1.7, 4, 0.42], adobe: [0, 1.9, 4, 0.6], boards: [0, 0.8, 5, 0.45], planks: [1, 0.8, 5, 0.45], wood: [0, 0.6, 5, 0.45], ashlar: [0, 1.6, 2, 0.4], drystone: [0, 1.1, 2, 0.45], stone: [0, 2.6, 2, 0.5] };
+const SURF_BLD = { tile: [0, 0.7, 6, 0.3], slate: [0, 0.8, 6, 0.35], thatch: [0, 1.1, 5, 0.5], plaster: [0, 1.7, 4, 0.7], adobe: [0, 1.9, 4, 0.6], boards: [0, 0.8, 5, 0.6], planks: [1, 0.8, 5, 0.45], wood: [0, 0.6, 5, 0.45], ashlar: [0, 1.6, 2, 0.4], drystone: [0, 1.1, 2, 0.45], stone: [0, 2.6, 2, 0.5] };
 const surfBld = kind => { const q = SURF_BLD[kind]; return !FILM_OK || !q ? '' : `if (uSurf > .5) { float sd = 1. - smoothstep(25., 90., length(vViewPosition)); if (sd > .01) { vec4 sf = texture(uSurfT, vec3(${q[0] ? 'vec2(bv, bu)' : 'vec2(bu, bv)'} / ${q[1].toFixed(2)}, ${q[2].toFixed(1)})); vec2 sn2 = (sf.rg * 2. - 1.) * ${q[3].toFixed(2)} * sd; ${q[0] ? 'sn2 = sn2.yx;' : ''}
         normal = normalize(normal + mat3(viewMatrix) * (al * sn2.x + dn * sn2.y)); roughnessFactor = mix(roughnessFactor, clamp(sf.b + ${q[2] === 6 ? '-.04' : '.04'}, .3, 1.), sd); diffuseColor.rgb *= mix(1., .78 + .4 * sf.a, sd * .8); } }`; };
 const surfGround = () => !FILM_OK ? '' : `if (uSurf > .5) { float sd = (1. - smoothstep(22., 75., length(vViewPosition))) * (1. - smoothstep(.3, .6, steep)); if (sd > .01) { float snw = smoothstep(.45, .65, min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b)); vec4 sf = texture(uSurfT, vec3(vTW.xz / 2.3, snw > .5 ? 3. : gw > .5 ? 0. : 1.)), s2 = texture(uSurfT, vec3(vTW.zx / 7.1, 3.)); vec2 g2 = ((sf.rg * 2. - 1.) + (s2.gr * 2. - 1.) * .4) * sd * (snw > .5 ? .35 : .42);
@@ -118,5 +79,5 @@ const surfBark = () => !FILM_OK ? '' : `if (uSurf > .5 && vLeaf < .5) { float sd
 // light sinks into skin, fur and snow: it creeps past the edge of the shade, tinted by what it went through, and thin edges glow when the sun is behind them
 const sssLight = (tint, wrap, thin, k = '1.') => LITE ? '' : `
       #if NUM_DIR_LIGHTS > 0
-      { vec3 sL = directionalLights[0].direction, sV = normalize(vViewPosition); float sw3 = dot(normal, sL), edge = smoothstep(-.55, .1, sw3) * (1. - smoothstep(.0, .55, sw3)), bk = pow(max(dot(-sV, sL), 0.), 4.) * pow(1. - abs(dot(normal, sV)), 2.); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * RECIPROCAL_PI * vec3(${tint}) * (edge * ${wrap} + bk * ${thin}) * ${k}; }
+      { vec3 sL = directionalLights[0].direction, sV = normalize(vViewPosition); float sw3 = dot(normal, sL), edge = smoothstep(-.55, .1, sw3) * (1. - smoothstep(.0, .55, sw3)), bk = pow(max(dot(-sV, sL), 0.), 4.) * pow(1. - abs(dot(normal, sV)), 2.); if (uSurf > .5) reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * RECIPROCAL_PI * vec3(${tint}) * (edge * ${wrap} + bk * ${thin}) * ${k}; }
       #endif`;
