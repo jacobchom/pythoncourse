@@ -678,3 +678,6 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 
 ### v186: Potato graphics level is now called Luca
 - Only the name on screen changed; the code and saved settings still say `potato`. Built from v185, so the lighter-match change above is still not live.
+
+### Not released: work in progress towards Ultra Unreal
+Free flight has no floating islands, arches or caves any more (Birdwatch keeps them); tested on all four maps. `src/film.js` (HDR sky, noise-made surface maps, motion blur, colour grade, High passes) loads and runs on Green isle at High with no shader errors, but its maps are not connected to any material, its pictures have not been compared and no release checks were run. The plan is in ULTRA_UNREAL.md and the prompt in ULTRA_GOAL.txt.

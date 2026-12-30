@@ -1,0 +1,28 @@
+/goal Make Ultra graphics feel unreal: a stranger watching should ask "is that real footage?" Read bird-game/ULTRA_UNREAL.md first. It is the full design and part of this goal: build every item in sections 0 to 7. Work only on Ultra; every other level must look and cost the same as v186.
+
+Go far beyond the basics. Make the visuals look better, then better again. The main idea: today the world ignores the bird. Make the world answer it, because that is what makes a place feel real.
+- Wings move air: each beat bends branches, tears off leaves, flattens grass, lifts sand and snow, ripples water. One shared air field drives it all.
+- Clouds are touchable: flying through leaves a swirling hole that slowly closes, with mist beading on feathers.
+- Caught animals hang the way they really do: gripped where talons really grip, with weight, joints that swing, fur that ruffles, struggling, then limp. The bird visibly works to carry them.
+- The bird is alive: steady head, bending feather tips, blinking, preening, shaking off water, each species moving like itself.
+- Animals notice you, leave tracks and react. Light, weather, camera and sound all match what is happening.
+
+How to work, for each section in order:
+1. Say in one line what you will build, and in two lines what really happens in nature (what moves first, how fast, how it settles).
+2. Build it from real quantities (airspeed, wingbeat, height, wind, wetness, load), not canned loops. Every movement has a cause, a delay, an overshoot and a settle.
+3. Film a strip of 6 to 8 frames in time order at normal play distance plus one close-up, on at least two maps. Look at them as a wildlife camera operator. Name the three fakest things, fix the worst, film again. Do at least two rounds and say what changed.
+4. Run the smallest useful tests, commit and push, tick it off in ULTRA_UNREAL.md, start the next section.
+After each two sections, run the full release checks and publish to the same artifact, so there is always a good version live. If a build fails its checks, do not publish it.
+
+Rules: flight physics, controls, hit areas, balance and online play stay the same. In Birdwatch, effects never hide a target, shot or warning. Ultra costs at most 1.6x v186 Ultra per frame on this machine and keeps its automatic step down to High. Real fps cannot be measured here: say so, never guess. No agents, no spending, no change to who can see the game, original work only, push only to the working branch.
+
+I will not be around, so choose the sensible option, note it and carry on. Do not end a turn by announcing the next step, offering to continue, listing decisions that block nothing, or reporting because a section is done: take the next step. If something fails after two real attempts, log it in OVERNIGHT.md, use the best simpler version and move on.
+
+Done when all of this is shown in the conversation:
+- every item in sections 0 to 7 is ticked, or logged with the two attempts that failed (at most 4 logged, and none from the five bullets above);
+- each section has its final frame strips, viewed, with what still looks fake written down honestly;
+- the bench table shows Ultra within 1.6x and the other levels within 5% of v186;
+- the release checks pass with no failures, and the final version is live with its hash matching the tested build;
+- git status is clean and pushed;
+- a final report of under 400 words gives what to try first, the three weakest spots and what I must test on my Mac.
+Or stop after 150 turns with an honest report of what is left.

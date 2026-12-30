@@ -2,6 +2,9 @@
 // Each is a density field on its own small grid (metres to the surface, negative inside rock). The mesh, collisions, lines of fire and
 // landing surfaces all read that one field, so what you see is what you hit. Ravines are cut into the ground itself (carveLand).
 const LAND = []; let landSpec = null;
+// Only matches have them. Free flight keeps plain, natural ground: LAND is empty there, so nothing is drawn and nothing can be hit, and plants grow where the rock would stand.
+// all: this map's landforms; tiles, obs: the plants and boulders on them; fill: plants of the open ground that make way for the rock
+const LANDB = { all: [], on: true, built: false, tiles: [], obs: [], fill: [] };
 const lH = (x, y, z) => { let q = Math.imul(x, 374761393) + Math.imul(y, 1103515245) + Math.imul(z, 668265263); q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967295; };
 function ln3(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); w *= w * (3 - 2 * w); const L = (a, b, t) => a + (b - a) * t;
   return L(L(L(lH(i, j, k), lH(i + 1, j, k), u), L(lH(i, j + 1, k), lH(i + 1, j + 1, k), u), v), L(L(lH(i, j, k + 1), lH(i + 1, j, k + 1), u), L(lH(i, j + 1, k + 1), lH(i + 1, j + 1, k + 1), u), v), w) * 2 - 1; }
@@ -204,7 +207,16 @@ function fineMesh(sp, mat, ink, G) {
 const ARENA_IN = 690, solidPlant = (geo, H) => geo === 'rock' ? H > 2.5 : H > 3;
 function arenaPlants(geo) { const t = LITE && LAND_BAKED[settings.biome].t[geo], o = []; if (!t) return o; const L = unpackN(t); let x = 0, z = 0; for (let i = 0; i + 4 < L.length; i += 5) { x += L[i]; z += L[i + 1]; const X = village.x + x / 32, Z = village.z + z / 32; o.push({ x: X, z: Z, h: terrainH(X, Z), H: L[i + 2] / 50, rot: L[i + 4] / 10, w: L[i + 3] / 100 }); } return o; }
 function shapeLand() { // the fields, before anything grows: plants keep out of the rock
-  FINE.on = 1; LAND.length = 0; _landM = {}; _landK = ''; const [ox, oz] = LAND_AT[settings.biome], T = p => [p[0] + ox, p[1] + oz, ...p.slice(2)]; for (const s of LANDS[settings.biome].at) { const S = { ...s }; for (const k of ['at', 'a', 'b']) if (S[k]) S[k] = T(S[k]).slice(0, 2); for (const k of ['tun', 'sky']) if (S[k]) S[k] = S[k].map(T); LAND.push(landBuildField(S)); }
+  FINE.on = 1; LAND.length = 0; LANDB.on = true; LANDB.built = false; LANDB.tiles = []; LANDB.obs = []; LANDB.fill = []; _landM = {}; _landK = ''; const [ox, oz] = LAND_AT[settings.biome], T = p => [p[0] + ox, p[1] + oz, ...p.slice(2)]; for (const s of LANDS[settings.biome].at) { const S = { ...s }; for (const k of ['at', 'a', 'b']) if (S[k]) S[k] = T(S[k]).slice(0, 2); for (const k of ['tun', 'sky']) if (S[k]) S[k] = S[k].map(T); LAND.push(landBuildField(S)); }
+  LANDB.all = LAND.slice();
+}
+function landShow(on) { // the landforms come with a match and go with it. Their meshes are only made the first time a match needs them
+  if (on === LANDB.on && (LANDB.built || !on)) return; LANDB.on = on; LAND.length = 0; if (on) LAND.push(...LANDB.all);
+  if (on && !LANDB.built) { LANDB.built = true; const n = treeTiles.length; obLog = LANDB.obs; try { buildLand(); } finally { obLog = null; } LANDB.tiles = treeTiles.slice(n); if (!building) try { primeShaders(); } catch (e) { /* they compile when first seen */ } }
+  else if (LANDB.built) { if (on) { treeTiles.push(...LANDB.tiles); for (const o of LANDB.obs) addObstacle(o); } else { const T = new Set(LANDB.tiles), O = new Set(LANDB.obs); treeTiles.splice(0, treeTiles.length, ...treeTiles.filter(t => !T.has(t))); for (const [k, l] of obstacles) if (l.some(o => O.has(o))) obstacles.set(k, l.filter(o => !O.has(o))); } }
+  if (!on) for (const L of LANDB.all) for (const m of [L.mesh, L.far, L.hang]) if (m) m.visible = false;
+  for (const f of LANDB.fill) { const o = f.i * 16; for (let a = 0; a < 16; a++) if (a < 12) f.e.M[o + a] = on ? f.M[a] * 1e-4 : f.M[a]; f.e.state = ''; if (f.o) { const k = Math.floor(f.o.x / OB_CELL) + ',' + Math.floor(f.o.z / OB_CELL), l = obstacles.get(k) || []; if (on) obstacles.set(k, l.filter(q => q !== f.o)); else addObstacle(f.o); } }
+  PF.wait = true; _tsX = 1e9; SKL.key = '';
 }
 const nearMouth = (L, x, z) => { if (!L.T) return false; const P = L.T, n = P.length - 1, ex = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]); return [a[0] + (a[0] - b[0]) / l * 45, a[1] + (a[1] - b[1]) / l * 45]; }, Q = [ex(P[0], P[1]), ...P, ex(P[n], P[n - 1])]; for (let i = 0; i <= n + 1; i++) { const [ax, az] = Q[i], bx = Q[i + 1][0] - ax, bz = Q[i + 1][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1); if (Math.hypot(x - ax - bx * t, z - az - bz * t) < 17) return true; } return false; };
 const onCut = (x, z) => landCut.size > 0 && landCut.has(Math.round((z - FINE.z0) / HSTEP) * (FH + 1) + Math.round((x - FINE.x0) / HSTEP)) && terrainNormal(x, z, _ln).y < 0.74; // nothing stands on a sheer wall
