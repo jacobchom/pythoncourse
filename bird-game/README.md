@@ -178,4 +178,8 @@ Only on the Ultra graphics level (`qual.ultra`); every other level is untouched.
 - `src/film.js`: sky as an HDR light source, surface normal and roughness maps made from noise, light through fur, snow and leaves, motion blur, colour grade.
 - `src/air.js`: one shared air field. Each downstroke sends a gust (`airPulse`) that plants, dust, snow, leaves and water all read, in shaders (`airBend`) and in script (`airAt`). It also keeps the wake that cuts holes in clouds.
 - `src/grip.js`: carried prey hangs from the talons. Every joint is a spring pulled by gravity, turns, wingbeats and airspeed; the body bends over the grip; snakes are ropes; the bird sinks, swings its legs and beats harder with the load.
+- `src/alive.js`: the bird itself. Steady head, blinking, wetness and shaking dry, feathers that ruffle and bend, a different character per species.
+- `src/notice.js`: small flocks that flush in a wave, butterflies, tracks in sand and snow, fish shapes under clear water. Looks only: nothing here can be hit or caught, and it never uses the seeded `rand()`.
+- `src/lens.js`: one pass in the final picture (`#define LENS`) for puddles, runoff, dawn mist, heat shimmer, slow focus and exposure and drops on the glass, plus the sprung camera (`lensCam`) and breath in the cold.
+- `src/sound.js`: wingbeats, leaves, grass, sand, water, wind in the ears, flocks and canyon echo, each driven by the same numbers as its picture.
 - Film it: `bash tools/film3.sh out.png 4 "name map tod scene frames dt bird"`; scenes are in `tools/strips.js`.

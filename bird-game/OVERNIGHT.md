@@ -686,3 +686,10 @@ Free flight has no floating islands, arches or caves any more (Birdwatch keeps t
 - New on Ultra: gusts from the wings, clouds that open and close, prey that hangs from the talons, plus the ten light and surface effects.
 - Live bug fixed on every level: carried prey was invisible (since v182), and shapes shared by several animals were left empty after loading (`sendAll` restored them in the wrong order), so pigeons and ducks lost their wings.
 - Merged Birdwatch armour taken out: it adds triangles on Luca. Kept in `wip/gear_merge.patch`.
+
+### v188 (Ultra: a living world, light, lens and sound), live
+- New: `alive.js`, `notice.js`, `lens.js`, `sound.js`. All seven sections of ULTRA_UNREAL.md are built; nothing had to be logged as failed.
+- 22 release checks passed. Whole-frame cost against v186 (tools/bench_v188.txt): Ultra 1.09 to 1.16 (1.15 at dawn with mist), High 1.00 to 1.02 (one reading of 1.069 on Green isle, 0.999 when repeated with more rounds), Lite 0.92 to 0.98, Luca 1.01 to 1.03. No textures pile up over map changes.
+- Fixed while filming: runoff aliased into ladder lines on steep banks; mist dithered into dots over water; breath looked like cotton balls.
+- Still looks fake: caught pigeon's body is stiff; caught rabbit laid on the ground looks hunched; snake skin lumpy; eagle's outer wing looks crumpled at the top of a slow upstroke and wing edges look sawtoothed close up; runoff barely shows on Red canyon's cliffs; far puddles have blocky edges; breath can't be seen against snow.
+- Not proven: real fps on Ultra, and how any of the new sounds actually sound (levels were only measured).

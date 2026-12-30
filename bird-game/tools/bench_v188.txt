@@ -1,0 +1,17 @@
+ultra island noon low old 1410 new 1549 ms  ratio 1.094 true/68/334 -> true/68/323
+high island noon low old 1099 new 1138 ms  ratio 1.069 false/45/333 -> false/45/316
+lite island noon low old 93 new 89 ms  ratio 0.916 false/42/274 -> false/39/261
+potato island noon low old 46 new 47 ms  ratio 1.027 false/28/177 -> false/28/164
+ultra desert noon low old 2090 new 2164 ms  ratio 1.126 true/60/343 -> true/62/328
+high desert noon low old 1708 new 1852 ms  ratio 1.005 false/43/342 -> false/43/322
+lite desert noon low old 113 new 109 ms  ratio 0.977 false/36/261 -> false/33/242
+potato desert noon low old 56 new 57 ms  ratio 1.007 false/29/166 -> false/29/149
+ultra arctic noon low old 1611 new 1722 ms  ratio 1.117 true/56/310 -> true/58/297
+high arctic noon low old 1485 new 1431 ms  ratio 1.019 false/36/309 -> false/36/292
+lite arctic noon low old 89 new 93 ms  ratio 0.961 false/42/240 -> false/39/223
+potato arctic noon low old 51 new 54 ms  ratio 1.031 false/32/156 -> false/32/140
+ultra tropics noon low old 2253 new 2231 ms  ratio 1.160 true/86/345 -> true/88/323
+high tropics noon low old 1773 new 1731 ms  ratio 1.000 false/51/337 -> false/51/315
+lite tropics noon low old 109 new 106 ms  ratio 0.938 false/48/319 -> false/45/299
+potato tropics noon low old 55 new 57 ms  ratio 1.005 false/29/193 -> false/29/172
+DONE
