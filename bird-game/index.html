@@ -3699,7 +3699,7 @@ function printAdd(k, x, z, yaw, size, a, life, lz = 1) {
 }
 function stepPrints(dt) { const A = PR.mesh.geometry.attributes.aK, a = A.array; let any = false; for (let i = 0; i < PRINT_N; i++) { const q = PR.L[i], j = i * 4; if (q.t < q.L) { q.t += dt * (1 + 2.5 * clamp(wx.p.wet, 0, 1)); any = true; } a[j] = q.k; a[j + 1] = q.t < q.L ? q.a * Math.min(1, (1 - q.t / q.L) * 2) : 0; a[j + 3] = q.r || 0; } PR.mesh.visible = any; if (any) A.needsUpdate = true; }
 // ---------------------------------------------------------------- each frame: turn what the bird is doing into pushes of air
-function airOff() { if (!AIR.on) return; AIR.on = false; sndOff(); lensOff(); noticeOff(); aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
+function airOff() { if (!AIR.on) return; AIR.on = false; sun.color.set(envBase.sunC); sndOff(); lensOff(); noticeOff(); aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
 function updateAirField(dt) {
   if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.1);
   const p = bird.pos, v = bird.vel, S = airSize(), fly = bird.state === 'flying' && started, spd = fly ? v.length() : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, span = SPEC.scale * 1.7;
@@ -3758,6 +3758,7 @@ function updateCloudTouch(dt) {
   CLD_U.uHB.value.set(p.x, p.y, p.z, live); if (!high && !live) HOLE.d = 1e4; else if (HOLE.d > 9e3) HOLE.d = 0;
   sfx.muffle(HOLE.k);
   // inside: no sun, soft white light from all round, sound turned down; out of it again all at once
+  { const c = sun.color.set(envBase.sunC), l = (c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722) * 1.15; _wc.setRGB(l, l, l); c.lerp(_wc, 0.4); } // a low sun is warm, not orange paint: white fur stays white in it
   if (HOLE.k > 0.01) { sun.intensity *= 1 - 0.82 * HOLE.k; hemi.intensity *= 1 + 0.9 * HOLE.k; }
 }
 // ---------------------------------------------------------------- carried prey: hung from the talons by where they really grip, every joint a weighted spring (Ultra only)
@@ -3860,7 +3861,7 @@ function aliveParts(b) {
   if (!lidGeo) { lidGeo = new THREE.SphereGeometry(1.07, 14, 10, 0, Math.PI * 0.92); lidMat = new THREE.MeshStandardMaterial({ color: 0x7f8b92, transparent: true, opacity: 0.8, roughness: 0.12, side: THREE.DoubleSide, envMapIntensity: 1 }); pupGeo = new THREE.SphereGeometry(1.012, 14, 6, 0, 6.2832, 0, 0.5).rotateX(Math.PI / 2); pupMat = new THREE.MeshStandardMaterial({ color: 0x040303, roughness: 0.05 }); }
   ALV.lids = b.eyes.map(e => { const m = new THREE.Mesh(lidGeo, lidMat); m.scale.setScalar(e.userData.sy); m.visible = false; e.parent.add(m); m.userData.s = Math.sign(e.getWorldPosition(new THREE.Vector3()).sub(b.head.getWorldPosition(new THREE.Vector3())).applyQuaternion(b.head.getWorldQuaternion(new THREE.Quaternion()).invert()).x) || 1; return m; });
   ALV.pup = ['eagle', 'osprey'].includes(b.kind) ? b.eyes.map(e => { const m = new THREE.Mesh(pupGeo, pupMat); m.scale.setScalar(e.userData.sy); e.parent.add(m); return m; }) : null;
-  const F = b.kit.fingers; ALV.alu = F ? b.wings.map(w => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(F[Math.min(i + 1, F.length - 1)], b.kit.mat); m.castShadow = true; m.scale.set(0.42, 1, 0.3 - i * 0.035); m.rotation.y = -Math.PI / 2 + 0.12 + i * 0.12; m.position.set(0, -0.002 * i, 0); g.add(m); } g.scale.x = w.s; g.position.set(w.s * 0.012, 0.012, 0.052 * b.kit.ch); w.elbow.add(g); g.visible = false; return g; }) : null;
+  const F = b.kit.fingers; ALV.alu = F ? b.wings.map(w => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(F[Math.min(i + 1, F.length - 1)], b.kit.mat); m.castShadow = true; m.scale.set(0.34, 1, 0.25 - i * 0.035); m.rotation.y = -Math.PI / 2 + 0.12 + i * 0.12; m.position.set(0, -0.002 * i, 0); g.add(m); } g.scale.x = w.s; g.position.set(w.s * 0.012, 0.012, 0.052 * b.kit.ch); w.elbow.add(g); g.visible = false; return g; }) : null;
 }
 function aliveRig(b, R, S, A, dt) {
   const L = ALV, d = Math.max(dt, 1e-4); if (L.b !== b) { L.b = b; aliveParts(b); L.wet = 0; L.shake = 0; } L.on = true; L.t += dt; const t = L.t, fly = S.mode === 'fly', land = S.mode === 'land', V = S.speed || 0, dn = fly ? (_wb.beatDn || 0) : 0, amp = S.flapAmp || 0;
@@ -3878,6 +3879,7 @@ function aliveRig(b, R, S, A, dt) {
   if (sk > 0) { R.hr += -roll * 0.6 + sk * Math.sin(t * 47 - 0.9) * 0.55; R.hy += sk * Math.sin(t * 41) * 0.12; R.eyeOpen *= 1 - 0.75 * sk; }
   // --- wings: feathers part on the downstroke and close on the way up; each wing makes its own small corrections
   if (fly) { const up2 = Math.max(0, Math.cos(S.flapPhase || 0)) * amp; R.finger = clamp(R.finger + dn * 0.28 - up2 * 0.3, 0, 1.15); }
+  if (fly && R.elbow < -0.3) R.elbow = -0.3 - 0.34 * Math.tanh((-0.3 - R.elbow) / 0.5); // the wrist flexes on the way up but never folds the hand shut
   const load = fly ? dn * 1.15 * amp - Math.max(0, _wb.surge || 0) * 0.35 + clamp((S.gload || 1) - 1, -0.6, 4) * 0.42 + 0.18 * (1 - amp) : 0; L.bv += (260 * (load - L.bend) - 17 * L.bv) * dt; L.bv = clamp(L.bv, -40, 40); L.bend = clamp(L.bend + L.bv * dt, -1.2, 2.2);
   L.stall = damp(L.stall, fly ? Math.max(smooth(10, 6.5, V) * (1 - amp * 0.6), S.landK * smooth(18, 9, V), smooth(0.2, 0.34, S.aoa ?? bird.aoa ?? 0)) : 0, 9, d);
   const gust = 0.3 + 0.25 * wx.p.wind; for (let i = 0; i < 2; i++) L.wF[i] = fly ? (Math.sin(t * 2.3 + i * 2.4) * 0.5 + Math.sin(t * 5.1 + i * 4.4) * 0.3 + Math.sin(t * 9.7 + i) * 0.14) * 0.05 * gust * (1 - amp) * S.ext : sk * Math.sin(t * 47 + i * 3) * 0.1;
@@ -3900,7 +3902,7 @@ function aliveLook() { // the nearest living thing ahead, as a turn of the head
 }
 function alivePose(b, R, o) { // after the rig has been posed
   const L = ALV; b.body.rotation.z = o.roll; b.body.position.x = L.sway; if (!hunt.carry) for (const l of b.legRigs) l.hip.rotation.z = L.sway * -5 - (bird.state === 'landed' ? o.roll : 0); b.wings.forEach((w, i) => { w.shoulder.rotation.z += w.s * L.wF[i]; });
-  if (L.alu) L.alu.forEach((g, i) => { const k = L.stall; g.visible = k > 0.04; g.rotation.set(-0.25 * k, b.wings[i].s * (0.15 + 0.5 * k), b.wings[i].s * 0.35 * k); });
+  if (L.alu) L.alu.forEach((g, i) => { const k = L.stall; g.visible = k > 0.04; g.rotation.set(-0.12 * k, b.wings[i].s * (0.03 + 0.17 * k), b.wings[i].s * 0.12 * k); });
 }
 // ---------------------------------------------------------------- a world that notices you: small flocks that flush in a wave, butterflies, tracks, fish under clear water (Ultra, free flight; looks only, nothing here can be hit or caught)
 const FLY_N = 132, NTC = { on: false, mesh: null, fish: null, F: [], B: [], S: [], a: new Float32Array(0), trk: new WeakMap(), t: 0, seed: 0, place: 0, foot: 0, side: 1, quiet: 0 };
@@ -7959,7 +7961,7 @@ function applyTimeOfDay(name) {
   const t = TOD[name] || TOD.noon;
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.el), THREE.MathUtils.degToRad(t.az));
   su.sunPosition.value.copy(sunDir); su.turbidity.value = t.turb; su.rayleigh.value = t.ray; su.mieCoefficient.value = t.mie;
-  sun.color.set(t.sun); sun.intensity = t.si;
+  sun.color.set(envBase.sunC = t.sun); sun.intensity = t.si;
   SKY_U.uZen.value.set(t.s[0]); SKY_U.uMid.value.set(t.s[1]); SKY_U.uGlow.value.set(t.s[2]); SKY_U.uBelt.value.set(t.s[3]); SKY_U.uGlowK.value = t.s[4]; SKY_U.uBeltK.value = t.s[5]; SKY_U.uSunC.value.set(t.sun); SKY_U.uGain.value = 1.0 / t.exp * 0.62 * (t.s[6] || 1.5); CLOUD_U.sky.value.setRGB(...t.c[0]); CLOUD_U.sun.value.setRGB(...t.c[1]); su.fogColor.value = FOG_COLOR;
   hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi;
   FOG_COLOR.set(t.fog); if (B.fogTint) { const lum = c => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, c = new THREE.Color(B.fogTint), l = lum(c); FOG_COLOR.lerp(c.multiplyScalar(Math.min(1, lum(FOG_COLOR) / l)), t.el < 10 ? 0.25 : 0.5); }

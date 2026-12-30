@@ -28,7 +28,7 @@ function aliveParts(b) {
   if (!lidGeo) { lidGeo = new THREE.SphereGeometry(1.07, 14, 10, 0, Math.PI * 0.92); lidMat = new THREE.MeshStandardMaterial({ color: 0x7f8b92, transparent: true, opacity: 0.8, roughness: 0.12, side: THREE.DoubleSide, envMapIntensity: 1 }); pupGeo = new THREE.SphereGeometry(1.012, 14, 6, 0, 6.2832, 0, 0.5).rotateX(Math.PI / 2); pupMat = new THREE.MeshStandardMaterial({ color: 0x040303, roughness: 0.05 }); }
   ALV.lids = b.eyes.map(e => { const m = new THREE.Mesh(lidGeo, lidMat); m.scale.setScalar(e.userData.sy); m.visible = false; e.parent.add(m); m.userData.s = Math.sign(e.getWorldPosition(new THREE.Vector3()).sub(b.head.getWorldPosition(new THREE.Vector3())).applyQuaternion(b.head.getWorldQuaternion(new THREE.Quaternion()).invert()).x) || 1; return m; });
   ALV.pup = ['eagle', 'osprey'].includes(b.kind) ? b.eyes.map(e => { const m = new THREE.Mesh(pupGeo, pupMat); m.scale.setScalar(e.userData.sy); e.parent.add(m); return m; }) : null;
-  const F = b.kit.fingers; ALV.alu = F ? b.wings.map(w => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(F[Math.min(i + 1, F.length - 1)], b.kit.mat); m.castShadow = true; m.scale.set(0.42, 1, 0.3 - i * 0.035); m.rotation.y = -Math.PI / 2 + 0.12 + i * 0.12; m.position.set(0, -0.002 * i, 0); g.add(m); } g.scale.x = w.s; g.position.set(w.s * 0.012, 0.012, 0.052 * b.kit.ch); w.elbow.add(g); g.visible = false; return g; }) : null;
+  const F = b.kit.fingers; ALV.alu = F ? b.wings.map(w => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(F[Math.min(i + 1, F.length - 1)], b.kit.mat); m.castShadow = true; m.scale.set(0.34, 1, 0.25 - i * 0.035); m.rotation.y = -Math.PI / 2 + 0.12 + i * 0.12; m.position.set(0, -0.002 * i, 0); g.add(m); } g.scale.x = w.s; g.position.set(w.s * 0.012, 0.012, 0.052 * b.kit.ch); w.elbow.add(g); g.visible = false; return g; }) : null;
 }
 function aliveRig(b, R, S, A, dt) {
   const L = ALV, d = Math.max(dt, 1e-4); if (L.b !== b) { L.b = b; aliveParts(b); L.wet = 0; L.shake = 0; } L.on = true; L.t += dt; const t = L.t, fly = S.mode === 'fly', land = S.mode === 'land', V = S.speed || 0, dn = fly ? (_wb.beatDn || 0) : 0, amp = S.flapAmp || 0;
@@ -46,6 +46,7 @@ function aliveRig(b, R, S, A, dt) {
   if (sk > 0) { R.hr += -roll * 0.6 + sk * Math.sin(t * 47 - 0.9) * 0.55; R.hy += sk * Math.sin(t * 41) * 0.12; R.eyeOpen *= 1 - 0.75 * sk; }
   // --- wings: feathers part on the downstroke and close on the way up; each wing makes its own small corrections
   if (fly) { const up2 = Math.max(0, Math.cos(S.flapPhase || 0)) * amp; R.finger = clamp(R.finger + dn * 0.28 - up2 * 0.3, 0, 1.15); }
+  if (fly && R.elbow < -0.3) R.elbow = -0.3 - 0.34 * Math.tanh((-0.3 - R.elbow) / 0.5); // the wrist flexes on the way up but never folds the hand shut
   const load = fly ? dn * 1.15 * amp - Math.max(0, _wb.surge || 0) * 0.35 + clamp((S.gload || 1) - 1, -0.6, 4) * 0.42 + 0.18 * (1 - amp) : 0; L.bv += (260 * (load - L.bend) - 17 * L.bv) * dt; L.bv = clamp(L.bv, -40, 40); L.bend = clamp(L.bend + L.bv * dt, -1.2, 2.2);
   L.stall = damp(L.stall, fly ? Math.max(smooth(10, 6.5, V) * (1 - amp * 0.6), S.landK * smooth(18, 9, V), smooth(0.2, 0.34, S.aoa ?? bird.aoa ?? 0)) : 0, 9, d);
   const gust = 0.3 + 0.25 * wx.p.wind; for (let i = 0; i < 2; i++) L.wF[i] = fly ? (Math.sin(t * 2.3 + i * 2.4) * 0.5 + Math.sin(t * 5.1 + i * 4.4) * 0.3 + Math.sin(t * 9.7 + i) * 0.14) * 0.05 * gust * (1 - amp) * S.ext : sk * Math.sin(t * 47 + i * 3) * 0.1;
@@ -68,5 +69,5 @@ function aliveLook() { // the nearest living thing ahead, as a turn of the head
 }
 function alivePose(b, R, o) { // after the rig has been posed
   const L = ALV; b.body.rotation.z = o.roll; b.body.position.x = L.sway; if (!hunt.carry) for (const l of b.legRigs) l.hip.rotation.z = L.sway * -5 - (bird.state === 'landed' ? o.roll : 0); b.wings.forEach((w, i) => { w.shoulder.rotation.z += w.s * L.wF[i]; });
-  if (L.alu) L.alu.forEach((g, i) => { const k = L.stall; g.visible = k > 0.04; g.rotation.set(-0.25 * k, b.wings[i].s * (0.15 + 0.5 * k), b.wings[i].s * 0.35 * k); });
+  if (L.alu) L.alu.forEach((g, i) => { const k = L.stall; g.visible = k > 0.04; g.rotation.set(-0.12 * k, b.wings[i].s * (0.03 + 0.17 * k), b.wings[i].s * 0.12 * k); });
 }
