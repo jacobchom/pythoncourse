@@ -705,3 +705,10 @@ Each line: what round one showed as fakest, then what round two showed after the
 - 6 Lens (v188 rounds; then desert twice, island): heat shimmer moved less than a pixel. Now stronger, with a faint mirage. Still fake: puddles read as grey patches, weak runoff on Red canyon, breath unseen on snow.
 - 7 Sound: levels only, nobody has listened. Read twice, not changed: leaves 0.073 at a tree, sand 0.041 low over desert, echo 0.71 in a canyon, ear wind only above cloud.
 - All ten release checks exit 0, plus the Ultra run and the four High map loads. (The logs print some results more than once; v188's "22 checks" was these same ten, counted with repeats.) Cost against v186 (tools/bench_v189.txt, more rounds than v188): Ultra 1.10 to 1.27, High 0.98 to 1.02, Lite 0.94 to 0.98, Luca 0.99 to 1.04.
+
+### v190 (Lite and Luca repaired), live
+- **Bug, live from v187 to v189:** on Lite and Luca the grass, tree and fur shaders failed to build (`uAB` was not declared in the fallback of `AIR_GLSL`), so those levels drew no grass. No test noticed. It showed up as Lite being 6% "cheaper" than v186. The v187-v189 Lite and Luca cost figures above are therefore wrong.
+- `tools/shaders.js` now builds every shader on all six levels and four maps, and `rel.sh` runs it. `tools/pixels.js` compares Lite pictures between builds: v190 differs from v186 no more than v186 differs from itself.
+- Section 7, two rounds (Green isle tree, Red canyon). Round one: the stall rumble (up to 0.30) drowned the leaves (0.11 or less) and throbbed at a fixed rate. Now 0.03 to 0.06, uneven, following the wingbeat; echo builds 0.28 to 0.86 between the walls. Still fake: gliding over water sounds flat and steady. Nobody has listened.
+- Orange leaves no longer come off green trees on Green isle.
+- Cost against v186 (tools/bench_v190.txt): Ultra 1.11 to 1.16, High 0.97 to 1.02, Lite 0.99 to 1.01, Luca 0.99 to 1.01.
