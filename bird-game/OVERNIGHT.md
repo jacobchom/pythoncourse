@@ -737,3 +737,8 @@ Each line: what round one showed as fakest, then what round two showed after the
 - FPV flight setting (J): stick sets turn rates, no levelling or help. Checked: normal flight gives the same path as v193; full rolls, loops, inverted flight, stalls and yaw in simulation; keys and mouse in the browser; works in Knockout and leaves computer birds alone.
 - Wallpaper recorder (K): 3 to 30 s, end blended into the start, MP4 in Chromium. Seam 3.1 to 3.3 against 13.8 to 14.6 between unrelated frames. Page now declares `downloads`; people on the public link cannot save (platform rule), so they are told to use Full screen.
 - v194 passed all release checks; v195 changes two messages only (recorder test re-run). Untested: real save on claude.ai, feel, a gamepad, touch.
+
+### v196 (FPV obeys physics, normal camera back), live
+- FPV turning now has momentum, comes only from airflow, and is limited by lift: slow flight goes soft, hard pulls stall, a vertical climb ends in a tail slide, upside down it falls. Without flapping it never gained energy against the air in 168 random half seconds (tools/fpvsim.js).
+- J no longer changes the camera. Views: chase (level, through a whole loop at most 9 degrees a frame in the test browser), bird's eye, and Rolling (the old FPV camera). G steps through them.
+- Fixed: the Ultra camera lean was still acting in FPV, because the v194 fix had gone into a generated block. All release checks pass. Feel, gamepad and touch untested.
