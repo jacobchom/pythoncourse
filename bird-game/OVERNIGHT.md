@@ -689,7 +689,19 @@ Free flight has no floating islands, arches or caves any more (Birdwatch keeps t
 
 ### v188 (Ultra: a living world, light, lens and sound), live
 - New: `alive.js`, `notice.js`, `lens.js`, `sound.js`. All seven sections of ULTRA_UNREAL.md are built; nothing had to be logged as failed.
-- 22 release checks passed. Whole-frame cost against v186 (tools/bench_v188.txt): Ultra 1.09 to 1.16 (1.15 at dawn with mist), High 1.00 to 1.02 (one reading of 1.069 on Green isle, 0.999 when repeated with more rounds), Lite 0.92 to 0.98, Luca 1.01 to 1.03. No textures pile up over map changes.
+- All ten release checks passed (first written here as 22, which counted repeats). Whole-frame cost against v186 (table since replaced by tools/bench_v189.txt): Ultra 1.09 to 1.16 (1.15 at dawn with mist), High 1.00 to 1.02 (one reading of 1.069 on Green isle, 0.999 when repeated with more rounds), Lite 0.92 to 0.98, Luca 1.01 to 1.03. No textures pile up over map changes.
 - Fixed while filming: runoff aliased into ladder lines on steep banks; mist dithered into dots over water; breath looked like cotton balls.
 - Still looks fake: caught pigeon's body is stiff; caught rabbit laid on the ground looks hunched; snake skin lumpy; eagle's outer wing looks crumpled at the top of a slow upstroke and wing edges look sawtoothed close up; runoff barely shows on Red canyon's cliffs; far puddles have blocky edges; breath can't be seen against snow.
 - Not proven: real fps on Ultra, and how any of the new sounds actually sound (levels were only measured).
+
+### v189 (Ultra: second filming pass), live
+Each line: what round one showed as fakest, then what round two showed after the fix.
+- 0 Landing (arctic, tropics; then arctic, desert, tropics): body sank into the ground, eagle too orange at sunset, straight-cut snow puff. Fixed the sinking (`keepFeetUp`, drawn body only). Still fake: orange eagle at sunset, a small bird vanishes in tall grass.
+- 1 Air (desert, island; then the same): body sank at take-off, orange leaves off a green tree, dust too even. Fixed the first; leaves now mostly match the tree. Still fake: even dust, odd orange leaf.
+- 2 Cloud (island, arctic; then arctic, tropics): blocky holes in thin cloud over peaks, bird tiny against the hole, faint swirl. Fixed the blocks (faint traces remain when enlarged). Still fake: soft swirl.
+- 3 Carrying (island, desert; then island, tropics): caught bird lay flat and stiff, wings did not trail, rabbit bulky. Birds now hang head down with trailing wings. Still fake: rabbit hunched when laid down, lumpy snake skin.
+- 4 Bird (tropics, desert; then arctic): shaken water came off as big flakes and starbursts, sawtooth wing edges, crumpled outer wing. Drops are now fine. Still fake: both wing faults.
+- 5 Animals (earlier rounds in v188; then arctic, desert, island): birds were too small and camouflaged, fixed in v188. Still fake: evenly spaced prints, rabbits filmed in a row.
+- 6 Lens (v188 rounds; then desert twice, island): heat shimmer moved less than a pixel. Now stronger, with a faint mirage. Still fake: puddles read as grey patches, weak runoff on Red canyon, breath unseen on snow.
+- 7 Sound: levels only, nobody has listened. Read twice, not changed: leaves 0.073 at a tree, sand 0.041 low over desert, echo 0.71 in a canyon, ear wind only above cloud.
+- All ten release checks exit 0, plus the Ultra run and the four High map loads. (The logs print some results more than once; v188's "22 checks" was these same ten, counted with repeats.) Cost against v186 (tools/bench_v189.txt, more rounds than v188): Ultra 1.10 to 1.27, High 0.98 to 1.02, Lite 0.94 to 0.98, Luca 0.99 to 1.04.
