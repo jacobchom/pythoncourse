@@ -112,7 +112,7 @@ function printAdd(k, x, z, yaw, size, a, life, lz = 1) {
 }
 function stepPrints(dt) { const A = PR.mesh.geometry.attributes.aK, a = A.array; let any = false; for (let i = 0; i < PRINT_N; i++) { const q = PR.L[i], j = i * 4; if (q.t < q.L) { q.t += dt * (1 + 2.5 * clamp(wx.p.wet, 0, 1)); any = true; } a[j] = q.k; a[j + 1] = q.t < q.L ? q.a * Math.min(1, (1 - q.t / q.L) * 2) : 0; a[j + 3] = q.r || 0; } PR.mesh.visible = any; if (any) A.needsUpdate = true; }
 // ---------------------------------------------------------------- each frame: turn what the bird is doing into pushes of air
-function airOff() { if (!AIR.on) return; AIR.on = false; noticeOff(); aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
+function airOff() { if (!AIR.on) return; AIR.on = false; sndOff(); lensOff(); noticeOff(); aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
 function updateAirField(dt) {
   if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.1);
   const p = bird.pos, v = bird.vel, S = airSize(), fly = bird.state === 'flying' && started, spd = fly ? v.length() : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, span = SPEC.scale * 1.7;
@@ -134,7 +134,7 @@ function updateAirField(dt) {
   const st = bird.state + (bird.perched || ''); if (st !== AIR.was) { const land = bird.state === 'landed' && AIR.was.startsWith('flying'); if (land) { airPulse(p.x, p.y, p.z, 0, -0.5, 0, S * 1.5); if (!bird.perched) airSkirt(p.x, p.z, span * 0.35, S * 0.9); }
     if (bird.perched === 'tree') { AIR.dv = 1.5 * Math.sqrt(SPEC.m); AIR.perch = true; AIR_U.uDip.value.set(p.x, p.y - 0.15, p.z, 0); airShake(p, 1.2); } else if (AIR.perch) { AIR.perch = false; AIR.dv -= 1.1 * Math.sqrt(SPEC.m); airShake(p, 1); } AIR.was = st; }
   { const rest = AIR.perch ? 0.05 + 0.055 * SPEC.m : 0, w = 8.5 - 0.6 * SPEC.m; AIR.dv += (-w * w * (AIR.dip - rest) - 0.34 * w * AIR.dv) * dt; AIR.dip += AIR.dv * dt; if (!AIR.perch && Math.abs(AIR.dip) + Math.abs(AIR.dv) < 0.004) AIR.dip = AIR.dv = 0; AIR_U.uDip.value.w = AIR.dip; }
-  gripPose(dt); updateNotice(dt); { const u = AIR_U.uSlip.value, k = Math.min(spd / 26, 1) / Math.max(spd, 1); u.set(-v.x * k, -v.y * k, -v.z * k); } updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
+  gripPose(dt); updateNotice(dt); lensFrame(dt); updateSound(dt); { const u = AIR_U.uSlip.value, k = Math.min(spd / 26, 1) / Math.max(spd, 1); u.set(-v.x * k, -v.y * k, -v.z * k); } updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
 }
 // leaves torn from the crowns the push reaches, or powder shaken off them where it snows
 function airShake(p, s) {

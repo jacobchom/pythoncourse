@@ -53,13 +53,13 @@ One shared "air" field that follows the bird. Each downstroke pushes a pulse dow
 - Animals leave tracks in sand and snow, and so does the bird. Tracks fade with wind.
 - Fallen leaves, seeds and insects drift in the light. Fish shapes turn under clear water.
 
-## 6. Light, weather and lens
+## 6. Light, weather and lens  [x] built (src/lens.js)
 - Sunbeams through leaves and gaps in cloud, dust glowing in them, light glowing through ears, thin feathers, leaves and wave tops.
 - Heat shimmer over hot sand, cold mist over water at dawn, breath in the cold.
 - Rain that wets surfaces, runs down rock, pools, then dries unevenly. Lightning lights the inside of the cloud.
 - A camera with weight: it breathes, leans into turns, lags in a dive and shakes with airflow, not at random. Focus and exposure shift like a real lens, slowly. Drops on the lens after rain or a splash, never enough to block the view.
 
-## 7. Sound that matches
+## 7. Sound that matches  [x] built (src/sound.js)
 Each wingbeat, gust, leaf rustle, sand hiss, cloud muffle and catch gets a sound tied to the same quantities as its picture. Wind changes with airspeed and head angle. Sound echoes in canyons.
 
 ## Hard limits

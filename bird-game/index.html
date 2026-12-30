@@ -3696,7 +3696,7 @@ function printAdd(k, x, z, yaw, size, a, life, lz = 1) {
 }
 function stepPrints(dt) { const A = PR.mesh.geometry.attributes.aK, a = A.array; let any = false; for (let i = 0; i < PRINT_N; i++) { const q = PR.L[i], j = i * 4; if (q.t < q.L) { q.t += dt * (1 + 2.5 * clamp(wx.p.wet, 0, 1)); any = true; } a[j] = q.k; a[j + 1] = q.t < q.L ? q.a * Math.min(1, (1 - q.t / q.L) * 2) : 0; a[j + 3] = q.r || 0; } PR.mesh.visible = any; if (any) A.needsUpdate = true; }
 // ---------------------------------------------------------------- each frame: turn what the bird is doing into pushes of air
-function airOff() { if (!AIR.on) return; AIR.on = false; noticeOff(); aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
+function airOff() { if (!AIR.on) return; AIR.on = false; sndOff(); lensOff(); noticeOff(); aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
 function updateAirField(dt) {
   if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.1);
   const p = bird.pos, v = bird.vel, S = airSize(), fly = bird.state === 'flying' && started, spd = fly ? v.length() : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, span = SPEC.scale * 1.7;
@@ -3718,7 +3718,7 @@ function updateAirField(dt) {
   const st = bird.state + (bird.perched || ''); if (st !== AIR.was) { const land = bird.state === 'landed' && AIR.was.startsWith('flying'); if (land) { airPulse(p.x, p.y, p.z, 0, -0.5, 0, S * 1.5); if (!bird.perched) airSkirt(p.x, p.z, span * 0.35, S * 0.9); }
     if (bird.perched === 'tree') { AIR.dv = 1.5 * Math.sqrt(SPEC.m); AIR.perch = true; AIR_U.uDip.value.set(p.x, p.y - 0.15, p.z, 0); airShake(p, 1.2); } else if (AIR.perch) { AIR.perch = false; AIR.dv -= 1.1 * Math.sqrt(SPEC.m); airShake(p, 1); } AIR.was = st; }
   { const rest = AIR.perch ? 0.05 + 0.055 * SPEC.m : 0, w = 8.5 - 0.6 * SPEC.m; AIR.dv += (-w * w * (AIR.dip - rest) - 0.34 * w * AIR.dv) * dt; AIR.dip += AIR.dv * dt; if (!AIR.perch && Math.abs(AIR.dip) + Math.abs(AIR.dv) < 0.004) AIR.dip = AIR.dv = 0; AIR_U.uDip.value.w = AIR.dip; }
-  gripPose(dt); updateNotice(dt); { const u = AIR_U.uSlip.value, k = Math.min(spd / 26, 1) / Math.max(spd, 1); u.set(-v.x * k, -v.y * k, -v.z * k); } updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
+  gripPose(dt); updateNotice(dt); lensFrame(dt); updateSound(dt); { const u = AIR_U.uSlip.value, k = Math.min(spd / 26, 1) / Math.max(spd, 1); u.set(-v.x * k, -v.y * k, -v.z * k); } updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
 }
 // leaves torn from the crowns the push reaches, or powder shaken off them where it snows
 function airShake(p, s) {
@@ -3963,6 +3963,98 @@ function updateTracks(dt, cam) { // feet mark sand and snow: yours, and the anim
     T.s = -T.s; const o = S[0] === 4 || S[0] === 5 ? T.s * S[2] * 0.9 : 0; printAdd(S[0], q.pos.x + Math.cos(yaw) * o, q.pos.z - Math.sin(yaw) * o, yaw, S[2], k === 'snow' ? 1.3 : 1.2, k === 'snow' ? 70 : 38 / Math.max(0.7, wx.p.wind), S[0] === 7 ? 1.3 : 1); if (q.mode === 'run') for (let i = 0; i < 3; i++) loose(k === 'snow' ? 2 : 1, q.pos.x, q.pos.y + 0.05, q.pos.z, -dx * 2 + (Math.random() - 0.5) * 2, 0.8 + Math.random() * 1.8, -dz * 2 + (Math.random() - 0.5) * 2, 0.012 + Math.random() * 0.018, 0.8, 0.8, k === 'snow' ? WHITE_C : _ntc.set(0xc9a070), { gr: 4 }); }
   if (bird.state === 'landed' && !bird.onWater && !bird.perched) { NTC.foot += Math.min(1, Math.hypot(bird.pos.x - (NTC.lx ?? bird.pos.x), bird.pos.z - (NTC.lz ?? bird.pos.z))); NTC.lx = bird.pos.x; NTC.lz = bird.pos.z; const st = 0.16 * SPEC.scale * (bird.gs > 1.4 ? 2 : 1); if (NTC.foot > st || NTC.was !== 'landed') { NTC.foot = 0; const k = airGround(bird.pos.x, bird.pos.z), yaw = yawOf(bird.q); if (!seedless(k)) for (const s of NTC.was !== 'landed' ? [1, -1] : [NTC.side = -NTC.side]) { const o = s * 0.055 * SPEC.scale; printAdd(2, bird.pos.x + Math.cos(yaw) * o, bird.pos.z - Math.sin(yaw) * o, yaw, 0.17 * SPEC.scale, k === 'snow' ? 1.5 : 1.3, k === 'snow' ? 90 : 45); } } } else NTC.lx = NTC.lz = undefined; NTC.was = bird.state;
 }
+// ---------------------------------------------------------------- the last look at the picture as a real camera would take it: wet ground, mist, heat, focus, exposure, drops on the glass, and a camera with weight (Ultra, free flight)
+const LENS = { on: false, wet: 0, heat: 0, mist: 0, exp: 1, foc: 20, fk: 0, D: [], spw: 0, breath: 2, ox: 0, oy: 0, oz: 0, vx: 0, vy: 0, vz: 0, r: 0, vr: 0, lsp: 0, dunk: 0, pw: 0 };
+const LENS_U = { uLCam: { value: new THREE.Vector3() }, uLWM: { value: new THREE.Matrix4() }, uLInv: { value: new THREE.Matrix4() }, uLZ: { value: null }, uLH: { value: null }, uLA: { value: new THREE.Vector4() }, uLB: { value: new THREE.Vector4() }, uLT: { value: 0 }, uLSky: { value: new THREE.Color() }, uLSun: { value: new THREE.Color() }, uLSD: { value: sunDir }, uLBird: { value: new THREE.Vector4() }, uLD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uLAs: { value: 1 }, uLP: { value: new THREE.Vector4() } };
+const LENS_GLSL = `#ifdef LENS
+  uniform vec3 uLCam, uLSky, uLSun, uLSD; uniform mat4 uLWM, uLInv; uniform sampler2D uLZ, uLH; uniform vec4 uLA, uLB, uLBird, uLP; uniform float uLT, uLAs; uniform vec4 uLD[10];
+  float lh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float ln(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }
+  float lgh(vec2 p){ return textureLod(uLH, ((p + ${HALF.toFixed(1)}) / ${STEP.toFixed(5)} + .5) / ${NV.toFixed(1)}, 0.).r; }
+  vec3 lpos(vec2 u, out float d){ float z = texture2D(uLZ, u).r; vec4 v = uLInv * vec4(u * 2. - 1., z * 2. - 1., 1.); vec3 p = v.xyz / v.w; d = z >= 1. ? 1e5 : length(p); return uLCam + mat3(uLWM) * p; }
+  // where to look: hot air bends the far ground, and each drop on the glass is a tiny wide lens that turns the view over
+  vec2 lensUv(vec2 u, out float rim){ rim = 0.; vec2 o = u; if (uLA.y > .01) { float d; vec3 w = lpos(u, d), r = normalize(w - uLCam); float k = uLA.y * smoothstep(50., 420., d) * exp(-abs(r.y) * 16.); if (k > .01) { vec2 a = vec2(atan(r.x, r.z) * 260., r.y * 190. - uLT * 1.7); o += (vec2(ln(a), ln(a + 31.)) + .5 * vec2(ln(a * 2.3), ln(a * 2.3 + 9.)) - .75) * vec2(.0022, .0042) * k; } }
+    for (int i = 0; i < 10; i++) { vec4 D = uLD[i]; if (D.w < .01) continue; vec2 q = (u - D.xy) * vec2(uLAs, 1.); q.x += sin(q.y * 90. + D.x * 40.) * D.z * .08; q.y *= q.y > 0. ? .72 : 1.; float r = length(q) / D.z; if (r < 1.) { float e = sqrt(1. - r * r), m = smoothstep(1., .82, r) * D.w; vec2 t = D.xy - q / vec2(uLAs, 1.) * (2.2 + 5. * (1. - e)); o = mix(o, clamp(t, .002, .998), m); rim = max(rim, m * (smoothstep(.3, 1., r) * smoothstep(1., .86, r) * .4 - .5 * smoothstep(.34, .1, length(q / D.z - vec2(-.3, .38))))); } }
+    return o; }
+  vec3 lens(vec2 u, vec3 c, sampler2D T, float rim){
+    float d; vec3 w = lpos(u, d); vec3 r = normalize(w - uLCam);
+    if (uLB.x > .01 && d < 9e4) { float co = clamp(abs(1. - uLB.y / d) * uLB.x, 0., 1.) * .0052; if (co > .0006) { vec3 a = c; float s = 1.; for (int i = 0; i < 12; i++) { float an = float(i) * 2.39996, q = sqrt((float(i) + .5) / 12.); vec2 v = u + vec2(cos(an) / uLAs, sin(an)) * q * co; float dd; lpos(v, dd); float k = dd < uLB.y * 1.25 && d > uLB.y * 1.25 ? 0. : 1.; a += min(texture2D(T, v).rgb, vec3(4.)) * k; s += k; } c = a / s; } }
+    bool in1 = max(abs(w.x), abs(w.z)) < ${(HALF - 40).toFixed(1)};
+    if (uLA.x > .01 && in1 && d < 900.) { float g = lgh(w.xz), up = w.y - g; if (g > .25 && abs(up) < .3 + d * .006) { vec3 n = normalize(vec3(lgh(w.xz - vec2(8., 0.)) - lgh(w.xz + vec2(8., 0.)), 16., lgh(w.xz - vec2(0., 8.)) - lgh(w.xz + vec2(0., 8.)))); float far = smoothstep(900., 350., d), flat1 = smoothstep(.955, .995, n.y);
+        float nn = ln(w.xz * .21) * .6 + ln(w.xz * .83) * .3 + ln(w.xz * 3.1) * .1, dry = smoothstep(nn - .15, nn + .12, uLA.x * 1.05), pud = smoothstep(.0, .05, uLP.x * .52 - nn + .04) * flat1 * smoothstep(190., 70., d); // hollows fill first and dry last
+        c *= 1. - .2 * dry * far; float st = (1. - smoothstep(.72, .9, n.y)); if (st > .01) { vec2 q = vec2(dot(w.xz, normalize(vec2(n.z, -n.x) + 1e-4)) * 1.7, w.y * .23 + uLT * 1.4); float s = ln(q) * ln(vec2(q.x * 3.1, q.y * 2.2 + 7.)); c += (uLSky * .5 + uLSun * .1) * smoothstep(.36, .62, s) * st * uLA.x * far * .5; }
+        if (pud > .01) { vec2 rp = vec2(0.); if (uLA.z > .02 && d < 70.) for (int k = 0; k < 2; k++) { vec2 q = w.xz * (2.1 + float(k) * .9) + float(k) * 7.3, i = floor(q), f = fract(q) - .5; float h = lh(i), t = fract(uLT * 1.3 + h * 9.); vec2 o2 = f - (vec2(lh(i + 3.), lh(i + 5.)) - .5) * .5; float l = length(o2); rp += o2 / max(l, .01) * sin((l - t * .5) * 48.) * smoothstep(.09, 0., abs(l - t * .5)) * (1. - t) * step(h, uLA.z); }
+          vec3 R = reflect(r, normalize(vec3(rp.x * .22, 1., rp.y * .22))); float F = .03 + .97 * pow(1. - max(-r.y, 0.), 5.); vec3 sk = uLSky * (.55 + .65 * pow(1. - max(R.y, 0.), 3.)) + uLSun * pow(max(dot(R, uLSD), 0.), 420.) * 9.; c = mix(c * .55, sk, F * .92 + .05) * pud * far + c * (1. - pud * far); } } }
+    if (uLA.w > .01) { float lim = min(d, 2600.), T1 = 0.; float dy = r.y; for (int i = 0; i < 9; i++) { float f = (float(i) + fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) / 9., t = lim * f * f; vec3 p = uLCam + r * t; float g = max(lgh(clamp(p.xz, vec2(-${(HALF - 40).toFixed(1)}), vec2(${(HALF - 40).toFixed(1)}))), 0.), h = p.y - g, low = exp(-max(g, 0.) * .12); // it lies on water and in the lowest ground
+          float n = ln(p.xz * .011 + uLT * .02) * .65 + ln(p.xz * .043 - uLT * .035) * .35; float den = smoothstep(12. * n * n + .8, 0., h) * low * (.25 + n); vec3 b = p - uLBird.xyz; float bd = length(b * vec3(1., 1.4, 1.)); den *= smoothstep(.6, uLBird.w, bd); T1 += den * lim * 2. * f / 9.; }
+      float a = 1. - exp(-T1 * .036 * uLA.w); vec3 mc = uLSky * .8 + uLSun * (.1 + .85 * pow(max(dot(r, uLSD), 0.), 7.)); c = mix(c, mc, a * .8); }
+    c *= uLB.z; if (rim > 0.) c *= 1. - rim; else c += (uLSky * .5 + .3) * -rim; return c; }
+#endif
+`;
+function lensOff() { if (!LENS.on) return; LENS.on = false; delete post.mat.defines.LENS; post.mat.needsUpdate = true; LENS.D.length = 0; }
+function lensDrop(x, y, r, a = 1) { if (LENS.D.length < 10) LENS.D.push({ x, y, r, a, v: 0, hold: Math.random() * 1.6, L: 2.5 + Math.random() * 3 }); }
+function lensFrame(dt) { // the slow state: what is wet, how hot the ground is, what the glass has on it, what the eye has got used to
+  const L = LENS, ok = !HM.on && started && !!waterMat && post.rt && post.rt.depthTexture; if (!ok) { lensOff(); return; } if (!L.on) { L.on = true; post.mat.defines = post.mat.defines || {}; post.mat.defines.LENS = ''; post.mat.needsUpdate = true; }
+  const p = bird.pos, cam = camera.position, W = WEATHER[wx.kind], rain = W.precip === 'rain' ? wx.p.wet : 0, over = wx.p.over, day = smooth(0.02, 0.5, sunDir.y), K = biomeKey();
+  L.pw = damp(L.pw, rain > 0.3 ? 1 : 0, rain > 0.3 ? 0.07 : 0.012, dt); // puddles take a while to fill and far longer to go
+  L.heat = damp(L.heat, K === 'desert' ? day * (1 - over) * (EVE_U.value ? 0.2 : 1) * 0.95 : 0, 0.8, dt); const dawn = smooth(0.34, 0.12, sunDir.y) * smooth(-0.05, 0.03, sunDir.y); L.mist = damp(L.mist, (K === 'desert' ? 0.12 : K === 'arctic' ? 1 : 0.8) * dawn * (1 - rain) / Math.max(1, wx.p.wind), 0.7, dt);
+  camera.getWorldDirection(_ntv); const face = Math.max(0, _ntv.dot(sunDir)), want = 1 - 0.2 * face ** 5 * (1 - over) * day + 0.1 * over + 0.07 * smooth(-0.3, -0.85, _ntv.y); L.exp += (want - L.exp) * (1 - Math.exp(-(want < L.exp ? 1.9 : 0.75) * dt)); // eyes and lenses close down faster than they open
+  const sit = bird.state === 'landed' && bird.landT > 0.6 && settings.view !== 'eye'; L.fk = damp(L.fk, sit ? 0.8 : zoom.k > 1.6 ? 0.5 : 0, 1.4, dt); L.foc = damp(L.foc, zoom.k > 1.6 ? 200 : cam.distanceTo(p), 2.2, dt);
+  if (ALV.dunk > 0 && L.dunk <= 0 || AIR.skim > 0.8 && Math.random() < dt * 0.8) { for (let i = 0; i < (ALV.dunk > 0 ? 6 : 1); i++) { const a = Math.random() * 6.283, r = 0.3 + Math.random() * 0.2; lensDrop(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r * 0.9, 0.012 + Math.random() * 0.02); } } L.dunk = ALV.dunk || 0;
+  L.spw -= dt * rain; if (rain > 0.2 && L.spw < 0 && L.D.length < 6) { L.spw = 0.35 + Math.random() * 0.8; const a = Math.random() * 6.283, r = 0.27 + Math.random() * 0.24; lensDrop(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.006 + Math.random() * 0.013); }
+  for (let i = 0; i < 10; i++) { const q = L.D[i], u = LENS_U.uLD.value[i]; if (!q) { u.w = 0; continue; } q.hold -= dt; if (q.hold < 0) { q.v += (q.r * 14 - q.v * 2.5) * dt; if (Math.random() < dt * 1.6) { q.hold = Math.random() * 0.8; q.v = 0; } } const out = Math.hypot(q.x - 0.5, q.y - 0.5); q.y -= q.v * dt; q.x += (q.x - 0.5) / (out + 0.1) * bird.fxSpeed * 0.0011 * dt; if (out < 0.24) q.a -= dt * 3; q.L -= dt; if (q.L < 0) q.a -= dt * 0.7; q.r *= 1 - 0.05 * dt; if (q.a <= 0 || q.y < -0.05 || q.x < -0.05 || q.x > 1.05) { L.D.splice(i--, 1); continue; } u.set(q.x, q.y, q.r, Math.min(1, q.a)); }
+  // breath in the cold: a small cloud each time the beak opens, left hanging behind
+  L.breath -= dt; if (K === 'arctic' && L.breath < 0 && !kc.active) { const eff = bird.state === 'flying' ? 0.6 : 1; L.breath = 2.4 * eff + Math.random() * 0.5; if (cam.distanceTo(p) < 14) { fwdOf(bird.q, _ntv); for (let i = 0; i < 4; i++) loose(0, p.x + _ntv.x * 0.5 * SPEC.scale, p.y + (0.17 + (bird.state === 'landed' ? 0.12 : 0)) * SPEC.scale, p.z + _ntv.z * 0.5 * SPEC.scale, bird.vel.x * 0.7 + _ntv.x * (0.5 + i * 0.15), bird.vel.y * 0.6 + 0.12, bird.vel.z * 0.7 + _ntv.z * (0.5 + i * 0.15), 0.03 + i * 0.012, 1.1, 0.2, WHITE_C, { dr: 2.2, gr: -0.02, grow: 0.16 }); }
+    for (const q of prey) if ((q.type === 'herd' || q.type === 'fox') && q.alive && q.mesh.g.visible && Math.hypot(q.pos.x - cam.x, q.pos.z - cam.z) < 45) { const s = q.mesh.g.scale.x; for (let i = 0; i < 3; i++) loose(0, q.pos.x + Math.sin(q.heading) * 0.75 * s, q.pos.y + (q.type === 'herd' ? 1.25 : 0.42) * s, q.pos.z + Math.cos(q.heading) * 0.75 * s, Math.sin(q.heading) * (0.7 + i * 0.2), 0.1, Math.cos(q.heading) * (0.7 + i * 0.2), 0.07 + i * 0.03, 1.5, 0.18, WHITE_C, { dr: 1.6, gr: -0.03, grow: 0.2 }); } }
+}
+function fwdOf(q, o) { return o.set(0, 0, 1).applyQuaternion(q); }
+function lensSet() { // the per-picture numbers, once the camera has settled
+  if (!LENS.on) return; const U = LENS_U, L = LENS, W = WEATHER[wx.kind]; U.uLCam.value.setFromMatrixPosition(camera.matrixWorld); U.uLWM.value.copy(camera.matrixWorld); U.uLInv.value.copy(camera.projectionMatrixInverse); U.uLZ.value = post.rt.depthTexture; U.uLH.value = waterMat.uniforms.uDepth.value; U.uLT.value = clock % 4096; U.uLAs.value = camera.aspect;
+  U.uLA.value.set(Math.max(WET_U.value.x, L.wet), L.heat, W.precip === 'rain' ? clamp(wx.p.wet, 0, 1) : 0, L.mist); U.uLB.value.set(kc.active ? 0 : L.fk, L.foc, L.exp, 0); U.uLP.value.x = B === BIOMES.arctic ? 0 : L.pw; U.uLSky.value.setRGB(FOGB[0], FOGB[1], FOGB[2]); U.uLSun.value.copy(sun.color).multiplyScalar(sun.intensity * 0.22 * (1 - 0.9 * wx.p.over)); U.uLBird.value.set(bird.pos.x, bird.pos.y, bird.pos.z, 4 + Math.min(bird.fxSpeed, 40) * 0.12);
+}
+function lensCam(dt) { // a camera held by a person: it is left behind when you pull away, swings on past when you stop turning, and breathes
+  const L = LENS; if (!L.on || kc.active) return; const d = Math.min(dt, 0.05), fly = bird.state === 'flying', sp = fly ? bird.fxSpeed : 0, eye = settings.view === 'eye', k = eye ? 0.25 : 1, dv = clamp((sp - L.lsp) / Math.max(dt, 0.004), -25, 25), bk = fly ? bankAngle() : 0; L.lsp = sp;
+  const zt = -dv * 0.016 * k - (input.dive && fly ? 0.45 * k : 0), yt = -clamp(bird.vel.y, -45, 25) * 0.007 * k, xt = clamp(bk, -1.2, 1.2) * 0.32 * k; airAt(camera.position.x, camera.position.y, camera.position.z, _ntw); const g = 0.55 * Math.min(1, _ntw.length() / 6); // your own wash and gusts knock it, not dice
+  const n = Math.ceil(dt / 0.02), h = Math.min(dt, 0.2) / n; for (let i = 0; i < n; i++) { L.vx += ((xt - L.ox) * 22 - L.vx * 5.2 + _ntw.x * g) * h; L.vy += ((yt - L.oy) * 24 - L.vy * 5.4 + _ntw.y * g) * h; L.vz += ((zt - L.oz) * 16 - L.vz * 5 + g * _ntw.z) * h; L.vr += ((-bk * 0.07 - L.r) * 20 - L.vr * 4.4) * h; L.ox += L.vx * h; L.oy += L.vy * h; L.oz += L.vz * h; L.r += L.vr * h; }
+  const t = clock, b = (1 - 0.7 * smooth(5, 40, sp)) * k; camera.updateMatrix(); const e = camera.matrix.elements, x = L.ox + Math.sin(t * 0.83) * 0.02 * b + Math.sin(t * 2.1 + 1) * 0.006 * b, y = Math.sin(t * 1.57) * 0.018 * b, z = -L.oz; camera.position.x += e[0] * x + e[4] * y + e[8] * z; camera.position.y += e[1] * x + e[5] * y + e[9] * z + L.oy; camera.position.z += e[2] * x + e[6] * y + e[10] * z;
+  const gy = Math.max(terrainH(camera.position.x, camera.position.z), SEA) + 0.4; if (camera.position.y < gy) camera.position.y = gy; camera.rotateZ(L.r + Math.sin(t * 0.61) * 0.0035 * b); camera.rotateX(Math.sin(t * 1.57 + 0.6) * 0.0022 * b);
+}
+// ---------------------------------------------------------------- sound that comes from what you see: wingbeats, gusts, leaves, grass, sand, water, flocks, and the echo of a canyon (Ultra, free flight)
+const SND = { on: false, k: null, L: {}, t: 0, was: 1, echo: 0, dist: 100, leaf: 0, yaw: 0, tw: 0, land: '' };
+function sndKit() {
+  const k = SND.k; if (k || !settings.sound) return k; const K = sfx.kit(); if (!K) return null; const c = K.ctx, S = SND.k = { c, out: c.createGain(), white: c.createBuffer(1, c.sampleRate * 3, c.sampleRate), noise: K.noiseBuf }; S.out.gain.value = 0; S.out.connect(K.master);
+  const d = S.white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const lay = (name, buf, type, f, Q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; s.buffer = buf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = Q; g.gain.value = 0; s.connect(b).connect(g); if (p) g.connect(p).connect(S.out); else g.connect(S.out); s.start(0, Math.random() * 2); SND.L[name] = { b, g, p }; };
+  lay('leaf', S.white, 'bandpass', 3600, 0.5); lay('grass', S.white, 'bandpass', 2300, 0.7); lay('sand', S.white, 'highpass', 5200, 0.4); lay('water', S.noise, 'bandpass', 900, 0.6); lay('ear', S.noise, 'bandpass', 700, 0.9); lay('buff', S.noise, 'lowpass', 90, 0.8);
+  // echo: what the bird makes comes back off the walls later, duller each time
+  const e = S.echo = c.createGain(), dl = S.delay = c.createDelay(2.5), dr = S.delay2 = c.createDelay(2.5), lp = c.createBiquadFilter(), fb = c.createGain(), o = c.createGain(); e.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1700; fb.gain.value = 0.36; o.gain.value = 0.55; e.connect(dl).connect(lp).connect(o).connect(K.master); lp.connect(fb).connect(dr).connect(dl); S.send = c.createGain(); S.send.connect(e); S.send.connect(S.out); return S;
+}
+// one puff of filtered noise with its own shape; f may slide from f0 to f1
+function sndPuff(buf, type, f0, f1, Q, dur, gain, pan = 0, delay = 0, rise = 0.25) {
+  const S = SND.k; if (!S || !settings.sound || gain < 0.002) return; const c = S.c, t = c.currentTime + delay, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; s.buffer = buf; s.playbackRate.value = 0.9 + Math.random() * 0.2; b.type = type; b.Q.value = Q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * rise); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b).connect(g); if (p) { p.pan.value = clamp(pan, -1, 1); g.connect(p).connect(S.send); } else g.connect(S.send); s.start(t, Math.random() * 1.2); s.stop(t + dur + 0.05);
+}
+function sndVoices() {
+sfx.wing = (a, load = 0) => { // a downstroke: the push of air, then the long feathers hissing through it. Big wings are lower and slower, an owl's fringe takes the hiss away
+  const S = sndKit(); if (!S || !SND.on) return false; const big = SPEC.scale / 0.68, owl = SPEC === SPECIES.owl ? 0.12 : 1, q = (0.25 + 0.75 * a) * (1 + 0.5 * load) * (1 - 0.8 * ab.silent) * (owl < 1 ? 0.45 : 1); sndPuff(S.noise, 'lowpass', 330 / big, 120 / big, 0.7, 0.2 * big, 0.62 * q, 0, 0, 0.35); sndPuff(S.white, 'bandpass', 1500 / big, 3300 / big, 0.8, 0.15 * big, 0.05 * q * owl, 0, 0.02, 0.6); if (ALV.wet > 0.3) sndPuff(S.white, 'highpass', 2600, 4200, 0.5, 0.12, 0.045 * ALV.wet, 0, 0.05); return true; };
+sfx.rustle = dry => { const S = sndKit(); if (!S) return; for (let i = 0; i < 12; i++) sndPuff(S.white, 'bandpass', dry ? 2600 : 1500, dry ? 3400 : 2300, 0.9, 0.07, 0.07 * Math.sin((i + 1) / 13 * Math.PI), i % 2 ? 0.35 : -0.35, i * 0.085); if (!dry) for (let i = 0; i < 9; i++) sndPuff(S.white, 'highpass', 4200, 6000, 0.5, 0.035, 0.04, Math.random() * 1.6 - 0.8, 0.15 + Math.random() * 0.9); };
+sfx.flock = a => { const S = sndKit(); if (!S) return; for (let i = 0; i < 26; i++) { const d = Math.random() ** 1.6 * 1.5; sndPuff(S.noise, 'bandpass', 900 + Math.random() * 900, 1500, 1.1, 0.045 + Math.random() * 0.04, 0.2 * a * (1 - d * 0.5), Math.random() * 1.4 - 0.7, d); } for (let i = 0; i < 4; i++) setTimeout(() => NTC.on && sfx.chirp(a * 1.1), 60 + Math.random() * 700); };
+sfx.grab = load => { const S = sndKit(); if (!S || !SND.on) return; sndPuff(S.noise, 'lowpass', 210, 70, 0.8, 0.22, 0.75 * (0.6 + load), 0, 0, 0.08); sndPuff(S.white, 'bandpass', 1900, 900, 0.7, 0.13, 0.13, 0, 0.012, 0.15); };
+}
+function sndEcho() { // how closed in this place is: walls standing over the bird, near and on both sides
+  const p = bird.pos; let n = 0, D = 0; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, sx = Math.sin(a), sz = Math.cos(a); for (const r of [25, 55, 110, 190]) { const x = p.x + sx * r, z = p.z + sz * r; if (terrainH(x, z) > p.y + r * 0.22 || LAND.length && landRay(p.x, p.y, p.z, sx, 0, sz, r, null) < r) { n++; D += r; break; } } } SND.near = n ? D / n : 200; return clamp((n - 2) / 5, 0, 1);
+}
+function updateSound(dt) {
+  if (HM.on || !started) { sndOff(); return; } const S = sndKit(); if (!S) return; if (!sfx.wing) sndVoices(); if (!SND.on) SND.on = true; const L = SND.L, c = S.c, t = c.currentTime, p = bird.pos, fly = bird.state === 'flying', V = fly ? Math.min(bird.airspeed, 90) : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, quiet = 1 - 0.85 * ab.silent, wind = wx.p.wind, set = (l, g, f, pan, tc = 0.08) => { l.g.gain.setTargetAtTime(g, t, tc); if (f) l.b.frequency.setTargetAtTime(f, t, tc); if (l.p && pan !== undefined) l.p.pan.setTargetAtTime(clamp(pan, -1, 1), t, tc); };
+  S.out.gain.setTargetAtTime(paused ? 0 : 1, t, 0.1); SND.t -= dt; if (SND.t < 0) { SND.t = 0.3; axes(); let b = 0, px = 0; nearObstacles(p.x, p.z, o => { if (o.kind !== 'tree') return; const dx = o.x - p.x, dz = o.z - p.z, d = Math.max(Math.hypot(dx, dz) - o.r, 0) + Math.max(p.y - o.top, 0), k = 1 / (1 + (d / 5) ** 2); if (k > b) { b = k; px = (dx * -right.x + dz * -right.z) / (d + o.r + 1); } }); SND.leaf = b; SND.pan = -px; SND.want = sndEcho(); }
+  SND.echo = damp(SND.echo, SND.want || 0, 1.2, dt); S.echo.gain.setTargetAtTime(SND.echo * 0.85, t, 0.2); const dl = clamp((SND.near || 100) * 2 / 340, 0.07, 1.1); S.delay.delayTime.setTargetAtTime(dl, t, 0.6); S.delay2.delayTime.setTargetAtTime(dl * 0.31, t, 0.6);
+  const beat = fly ? Math.max(0, Math.sin(bird.flapPhase + 2.2)) ** 2 * bird.wAmp : 0, gust = 0.55 + 0.3 * Math.sin(clock * 0.53) + 0.2 * Math.sin(clock * 1.31 + 1), wash = beat * 0.8 + clamp(V / 40, 0, 1) * 0.7;
+  set(L.leaf, SND.leaf * (0.05 * wind * gust + 0.17 * wash * quiet) + HOLE.k * 0, 3000 + 1400 * gust, SND.pan || 0); const low = smooth(7, 0.8, agl) * (fly ? 1 : 0.15), K = AIR.kind;
+  set(L.grass, K === 'grass' || K === 'wet' ? low * (0.018 * gust * wind + 0.12 * wash * quiet) : 0, 1900 + V * 25); set(L.sand, K === 'sand' ? low * 0.075 * wash * quiet + 0.012 * wind * gust * smooth(40, 2, agl) : K === 'snow' ? low * 0.04 * wash * quiet : 0, K === 'snow' ? 3600 : 5200 + V * 20); set(L.water, K === 'water' ? low * (0.16 * wash + 0.35 * (AIR.skim || 0)) * quiet : 0, 700 + 900 * (AIR.skim || 0) + V * 12);
+  // wind in the ears: it moves across as the head turns off the airflow, and buffets in a stall or a hard pull
+  const yr = wrapPi(yawOf(bird.q) - SND.yaw) / Math.max(dt, 0.004); SND.yaw = yawOf(bird.q); SND.tw = damp(SND.tw, clamp(yr * 0.35 + (ALV.gy || 0) * 0.8, -0.9, 0.9), 6, dt); set(L.ear, (V / 34) ** 2 * 0.1 * (0.6 + 0.6 * Math.abs(SND.tw)) * quiet, 420 + V * 17, SND.tw, 0.12); set(L.buff, fly ? 0.5 * clamp((ALV.stall || 0) * 0.8 + smooth(1.8, 4, bird.gload || 1) * 0.6, 0, 1) * (0.6 + 0.4 * Math.sin(clock * 53)) * quiet : 0);
+}
+function sndOff() { if (!SND.on) return; SND.on = false; const S = SND.k; if (S) { S.out.gain.setTargetAtTime(0, S.c.currentTime, 0.1); S.echo.gain.setTargetAtTime(0, S.c.currentTime, 0.1); } }
 // </air>
 // leaves: shaken off the trees around you, fluttering down on the wind, tumbling along the ground and settling
 const LEAF_N = LITE ? 90 : 620, swirl = { on: 0, wait: 5, x: 0, z: 0, k: 1 }, leaves = []; let leafMesh = null, leafSrc = [], leafT = 0;
@@ -5246,7 +5338,7 @@ function groundStep(dt) {
   // take-off: the wings have to do it. Hold flap; a running start, a perch or fresh wings make it quicker, water and tiredness slower
   if (input.flap) {
     const prev = Math.sin(bird.flapPhase); if (bird.tkT <= 0) bird.flapPhase = Math.PI * 0.5; bird.tkT += dt; if (bird.tkT > 0.12) bird.flapPhase += dt * Math.PI * 2 * SPEC.beat * 1.1;
-    if (prev > 0 && Math.sin(bird.flapPhase) <= 0 && !HFL.bot) { sfx.flap(); if (bird.onWater) spawnSplash(bird.pos, 0.5); }
+    if (prev > 0 && Math.sin(bird.flapPhase) <= 0 && !HFL.bot) { sfx.wing?.(bird.wAmp, CAR.load || 0) || sfx.flap(); if (bird.onWater) spawnSplash(bird.pos, 0.5); }
     const need = SPEC.launch * (bird.perched ? 0.55 : bird.onWater ? 1.35 : 1 - 0.4 * clamp(bird.gs / SPEC.run, 0, 1)) * (surv.energy > 0.01 ? 1 : 1.5);
     if (bird.tkT >= need) takeoff();
   } else bird.tkT = Math.max(0, Math.min(bird.tkT, 0.3) - dt);
@@ -5351,7 +5443,7 @@ function physicsStep(dt) {
     const f = P.flapForce * down * bird.flapAmp * weak * lowSpeed * (1 - ab.hover);
     F.addScaledVector(fwd, f * 0.9).addScaledVector(up, f * (0.25 + 0.4 * clamp(1 - V / 12, 0, 1)));
 
-    if (prev > 0 && Math.sin(bird.flapPhase) <= 0 && canFlap && !HFL.bot) sfx.flap();
+    if (prev > 0 && Math.sin(bird.flapPhase) <= 0 && canFlap && !HFL.bot) sfx.wing?.(bird.wAmp, hunt.carry ? CAR.load || 0 : 0) || sfx.flap();
   }
   bird.flapping = canFlap;
 
@@ -6084,7 +6176,7 @@ function onCatch(p) {
   p.alive = false; p.mesh.g.visible = false; p.respawnT = p.type === 'fox' ? 60 : 25;
   if (hunt.target === p) hunt.target = null;
   spawnSplash(p.pos, 0.9, p.type !== 'fish');
-  sfx.catch(); shake = 0.3;
+  sfx.catch(); sfx.grab?.(CAR.load || 0.2); shake = 0.3;
   const food = PREY_FOOD[p.type] * clamp(mult, 0.7, 1.4);
   surv.food = Math.min(1, surv.food + food * 0.45); surv.energy = Math.min(1, surv.energy + 0.3);
   if (p.type === 'fish') surv.water = Math.min(1, surv.water + 0.1);
@@ -6442,16 +6534,22 @@ function updateAir(dt) {
 const post = { rt: null, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), k: 0, bA: null, bB: null };
 const FS_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 post.mat = new THREE.ShaderMaterial({
-  uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uBloom: { value: 0 }, uGrade: { value: 0 }, uBlur: { value: 0 }, uAberr: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.5) }, ...MB, ...GRADE_U },
+  uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uBloom: { value: 0 }, uGrade: { value: 0 }, uBlur: { value: 0 }, uAberr: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.5) }, ...MB, ...GRADE_U, ...LENS_U },
   vertexShader: FS_VERT,
   fragmentShader: `uniform sampler2D tDiffuse, tBloom; uniform float uBlur, uAberr, uBloom, uGrade; uniform vec2 uCenter; varying vec2 vUv;
     ${MB_GLSL}
     ${GRADE_GLSL}
+    ${LENS_GLSL}
     void main(){
+#ifdef LENS
+      float rim; vec2 vU = lensUv(vUv, rim);
+#else
+#define vU vUv
+#endif
       vec2 d = vUv - uCenter; float r = length(d);
       float k = uBlur * smoothstep(0.1, 0.75, r);
       vec3 col;
-      if (uMB > 0.) { col = moved(vUv, d * k * .7); if (k > .0005) { vec2 o = d * uAberr * r; col.r = mix(col.r, texture2D(tDiffuse, vUv + o).r, .3); col.b = mix(col.b, texture2D(tDiffuse, vUv - o).b, .3); } }
+      if (uMB > 0.) { col = moved(vU, d * k * .7); if (k > .0005) { vec2 o = d * uAberr * r; col.r = mix(col.r, texture2D(tDiffuse, vUv + o).r, .3); col.b = mix(col.b, texture2D(tDiffuse, vUv - o).b, .3); } }
       else if (k > 0.0005) {
         vec3 acc = vec3(0.); float w = 0.;
         for (int i = 0; i < 10; i++) { float t = float(i) / 9.; float wt = 1. - t * 0.6; acc += texture2D(tDiffuse, vUv - d * k * t).rgb * wt; w += wt; }
@@ -6459,7 +6557,10 @@ post.mat = new THREE.ShaderMaterial({
         vec2 o = d * uAberr * r;
         col.r = mix(col.r, texture2D(tDiffuse, vUv + o).r, 0.6);
         col.b = mix(col.b, texture2D(tDiffuse, vUv - o).b, 0.6);
-      } else col = texture2D(tDiffuse, vUv).rgb;
+      } else col = texture2D(tDiffuse, vU).rgb;
+#ifdef LENS
+      col = lens(vU, col, tDiffuse, rim);
+#endif
       col += texture2D(tBloom, vUv).rgb * uBloom;
       gl_FragColor = vec4(col, 1.);
       #include <tonemapping_fragment>
@@ -6532,7 +6633,7 @@ function render() {
   post.mat.uniforms.uBlur.value = post.k < 0.01 ? 0 : post.k * 0.078;
   post.mat.uniforms.uAberr.value = post.k * 0.012;
   if (qual.ultra) { LG.S = CS_U.uCS.value.z; CS_U.uCS.value.z = 0; LG.F = FOGC[3]; FOGC[3] = 0; camera.updateMatrixWorld(); farShadows(); } // Ultra shades the ground under the real clouds instead of under a drifting pattern
-  renderer.setRenderTarget(post.rt); renderer.render(scene, camera); if (qual.ultra) { FOGC[3] = LG.F; ultraPasses(); CS_U.uCS.value.z = LG.S; } motionBlur(); eyeOverlayPass();
+  renderer.setRenderTarget(post.rt); renderer.render(scene, camera); if (qual.ultra) { FOGC[3] = LG.F; ultraPasses(); CS_U.uCS.value.z = LG.S; } motionBlur(); lensSet(); eyeOverlayPass();
   const bloom = full && post.bloomOk;
   if (bloom) {
     // threshold in scene light units: about where ACES starts to roll off at the current exposure
@@ -7017,7 +7118,7 @@ function updateAmbience(dt) {
     amb.lifeW = (land / 12) * lush * clamp(1 - agl / 120, 0, 1) * (1 - wx.p.wet) * (1 - wx.p.storm);
   }
   amb.coast = damp(amb.coast, amb.coastW || 0, 1.5, dt); amb.life = damp(amb.life, amb.lifeW || 0, 1.5, dt);
-  sfx.ambient(dt, amb.coast, amb.life, settings.tod === 'sunset' || settings.tod === 'dusk' ? 1 : settings.tod === 'morning' ? 0.15 : 0, clock);
+  sfx.ambient(dt, amb.coast, amb.life * (1 - (NTC.on ? NTC.quiet : 0)), settings.tod === 'sunset' || settings.tod === 'dusk' ? 1 : settings.tod === 'morning' ? 0.15 : 0, clock);
 }
 
 // ---------------------------------------------------------------- state flags
@@ -7497,8 +7598,8 @@ function eyeOverlayPass() {
   if (!birdMesh.group.userData.eyeL) return;
   eyeCam.position.copy(camera.position); eyeCam.quaternion.copy(camera.quaternion); eyeCam.fov = camera.fov; eyeCam.aspect = camera.aspect; eyeCam.updateProjectionMatrix(); eyeCam.updateMatrixWorld();
   const bg = scene.background, au = renderer.autoClear, su = renderer.shadowMap.autoUpdate;
-  scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.clearDepth();
-  renderer.render(scene, eyeCam);
+  scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; const gl = renderer.getContext(); if (LENS.on) gl.depthRange(0, 0.02); else renderer.clearDepth(); // Ultra still needs to know how far the land is, so the bird is squeezed in front instead
+  renderer.render(scene, eyeCam); gl.depthRange(0, 1);
   scene.background = bg; renderer.autoClear = au; renderer.shadowMap.autoUpdate = su;
 }
 const EYE_SEAT = { y: 0.44, z: -0.74 }, _eyeQ = new THREE.Quaternion(), _eyeS = new THREE.Quaternion(), _eyeP = new THREE.Vector3(), _eyeFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
@@ -7557,6 +7658,7 @@ function updateCamera(dt) {
   const eye = settings.view === 'eye';
   setEyeLayers(eye && !kc.active && 'back');
   if (eye) { const off = camera.position.clone().sub(camPos); eyeView(); camera.position.add(off); } else camera.lookAt(camLook);
+  lensCam(dt);
   const sp = bird.state === 'flying' ? bird.fxSpeed : 0;
   // ground rush: low and fast widens the view a little more
   const aglC = bird.pos.y - Math.max(terrainH(bird.pos.x, bird.pos.z), SEA);
@@ -8602,7 +8704,7 @@ function boot() {
   buildPickers(); syncPickers();
   buildWorld(() => {
     $('go').focus();
-    window.__updraft = { AIR, AIR_U, GRIP, ALV, NTC, BIRD_U, wx, CAR, hunt, carryStart, PR, sunD: sunDir, HOLE, CLD_U, cloudAt, get cloudSprites() { return cloudSprites; }, airGround, post, renderer, THREE, scene,  printAdd, airSkirt, airPulse,  FILM: { SURF_U, MB, GRADE_U, HDRI, WR, film }, regenEnv, LAND, LANDB, landShow, nearObstacles, LAND_AT, LANDS, monitorQuality, qual, bench, benchStart, POTATO, get AUTO() { return AUTO; }, PF, TR, TRIALS, trialGo, trialStop, trPack, trUnpack, trRead, trWrite, trBest, trPlace, physicsStep, updateStand, standAll, landN, terrainNormal, SKL, LANES, LF, laneList, laneAt, laneWay, laneNav, skStep, skFrame, skNet, get clock() { return clock; }, fwdSpawn, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
+    window.__updraft = { AIR, AIR_U, GRIP, ALV, NTC, LENS, SND, sfx, BIRD_U, wx, CAR, hunt, carryStart, PR, sunD: sunDir, HOLE, CLD_U, cloudAt, get cloudSprites() { return cloudSprites; }, airGround, post, renderer, THREE, scene,  printAdd, airSkirt, airPulse,  FILM: { SURF_U, MB, GRADE_U, HDRI, WR, film }, regenEnv, LAND, LANDB, landShow, nearObstacles, LAND_AT, LANDS, monitorQuality, qual, bench, benchStart, POTATO, get AUTO() { return AUTO; }, PF, TR, TRIALS, trialGo, trialStop, trPack, trUnpack, trRead, trWrite, trBest, trPlace, physicsStep, updateStand, standAll, landN, terrainNormal, SKL, LANES, LF, laneList, laneAt, laneWay, laneNav, skStep, skFrame, skNet, get clock() { return clock; }, fwdSpawn, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
       HM, HFL, HEROES, HTUNE, HUD, HP, HSET, setWave(n) { HWAVE = n; }, hmEnter, hmLeave, hmStep, hmTick, spawnUnit, knockout, hurt, AR, hmBlock, hmFloor,
       LAND, FINE, packN, landD, landTop, landRay, footH, nearTrees: (x, z, r) => { let n = 0; nearObstacles(x, z, o => { if ((o.leafy || o.kind === "tree") && Math.hypot(o.x - x, o.z - z) < r) n++; }); return n; },
       weeds: () => weeds, boats: () => boats, lines: () => lineAt,
