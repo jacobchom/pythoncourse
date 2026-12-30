@@ -1,6 +1,6 @@
-// ================================================================ FPV flight: the stick sets how fast the bird turns, not how far it leans. Nothing levels it, holds its height or aims it at prey
+// ================================================================ FPV flight: the stick sets how fast the bird turns, not how far it leans. Nothing levels it or aims it at prey
 // Same air, weight and wings as normal flight; only the help is gone, so loops, rolls and flying upside down are possible, and so is a stall
-const FPV = { x: 0, y: 0, brake: false, up: new THREE.Vector3(0, 1, 0), el: null };
+const FPV = { wp: 0, wr: 0, wy: 0, t: -9, ct: -9, cy: 0, x: 0, y: 0, brake: false, up: new THREE.Vector3(0, 1, 0), el: null };
 const fpvOn = () => settings.flight === 'fpv' && !gaze.live && !HFL.bot;
 const fpvEase = v => v * (0.45 + 0.55 * v * v); // fine near the middle, fast at the edge
 const fpvRamp = (c, t, dt) => fpvOn() ? damp(c, t, 13, dt) : ramp(c, t, dt);
@@ -15,18 +15,25 @@ function fpvInput(dt, pads) {
   usingAim = false; aim.yaw = travel.yaw; aim.pitch = travel.pitch; updateLock(lockDt()); input.strike = false;
   input.pitch = damp(input.pitch, clamp(p, -1, 1), 13, dt); input.roll = damp(input.roll, clamp(r, -1, 1), 13, dt); input.yaw = damp(input.yaw || 0, clamp(y, -1, 1), 11, dt); input.flap = flap; input.dive = dive;
 }
+// The body has momentum and only moving air turns it. Tail and wings push in proportion to airspeed, the air damps the spin, and the nose is always pulled toward the way the bird is really going,
+// like a weathervane. So a pull is limited by the lift the wings can make, a slow bird goes soft and drops its nose, pulling too hard stalls, and with no air over it the bird just tumbles
 function fpvTurn(dt, V, aoa, beta, q, Seff) {
-  const g = clamp(V / 14, 0.35, 1), stall = smooth(0.22, 0.6, Math.abs(aoa)) * Math.sign(aoa) * 2.2 * (1 - 0.6 * Math.abs(input.pitch)) * g; // past the stall the nose falls back toward the wind by itself
-  rotLocal(AX, -(fpvEase(input.pitch) * 3.4 * g - stall) * dt);
-  rotLocal(AZ, fpvEase(input.roll) * 5.2 * SPEC.roll * g * dt);
-  rotLocal(AY, -(fpvEase(input.yaw || 0) * 2 * g + clamp(beta * 2.4 * g, -2, 2)) * dt);
-  F.addScaledVector(right, -q * Seff * 0.7 * Math.sin(beta)); // a bird turned side-on is pushed sideways by its own body and tail, so yaw carves instead of only pointing
+  if (Math.abs(clock - FPV.t) > 0.3) FPV.wp = FPV.wr = FPV.wy = 0; FPV.t = clock;
+  const Va = Math.hypot(V, input.flap && bird.ext > 0.5 ? 4 : 0), k = Math.min(Va / 21, 1.35), st = smooth(0.3, 0.48, Math.abs(aoa)), hold = 1 - 0.6 * st; // beating wings move some air of their own; stalled ones steer badly
+  // hands off, it sets its wings to carry its own weight if they can. Upside down or on its side it cannot, so it falls
+  const need = P.m * P.g * Math.max(0, up.y) / Math.max(q * Seff * (0.55 + 0.45 * bird.ext), 0.01), trim = clamp((need - P.cl0) / P.cla, -P.cl0 / P.cla, 0.2);
+  const tp = (fpvEase(input.pitch) * 4.6 * hold - Math.sin(aoa - trim) * 6.6) * k, tr = (fpvEase(input.roll) * 5.2 * SPEC.roll * hold + st * 1.5 * Math.sign(beta || FPV.wr || 1)) * k, ty = (fpvEase(input.yaw || 0) * 1.35 - fpvEase(input.roll) * 0.25 + Math.sin(beta) * 3) * k; // a stalled wing drops, and rolling drags the nose the other way
+  const e = c => 1 - Math.exp(-(0.4 + c * Va) * dt), g = 1 / Math.sqrt(P.m); FPV.wp += (tp - FPV.wp) * e(0.55 * g); FPV.wr += (tr - FPV.wr) * e(0.6 * g); FPV.wy += (ty - FPV.wy) * e(0.4 * g); // heavier birds answer more slowly
+  rotLocal(AX, -FPV.wp * dt); rotLocal(AZ, FPV.wr * dt); rotLocal(AY, -FPV.wy * dt);
+  F.addScaledVector(right, -q * Seff * 0.7 * Math.sin(beta)); // a bird turned side-on is pushed sideways by its own body and tail, and slowed by it
 }
-function fpvCamUp(dt, on) { if (settings.flight !== 'fpv') return FPV.up.set(0, 1, 0); FPV.up.lerp(on ? up : AY, 1 - Math.exp(-8 * dt)); return FPV.up.lengthSq() < 0.01 ? FPV.up.copy(on ? up : AY) : FPV.up.normalize(); }
+// the normal camera stays level behind the bird. Over the top of a loop it swings round smoothly instead of flipping
+function fpvLook(dt, out) { const v = bird.vel, h = Math.hypot(v.x, v.z), l = Math.max(v.length(), 0.1); if (Math.abs(clock - FPV.ct) > 0.3) FPV.cy = Math.atan2(camFwd.x, camFwd.z); FPV.ct = clock; FPV.cy = wrapPi(FPV.cy + clamp(wrapPi(Math.atan2(v.x, v.z) - FPV.cy) * 4, -3, 3) * smooth(0.12, 0.45, h / l) * dt); const p = Math.asin(clamp(v.y / l, -1, 1)) * 0.6, c = Math.cos(p); return out.set(Math.sin(FPV.cy) * c, Math.sin(p), Math.cos(FPV.cy) * c); }
+function fpvCamUp(dt, on) { if (settings.view !== 'roll') return FPV.up.set(0, 1, 0); FPV.up.lerp(on ? up : AY, 1 - Math.exp(-8 * dt)); return FPV.up.lengthSq() < 0.01 ? FPV.up.copy(on ? up : AY) : FPV.up.normalize(); }
 function fpvHud() { const e = FPV.el ||= $('fpvstick'), on = fpvOn() && playing() && !HM.on && bird.state === 'flying' && !kc.active; if (e.hidden === on) e.hidden = !on; if (on) e.firstElementChild.style.transform = `translate(${(input.roll * 25).toFixed(1)}px,${(input.pitch * (settings.invert ? 25 : -25)).toFixed(1)}px)`; }
 function fpvSet() { // called when the setting changes
-  FPV.x = FPV.y = 0; FPV.brake = false; input.yaw = 0; const on = settings.flight === 'fpv'; if (on !== (settings.view === 'eye')) setSetting('view', on ? 'eye' : 'chase');
-  toast(on ? 'FPV flight. J to go back' : 'Normal flight: the bird levels itself', 2);
+  FPV.x = FPV.y = 0; FPV.brake = false; input.yaw = 0; const on = settings.flight === 'fpv';
+  toast(on ? 'FPV flight. J to go back, G for other views' : 'Normal flight: the bird levels itself', 2);
 }
 // ================================================================ wallpaper: record what the camera sees, then blend the end into the beginning so it loops without a jump
 const REC = { st: 'off', max: 30, cv: null, c: null, mr: null, bits: [], t0: 0, T: 0, url: null, blob: null, ext: 'webm', run: 0, dl: null };

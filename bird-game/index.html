@@ -447,7 +447,7 @@ body.home .hud:not(#toast), body.home #abil, body.home .marker, body.home #pause
       <span>Glow</span><div class="seg" data-key="bloom"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Speed scale</span><div class="seg" data-key="speedMul"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="5">×5</button><button data-v="10">×10</button><button data-v="25">×25</button><button data-v="100">×100</button></div>
       <span>Flap boost</span><div class="seg" data-key="flapBoost"><button data-v="off">Off</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button><button data-v="insane">Insane</button></div>
-      <span>View</span><div class="seg" data-key="view"><button data-v="chase">Chase</button><button data-v="eye">Bird's eye</button></div>
+      <span>View</span><div class="seg" data-key="view"><button data-v="chase">Chase</button><button data-v="eye">Bird's eye</button><button data-v="roll">Rolling</button></div>
       <span>Kill replay</span><div class="seg" data-key="killcam"><button data-v="true">On</button><button data-v="false">Off</button></div>
       <span>Online</span><div class="seg" data-key="online"><button data-v="true">Fly with others</button><button data-v="false">Solo</button></div>
       <span>Weather</span><div class="seg" data-key="weather"><button data-v="dynamic">Changing</button><button data-v="clear">Always clear</button></div>
@@ -4058,7 +4058,7 @@ function lensSet() { // the per-picture numbers, once the camera has settled
   U.uLA.value.set(Math.max(WET_U.value.x, L.wet), L.heat, W.precip === 'rain' ? clamp(wx.p.wet, 0, 1) : 0, L.mist); U.uLB.value.set(kc.active ? 0 : L.fk, L.foc, L.exp, 0); U.uLP.value.x = B === BIOMES.arctic ? 0 : L.pw; U.uLP.value.y = clamp(WIND.x * camera.matrixWorld.elements[0] + WIND.z * camera.matrixWorld.elements[2], -9, 9) * 0.045 * wx.p.wind; U.uLSky.value.setRGB(FOGB[0], FOGB[1], FOGB[2]).multiplyScalar(1 - 0.62 * wx.p.over); U.uLSun.value.copy(sun.color).multiplyScalar(sun.intensity * 0.22 * (1 - 0.9 * wx.p.over)); U.uLBird.value.set(bird.pos.x, bird.pos.y, bird.pos.z, 4 + Math.min(bird.fxSpeed, 40) * 0.12);
 }
 function lensCam(dt) { // a camera held by a person: it is left behind when you pull away, swings on past when you stop turning, and breathes
-  const L = LENS; if (!L.on || kc.active) return; const d = Math.min(dt, 0.05), fly = bird.state === 'flying', sp = fly ? bird.fxSpeed : 0, eye = settings.view === 'eye', k = eye ? 0.25 : 1, dv = clamp((sp - L.lsp) / Math.max(dt, 0.004), -25, 25), bk = fly ? bankAngle() : 0; L.lsp = sp;
+  const L = LENS; if (!L.on || kc.active) return; const d = Math.min(dt, 0.05), fly = bird.state === 'flying', sp = fly ? bird.fxSpeed : 0, eye = settings.view === 'eye', k = eye ? 0.25 : 1, dv = clamp((sp - L.lsp) / Math.max(dt, 0.004), -25, 25), bk = fly && !fpvOn() && settings.view !== 'roll' ? bankAngle() : 0; L.lsp = sp;
   const zt = -dv * 0.016 * k - (input.dive && fly ? 0.45 * k : 0), yt = -clamp(bird.vel.y, -45, 25) * 0.007 * k, xt = clamp(bk, -1.2, 1.2) * 0.32 * k; airAt(camera.position.x, camera.position.y, camera.position.z, _ntw); const g = 0.55 * Math.min(1, _ntw.length() / 6); // your own wash and gusts knock it, not dice
   const n = Math.ceil(dt / 0.02), h = Math.min(dt, 0.2) / n; for (let i = 0; i < n; i++) { L.vx += ((xt - L.ox) * 22 - L.vx * 5.2 + _ntw.x * g) * h; L.vy += ((yt - L.oy) * 24 - L.vy * 5.4 + _ntw.y * g) * h; L.vz += ((zt - L.oz) * 16 - L.vz * 5 + g * _ntw.z) * h; L.vr += ((-bk * 0.07 - L.r) * 20 - L.vr * 4.4) * h; L.ox += L.vx * h; L.oy += L.vy * h; L.oz += L.vz * h; L.r += L.vr * h; }
   const t = clock, b = (1 - 0.7 * smooth(5, 40, sp)) * k; camera.updateMatrix(); const e = camera.matrix.elements, x = L.ox + Math.sin(t * 0.83) * 0.02 * b + Math.sin(t * 2.1 + 1) * 0.006 * b, y = Math.sin(t * 1.57) * 0.018 * b, z = -L.oz; camera.position.x += e[0] * x + e[4] * y + e[8] * z; camera.position.y += e[1] * x + e[5] * y + e[9] * z + L.oy; camera.position.z += e[2] * x + e[6] * y + e[10] * z;
@@ -7200,7 +7200,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Backquote') toggleDebug();
   if (e.code === 'KeyM') { setSetting('sound', !settings.sound); toast(settings.sound ? 'Sound on' : 'Sound off', 1); }
   if (e.code === 'KeyH') { const k = $('keys'); k.hidden = !k.hidden; }
-  if (e.code === 'KeyG' && playing()) { setSetting('view', settings.view === 'eye' ? 'chase' : 'eye'); toast(settings.view === 'eye' ? 'Bird\'s-eye view (G to go back)' : 'Chase view', 1.4); }
+  if (e.code === 'KeyG' && playing()) { setSetting('view', { chase: 'eye', eye: 'roll' }[settings.view] || 'chase'); toast({ chase: 'Chase view', eye: 'Bird\'s-eye view (G for the next)', roll: 'Rolling view: the camera turns with the bird' }[settings.view], 1.6); }
   if (e.code === 'KeyC') camDist = camDist > 7 ? 4.5 : camDist + 2.5;
   if (e.code === 'KeyB' && playing()) eyeRecentre();
   if (e.code === 'KeyT' && tut.active) skipTutorial(); else if (e.code === 'KeyT' && !e.repeat) carryDrop();
@@ -7621,9 +7621,9 @@ function readInput(dt) {
 }
 
 // <pilot>
-// ================================================================ FPV flight: the stick sets how fast the bird turns, not how far it leans. Nothing levels it, holds its height or aims it at prey
+// ================================================================ FPV flight: the stick sets how fast the bird turns, not how far it leans. Nothing levels it or aims it at prey
 // Same air, weight and wings as normal flight; only the help is gone, so loops, rolls and flying upside down are possible, and so is a stall
-const FPV = { x: 0, y: 0, brake: false, up: new THREE.Vector3(0, 1, 0), el: null };
+const FPV = { wp: 0, wr: 0, wy: 0, t: -9, ct: -9, cy: 0, x: 0, y: 0, brake: false, up: new THREE.Vector3(0, 1, 0), el: null };
 const fpvOn = () => settings.flight === 'fpv' && !gaze.live && !HFL.bot;
 const fpvEase = v => v * (0.45 + 0.55 * v * v); // fine near the middle, fast at the edge
 const fpvRamp = (c, t, dt) => fpvOn() ? damp(c, t, 13, dt) : ramp(c, t, dt);
@@ -7638,18 +7638,25 @@ function fpvInput(dt, pads) {
   usingAim = false; aim.yaw = travel.yaw; aim.pitch = travel.pitch; updateLock(lockDt()); input.strike = false;
   input.pitch = damp(input.pitch, clamp(p, -1, 1), 13, dt); input.roll = damp(input.roll, clamp(r, -1, 1), 13, dt); input.yaw = damp(input.yaw || 0, clamp(y, -1, 1), 11, dt); input.flap = flap; input.dive = dive;
 }
+// The body has momentum and only moving air turns it. Tail and wings push in proportion to airspeed, the air damps the spin, and the nose is always pulled toward the way the bird is really going,
+// like a weathervane. So a pull is limited by the lift the wings can make, a slow bird goes soft and drops its nose, pulling too hard stalls, and with no air over it the bird just tumbles
 function fpvTurn(dt, V, aoa, beta, q, Seff) {
-  const g = clamp(V / 14, 0.35, 1), stall = smooth(0.22, 0.6, Math.abs(aoa)) * Math.sign(aoa) * 2.2 * (1 - 0.6 * Math.abs(input.pitch)) * g; // past the stall the nose falls back toward the wind by itself
-  rotLocal(AX, -(fpvEase(input.pitch) * 3.4 * g - stall) * dt);
-  rotLocal(AZ, fpvEase(input.roll) * 5.2 * SPEC.roll * g * dt);
-  rotLocal(AY, -(fpvEase(input.yaw || 0) * 2 * g + clamp(beta * 2.4 * g, -2, 2)) * dt);
-  F.addScaledVector(right, -q * Seff * 0.7 * Math.sin(beta)); // a bird turned side-on is pushed sideways by its own body and tail, so yaw carves instead of only pointing
+  if (Math.abs(clock - FPV.t) > 0.3) FPV.wp = FPV.wr = FPV.wy = 0; FPV.t = clock;
+  const Va = Math.hypot(V, input.flap && bird.ext > 0.5 ? 4 : 0), k = Math.min(Va / 21, 1.35), st = smooth(0.3, 0.48, Math.abs(aoa)), hold = 1 - 0.6 * st; // beating wings move some air of their own; stalled ones steer badly
+  // hands off, it sets its wings to carry its own weight if they can. Upside down or on its side it cannot, so it falls
+  const need = P.m * P.g * Math.max(0, up.y) / Math.max(q * Seff * (0.55 + 0.45 * bird.ext), 0.01), trim = clamp((need - P.cl0) / P.cla, -P.cl0 / P.cla, 0.2);
+  const tp = (fpvEase(input.pitch) * 4.6 * hold - Math.sin(aoa - trim) * 6.6) * k, tr = (fpvEase(input.roll) * 5.2 * SPEC.roll * hold + st * 1.5 * Math.sign(beta || FPV.wr || 1)) * k, ty = (fpvEase(input.yaw || 0) * 1.35 - fpvEase(input.roll) * 0.25 + Math.sin(beta) * 3) * k; // a stalled wing drops, and rolling drags the nose the other way
+  const e = c => 1 - Math.exp(-(0.4 + c * Va) * dt), g = 1 / Math.sqrt(P.m); FPV.wp += (tp - FPV.wp) * e(0.55 * g); FPV.wr += (tr - FPV.wr) * e(0.6 * g); FPV.wy += (ty - FPV.wy) * e(0.4 * g); // heavier birds answer more slowly
+  rotLocal(AX, -FPV.wp * dt); rotLocal(AZ, FPV.wr * dt); rotLocal(AY, -FPV.wy * dt);
+  F.addScaledVector(right, -q * Seff * 0.7 * Math.sin(beta)); // a bird turned side-on is pushed sideways by its own body and tail, and slowed by it
 }
-function fpvCamUp(dt, on) { if (settings.flight !== 'fpv') return FPV.up.set(0, 1, 0); FPV.up.lerp(on ? up : AY, 1 - Math.exp(-8 * dt)); return FPV.up.lengthSq() < 0.01 ? FPV.up.copy(on ? up : AY) : FPV.up.normalize(); }
+// the normal camera stays level behind the bird. Over the top of a loop it swings round smoothly instead of flipping
+function fpvLook(dt, out) { const v = bird.vel, h = Math.hypot(v.x, v.z), l = Math.max(v.length(), 0.1); if (Math.abs(clock - FPV.ct) > 0.3) FPV.cy = Math.atan2(camFwd.x, camFwd.z); FPV.ct = clock; FPV.cy = wrapPi(FPV.cy + clamp(wrapPi(Math.atan2(v.x, v.z) - FPV.cy) * 4, -3, 3) * smooth(0.12, 0.45, h / l) * dt); const p = Math.asin(clamp(v.y / l, -1, 1)) * 0.6, c = Math.cos(p); return out.set(Math.sin(FPV.cy) * c, Math.sin(p), Math.cos(FPV.cy) * c); }
+function fpvCamUp(dt, on) { if (settings.view !== 'roll') return FPV.up.set(0, 1, 0); FPV.up.lerp(on ? up : AY, 1 - Math.exp(-8 * dt)); return FPV.up.lengthSq() < 0.01 ? FPV.up.copy(on ? up : AY) : FPV.up.normalize(); }
 function fpvHud() { const e = FPV.el ||= $('fpvstick'), on = fpvOn() && playing() && !HM.on && bird.state === 'flying' && !kc.active; if (e.hidden === on) e.hidden = !on; if (on) e.firstElementChild.style.transform = `translate(${(input.roll * 25).toFixed(1)}px,${(input.pitch * (settings.invert ? 25 : -25)).toFixed(1)}px)`; }
 function fpvSet() { // called when the setting changes
-  FPV.x = FPV.y = 0; FPV.brake = false; input.yaw = 0; const on = settings.flight === 'fpv'; if (on !== (settings.view === 'eye')) setSetting('view', on ? 'eye' : 'chase');
-  toast(on ? 'FPV flight. J to go back' : 'Normal flight: the bird levels itself', 2);
+  FPV.x = FPV.y = 0; FPV.brake = false; input.yaw = 0; const on = settings.flight === 'fpv';
+  toast(on ? 'FPV flight. J to go back, G for other views' : 'Normal flight: the bird levels itself', 2);
 }
 // ================================================================ wallpaper: record what the camera sees, then blend the end into the beginning so it loops without a jump
 const REC = { st: 'off', max: 30, cv: null, c: null, mr: null, bits: [], t0: 0, T: 0, url: null, blob: null, ext: 'webm', run: 0, dl: null };
@@ -7763,8 +7770,9 @@ function updateCamera(dt) {
   axes();
   if (clock - lastDrag > 1.8 && !dragging) { orbitYaw = damp(orbitYaw, 0, 2, dt); orbitPitch = damp(orbitPitch, 0, 2, dt); }
   let target, rate;
-  const fp = fpvOn() && bird.state === 'flying', cu = fpvCamUp(dt, fp);
-  if (fp) { target = tmp2.copy(fwd); rate = 9; }
+  const fp = fpvOn() && bird.state === 'flying', rl = settings.view === 'roll' && bird.state === 'flying', cu = fpvCamUp(dt, rl); // 'roll': the camera is fixed to the bird and turns over with it
+  if (rl) { target = tmp2.copy(fwd); rate = 9; }
+  else if (fp) { target = fpvLook(dt, tmp2); rate = 9; }
   else if (usingAim && !gaze.live && bird.state === 'flying') { target = aimDir(tmp2); target.y *= 0.75; target.normalize(); rate = 8; }
   else {
     const tr = bird.state === 'flying' && bird.vel.lengthSq() > 4 ? tmp.copy(bird.vel).normalize() : tmp.copy(fwd);
@@ -7801,7 +7809,7 @@ function updateCamera(dt) {
     wob = (Math.sin(t * 9.3) + 0.5 * Math.sin(t * 23.7 + 1.1)) * (spk * spk * 0.012 + hsc * 0.02); }
   if (shake > 0) { camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(shake * 0.4)); shake = Math.max(0, shake - dt * 1.6); }
   const bank = bird.state === 'flying' ? bankAngle() : 0;
-  if (fp) camera.up.copy(cu).applyAxisAngle(camFwd, wob); else camera.up.set(0, 1, 0).applyAxisAngle(camFwd, -bank * 0.22 + wob);
+  if (rl) camera.up.copy(cu).applyAxisAngle(camFwd, wob); else camera.up.set(0, 1, 0).applyAxisAngle(camFwd, (fp ? -Math.sin(bank) * 0.34 : -bank * 0.22) + wob);
   const eye = settings.view === 'eye';
   setEyeLayers(eye && !kc.active && 'back');
   if (eye) { const off = camera.position.clone().sub(camPos); eyeView(); camera.position.add(off); } else camera.lookAt(camLook);
@@ -8172,7 +8180,7 @@ const assistText = { easy: 'Easy: no stalls, hold your pointer in the red diamon
 function syncMenu() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(settings[seg.dataset.key]) === b.dataset.v))));
   { const b = document.querySelector('.seg[data-key="quality"] [data-v="auto"]'); b.textContent = settings.quality === 'auto' && AUTO ? 'Auto (' + (POTATO ? 'Luca' : LITE ? 'Lite' : ['High', 'Medium', 'Fast'][Math.max(0, qual.level)]) + ')' : 'Auto'; }
-  $('assisthint').textContent = assistText[settings.assist] + (settings.flight === 'fpv' ? ' FPV: the bird holds whatever angle you leave it at, so it can loop, roll and stall. Mouse or arrows pitch and roll, A and D yaw, W flaps, S brakes. On a gamepad, the left stick is flap, brake and yaw and the right is pitch and roll. No help aiming at prey. In Birdwatch the move keys pitch and roll, and the mouse only aims.' : '') + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
+  $('assisthint').textContent = assistText[settings.assist] + (settings.flight === 'fpv' ? ' FPV: nothing levels the bird, so it can loop, roll and fly upside down. It still needs air over its wings: too slow, or too hard a pull, and it stalls. Mouse or arrows pitch and roll, A and D yaw, W flaps, S brakes. On a gamepad, the left stick is flap, brake and yaw and the right is pitch and roll. No help aiming at prey. In Birdwatch the move keys pitch and roll, and the mouse only aims.' : '') + (settings.survival === 'off' ? ' Survival off: no hunger, thirst, cold or tiredness.' : '') + (Number(settings.speedMul) > 1 ? ` Speed ×${settings.speedMul}: the world rushes past that many times faster. [ and ] change it anywhere from ×1 to ×2000. Off while other players are online.` : ' Speed scale: [ and ] raise or lower it in flight, up to ×2000.');
   document.querySelectorAll('.eyeset').forEach(e => { e.hidden = settings.control !== 'eyes'; }); $('eyebtn').hidden = isTouch;
   const kp = $('keys');
   kp.innerHTML = settings.flight === 'fpv' && settings.control !== 'eyes' ? '<kbd>mouse</kbd>/<kbd>arrows</kbd> pitch and roll<br><kbd>A</kbd><kbd>D</kbd> yaw &nbsp; <kbd>W</kbd> flap &nbsp; <kbd>S</kbd> brake<br><kbd>Shift</kbd> tuck &nbsp; <kbd>J</kbd> normal flight &nbsp; <kbd>K</kbd> record &nbsp; <kbd>Esc</kbd> menu' : settings.control === 'eyes' ? '<kbd>look</kbd> steer &nbsp; <kbd>stare at prey</kbd> lock on and dive &nbsp; <kbd>look steeply down</kbd> tuck<br><kbd>wink</kbd> dodge &nbsp; <kbd>look up</kbd> or <kbd>Space</kbd> flap &nbsp; <kbd>B</kbd> re-centre &nbsp; <kbd>X</kbd> brake &nbsp; <kbd>V</kbd> own move &nbsp; <kbd>Esc</kbd> menu' : mouseMode()
