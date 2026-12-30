@@ -712,3 +712,10 @@ Each line: what round one showed as fakest, then what round two showed after the
 - Section 7, two rounds (Green isle tree, Red canyon). Round one: the stall rumble (up to 0.30) drowned the leaves (0.11 or less) and throbbed at a fixed rate. Now 0.03 to 0.06, uneven, following the wingbeat; echo builds 0.28 to 0.86 between the walls. Still fake: gliding over water sounds flat and steady. Nobody has listened.
 - Orange leaves no longer come off green trees on Green isle.
 - Cost against v186 (tools/bench_v190.txt): Ultra 1.11 to 1.16, High 0.97 to 1.02, Lite 0.99 to 1.01, Luca 0.99 to 1.01.
+
+### v191 (Ultra: sections 0 and 7 reviewed properly), live
+- Section 0, round one (Frozen fjord and Coral islands water, 7 frames each; close-ups on Green isle and Red canyon). Fakest: clouds mirrored in the water were hard white scraps; grass up close was flat green card and filled the lens; sunset dust was red. Round two: mirrored clouds are smeared soft, blades have a rib, veins and sun through them and never fill the lens, dust is dust-coloured. Then the eagle glowed blood red at sunset: the grade's contrast now works on brightness, so browns stay brown. Still fake: the eagle's chest is too smooth, flattened desert grass turns to thin sticks, a lens drop reads as a black ring on dark water.
+- Section 7, recorded from the game and looked at (`tools/listen.js`, `listen.py`). Round one: the canyon and sand sounds centred near 12 kHz (static) and sand varied only 2% (a machine). Round two: everything centres at 3.5 to 4.9 kHz, comes in uneven gusts, nothing clips (peak 0.48), wingbeats show as soft low thumps. Still fake: it is all shaped noise, no recordings. No person has listened.
+- Building that noise first took about 200 ms, a stutter at take-off; now about 20 ms.
+- All release checks pass, every shader builds on all six levels. High (2 maps) and Lite (4 maps) pictures match v186 as closely as v186 matches itself.
+- Cost against v186 (tools/bench_v191.txt): Ultra 1.11 to 1.26, High 1.00 to 1.03, Lite 0.97 to 1.03, Luca 0.96 to 1.00.

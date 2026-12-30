@@ -1,0 +1,16 @@
+ultra island noon low old 1365 new 1526 ms  ratio 1.109 true/68/334 -> true/68/323
+high island noon low old 1153 new 1167 ms  ratio 1.010 false/42/333 -> false/42/316
+lite island noon low old 95 new 93 ms  ratio 0.966 false/42/276 -> false/42/263
+potato island noon low old 42 new 41 ms  ratio 0.983 false/28/177 -> false/28/164
+ultra desert noon low old 2113 new 2197 ms  ratio 1.169 true/60/343 -> true/62/327
+high desert noon low old 1932 new 2048 ms  ratio 1.030 false/43/344 -> false/43/324
+lite desert noon low old 131 new 126 ms  ratio 0.968 false/36/261 -> false/36/242
+potato desert noon low old 56 new 52 ms  ratio 0.960 false/29/166 -> false/29/149
+ultra arctic noon low old 2169 new 2412 ms  ratio 1.261 true/56/310 -> true/58/297
+high arctic noon low old 1194 new 1177 ms  ratio 1.001 (30 rounds; 1.010 in the other order. First reading, 14 rounds: 1.097; v186 against itself reads 0.974 to 1.011)
+lite arctic noon low old 86 new 86 ms  ratio 1.025 false/42/241 -> false/42/224
+potato arctic noon low old 43 new 42 ms  ratio 0.987 false/32/156 -> false/32/140
+ultra tropics noon low old 2389 new 2584 ms  ratio 1.246 true/86/345 -> true/88/323
+high tropics noon low old 1518 new 1632 ms  ratio 1.015 false/52/341 -> false/52/319
+lite tropics noon low old 115 new 113 ms  ratio 0.985 false/49/323 -> false/49/303
+potato tropics noon low old 48 new 50 ms  ratio 1.000 false/29/193 -> false/29/172
