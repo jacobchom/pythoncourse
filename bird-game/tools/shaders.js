@@ -1,0 +1,6 @@
+// shaders.js [levels] [maps] : fails if any shader on any level fails to build (a failed one draws nothing and says nothing: Lite lost all its grass that way in v187-v189). GAME_DIR=<folder>
+const h = require('./h.js'); (async () => { const Q = (process.argv[2] || 'potato,lite,low,medium,high,ultra').split(','), M = (process.argv[3] || 'island,desert,arctic,tropics').split(','), b = await h.launch(); let bad = 0;
+  for (const q of Q) for (const m of M) { const p = await h.open(b, { biome: m, quality: q, tod: 'noon', holdUltra: true }, { width: 480, height: 270 }, true); await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => { const R = window.__updraft.renderer, g = R.getContext(), o = []; for (const x of R.info.programs) { const a = x.program; if (g.getProgramParameter(a, g.LINK_STATUS)) continue; const S = [x.vertexShader, x.fragmentShader].map(s => (g.getShaderInfoLog(s) || '').replace(/\0/g, '').trim().split('\n')[0]).filter(Boolean); o.push((x.name || x.type || 'shader') + ': ' + (S.join(' / ') || g.getProgramInfoLog(a)).slice(0, 160)); } return { n: R.info.programs.length, o }; });
+    bad += r.o.length; console.log(r.o.length ? 'FAIL' : 'ok', q, m, r.n + ' shaders', r.o.join(' | ')); await p.close(); }
+  await b.close(); process.exit(bad ? 1 : 0); })().catch(e => { console.log('FAIL', e.message.slice(0, 300)); process.exit(1); });

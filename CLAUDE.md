@@ -19,6 +19,7 @@ Three.js bird simulator with a hero-shooter mode called Birdwatch. One page, no 
 Run `bash tools/setup.sh` once per container and `export NODE_PATH=$(npm root -g)`. There is no graphics card here: the browser draws at 1-3 fps, so frame rate and feel can't be judged. Say so instead of guessing.
 - After any edit: `bash tools/syn.sh` (syntax, seconds).
 - Smallest useful test: `node reg.js lite` (also med, surv, sw, hunt, phone), `node net.js`, `node keys.js`.
+- After touching any shader: `node shaders.js [levels] [maps]`. A shader that fails to build draws nothing and gives no error, and Lite uses its own fallbacks.
 - Before a release: `bash rel.sh <frozen copy inside tools/> <outfile>`; speed against an older copy: `relq.sh <new> <old> <outfile>`.
 - Speed work: `node bench.js <map|all> <potato,lite,low,high> [match] [who]` (cost per frame), `load.js` (load time, run it alone), `maps5.js`, `maplong.js` (memory over map changes), `heapdiff.js` (what grew), `texleak.js`, `hot.js` (script time and throwaway memory), `objs.js` (biggest things drawn), `auto.js` (Auto quality and benchmark), `textour.js` (most textures held on a tour). Numbers: `tools/bench_v179.txt`, `bench_v185.txt`. Pictures before and after: `views.js`, `birds.js`, `vsheet.py`.
 - Balance: `balq.sh <copy> <tag> <n> <seed>` then `python3 rates.py <tag>`. Aim for every hero at 47-53%.
