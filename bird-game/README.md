@@ -183,3 +183,8 @@ Only on the Ultra graphics level (`qual.ultra`); every other level is untouched.
 - `src/lens.js`: one pass in the final picture (`#define LENS`) for puddles, runoff, dawn mist, heat shimmer, slow focus and exposure and drops on the glass, plus the sprung camera (`lensCam`) and breath in the cold.
 - `src/sound.js`: wingbeats, leaves, grass, sand, water, wind in the ears, flocks and canyon echo, each driven by the same numbers as its picture.
 - Film it: `bash tools/film3.sh out.png 4 "name map tod scene frames dt bird"`; scenes are in `tools/strips.js`.
+
+## FPV flight and wallpaper recording (`src/pilot.js`)
+- **FPV flight** (setting `flight`, J in free flight): the stick sets turn rates instead of a lean angle, with no levelling, height hold, stall guard or strike help. It branches off inside `physicsStep` (`fpvTurn`), so air, weight, wings and moves are the same, and computer birds never use it (`fpvOn` is false while `HFL.bot`). Mouse and arrows pitch and roll, A/D yaw, W flap, S brake; gamepad in drone mode 2. In matches the move keys pitch and roll and the mouse only aims.
+- **Wallpaper** (K, or the pause menu): each drawn frame is copied to its own canvas and recorded (3 to 30 s, up to 1920 wide, no menus or markers). `recLoop` then plays it back once and fades the opening over the end, so the last frame is the first. MP4 where the browser can, otherwise WebM. Saving uses the page's `downloads` capability; a page cannot set a desktop wallpaper itself.
+- Test: `node recfly.js <out dir>` (keys, mouse, recording, blend and a stand-in save).

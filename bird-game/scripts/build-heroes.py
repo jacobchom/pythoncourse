@@ -18,6 +18,7 @@ if (root / 'src' / 'hunt.js').exists(): put('// <hunt>', '// </hunt>', read('hun
 if (root / 'src' / 'trials.js').exists(): put('// <trials>', '// </trials>', read('trials.js'))
 if (root / 'src' / 'film.js').exists(): put('// <film>', '// </film>', read('film.js'))
 if (root / 'src' / 'air.js').exists(): put('// <air>', '// </air>', read('air.js').strip('\n') + '\n' + read('grip.js').strip('\n') + '\n' + read('alive.js').strip('\n') + '\n' + read('notice.js').strip('\n') + '\n' + read('lens.js').strip('\n') + '\n' + read('sound.js'))
+if (root / 'src' / 'pilot.js').exists(): put('// <pilot>', '// </pilot>', read('pilot.js'))
 put('// <moves>', '// </moves>', read('moves.js'))
 put('// <land>', '// </land>', read('land_data.js').strip('\n') + '\n' + read('land.js'))
 put('// <heroes>', '// </heroes>', '\n'.join(read(n).strip('\n') for n in JS if (root / 'src' / n).exists()))

@@ -12,6 +12,7 @@ Three.js bird simulator with a hero-shooter mode called Birdwatch. One page, no 
 - `src/*.js`, `src/heroes.css`, `src/heroes.html`, `src/theme.css`: edit here, then run `python3 scripts/build-heroes.py`, which writes them into `index.html` between markers. Never edit those blocks in `index.html`; the next build overwrites them.
 - Everything else (flight, terrain, water, birds, weather, free-flight menus) is edited in `index.html` itself.
 - Birdwatch: `heroes_sim` rules, `heroes_bots` computer players, `heroes_view` looks and sound, `heroes_ui` menus, `heroes_net` online, `heroes_fly` your flight, `heroes_perks` upgrades, `heroes_eggs`/`heroes_escort`/`heroes_modes` modes, `heroes_new` Snare and Squall, `heroes_team` pings and orders. The first line of each file says what it holds.
+- `src/pilot.js` FPV flight and wallpaper recording.
 - `src/land.js` landforms, `src/moves.js` abilities, `src/hunt.js` hunting, `src/trials.js` timed trials.
 - `assets/src` Sculta models, built by `scripts/build-models.sh`.
 
