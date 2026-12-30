@@ -151,7 +151,7 @@ const CLD_GLSL = `uniform vec4 uHT[${HOLE_N}], uHB, uHD, uBd;
       if (uHB.w <= 0. || distance(p, uHB.xyz) > uHB.w) return o; vec3 ax = uHD.xyz, sx = normalize(cross(ax, vec3(.001, 1., 0.))), sy = cross(sx, ax);
       for (int i = 0; i < ${HOLE_N}; i++) { float w = uHT[i].w; if (w <= 0.) continue; float s = fract(w), R = floor(w) * .1; vec3 r = p - uHT[i].xyz; if (dot(r, r) > R * R * 9.) continue; float al = dot(r, ax); r -= ax * al * .35; float l = length(r) / R; if (l > 2.) continue;
         float an = atan(dot(r, sy), abs(dot(r, sx)) - R * .35); l *= 1. + .24 * sin(an * 2. + l * 5. - uHD.w * 1.6 + al * .04) + (n - .5) * .55; // each wingtip winds the edge into a curl
-        o = max(o, s * vec2(smoothstep(1.15, .55, l), smoothstep(1.75, 1.25, l) * smoothstep(.85, 1.15, l) * smoothstep(.4, .62, n))); } return o; }`;
+        float arm = smoothstep(.1, .8, sin(an * 3. + l * 6.5 - uHD.w * 2.2 + n * 2.)); o = max(o, s * vec2(max(smoothstep(1.2, .6, l), .75 * arm * smoothstep(1.95, 1.15, l)), (.55 + .45 * smoothstep(.35, .6, n)) * smoothstep(1.95, 1.4, l) * smoothstep(.8, 1.2, l) * (1. - .7 * arm))); } return o; }`;
 // the same cloud the graphics card draws, worked out for one point
 function noiseN(c, x, y, z) { const D = VC.noise.image.data, N = 64, X = x * N - 0.5, Y = y * N - 0.5, Z = z * N - 0.5, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), u = X - i, v = Y - j, w = Z - k, at = (a, b, e) => D[((((e % N) + N) % N) * N * N + (((b % N) + N) % N) * N + (((a % N) + N) % N)) * 2 + c] / 255;
   const f = e => lerp(lerp(at(i, j, e), at(i + 1, j, e), u), lerp(at(i, j + 1, e), at(i + 1, j + 1, e), u), v); return lerp(f(k), f(k + 1), w); }
@@ -166,7 +166,7 @@ function cloudAt(p) {
 function updateCloudTouch(dt) {
   const p = bird.pos, v = bird.vel, spd = v.length(), high = p.y > 380 && bird.state === 'flying' && started, c = high ? cloudAt(p) : 0; HOLE.k = damp(HOLE.k, c, c > HOLE.k ? 5 : 8, dt); CLD_U.uIn.value = damp(CLD_U.uIn.value, high ? 0.6 * cloudAt(camera.position) : 0, 8, dt); CLD_U.uBd.value.set(p.x, p.y, p.z, high ? SPEC.scale * 0.95 : 0);
   if (!high && HOLE.d > 9e3) return; if (high) { HOLE.v.copy(fwd); CLD_U.uHD.value.set(fwd.x, fwd.y, fwd.z, clock); HOLE.d += spd * dt; const step = Math.max(10, spd * 0.22); if (HOLE.d > step) { HOLE.d %= step; const near = c > 0.02 || cloudAt(HOLE.w.copy(p).addScaledVector(up, -14)) > 0.05; HOLE.edge = near && c < 0.6 ? 1 : 0;
-    if (near) { const i = HOLE.i = (HOLE.i + 1) % HOLE_N, q = HOLE.L[i]; q.a = 0; q.r = (8 + 6 * airSize()) * (1 + clamp(spd - 20, 0, 90) / 80); q.s = clamp(0.55 + spd / 70, 0, 0.98); CLD_U.uHT.value[i].set(p.x, p.y - 1, p.z, 0); } } }
+    if (near) { const i = HOLE.i = (HOLE.i + 1) % HOLE_N, q = HOLE.L[i]; q.a = 0; q.r = (11 + 8 * airSize()) * (1 + clamp(spd - 20, 0, 90) / 80); q.s = clamp(0.55 + spd / 70, 0, 0.98); CLD_U.uHT.value[i].set(p.x, p.y - 1, p.z, 0); } } }
   let live = 0; for (let i = 0; i < HOLE_N; i++) { const q = HOLE.L[i], n = CLD_U.uHT.value[i]; if (q.a > 12) { n.w = 0; continue; } q.a += dt; const s = q.s * Math.min(1, q.a * 5) * (1 - smooth(4, 12, q.a)), R = q.r * (0.75 + 0.6 * (1 - Math.exp(-q.a * 0.55))); n.y -= dt * 0.5; n.x += WIND.x * dt * 1.6; n.z += WIND.z * dt * 1.6; n.w = s > 0.02 ? Math.floor(R * 10) + clamp(s, 0, 0.98) : 0; if (n.w) live = Math.max(live, Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z) + R * 1.8); }
   CLD_U.uHB.value.set(p.x, p.y, p.z, live); if (!high && !live) HOLE.d = 1e4; else if (HOLE.d > 9e3) HOLE.d = 0;
   sfx.muffle(HOLE.k);

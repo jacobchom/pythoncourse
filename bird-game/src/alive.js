@@ -12,8 +12,8 @@ const coatAlive = sh => { Object.assign(sh.uniforms, BIRD_U);
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (bead > 0.) { float gl = pow(max(dot(normalize(normal + (fHash(floor(vCP * 78.)) - .5) * .7), normalize(vViewPosition)), 0.), 24.); totalEmissiveRadiance += vec3(.9) * bead * gl; }'); };
 // the flight feathers: they bend under load, tremble at their tips, and the small ones on top stand up just before a stall
 const plumeAlive = sh => { Object.assign(sh.uniforms, BIRD_U);
-  sh.vertexShader = BIRD_V + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    if (uB.w > 0.) { float tl = max(-position.z - .035, 0.), t2 = tl * tl; float ph = floor(position.x * 46.) * 1.7; transformed.y += t2 * (uF.x * 1.9 + uF.y * sin(uBT * 58. + ph) * .75) ; transformed.x += t2 * uF.y * .5 * sin(uBT * 47. + ph * 1.3);
+  sh.vertexShader = 'attribute vec3 aWide;\n' + BIRD_V + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (uB.w > 0.) { transformed += aWide; float tl = max(-position.z - .035, 0.), t2 = tl * tl; float ph = floor(position.x * 46.) * 1.7; transformed.y += t2 * (uF.x * 1.9 + uF.y * sin(uBT * 58. + ph) * .75) ; transformed.x += t2 * uF.y * .5 * sin(uBT * 47. + ph * 1.3);
       float cv = smoothstep(.004, .014, position.y) * smoothstep(-.012, -.05, position.z) * smoothstep(-.13, -.08, position.z), pt = fract(sin(floor(position.x * 52.) * 12.9 + floor(position.z * 40.) * 4.1) * 4375.8); transformed.y += cv * uF.z * (.006 + .02 * pt * (.7 + .3 * sin(uBT * 31. + pt * 9.))); }`);
   sh.fragmentShader = BIRD_V + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (uB.w > 0.) { diffuseColor.rgb *= mix(1., .36, uB.z); roughnessFactor = mix(roughnessFactor, .33, uB.z); }'); };
 // the drawn bird never sinks its feet into the ground: near it, the body rides up on its legs instead
