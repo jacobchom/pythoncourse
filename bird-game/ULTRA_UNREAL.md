@@ -18,7 +18,7 @@ In the tree but not released: free flight without floating islands, arches and c
 - Planar reflection should show hills, houses, trees and clouds, not only the bird and boats.
 - All ten must be visibly working in Ultra: procedural noise, normal maps, roughness maps, ambient occlusion, HDR sky, planar reflection, subsurface scattering, volumetric light, motion blur, colour grade.
 
-## 1. Air you can see: the wings move the world
+## 1. Air you can see: the wings move the world  [x] built (src/air.js, filmed on all four maps)
 One shared "air" field that follows the bird. Each downstroke pushes a pulse down and back, strongest on takeoff, landing and hovering, fading with height (about one to two wingspans for small stuff, more for an eagle than a falcon). Each wingtip leaves a pair of swirls. A fast pass leaves a trailing gust. Everything below reads this one field, so it all agrees.
 - **Branches and leaves:** twigs near the bird bend away and spring back, leaves flutter and flash their pale undersides, a few loose ones tear off and spiral down. Landing on a branch makes it dip under the bird's weight and bounce; takeoff makes it kick up.
 - **Grass and reeds:** a ring flattens and ripples outward on each beat; a low fast pass draws a parting line that closes behind.
