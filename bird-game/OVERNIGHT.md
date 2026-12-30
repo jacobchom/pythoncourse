@@ -719,3 +719,11 @@ Each line: what round one showed as fakest, then what round two showed after the
 - Building that noise first took about 200 ms, a stutter at take-off; now about 20 ms.
 - All release checks pass, every shader builds on all six levels. High (2 maps) and Lite (4 maps) pictures match v186 as closely as v186 matches itself.
 - Cost against v186 (tools/bench_v191.txt): Ultra 1.11 to 1.26, High 1.00 to 1.03, Lite 0.97 to 1.03, Luca 0.96 to 1.00.
+
+### v192 (Ultra: sections 2 to 6 filmed twice each on the same build), live
+- Section 2, clouds (Green isle, Coral islands). Round one: the hole a bird leaves was a faint smudge. Round two: it opens dark, then the wind drags it into a curved streak. Still fake: soft edge, and it shows about a second late.
+- Section 3, carried prey (Green isle, Red canyon, Coral islands, Frozen fjord). Round one: snake twisted and lumpy, rabbit sat up beside the eagle. Round two: the snake hangs in a loop between both feet and its skin bends without twisting; the rabbit lies on its side on the real ground. Still fake: a carried parrot's body is stiff.
+- Section 4, the bird (Red canyon, Green isle, Frozen fjord, Coral islands). Round one: saw-toothed wing edge, hand folding shut, thumb feathers standing up like a tuft. Round two: feathers overlap into a clean line, the wrist flexes without folding, thumb feathers lie flat. Still fake: smooth chest, ragged tips on a folded eagle wing.
+- Section 5, animals (Green isle, Frozen fjord). Round one: white hares and brown eagles glowed orange at sunset. Round two: cream hare, brown eagle, white snow. Still fake: tracks evenly spaced, distant flock is plain black shapes.
+- Section 6, weather and camera (Green isle, Red canyon). Round one: puddles were white jagged patches, rain a few thick scratches, cliffs dry, lens drops black rings. Round two: fine rain at five depths with a veil in the distance, dim soft puddles, water down the rock, drops soft. Still fake: cliff water looks a little painted, puddles hard to notice in long grass.
+- Release checks pass, all shaders build on all six levels. Cost against v186 (tools/bench_v192.txt): Ultra 1.12 to 1.17, High 0.99 to 1.03, Lite 0.99 to 1.00, Luca 0.98 to 1.02. Three first readings were over 1.05 and came back in line with more rounds.
