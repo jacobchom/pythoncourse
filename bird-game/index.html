@@ -3759,7 +3759,7 @@ function updateCloudTouch(dt) {
 }
 // ---------------------------------------------------------------- carried prey: hung from the talons by where they really grip, every joint a weighted spring (Ultra only)
 const GRIP = { s: {}, m: null, top: 0, dip: 0, dv: 0, lv: new THREE.Vector3(), a: new THREE.Vector3(), sw: 0, sr: 0, rope: null, wet: 0, drip: 0, act: 0, tuck: 0, on: false };
-const GRIP_AT = { rabbit: { z: -0.01, vt: 26, rp: 0.4 }, fox: { z: 0.06, vt: 34, rp: 0.35 }, mouse: { z: -0.005, vt: 15, rp: 0.7 }, bird: { z: 0.0, vt: 15, rp: 0.4 }, duck: { z: 0.0, vt: 22, rp: 0.35 }, fish: { z: 0.03, vt: 34, rp: 0.22 }, snake: { z: -0.05, vt: 17, rp: 0 } };
+const GRIP_AT = { rabbit: { z: -0.01, vt: 26, rp: 0.4 }, fox: { z: 0.06, vt: 34, rp: 0.35 }, mouse: { z: -0.005, vt: 15, rp: 0.7 }, bird: { z: 0.0, vt: 15, rp: 0.7 }, duck: { z: 0.0, vt: 22, rp: 0.55 }, fish: { z: 0.03, vt: 34, rp: 0.22 }, snake: { z: -0.05, vt: 17, rp: 0 } };
 const _tg1 = new THREE.Vector3(), _tg2 = new THREE.Vector3(), _tg3 = new THREE.Vector3(), _tgd = new THREE.Vector3(), _tgq = new THREE.Quaternion(), _tgq2 = new THREE.Quaternion(), _tge = new THREE.Euler(), _tgm = new THREE.Matrix4(), BACKZ = new THREE.Vector3(0, 0, -1);
 function gspr(k, to, w, z, dt, kick = 0) { const s = GRIP.s[k] || (GRIP.s[k] = { a: to * 0.3, v: 0 }); s.v += (w * w * (to - s.a) - 2 * z * w * s.v + kick) * dt; s.v = clamp(s.v, -30, 30); s.a += s.v * dt; return s.a; }
 // the skin height above the grip, read off the animal's own shape so the toes close on it and never sink through
@@ -3788,9 +3788,9 @@ function gripPose(dt) {
   const vig = clamp((CAR.live - CAR.t) / 0.7, 0, 1), limp = 1 - vig, t = CAR.t, act = G.act = vig * (1 - 0.6 * clamp(t / CAR.live, 0, 1)) * smooth(-0.15, 0.45, Math.sin(t * 4.1 + 1) + 0.5 * Math.sin(t * 9.7)); // bursts, each weaker than the last
   const kick = f => Math.sin(t * f) * act, g = m.g, b = m.b || {}, s = g.scale.x, gnd = CAR.gnd || 0;
   const hangP = Math.atan2(-_tgd.z, -_tgd.y), hangR = Math.atan2(_tgd.x, -_tgd.y);
-  const rp = gspr('rp', hangP * A.rp * (1 - gnd), 7, 0.22, dt, kick(17) * 26), rr = gspr('rr', hangR * 0.6 * (1 - gnd) + 1.3 * gnd * limp, 7.5, 0.2, dt, kick(23) * 30), ry = gspr('ry', 0, 8, 0.25, dt, kick(19) * (T === 'fish' ? 70 : 24)); _tge.set(rp, ry, rr, 'YXZ'); g.quaternion.setFromEuler(_tge);
+  const rp = gspr('rp', (hangP * A.rp + (m.wings ? 0.38 * limp : 0)) * (1 - gnd), 7, 0.22, dt, kick(17) * 26), rr = gspr('rr', hangR * 0.6 * (1 - gnd) + 1.3 * gnd * limp, 7.5, 0.2, dt, kick(23) * 30), ry = gspr('ry', 0, 8, 0.25, dt, kick(19) * (T === 'fish' ? 70 : 24)); _tge.set(rp, ry, rr, 'YXZ'); g.quaternion.setFromEuler(_tge);
   _tg2.set(0, G.top * s, A.z * s).applyQuaternion(g.quaternion); _tg3.set(0, CAR.type === 'fox' ? -0.22 : -0.18, 0.36); g.position.copy(_tg1).sub(_tg2).lerp(_tg3, gnd * 0.8); G.sw = rp; G.sr = rr;
-  { const u = BEND_U.uBend.value, K = { rabbit: [3.4, 4.2], fox: [1.0, 1.15], mouse: [7, 9], bird: [1.6, 2], duck: [1.4, 1.8] }[T], st = clamp(Math.abs(rp) * 1.2, 0, 0.75); u.z = G.top * 0.75; u.w = A.z;
+  { const u = BEND_U.uBend.value, K = { rabbit: [3.4, 4.2], fox: [1.0, 1.15], mouse: [7, 9], bird: [3.6, 3.4], duck: [2.8, 2.8] }[T], st = clamp(Math.abs(rp) * 1.2, 0, 0.75); u.z = G.top * 0.75; u.w = A.z;
     if (K) { u.x = Math.max(0.01, gspr('bF', K[0] * limp * (1 - gnd * 0.8) * (1 + 0.5 * st), 7, 0.16, dt, kick(16) * 90)); u.y = Math.max(0.01, gspr('bR', K[1] * limp * (1 - gnd * 0.8) * (1 - st), 6.5, 0.14, dt, kick(16) * 120)); } else { u.x = u.y = 0.01; }
     BEND_U.uBendY.value = T === 'fish' ? gspr('by', 0, 14, 0.18, dt, kick(24) * 900) * (1 - gnd * 0.5) : 0; }
   _tgd.applyQuaternion(_tgq2.copy(g.quaternion).invert()); // the same "down" as the animal feels it
@@ -3798,8 +3798,8 @@ function gripPose(dt) {
   const leg = (n, lo, hi, w, live, f, off = 0) => { if (!b[n]) return; b[n].rotation.x = gspr(n, lerp(live, clamp(dx, lo, hi) + off, limp * (1 - gnd)), w, 0.16, dt, kick(f) * 190); b[n].rotation.z = gspr(n + 'z', clamp(dz, -0.6, 0.6) * limp, w, 0.16, dt, act * 40 * Math.sin(t * f * 0.7 + 2)); };
   if (m.wings) { // a bird: held by the back, wings fallen open and trailing, head and tail loose
     if (vig > 0.02) { flapWings(m, t * 30, (0.25 + 0.85 * act)); for (const w of m.wings) { w.w.rotation.y = w.s * 0.35; } } const k = limp;
-    if (k > 0) for (const w of m.wings) { const st = clamp(1 - _tgd.y * -1, 0, 1), dr = gspr('w' + w.s, lerp(-0.8, -0.15, st) - w.s * clamp(dz, -0.5, 0.5) * -0.6, 8, 0.15, dt, Math.sin(t * 13 + w.s) * V * 0.8), sw = gspr('y' + w.s, 0.35 + 0.95 * st, 7, 0.2, dt), tp = gspr('t' + w.s, lerp(0.15, 0.5, st), 10, 0.12, dt); if (k > 0.02) { w.w.rotation.z = lerp(w.w.rotation.z, w.s * lerp(Math.max(dr, -1.05), -0.55, gnd), k); w.w.rotation.y = lerp(w.w.rotation.y, w.s * sw, k); w.t.rotation.y = lerp(w.t.rotation.y, tp, k); w.t.rotation.z = lerp(w.t.rotation.z, (dr + 0.6) * 0.5, k); } }
-    if (b.head) { b.head.rotation.x = gspr('head', limp * clamp(hd, 0, 1), 9, 0.18, dt, kick(21) * 60); b.head.rotation.y = gspr('heady', clamp(dz, -0.5, 0.5) * limp, 9, 0.18, dt, kick(13) * 60); }
+    if (k > 0) for (const w of m.wings) { const st = clamp(1 - _tgd.y * -1, 0, 1), dr = gspr('w' + w.s, lerp(-1.0, -0.35, st) - w.s * clamp(dz, -0.5, 0.5) * -0.6, 8, 0.15, dt, Math.sin(t * 13 + w.s) * V * 0.8), sw = gspr('y' + w.s, 0.35 + 0.95 * st, 7, 0.2, dt), tp = gspr('t' + w.s, lerp(0.15, 0.5, st), 10, 0.12, dt); if (k > 0.02) { w.w.rotation.z = lerp(w.w.rotation.z, w.s * lerp(Math.max(dr, -1.05), -0.55, gnd), k); w.w.rotation.y = lerp(w.w.rotation.y, w.s * sw, k); w.t.rotation.y = lerp(w.t.rotation.y, tp, k); w.t.rotation.z = lerp(w.t.rotation.z, (dr + 0.6) * 0.5, k); } }
+    if (b.head) { b.head.rotation.x = gspr('head', limp * (0.35 + 0.85 * clamp(hd, 0, 1.1)), 8, 0.15, dt, kick(21) * 60); b.head.rotation.y = gspr('heady', clamp(dz, -0.5, 0.5) * limp, 9, 0.18, dt, kick(13) * 60); }
   } else if (T === 'snake' && m.segs) gripSnake(m, g, s, dt, act, limp, V);
   else if (T === 'fish') { if (b.tail) b.tail.rotation.y = gspr('tail', 0, 13, 0.2, dt, kick(24) * 420); }
   else {
@@ -3842,6 +3842,11 @@ const plumeAlive = sh => { Object.assign(sh.uniforms, BIRD_U);
     if (uB.w > 0.) { float tl = max(-position.z - .035, 0.), t2 = tl * tl; float ph = floor(position.x * 46.) * 1.7; transformed.y += t2 * (uF.x * 1.9 + uF.y * sin(uBT * 58. + ph) * .75) ; transformed.x += t2 * uF.y * .5 * sin(uBT * 47. + ph * 1.3);
       float cv = smoothstep(.004, .014, position.y) * smoothstep(-.012, -.05, position.z) * smoothstep(-.13, -.08, position.z), pt = fract(sin(floor(position.x * 52.) * 12.9 + floor(position.z * 40.) * 4.1) * 4375.8); transformed.y += cv * uF.z * (.006 + .02 * pt * (.7 + .3 * sin(uBT * 31. + pt * 9.))); }`);
   sh.fragmentShader = BIRD_V + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (uB.w > 0.) { diffuseColor.rgb *= mix(1., .36, uB.z); roughnessFactor = mix(roughnessFactor, .33, uB.z); }'); };
+// the drawn bird never sinks its feet into the ground: near it, the body rides up on its legs instead
+function keepFeetUp(g, dt) {
+  const L = ALV, gh = bird.perched ? bird.landY : terrainH(bird.pos.x, bird.pos.z); let need = 0; if (!bird.onWater && gh > SEA && bird.pos.y - gh < 1.3 && !hunt.carry) { g.updateMatrixWorld(true); let y = 1e9; for (const l of birdMesh.legRigs) { l.foot.getWorldPosition(_tg1); y = Math.min(y, _tg1.y); } need = clamp(gh + 0.035 * SPEC.scale - y, 0, 0.6); }
+  L.lift = need > (L.lift || 0) ? damp(L.lift || 0, need, 26, dt) : damp(L.lift || 0, need, 7, dt); g.position.y += L.lift;
+}
 function aliveOff() { if (!ALV.on) return; ALV.on = false; BIRD_U.uB.value.set(0, 0, 0, 0); BIRD_U.uF.value.set(0, 0, 0, 0); for (const L of [ALV.lids, ALV.pup, ALV.alu]) if (L) for (const o of L) o.visible = false; if (ALV.b) { ALV.b.body.rotation.z = 0; ALV.b.body.position.x = 0; } }
 // parts the plain bird does not have: a milky third eyelid, a pupil that opens and closes, and the thumb feathers on each wrist
 let lidGeo = null, lidMat = null, pupGeo = null, pupMat = null;
@@ -3858,7 +3863,7 @@ function aliveRig(b, R, S, A, dt) {
   // --- shaking dry: the whole bird twists from the head back, feathers out, water thrown off in a ring
   L.need = L.wet > 0.4 && on < 0.2 ? L.need + dt : 0; L.rouse -= dt; const calm = land && !S.onWater && !S.takeoff && Math.abs(S.walkSpeed || 0) < 0.1 && bird.landT > 1.2;
   if (L.shake <= 0 && ((L.need > 1.4 && (calm || fly && V < 24 && !S.strike && agBird() > 6)) || calm && L.rouse < 0)) { L.shake = L.shT = fly ? 0.75 : 1.25; L.rouse = 22 + Math.random() * 25; L.need = 0; L.dry = L.wet < 0.15; sfx.rustle?.(L.dry ? 0.4 : 1); }
-  let sk = 0; if (L.shake > 0) { L.shake -= dt; const u = 1 - L.shake / L.shT; sk = Math.sin(Math.PI * clamp(u, 0, 1)) ** 0.7; if (!L.dry) { L.wet *= Math.exp(-dt * 1.9); L.drops += dt * 620 * sk * Math.min(1, L.wet * 1.6 + 0.2); while (L.drops > 1) { L.drops--; const a = Math.random() * 6.283, r = 0.1 * SPEC.scale, z = (Math.random() - 0.4) * 0.6 * SPEC.scale, vx = Math.cos(a), vy = Math.sin(a), q = 1.6 + Math.random() * 2.4; _tg1.copy(right).multiplyScalar(vx).addScaledVector(up, vy); loose(3, bird.pos.x + _tg1.x * r + fwd.x * z, bird.pos.y + _tg1.y * r + 0.03, bird.pos.z + _tg1.z * r + fwd.z * z, bird.vel.x + _tg1.x * q, bird.vel.y + _tg1.y * q + 0.7, bird.vel.z + _tg1.z * q, 0.009 + Math.random() ** 2 * 0.026, 0.9, 1, DROP_C, { dr: 1.2, gr: 9.8 }); } } }
+  let sk = 0; if (L.shake > 0) { L.shake -= dt; const u = 1 - L.shake / L.shT; sk = Math.sin(Math.PI * clamp(u, 0, 1)) ** 0.7; if (!L.dry) { L.wet *= Math.exp(-dt * 1.9); L.drops += dt * 620 * sk * Math.min(1, L.wet * 1.6 + 0.2); while (L.drops > 1) { L.drops--; const a = Math.random() * 6.283, r = (0.05 + Math.random() * 0.2) * SPEC.scale, z = (Math.random() - 0.4) * 0.8 * SPEC.scale, vx = Math.cos(a), vy = Math.sin(a), q = 0.7 + Math.random() * 3.4; _tg1.copy(right).multiplyScalar(vx).addScaledVector(up, vy); loose(3, bird.pos.x + _tg1.x * r + fwd.x * z, bird.pos.y + _tg1.y * r + 0.03, bird.pos.z + _tg1.z * r + fwd.z * z, bird.vel.x + _tg1.x * q, bird.vel.y + _tg1.y * q + Math.random() * 1.1, bird.vel.z + _tg1.z * q, 0.004 + Math.random() ** 3 * 0.016, 0.9, 1, DROP_C, { dr: 1.2, gr: 9.8 }); } } }
   const roll = sk * Math.sin(t * 47) * (fly ? 0.3 : 0.34);
   // --- head: the eyes are a camera on a gimbal. It cancels the body's roll and pitch and moves in small quick jumps between things worth looking at
   L.next -= dt; if (fly && S.lookYaw === undefined && !S.carry) { if (L.next <= 0) { L.next = 0.7 + Math.random() * 2.6; const p = aliveLook(); if (p) { L.ly = p[0]; L.lp = p[1]; } else { L.ly = Math.random() < 0.4 ? 0 : (Math.random() - 0.5) * 1.1; L.lp = Math.random() * 0.35; } }
@@ -3973,13 +3978,14 @@ const LENS_GLSL = `#ifdef LENS
   float lgh(vec2 p){ return textureLod(uLH, ((p + ${HALF.toFixed(1)}) / ${STEP.toFixed(5)} + .5) / ${NV.toFixed(1)}, 0.).r; }
   vec3 lpos(vec2 u, out float d){ float z = texture2D(uLZ, u).r; vec4 v = uLInv * vec4(u * 2. - 1., z * 2. - 1., 1.); vec3 p = v.xyz / v.w; d = z >= 1. ? 1e5 : length(p); return uLCam + mat3(uLWM) * p; }
   // where to look: hot air bends the far ground, and each drop on the glass is a tiny wide lens that turns the view over
-  vec2 lensUv(vec2 u, out float rim){ rim = 0.; vec2 o = u; if (uLA.y > .01) { float d; vec3 w = lpos(u, d), r = normalize(w - uLCam); float k = uLA.y * smoothstep(50., 420., d) * exp(-abs(r.y) * 16.); if (k > .01) { vec2 a = vec2(atan(r.x, r.z) * 260., r.y * 190. - uLT * 1.7); o += (vec2(ln(a), ln(a + 31.)) + .5 * vec2(ln(a * 2.3), ln(a * 2.3 + 9.)) - .75) * vec2(.0022, .0042) * k; } }
+  vec2 lensUv(vec2 u, out float rim){ rim = 0.; vec2 o = u; if (uLA.y > .01) { float d; vec3 w = lpos(u, d), r = normalize(w - uLCam); float k = uLA.y * smoothstep(50., 420., d) * exp(-abs(r.y) * 16.); if (k > .01) { vec2 a = vec2(atan(r.x, r.z) * 260., r.y * 190. - uLT * 1.7); o += (vec2(ln(a), ln(a + 31.)) + .5 * vec2(ln(a * 2.3), ln(a * 2.3 + 9.)) - .75) * vec2(.0034, .0062) * k; } }
     for (int i = 0; i < 10; i++) { vec4 D = uLD[i]; if (D.w < .01) continue; vec2 q = (u - D.xy) * vec2(uLAs, 1.); q.x += sin(q.y * 90. + D.x * 40.) * D.z * .08; q.y *= q.y > 0. ? .72 : 1.; float r = length(q) / D.z; if (r < 1.) { float e = sqrt(1. - r * r), m = smoothstep(1., .82, r) * D.w; vec2 t = D.xy - q / vec2(uLAs, 1.) * (2.2 + 5. * (1. - e)); o = mix(o, clamp(t, .002, .998), m); rim = max(rim, m * (smoothstep(.3, 1., r) * smoothstep(1., .86, r) * .4 - .5 * smoothstep(.34, .1, length(q / D.z - vec2(-.3, .38))))); } }
     return o; }
   vec3 lens(vec2 u, vec3 c, sampler2D T, float rim){
     float d; vec3 w = lpos(u, d); vec3 r = normalize(w - uLCam);
     if (uLB.x > .01 && d < 9e4) { float co = clamp(abs(1. - uLB.y / d) * uLB.x, 0., 1.) * .0052; if (co > .0006) { vec3 a = c; float s = 1.; for (int i = 0; i < 12; i++) { float an = float(i) * 2.39996, q = sqrt((float(i) + .5) / 12.); vec2 v = u + vec2(cos(an) / uLAs, sin(an)) * q * co; float dd; lpos(v, dd); float k = dd < uLB.y * 1.25 && d > uLB.y * 1.25 ? 0. : 1.; a += min(texture2D(T, v).rgb, vec3(4.)) * k; s += k; } c = a / s; } }
     bool in1 = max(abs(w.x), abs(w.z)) < ${(HALF - 40).toFixed(1)};
+    if (uLA.y > .01 && in1 && d > 150. && d < 2500. && r.y < 0.) { float up = w.y - lgh(w.xz), a = atan(r.x, r.z), n = ln(vec2(a * 34., r.y * 420. - uLT * .5)) * .6 + ln(vec2(a * 110., r.y * 900. + uLT * .9)) * .4; float m = smoothstep(150., 420., d) * smoothstep(-.034, -.008, r.y) * smoothstep(3.5, .5, up) * smoothstep(.38, .62, n) * uLA.y; c = mix(c, uLSky * 1.15, m * .6); } // a mirage: hot air near the ground turns the sky back up at you
     if (uLA.x > .01 && in1 && d < 900.) { float g = lgh(w.xz), up = w.y - g; if (g > .25 && abs(up) < .3 + d * .006) { float ha = lgh(w.xz - vec2(8., 0.)), hb = lgh(w.xz + vec2(8., 0.)), hc = lgh(w.xz - vec2(0., 8.)), hd = lgh(w.xz + vec2(0., 8.)), low = min(min(ha, hb), min(hc, hd)), hol = smoothstep(-.42, -.12, low - g) * smoothstep(1.4, .5, max(max(ha, hb), max(hc, hd)) - g); vec3 n = normalize(vec3(ha - hb, 16., hc - hd)); float far = smoothstep(900., 350., d), flat1 = smoothstep(.955, .995, n.y);
         float nn = ln(w.xz * .21) * .6 + ln(w.xz * .83) * .3 + ln(w.xz * 3.1) * .1, dry = smoothstep(nn - .15, nn + .12, uLA.x * 1.05), pud = smoothstep(.0, .05, uLP.x * .52 - nn + .04) * flat1 * hol * smoothstep(125., 45., d); // hollows fill first and dry last
         c *= 1. - .2 * dry * far; float st = (1. - smoothstep(.55, .78, n.y)); if (st > .01) { float qy = w.y * .23 + uLT * 1.4, ax = smoothstep(.35, .65, abs(n.x) / (abs(n.x) + abs(n.z) + 1e-4)); vec2 h2 = vec2(ln(vec2(w.x * 4.3, qy)) * ln(vec2(w.x * 11., qy * 2.2 + 7.)), ln(vec2(w.z * 4.3, qy)) * ln(vec2(w.z * 11., qy * 2.2 + 7.))); float s = mix(h2.x, h2.y, ax); c += (uLSky * .5 + uLSun * .1) * smoothstep(.22, .75, s) * st * uLA.x * smoothstep(130., 35., d) * .3; }
@@ -4070,7 +4076,7 @@ function buildLeaves() {
     leafMesh = new THREE.InstancedMesh(g, leafMat, LEAF_N); leafMesh.frustumCulled = false; leafMesh.setColorAt(0, new THREE.Color()); scene.add(leafMesh);
     for (let i = 0; i < LEAF_N; i++) leaves.push({ p: new THREE.Vector3(), a: 0, b: 0, c: 0, sp: 0, s: 0, life: 0, rest: 0, f: Math.random() * 6.28 });
   }
-  const C = LEAF_COL[settings.biome] || LEAF_COL.island, k = new THREE.Color();
+  const C = qual.ultra && settings.biome === 'island' ? [0x5f8a2e, 0x6f8f2e, 0x5d7a28, 0x7f9a36, 0x4f7424, 0x8fa53a, 0xb98f2c] : LEAF_COL[settings.biome] || LEAF_COL.island, k = new THREE.Color();
   leaves.forEach((l, i) => { l.life = 0; l.s = 0; leafMesh.setColorAt(i, k.setHex(C[Math.floor(Math.random() * C.length)]).multiplyScalar(0.75 + Math.random() * 0.5)); }); leafMesh.instanceColor.needsUpdate = true;
 }
 const _lfm = new THREE.Matrix4(), _lfq = new THREE.Quaternion(), _lfe = new THREE.Euler(), _lfs = new THREE.Vector3();
@@ -6748,7 +6754,7 @@ function buildVC() {
   VC.compose = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: VC.cu, vertexShader: FS_VERT, fragmentShader: `uniform float uIn; uniform sampler2D tC, tD, tDepth; uniform mat4 uInvP; uniform vec2 uPx; varying vec2 vUv;
     void main(){ float z = texture2D(tDepth, vUv).r; vec4 v = uInvP * vec4(vUv * 2. - 1., z * 2. - 1., 1.); float d = z >= 1. ? 60000. : min(length(v.xyz / v.w), 60000.); vec2 g = vUv / uPx - .5, f = fract(g), o = (floor(g) + .5) * uPx; vec4 s = vec4(0.); float w = 0., md = 1e5;
       for (int i = 0; i < 4; i++) { vec2 e = vec2(i % 2, i / 2), u = o + e * uPx; vec2 dm = texture2D(tD, u).rg; float dd = dm.g; md = min(md, dm.r); float k = abs(dd - d) / (min(d, dd) * .12 + 1.), q = (mix(1. - f.x, f.x, e.x) * mix(1. - f.y, f.y, e.y) + .001) / (1. + k * k * 40.); s += texture2D(tC, u) * q; w += q; }
-      s /= w; if (d < 3000.) s = mix(s, vec4(0., 0., 0., 1.), smoothstep(.95, .7, d / md)); // a wing the small picture missed, in front of the cloud: leave it alone
+      s /= w; if (d < 420.) s = mix(s, vec4(0., 0., 0., 1.), smoothstep(.95, .7, d / md) * smoothstep(420., 300., d)); // a wing the small picture missed, in front of the cloud: leave it alone
       if (uIn > .01 && d < 90.) { float T = exp(-d * .032 * uIn), k = smoothstep(90., 45., d) * min(1., uIn * 4.); s = mix(s, vec4(s.rgb / max(1. - s.a, .08) * (1. - T), T), k); } // close by, inside cloud: thin wings are missed by the small picture, so work the mist out here
       gl_FragColor = s; }` });
 }
@@ -7917,6 +7923,7 @@ function updateBirdVisual(dt) {
   birdRig = driveRig(birdMesh, St, dt);
   if (g.userData.eyeL === true) { birdMesh.head.quaternion.identity(); birdMesh.head.position.set(0, 0, 0); for (const w of birdMesh.wings) w.shoulder.rotation.y -= w.s * EYE_WING.reach; } // bird's-eye view: the beak stays fixed in view, exactly along the body
   if (flying) abilityXform(g, ab.roll.t > 0 ? 1 - ab.roll.t / ab.roll.T : 0, ab.roll.dir, -0.6 * ab.hover - 0.42 * ab.brake - 0.6 * bird.flare * (1 - ab.brake) + (ab.skill.t > 0 && skillOf().id === 'beat' ? -0.25 * Math.max(0, Math.sin(ab.skill.phase)) : 0));
+  if (AIR.on && !HM.on) keepFeetUp(g, dt);
   g.visible = zoom.k < 2.2; // eye-view when zoomed: you are the bird
 }
 

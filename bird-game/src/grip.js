@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- carried prey: hung from the talons by where they really grip, every joint a weighted spring (Ultra only)
 const GRIP = { s: {}, m: null, top: 0, dip: 0, dv: 0, lv: new THREE.Vector3(), a: new THREE.Vector3(), sw: 0, sr: 0, rope: null, wet: 0, drip: 0, act: 0, tuck: 0, on: false };
-const GRIP_AT = { rabbit: { z: -0.01, vt: 26, rp: 0.4 }, fox: { z: 0.06, vt: 34, rp: 0.35 }, mouse: { z: -0.005, vt: 15, rp: 0.7 }, bird: { z: 0.0, vt: 15, rp: 0.4 }, duck: { z: 0.0, vt: 22, rp: 0.35 }, fish: { z: 0.03, vt: 34, rp: 0.22 }, snake: { z: -0.05, vt: 17, rp: 0 } };
+const GRIP_AT = { rabbit: { z: -0.01, vt: 26, rp: 0.4 }, fox: { z: 0.06, vt: 34, rp: 0.35 }, mouse: { z: -0.005, vt: 15, rp: 0.7 }, bird: { z: 0.0, vt: 15, rp: 0.7 }, duck: { z: 0.0, vt: 22, rp: 0.55 }, fish: { z: 0.03, vt: 34, rp: 0.22 }, snake: { z: -0.05, vt: 17, rp: 0 } };
 const _tg1 = new THREE.Vector3(), _tg2 = new THREE.Vector3(), _tg3 = new THREE.Vector3(), _tgd = new THREE.Vector3(), _tgq = new THREE.Quaternion(), _tgq2 = new THREE.Quaternion(), _tge = new THREE.Euler(), _tgm = new THREE.Matrix4(), BACKZ = new THREE.Vector3(0, 0, -1);
 function gspr(k, to, w, z, dt, kick = 0) { const s = GRIP.s[k] || (GRIP.s[k] = { a: to * 0.3, v: 0 }); s.v += (w * w * (to - s.a) - 2 * z * w * s.v + kick) * dt; s.v = clamp(s.v, -30, 30); s.a += s.v * dt; return s.a; }
 // the skin height above the grip, read off the animal's own shape so the toes close on it and never sink through
@@ -29,9 +29,9 @@ function gripPose(dt) {
   const vig = clamp((CAR.live - CAR.t) / 0.7, 0, 1), limp = 1 - vig, t = CAR.t, act = G.act = vig * (1 - 0.6 * clamp(t / CAR.live, 0, 1)) * smooth(-0.15, 0.45, Math.sin(t * 4.1 + 1) + 0.5 * Math.sin(t * 9.7)); // bursts, each weaker than the last
   const kick = f => Math.sin(t * f) * act, g = m.g, b = m.b || {}, s = g.scale.x, gnd = CAR.gnd || 0;
   const hangP = Math.atan2(-_tgd.z, -_tgd.y), hangR = Math.atan2(_tgd.x, -_tgd.y);
-  const rp = gspr('rp', hangP * A.rp * (1 - gnd), 7, 0.22, dt, kick(17) * 26), rr = gspr('rr', hangR * 0.6 * (1 - gnd) + 1.3 * gnd * limp, 7.5, 0.2, dt, kick(23) * 30), ry = gspr('ry', 0, 8, 0.25, dt, kick(19) * (T === 'fish' ? 70 : 24)); _tge.set(rp, ry, rr, 'YXZ'); g.quaternion.setFromEuler(_tge);
+  const rp = gspr('rp', (hangP * A.rp + (m.wings ? 0.38 * limp : 0)) * (1 - gnd), 7, 0.22, dt, kick(17) * 26), rr = gspr('rr', hangR * 0.6 * (1 - gnd) + 1.3 * gnd * limp, 7.5, 0.2, dt, kick(23) * 30), ry = gspr('ry', 0, 8, 0.25, dt, kick(19) * (T === 'fish' ? 70 : 24)); _tge.set(rp, ry, rr, 'YXZ'); g.quaternion.setFromEuler(_tge);
   _tg2.set(0, G.top * s, A.z * s).applyQuaternion(g.quaternion); _tg3.set(0, CAR.type === 'fox' ? -0.22 : -0.18, 0.36); g.position.copy(_tg1).sub(_tg2).lerp(_tg3, gnd * 0.8); G.sw = rp; G.sr = rr;
-  { const u = BEND_U.uBend.value, K = { rabbit: [3.4, 4.2], fox: [1.0, 1.15], mouse: [7, 9], bird: [1.6, 2], duck: [1.4, 1.8] }[T], st = clamp(Math.abs(rp) * 1.2, 0, 0.75); u.z = G.top * 0.75; u.w = A.z;
+  { const u = BEND_U.uBend.value, K = { rabbit: [3.4, 4.2], fox: [1.0, 1.15], mouse: [7, 9], bird: [3.6, 3.4], duck: [2.8, 2.8] }[T], st = clamp(Math.abs(rp) * 1.2, 0, 0.75); u.z = G.top * 0.75; u.w = A.z;
     if (K) { u.x = Math.max(0.01, gspr('bF', K[0] * limp * (1 - gnd * 0.8) * (1 + 0.5 * st), 7, 0.16, dt, kick(16) * 90)); u.y = Math.max(0.01, gspr('bR', K[1] * limp * (1 - gnd * 0.8) * (1 - st), 6.5, 0.14, dt, kick(16) * 120)); } else { u.x = u.y = 0.01; }
     BEND_U.uBendY.value = T === 'fish' ? gspr('by', 0, 14, 0.18, dt, kick(24) * 900) * (1 - gnd * 0.5) : 0; }
   _tgd.applyQuaternion(_tgq2.copy(g.quaternion).invert()); // the same "down" as the animal feels it
@@ -39,8 +39,8 @@ function gripPose(dt) {
   const leg = (n, lo, hi, w, live, f, off = 0) => { if (!b[n]) return; b[n].rotation.x = gspr(n, lerp(live, clamp(dx, lo, hi) + off, limp * (1 - gnd)), w, 0.16, dt, kick(f) * 190); b[n].rotation.z = gspr(n + 'z', clamp(dz, -0.6, 0.6) * limp, w, 0.16, dt, act * 40 * Math.sin(t * f * 0.7 + 2)); };
   if (m.wings) { // a bird: held by the back, wings fallen open and trailing, head and tail loose
     if (vig > 0.02) { flapWings(m, t * 30, (0.25 + 0.85 * act)); for (const w of m.wings) { w.w.rotation.y = w.s * 0.35; } } const k = limp;
-    if (k > 0) for (const w of m.wings) { const st = clamp(1 - _tgd.y * -1, 0, 1), dr = gspr('w' + w.s, lerp(-0.8, -0.15, st) - w.s * clamp(dz, -0.5, 0.5) * -0.6, 8, 0.15, dt, Math.sin(t * 13 + w.s) * V * 0.8), sw = gspr('y' + w.s, 0.35 + 0.95 * st, 7, 0.2, dt), tp = gspr('t' + w.s, lerp(0.15, 0.5, st), 10, 0.12, dt); if (k > 0.02) { w.w.rotation.z = lerp(w.w.rotation.z, w.s * lerp(Math.max(dr, -1.05), -0.55, gnd), k); w.w.rotation.y = lerp(w.w.rotation.y, w.s * sw, k); w.t.rotation.y = lerp(w.t.rotation.y, tp, k); w.t.rotation.z = lerp(w.t.rotation.z, (dr + 0.6) * 0.5, k); } }
-    if (b.head) { b.head.rotation.x = gspr('head', limp * clamp(hd, 0, 1), 9, 0.18, dt, kick(21) * 60); b.head.rotation.y = gspr('heady', clamp(dz, -0.5, 0.5) * limp, 9, 0.18, dt, kick(13) * 60); }
+    if (k > 0) for (const w of m.wings) { const st = clamp(1 - _tgd.y * -1, 0, 1), dr = gspr('w' + w.s, lerp(-1.0, -0.35, st) - w.s * clamp(dz, -0.5, 0.5) * -0.6, 8, 0.15, dt, Math.sin(t * 13 + w.s) * V * 0.8), sw = gspr('y' + w.s, 0.35 + 0.95 * st, 7, 0.2, dt), tp = gspr('t' + w.s, lerp(0.15, 0.5, st), 10, 0.12, dt); if (k > 0.02) { w.w.rotation.z = lerp(w.w.rotation.z, w.s * lerp(Math.max(dr, -1.05), -0.55, gnd), k); w.w.rotation.y = lerp(w.w.rotation.y, w.s * sw, k); w.t.rotation.y = lerp(w.t.rotation.y, tp, k); w.t.rotation.z = lerp(w.t.rotation.z, (dr + 0.6) * 0.5, k); } }
+    if (b.head) { b.head.rotation.x = gspr('head', limp * (0.35 + 0.85 * clamp(hd, 0, 1.1)), 8, 0.15, dt, kick(21) * 60); b.head.rotation.y = gspr('heady', clamp(dz, -0.5, 0.5) * limp, 9, 0.18, dt, kick(13) * 60); }
   } else if (T === 'snake' && m.segs) gripSnake(m, g, s, dt, act, limp, V);
   else if (T === 'fish') { if (b.tail) b.tail.rotation.y = gspr('tail', 0, 13, 0.2, dt, kick(24) * 420); }
   else {
