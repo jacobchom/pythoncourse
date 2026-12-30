@@ -32,8 +32,8 @@ function buildLoose() {
   for (const [n, k] of [['aP', 4], ['aC', 4], ['aV', 4], ['aM', 2]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(LOOSE_N * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); }
   g.instanceCount = 0; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uSky: CLOUD_U.sky, uSun: CLOUD_U.sun, uSD: { value: sunDir }, uFogC2: { value: FOG_COLOR }, uFD: SMOKE_U.uFD, uFogA: { value: FOGA }, uFogB: { value: FOGB }, uFogC: { value: FOGC }, uT: swayU.uTime },
     vertexShader: `attribute vec4 aP, aC, aV; attribute vec2 aM; uniform float uT; varying vec2 vU; varying vec4 vC; varying float vK, vR, vG; varying vec3 vRay;
-      void main(){ vU = position.xy; vC = aC; vK = aV.w; vR = aM.x; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); vec2 q = position.xy; float s = aP.w;
-        if (vK > 2.5 && vK < 3.5) { vec2 v = (viewMatrix * vec4(aV.xyz, 0.)).xy; float l = length(v); vec2 d = l > .01 ? v / l : vec2(0., 1.); q = d * q.y * (1. + l * .32) + vec2(-d.y, d.x) * q.x; s = max(s, -mv.z * .0011); }
+      void main(){ vU = position.xy; vC = aC; vK = aV.w; vR = aM.x; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); if (vK < .5) vC.a *= smoothstep(.6, 2.6, -mv.z); vec2 q = position.xy; float s = aP.w;
+        if (vK > 2.5 && vK < 3.5) { vec2 v = (viewMatrix * vec4(aV.xyz, 0.)).xy; float l = length(v); vec2 d = l > .01 ? v / l : vec2(0., 1.); q = d * q.y * (1. + l * .7) + vec2(d.y, -d.x) * q.x; s = max(s * .36, -mv.z * .0009); }
         else { float an = aM.x * 6.28 + (vK > 3.5 ? uT * 2.4 : uT * .22 * (aM.x - .5)); q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q; if (vK > .5) s = max(s, -mv.z * .0009); }
         mv.xy += q * s; vec3 w = (vec4(mv.xyz, 1.) * viewMatrix).xyz; w = (transpose(mat3(viewMatrix)) * mv.xyz) + cameraPosition; vG = w.y - aM.y; vRay = w - cameraPosition; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: FOG_GLSL + `uniform vec3 uSky, uSun, uFogC2, uSD; uniform float uFD, uT; varying vec2 vU; varying vec4 vC; varying float vK, vR, vG; varying vec3 vRay;
@@ -112,7 +112,7 @@ function printAdd(k, x, z, yaw, size, a, life, lz = 1) {
 }
 function stepPrints(dt) { const A = PR.mesh.geometry.attributes.aK, a = A.array; let any = false; for (let i = 0; i < PRINT_N; i++) { const q = PR.L[i], j = i * 4; if (q.t < q.L) { q.t += dt * (1 + 2.5 * clamp(wx.p.wet, 0, 1)); any = true; } a[j] = q.k; a[j + 1] = q.t < q.L ? q.a * Math.min(1, (1 - q.t / q.L) * 2) : 0; a[j + 3] = q.r || 0; } PR.mesh.visible = any; if (any) A.needsUpdate = true; }
 // ---------------------------------------------------------------- each frame: turn what the bird is doing into pushes of air
-function airOff() { if (!AIR.on) return; AIR.on = false; gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
+function airOff() { if (!AIR.on) return; AIR.on = false; aliveOff(); gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
 function updateAirField(dt) {
   if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.1);
   const p = bird.pos, v = bird.vel, S = airSize(), fly = bird.state === 'flying' && started, spd = fly ? v.length() : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, span = SPEC.scale * 1.7;
@@ -126,6 +126,7 @@ function updateAirField(dt) {
   // a fast pass drags a gust along behind it, and lifts what is loose off the ground
   if (spd > 9) { AIR.trail += spd * dt; const step = 3 + spd * 0.07; if (AIR.trail > step) { AIR.trail %= step; if (agl < 26) { const s = S * (0.18 + spd / 85); airPulse(p.x - fwd.x * 0.6, p.y - 0.2, p.z - fwd.z * 0.6, fwd.x * 0.9, -0.25, fwd.z * 0.9, s); airShake(p, s * 0.8);
       const near = clamp(1 - agl / (span * 1.5 + spd * 0.035), 0, 1); if (near > 0.03) for (const sd of [-1, 1]) airSkirt(p.x + right.x * sd * span * 0.42, p.z + right.z * sd * span * 0.42, span * 0.22, near * Math.min(1.3, s * 1.3), v.x * 0.16 + right.x * sd * 1.6, v.z * 0.16 + right.z * sd * 1.6); } } }
+  AIR.skim = fly && gh <= SEA && agl < 0.5 ? 1 : 0;
   // skimming water: the lower wingtip or the feet draw a line of rings and drops
   if (fly && gh <= SEA && agl < 1.1 + Math.abs(bankAngle()) * span * 0.5) { AIR.wt += spd * dt; if (AIR.wt > 0.7 + spd * 0.035) { AIR.wt = 0; const b = bankAngle(), sd = Math.abs(b) > 0.35 ? (right.y < 0 ? 1 : -1) * span * 0.5 : 0, x = p.x + right.x * sd, z = p.z + right.z * sd; airRing(x, z, agl < 0.6 || sd ? 0.6 : 0.3);
       if (agl < 0.7 || sd) for (let i = 9; i--;) loose(3, x + (Math.random() - 0.5) * 0.2, SEA + 0.04, z + (Math.random() - 0.5) * 0.2, v.x * (0.25 + Math.random() * 0.35) + (Math.random() - 0.5) * 2, 0.8 + Math.random() * 2.6, v.z * (0.25 + Math.random() * 0.35) + (Math.random() - 0.5) * 2, 0.008 + Math.random() ** 2 * 0.022, 1.5, 0.8, DROP_C, { dr: 0.6, gr: 9.8 }); } }

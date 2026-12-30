@@ -19,7 +19,7 @@ function gripOff() { if (!GRIP.on) return; GRIP.on = false; GRIP.m = null; GRIP.
 function gripPose(dt) {
   { const S = GRIP; S.dv += (-62 * S.dip - 6.5 * S.dv) * dt; S.dip += S.dv * dt; } // the drop as the weight comes on, and the recovery
   const c = hunt.carry, m = CAR.m; if (!c || !m || kc.active) { gripOff(); GRIP.lv.copy(bird.vel); return; }
-  const T = CAR.type, A = GRIP_AT[T] || GRIP_AT.rabbit, G = GRIP; if (G.m !== m) { G.m = m; G.on = true; G.s = {}; G.rope = null; G.top = gripTop(m, A.z); G.dv -= 1.5 * Math.min(1, CAR.load + 0.15); G.wet = T === 'fish' ? 14 : T === 'duck' ? 5 : 0; G.lv.copy(bird.vel); G.a.set(0, 0, 0); G.tuck = 0; }
+  const T = CAR.type, A = GRIP_AT[T] || GRIP_AT.rabbit, G = GRIP; if (G.m !== m) { G.m = m; G.on = true; G.s = {}; G.rope = null; G.top = gripTop(m, A.z); G.dv -= 1.5 * Math.min(1, CAR.load + 0.15); G.wet = T === 'fish' ? 14 : T === 'duck' ? 5 : 0; G.lv.copy(bird.vel); G.a.set(0, 0, 0); G.tuck = 0; if (T === 'fish') ALV.dunk = 0.3; }
   // where the toes are, in the bird's own frame
   const body = birdMesh.body, L = birdMesh.legRigs; body.updateWorldMatrix(true, false); L[0].foot.getWorldPosition(_tg1); L[1].foot.getWorldPosition(_tg2); _tg1.add(_tg2).multiplyScalar(0.5); body.worldToLocal(_tg1); _tg1.y -= 0.008;
   // what "down" is for something hanging here: gravity, the pull of turning and braking, each wingbeat, and the wind of flying
