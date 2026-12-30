@@ -1,6 +1,6 @@
 // strip.js <outprefix> <map> <tod> <scene> [n] [dt] [bird] : steps the game by hand and saves n frames in time order (Ultra). Scenes live in strips.js
 const { launch, open } = require('./h.js'); const S = require('./strips.js'); const [, , out, m, tod, scene, n = 8, dt = .1, sp = 'eagle'] = process.argv;
-(async () => { const b = await launch(), p = await open(b, { quality: process.env.Q || 'ultra', holdUltra: true, biome: m, tod, species: sp, weather: process.env.WX || 'clear', sound: !!process.env.SND, ...S.set }, { width: +process.env.W || 640, height: +process.env.H || 360 }, true);
+(async () => { const b = await launch(), p = await open(b, { quality: process.env.Q || 'ultra', holdUltra: true, biome: m, tod, species: sp, weather: process.env.WX || 'clear', sound: !!process.env.SND, view: process.env.VIEW || 'chase', ...S.set }, { width: +process.env.W || 640, height: +process.env.H || 360 }, true);
   await p.addStyleTag({ content: 'body > *:not(canvas), .hud { visibility: hidden !important; }' });
   if (process.env.EVAL) console.log(JSON.stringify(await p.evaluate(process.env.EVAL)));
   await p.evaluate(e => Object.assign(window, e), JSON.parse(process.env.PRE || '{}')); const info = await p.evaluate(S.setup, { scene, m }); if (/^none/.test(info || '')) { console.log(info); await b.close(); return; }
