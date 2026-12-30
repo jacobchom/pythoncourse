@@ -158,7 +158,7 @@ Pause menu, Steering: Eyes (or "Fly with your eyes" on the start screen). Needs 
 - **Tracker:** MediaPipe in a worker gives landmarks. `eyeEngine` turns them into geometry in centimetres (iris against eye corners, head position and direction) plus an 18x12 grey picture of each eye. `eyeFit` is a ridge regression over both, solved through the samples.
 - **Calibration (about 40 s):** 12 dots, a head turn, then a moving dot. The delay between dot and eyes is measured from the data. Each dot is scored by a fit that never saw it. "Quick check" (5 dots) bends a saved calibration to a new seat. Live hints say what to fix (light, distance).
 - **Steering (`gazeSteer`):** only a held look steers (`gazeFix`), averaged in world space. While flying nearly straight the leftover sideways error is learned away. Look up to flap, steeply down to tuck, stare at prey to lock on, wink to dodge.
-- **Safety:** looks ahead for ground, trees, roofs, arches and floating islands and takes the nearest opening.
+- **Safety:** looks ahead for ground, trees, roofs (and arches and floating islands in Birdwatch) and takes the nearest opening.
 - **Head steering:** "Steer with my head instead" needs one second of set-up and is steadier.
 - Tests: `tools/eye/README.txt`.
 
@@ -172,3 +172,10 @@ Pause menu, Steering: Eyes (or "Fly with your eyes" on the start screen). Needs 
 - Cloud pictures are baked: run `scripts/bake-clouds.js` after changing `scripts/clouds-march.js`.
 - Map building runs in 24 ms slices (`inSlices`); build steps may be generators.
 - The Debug panel has a 30-second benchmark with a Copy button.
+
+## Ultra: a world that answers the bird
+Only on the Ultra graphics level (`qual.ultra`); every other level is untouched. The design and what is ticked off is in `ULTRA_UNREAL.md`.
+- `src/film.js`: sky as an HDR light source, surface normal and roughness maps made from noise, light through fur, snow and leaves, motion blur, colour grade.
+- `src/air.js`: one shared air field. Each downstroke sends a gust (`airPulse`) that plants, dust, snow, leaves and water all read, in shaders (`airBend`) and in script (`airAt`). It also keeps the wake that cuts holes in clouds.
+- `src/grip.js`: carried prey hangs from the talons. Every joint is a spring pulled by gravity, turns, wingbeats and airspeed; the body bends over the grip; snakes are ropes; the bird sinks, swings its legs and beats harder with the load.
+- Film it: `bash tools/film3.sh out.png 4 "name map tod scene frames dt bird"`; scenes are in `tools/strips.js`.

@@ -3585,7 +3585,7 @@ function updateDrift(dt) {
 // ================================================================ AIR: one shared field of air pushed by your wings. Plants, grass, water, dust, snow, leaves and smoke all read it (Ultra only)
 const PUFF_N = 14, WAT_N = 16, AIR_OK = FILM_OK;
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4(0, -1e4, 0, 99));
-const AIR_U = { uAP: { value: v4s(PUFF_N) }, uAD: { value: v4s(PUFF_N).map(v => v.set(0, 0, 0, 0)) }, uAB: { value: new THREE.Vector4(0, 0, 0, 0) }, uDip: { value: new THREE.Vector4(0, -1e4, 0, 0) }, uWP: { value: v4s(WAT_N) }, uWB: { value: new THREE.Vector4(0, 0, 0, 0) } };
+const AIR_U = { uAP: { value: v4s(PUFF_N) }, uAD: { value: v4s(PUFF_N).map(v => v.set(0, 0, 0, 0)) }, uAB: { value: new THREE.Vector4(0, 0, 0, 0) }, uDip: { value: new THREE.Vector4(0, -1e4, 0, 0) }, uSlip: { value: new THREE.Vector3() }, uWP: { value: v4s(WAT_N) }, uWB: { value: new THREE.Vector4(0, 0, 0, 0) } };
 // a push spreads out at about 11 m/s; what it meets starts late, swings past, swings back and settles, like any springy thing
 const AIR_GLSL = AIR_OK ? `uniform vec4 uAP[${PUFF_N}], uAD[${PUFF_N}], uAB, uDip;
   vec3 airBend(vec3 p, float w){ vec3 o = vec3(0.); if (uAB.w <= 0. || distance(p, uAB.xyz) > uAB.w) return o;
@@ -3696,7 +3696,7 @@ function printAdd(k, x, z, yaw, size, a, life, lz = 1) {
 }
 function stepPrints(dt) { const A = PR.mesh.geometry.attributes.aK, a = A.array; let any = false; for (let i = 0; i < PRINT_N; i++) { const q = PR.L[i], j = i * 4; if (q.t < q.L) { q.t += dt * (1 + 2.5 * clamp(wx.p.wet, 0, 1)); any = true; } a[j] = q.k; a[j + 1] = q.t < q.L ? q.a * Math.min(1, (1 - q.t / q.L) * 2) : 0; a[j + 3] = q.r || 0; } PR.mesh.visible = any; if (any) A.needsUpdate = true; }
 // ---------------------------------------------------------------- each frame: turn what the bird is doing into pushes of air
-function airOff() { if (!AIR.on) return; AIR.on = false; AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
+function airOff() { if (!AIR.on) return; AIR.on = false; gripOff(); GRIP.dip = 0; AIR_U.uSlip.value.set(0, 0, 0); AIR_U.uAB.value.w = AIR_U.uWB.value.w = AIR_U.uDip.value.w = 0; AIR.P.length = 0; if (HOLE.k) sfx.muffle(0); HOLE.k = 0; CLD_U.uHB.value.w = CLD_U.uBd.value.w = 0; if (AIR.mesh) AIR.mesh.visible = false; if (PR.mesh) PR.mesh.visible = false; }
 function updateAirField(dt) {
   if (!AIR_OK || !qual.ultra) { airOff(); return; } if (!AIR.on) { AIR.on = true; buildLoose(); buildPrints(); } dt = Math.min(dt, 0.1);
   const p = bird.pos, v = bird.vel, S = airSize(), fly = bird.state === 'flying' && started, spd = fly ? v.length() : 0, gh = Math.max(terrainH(p.x, p.z), SEA), agl = p.y - gh, span = SPEC.scale * 1.7;
@@ -3717,7 +3717,7 @@ function updateAirField(dt) {
   const st = bird.state + (bird.perched || ''); if (st !== AIR.was) { const land = bird.state === 'landed' && AIR.was.startsWith('flying'); if (land) { airPulse(p.x, p.y, p.z, 0, -0.5, 0, S * 1.5); if (!bird.perched) airSkirt(p.x, p.z, span * 0.35, S * 0.9); }
     if (bird.perched === 'tree') { AIR.dv = 1.5 * Math.sqrt(SPEC.m); AIR.perch = true; AIR_U.uDip.value.set(p.x, p.y - 0.15, p.z, 0); airShake(p, 1.2); } else if (AIR.perch) { AIR.perch = false; AIR.dv -= 1.1 * Math.sqrt(SPEC.m); airShake(p, 1); } AIR.was = st; }
   { const rest = AIR.perch ? 0.05 + 0.055 * SPEC.m : 0, w = 8.5 - 0.6 * SPEC.m; AIR.dv += (-w * w * (AIR.dip - rest) - 0.34 * w * AIR.dv) * dt; AIR.dip += AIR.dv * dt; if (!AIR.perch && Math.abs(AIR.dip) + Math.abs(AIR.dv) < 0.004) AIR.dip = AIR.dv = 0; AIR_U.uDip.value.w = AIR.dip; }
-  updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
+  gripPose(dt); { const u = AIR_U.uSlip.value, k = Math.min(spd / 26, 1) / Math.max(spd, 1); u.set(-v.x * k, -v.y * k, -v.z * k); } updateCloudTouch(dt); stepLoose(dt); stepPrints(dt);
 }
 // leaves torn from the crowns the push reaches, or powder shaken off them where it snows
 function airShake(p, s) {
@@ -3755,6 +3755,73 @@ function updateCloudTouch(dt) {
   sfx.muffle(HOLE.k);
   // inside: no sun, soft white light from all round, sound turned down; out of it again all at once
   if (HOLE.k > 0.01) { sun.intensity *= 1 - 0.82 * HOLE.k; hemi.intensity *= 1 + 0.9 * HOLE.k; }
+}
+// ---------------------------------------------------------------- carried prey: hung from the talons by where they really grip, every joint a weighted spring (Ultra only)
+const GRIP = { s: {}, m: null, top: 0, dip: 0, dv: 0, lv: new THREE.Vector3(), a: new THREE.Vector3(), sw: 0, sr: 0, rope: null, wet: 0, drip: 0, act: 0, tuck: 0, on: false };
+const GRIP_AT = { rabbit: { z: -0.01, vt: 26, rp: 0.4 }, fox: { z: 0.06, vt: 34, rp: 0.35 }, mouse: { z: -0.005, vt: 15, rp: 0.7 }, bird: { z: 0.0, vt: 15, rp: 0.4 }, duck: { z: 0.0, vt: 22, rp: 0.35 }, fish: { z: 0.03, vt: 34, rp: 0.22 }, snake: { z: -0.05, vt: 17, rp: 0 } };
+const _tg1 = new THREE.Vector3(), _tg2 = new THREE.Vector3(), _tg3 = new THREE.Vector3(), _tgd = new THREE.Vector3(), _tgq = new THREE.Quaternion(), _tgq2 = new THREE.Quaternion(), _tge = new THREE.Euler(), _tgm = new THREE.Matrix4(), BACKZ = new THREE.Vector3(0, 0, -1);
+function gspr(k, to, w, z, dt, kick = 0) { const s = GRIP.s[k] || (GRIP.s[k] = { a: to * 0.3, v: 0 }); s.v += (w * w * (to - s.a) - 2 * z * w * s.v + kick) * dt; s.v = clamp(s.v, -30, 30); s.a += s.v * dt; return s.a; }
+// the skin height above the grip, read off the animal's own shape so the toes close on it and never sink through
+function gripTop(m, z) { const P = m.g.userData.cr?.body.geometry.attributes.position; if (!P) return 0.1; let y = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < 0.025 && Math.abs(P.getZ(i) - z) < 0.035) y = Math.max(y, P.getY(i)); return y < -8 ? 0.1 : y; }
+// a carried animal bends over the grip: its back droops ahead of and behind the talons, and a fish flexes side to side
+const BEND_U = { uBend: { value: new THREE.Vector4() }, uBendY: { value: 0 } };
+const bendPatch = base => sh => { base.onBeforeCompile(sh); Object.assign(sh.uniforms, BEND_U);
+  sh.vertexShader = `uniform vec4 uBend; uniform float uBendY; float bAng(float z){ float d = z - uBend.w; return clamp(d * (d > 0. ? uBend.x : uBend.y), -1.45, 1.45); }
+    vec3 bendP(vec3 p){ float d = p.z - uBend.w, k = max(d > 0. ? uBend.x : uBend.y, .001), a = bAng(p.z), h = p.y - uBend.z, r = d - a / k; p.y = uBend.z - (1. - cos(a)) / k + h * cos(a) - abs(r) * sin(abs(a)); p.z = uBend.w + sin(a) / k + h * sin(a) + r * cos(a);
+      if (uBendY != 0.) { float b = clamp(d * uBendY, -1.2, 1.2); p.x = (1. - cos(b)) / uBendY + p.x * cos(b); p.z = uBend.w + sin(b) / uBendY - p.x * sin(b) * .5; } return p; }
+    ` + sh.vertexShader.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+    { float a = bAng(position.z), c = cos(a), q = sin(a); objectNormal.yz = vec2(objectNormal.y * c - objectNormal.z * q, objectNormal.y * q + objectNormal.z * c); }`).replace('#include <skinning_vertex>', `#include <skinning_vertex>
+    transformed = bendP(transformed);`); };
+let bendM = null; function bendMats() { if (!bendM) bendM = [coatMat, shellMat].map((m, i) => { const c = m.clone(); c.onBeforeCompile = bendPatch(m); c.customProgramCacheKey = () => 'carry' + i; return c; }); return bendM; }
+function gripOff() { if (!GRIP.on) return; GRIP.on = false; GRIP.m = null; GRIP.rope = null; for (const l of birdMesh.legRigs) { l.hip.rotation.z = 0; for (const o of l.toes) o.rotation.set(0, o.userData.base, 0); } }
+function gripPose(dt) {
+  { const S = GRIP; S.dv += (-62 * S.dip - 6.5 * S.dv) * dt; S.dip += S.dv * dt; } // the drop as the weight comes on, and the recovery
+  const c = hunt.carry, m = CAR.m; if (!c || !m || kc.active) { gripOff(); GRIP.lv.copy(bird.vel); return; }
+  const T = CAR.type, A = GRIP_AT[T] || GRIP_AT.rabbit, G = GRIP; if (G.m !== m) { G.m = m; G.on = true; G.s = {}; G.rope = null; G.top = gripTop(m, A.z); G.dv -= 1.5 * Math.min(1, CAR.load + 0.15); G.wet = T === 'fish' ? 14 : T === 'duck' ? 5 : 0; G.lv.copy(bird.vel); G.a.set(0, 0, 0); G.tuck = 0; }
+  // where the toes are, in the bird's own frame
+  const body = birdMesh.body, L = birdMesh.legRigs; body.updateWorldMatrix(true, false); L[0].foot.getWorldPosition(_tg1); L[1].foot.getWorldPosition(_tg2); _tg1.add(_tg2).multiplyScalar(0.5); body.worldToLocal(_tg1); _tg1.y -= 0.008;
+  // what "down" is for something hanging here: gravity, the pull of turning and braking, each wingbeat, and the wind of flying
+  _tg2.copy(bird.vel).sub(G.lv).divideScalar(Math.max(dt, 0.004)); G.lv.copy(bird.vel); _tg2.clampLength(0, 30); G.a.lerp(_tg2, 1 - Math.exp(-14 * dt)); const land = bird.state === 'landed', V = land ? 0 : bird.airspeed;
+  _tgd.set(0, -9.81, 0).sub(G.a); _tgd.y += Math.sin(bird.flapPhase) * 3.2 * bird.wAmp; body.getWorldQuaternion(_tgq).invert(); _tg3.copy(bird.vel).setLength(Math.min(V * V / (A.vt * A.vt), 2.6) * -9.81 || 0.0001); _tgd.add(_tg3).applyQuaternion(_tgq).normalize();
+  { const c = m.g.userData.cr; if (c && c.sk) { const B = bendMats(); c.body.material = B[0]; B[0].roughness = T === 'fish' ? 0.32 : 0.86; if (c.shell) c.shell.material = B[1]; } }
+  const vig = clamp((CAR.live - CAR.t) / 0.7, 0, 1), limp = 1 - vig, t = CAR.t, act = G.act = vig * (1 - 0.6 * clamp(t / CAR.live, 0, 1)) * smooth(-0.15, 0.45, Math.sin(t * 4.1 + 1) + 0.5 * Math.sin(t * 9.7)); // bursts, each weaker than the last
+  const kick = f => Math.sin(t * f) * act, g = m.g, b = m.b || {}, s = g.scale.x, gnd = CAR.gnd || 0;
+  const hangP = Math.atan2(-_tgd.z, -_tgd.y), hangR = Math.atan2(_tgd.x, -_tgd.y);
+  const rp = gspr('rp', hangP * A.rp * (1 - gnd), 7, 0.22, dt, kick(17) * 26), rr = gspr('rr', hangR * 0.6 * (1 - gnd) + 1.3 * gnd * limp, 7.5, 0.2, dt, kick(23) * 30), ry = gspr('ry', 0, 8, 0.25, dt, kick(19) * (T === 'fish' ? 70 : 24)); _tge.set(rp, ry, rr, 'YXZ'); g.quaternion.setFromEuler(_tge);
+  _tg2.set(0, G.top * s, A.z * s).applyQuaternion(g.quaternion); _tg3.set(0, CAR.type === 'fox' ? -0.22 : -0.18, 0.36); g.position.copy(_tg1).sub(_tg2).lerp(_tg3, gnd * 0.8); G.sw = rp; G.sr = rr;
+  { const u = BEND_U.uBend.value, K = { rabbit: [3.4, 4.2], fox: [1.0, 1.15], mouse: [7, 9], bird: [1.6, 2], duck: [1.4, 1.8] }[T], st = clamp(Math.abs(rp) * 1.2, 0, 0.75); u.z = G.top * 0.75; u.w = A.z;
+    if (K) { u.x = Math.max(0.01, gspr('bF', K[0] * limp * (1 - gnd * 0.8) * (1 + 0.5 * st), 7, 0.16, dt, kick(16) * 90)); u.y = Math.max(0.01, gspr('bR', K[1] * limp * (1 - gnd * 0.8) * (1 - st), 6.5, 0.14, dt, kick(16) * 120)); } else { u.x = u.y = 0.01; }
+    BEND_U.uBendY.value = T === 'fish' ? gspr('by', 0, 14, 0.18, dt, kick(24) * 900) * (1 - gnd * 0.5) : 0; }
+  _tgd.applyQuaternion(_tgq2.copy(g.quaternion).invert()); // the same "down" as the animal feels it
+  const dx = Math.atan2(-_tgd.z, -_tgd.y), dz = Math.atan2(_tgd.x, -_tgd.y), hd = Math.atan2(-_tgd.y, Math.max(_tgd.z + 0.25, 0.05)), bk = Math.atan2(-_tgd.y, Math.max(-_tgd.z, 0.05));
+  const leg = (n, lo, hi, w, live, f, off = 0) => { if (!b[n]) return; b[n].rotation.x = gspr(n, lerp(live, clamp(dx, lo, hi) + off, limp * (1 - gnd)), w, 0.16, dt, kick(f) * 190); b[n].rotation.z = gspr(n + 'z', clamp(dz, -0.6, 0.6) * limp, w, 0.16, dt, act * 40 * Math.sin(t * f * 0.7 + 2)); };
+  if (m.wings) { // a bird: held by the back, wings fallen open and trailing, head and tail loose
+    if (vig > 0.02) { flapWings(m, t * 30, (0.25 + 0.85 * act)); for (const w of m.wings) { w.w.rotation.y = w.s * 0.35; } } const k = limp;
+    if (k > 0) for (const w of m.wings) { const st = clamp(1 - _tgd.y * -1, 0, 1), dr = gspr('w' + w.s, lerp(-0.8, -0.15, st) - w.s * clamp(dz, -0.5, 0.5) * -0.6, 8, 0.15, dt, Math.sin(t * 13 + w.s) * V * 0.8), sw = gspr('y' + w.s, 0.35 + 0.95 * st, 7, 0.2, dt), tp = gspr('t' + w.s, lerp(0.15, 0.5, st), 10, 0.12, dt); if (k > 0.02) { w.w.rotation.z = lerp(w.w.rotation.z, w.s * lerp(Math.max(dr, -1.05), -0.55, gnd), k); w.w.rotation.y = lerp(w.w.rotation.y, w.s * sw, k); w.t.rotation.y = lerp(w.t.rotation.y, tp, k); w.t.rotation.z = lerp(w.t.rotation.z, (dr + 0.6) * 0.5, k); } }
+    if (b.head) { b.head.rotation.x = gspr('head', limp * clamp(hd, 0, 1), 9, 0.18, dt, kick(21) * 60); b.head.rotation.y = gspr('heady', clamp(dz, -0.5, 0.5) * limp, 9, 0.18, dt, kick(13) * 60); }
+  } else if (T === 'snake' && m.segs) gripSnake(m, g, s, dt, act, limp, V);
+  else if (T === 'fish') { if (b.tail) b.tail.rotation.y = gspr('tail', 0, 13, 0.2, dt, kick(24) * 420); }
+  else {
+    const hang = T === 'rabbit' ? 0.95 : T === 'mouse' ? 0 : 0.12; for (const [n, w, f] of [['hL', 8.5, 26], ['hR', 8.1, T === 'rabbit' ? 26 : 29]]) leg(n, -0.5, 1.2, w, 0.25 + hang * 0.4, f, hang); leg('fL', -0.7, 1.0, 9.5, -0.2, 22, 0.12); leg('fR', -0.7, 1.0, 9.1, -0.1, 25, -0.05); // a rabbit kicks with both hind feet at once
+    for (const n of ['hkL', 'hkR', 'fkL', 'fkR']) if (b[n]) b[n].rotation.x = gspr(n, n[0] === 'h' ? (T === 'rabbit' ? 1.05 : 0.35) * limp : -0.25 * limp, 12, 0.14, dt, kick(26) * 170);
+    if (b.neck) b.neck.rotation.x = gspr('neck', limp * clamp(hd, 0, 0.7) * 0.8, 8, 0.2, dt, kick(11) * 40);
+    if (b.head) { b.head.rotation.x = gspr('head', limp * clamp(hd, 0, 1) * (b.neck ? 0.5 : 0.85), 8, 0.17, dt, kick(15) * 60); b.head.rotation.z = gspr('headz', clamp(dz, -0.5, 0.5) * limp * 0.7, 8, 0.17, dt); }
+    const ear = limp * lerp(0.75, -1.15, smooth(4, 13, V)) - (1 - limp) * clamp(V / 26, 0, 0.8); const earT = lerp(ear, -1.35, gnd * limp); for (const n of ['earL', 'earR']) if (b[n]) { b[n].rotation.x = gspr(n, earT, 13, 0.12, dt, (Math.random() - 0.5) * V * 4); b[n].rotation.z = gspr(n + 'z', (n === 'earL' ? -1 : 1) * 0.35 * limp + dz * 0.3, 12, 0.14, dt); }
+    if (b.tail) { b.tail.rotation.x = gspr('tail', -clamp(bk, 0, 1.2) * limp * 0.9, 8, 0.14, dt, kick(12) * 50); b.tail.rotation.y = gspr('taily', clamp(dz, -0.6, 0.6), 7, 0.14, dt, (Math.random() - 0.5) * V * 4); }
+  }
+  // the bird: legs swing with the load, then tuck it back under the tail once it is flying steadily
+  G.tuck = damp(G.tuck, !land && t > 1.2 && V > 9 && !bird.flare ? 1 : 0, 1.6, dt); for (const l of L) { l.hip.rotation.x += 0.62 * G.tuck + rp * 0.35 + act * 0.1 * Math.sin(t * 21 + l.s); l.knee.rotation.x -= 0.2 * G.tuck; l.hip.rotation.z = clamp(rr * 0.35, -0.3, 0.3) * (1 - gnd);
+    if (!land) { const fp = l.hip.rotation.x + l.knee.rotation.x; for (const o of l.toes) { const h = o.userData.base === Math.PI, z = o.userData.base * (h ? 1 : 1.7); _tge.set(0, z, 0, 'YXZ'); o.quaternion.setFromEuler(_tge); _tge.set((h ? 0.75 : 0.5) + 0.06 * act * Math.sin(t * 19), 0, 0, 'YXZ'); o.quaternion.multiply(_tgq2.setFromEuler(_tge)); _tge.set(rp - fp, 0, 0, 'YXZ'); o.quaternion.premultiply(_tgq2.setFromEuler(_tge)); } } else for (const o of l.toes) o.rotation.z = 0; }
+  if (G.wet > 0) { G.wet -= dt; G.drip += dt * (G.wet > 9 ? 26 : 7) * (0.4 + act); while (G.drip > 1) { G.drip--; g.getWorldPosition(_tg1); loose(3, _tg1.x + (Math.random() - 0.5) * 0.2, _tg1.y - 0.05, _tg1.z + (Math.random() - 0.5) * 0.4, bird.vel.x * 0.85 + (Math.random() - 0.5) * (1 + act * 4), bird.vel.y * 0.9 + act * Math.random() * 2, bird.vel.z * 0.85 + (Math.random() - 0.5) * (1 + act * 4), 0.006 + Math.random() * 0.012, 2, 0.8, DROP_C, { dr: 0.7, gr: 9.8 }); } }
+}
+// a snake is a rope: pinned behind the head, every joint falling, dragging in the wind and keeping its length
+function gripSnake(m, g, s, dt, act, limp, V) {
+  const N = 14, body = birdMesh.body; g.quaternion.identity(); g.updateWorldMatrix(true, false); const ws = g.getWorldScale(_tg3).x, len = 0.085 * ws; let R = GRIP.rope; if (!R) R = GRIP.rope = Array.from({ length: N }, (_, i) => { const p = g.localToWorld(new THREE.Vector3(0, 0, -i * 0.085)); return { p, q: p.clone() }; });
+  g.localToWorld(_tg1.set(0, 0, 0)); g.localToWorld(_tg2.set(0, 0, -0.085)); const sh = _tg1.clone().sub(R[0].p); if (sh.length() > 6) for (const r of R) { r.p.add(sh); r.q.add(sh); } const n = 3, h = dt / n, wind = Math.exp(-h * V * 0.12);
+  for (let k = 0; k < n; k++) { const u = (k + 1) / n; for (let i = 0; i < N; i++) { const r = R[i]; if (i < 2) { r.p.lerp(i ? _tg2 : _tg1, u); r.q.copy(r.p); continue; } const vx = (r.p.x - r.q.x) * wind, vy = (r.p.y - r.q.y) * 0.995 * wind, vz = (r.p.z - r.q.z) * wind; r.q.copy(r.p); r.p.x += vx; r.p.y += vy - 9.81 * h * h * 1.6; r.p.z += vz;
+      if (act > 0.02) { const w = Math.sin(CAR.t * 11 - i * 0.9) * act * 24 * h * h * Math.min(1, i / 4); r.p.x += right.x * w * 1.6; r.p.z += right.z * w * 1.6; r.p.y += Math.cos(CAR.t * 8 - i * 0.7) * act * 22 * h * h; } }
+    for (let j = 0; j < 5; j++) for (let i = 2; i < N; i++) { const a = R[i - 1].p, r = R[i].p; _tg3.copy(r).sub(a); const d = _tg3.length() || 1e-5, e = (d - len) / d; if (i === 2) r.addScaledVector(_tg3, -e); else { r.addScaledVector(_tg3, -e * 0.55); a.addScaledVector(_tg3, e * 0.45); } if (i > 3) { const z = R[i - 2].p, dd = _tg3.copy(r).sub(z).length(), mn = len * 1.75; if (dd < mn) r.addScaledVector(_tg3, (mn - dd) / dd * 0.5); } } }
+  _tgm.copy(g.matrixWorld).invert(); for (let i = 0; i < N; i++) { const o = m.segs[i]; o.position.copy(R[i].p).applyMatrix4(_tgm); const a = R[Math.max(0, i - 1)].p, z = R[Math.min(N - 1, i + 1)].p; _tg3.copy(z).sub(a).transformDirection(_tgm); o.quaternion.setFromUnitVectors(BACKZ, _tg3); }
 }
 // </air>
 // leaves: shaken off the trees around you, fluttering down on the wind, tumbling along the ground and settling
@@ -3986,8 +4053,8 @@ function creatureGeo(key, make) {
   _crGeo.set(key, e); return e;
 }
 const coatPatch = shell => sh => {
-  sh.vertexShader = `attribute vec4 aFur; attribute vec2 aGloss; varying vec3 vCP; varying vec4 vCF; varying vec2 vCG; ${shell ? 'attribute float aShell; varying float vSh;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    vCP = position; vCF = aFur; vCG = aGloss; ${shell ? 'vSh = aShell; transformed += (normal * (1. - aShell * .45) + aFur.xyz * aShell * .95) * aFur.w * aShell;' : ''}`);
+  Object.assign(sh.uniforms, AIR_U, { uTime: swayU.uTime }); sh.vertexShader = `${shell ? AIR_GLSL + 'uniform vec3 uSlip; uniform float uTime;' : ''} attribute vec4 aFur; attribute vec2 aGloss; varying vec3 vCP; varying vec4 vCF; varying vec2 vCG; ${shell ? 'attribute float aShell; varying float vSh;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vCP = position; vCF = aFur; vCG = aGloss; ${shell ? 'vSh = aShell; transformed += (normal * (1. - aShell * .45) + aFur.xyz * aShell * .95) * aFur.w * aShell; if (uAB.w > 0.) { vec3 wq = (modelMatrix * vec4(position, 1.)).xyz, fd = airBend(wq, 15.) * 3. + (distance(wq, uAB.xyz) < 2.2 ? uSlip * (.75 + .35 * sin(uTime * 38. + dot(position, vec3(31., 17., 43.)))) : vec3(0.)); fd /= max(1., length(fd)); transformed += transpose(mat3(modelMatrix)) * fd / length(modelMatrix[0].xyz) * aFur.w * aShell * aShell * 1.1; }' : ''}`);
   sh.fragmentShader = `varying vec3 vCP; varying vec4 vCF; varying vec2 vCG; ${shell ? 'varying float vSh;' : ''}
     float fHash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float fNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -4658,7 +4725,7 @@ function driveRig(b, S, dt) {
   // ----- wings on the ground
   if (land) {
     const ready = Math.max(A.crouch, stretchK);
-    if (S.launch > 0) { fold = S.fold; } else { fold = S.fold * (1 - 0.7 * A.crouch - 0.9 * stretchK); flap = lerp(flap, 0.55 + 0.35 * stretchK, ready); elbow = lerp(elbow, 0.25 * stretchK, ready); sweep = lerp(sweep, -0.05, ready); }
+    if (S.launch > 0) { fold = S.fold; } else if (S.carry && AIR.on && !S.onWater) { const o = 0.85 + 0.15 * Math.sin(A.t * 1.3); fold = S.fold * (1 - 0.72 * o); flap = -0.2 * o; elbow = -0.3 * o; sweep = 0.25; } else { fold = S.fold * (1 - 0.7 * A.crouch - 0.9 * stretchK); flap = lerp(flap, 0.55 + 0.35 * stretchK, ready); elbow = lerp(elbow, 0.25 * stretchK, ready); sweep = lerp(sweep, -0.05, ready); }
   }
   // ----- head
   const bodyP = !land ? 0 : S.onWater ? -0.04 : S.launch > 0 ? -0.42 : lerp(lerp(S.carry ? -0.2 : -0.4, -0.27, clamp(Math.abs(S.walkSpeed || 0), 0, 1)), -0.08, S.runK || 0); // raptors stand upright, lean into a walk and level out to run
@@ -4670,7 +4737,7 @@ function driveRig(b, S, dt) {
   } else if (land) {
     ty = A.tY; tp = A.tP; tr = A.tR; hrate = 12;
     if (preenK > 0) { ty = A.side * 0.75 + Math.sin(A.t * 9) * 0.1 * preenK; tp = 0.95; tr = A.side * 0.3; hrate = 9; }
-    if (S.carry) { tp = 0.55 + Math.sin(A.t * 9) * 0.22; ty = Math.sin(A.t * 1.7) * 0.2; hrate = 14; }
+    if (S.carry) { tp = 0.55 + Math.sin(A.t * 9) * 0.22; ty = Math.sin(A.t * 1.7) * 0.2; hrate = 14; if (AIR.on) { const u = A.t % 4.2; if (u > 3.1) { tp = -0.12; ty = Math.floor(A.t / 4.2) % 2 ? 0.9 : -0.8; } else { const j = (u * 1.5) % 1; tp = 0.95 - 0.5 * smooth(0.45, 0.6, j) * (1 - smooth(0.85, 1, j)); tr = 0.35 * Math.sin(u * 5) * smooth(0.45, 0.6, j); } } }
     if (Math.abs(S.walkSpeed) > 0.1) { const u = ((A.walk / Math.PI) % 1 + 1) % 1, wk = clamp(Math.abs(S.walkSpeed), 0, 1); bob = (S.runK > 0.5 ? 0.01 : (u < 0.65 ? 0.5 - u / 0.65 : (u - 0.65) / 0.35 - 0.5) * 0.036) * wk; ty *= 0.4; tp = tp * 0.3 + 0.05; hrate = 14; } // the head holds still in the air while the body walks under it, then darts forward
   } else if (crash) { tp = 0.5; ty = Math.sin(A.t * 7) * 0.4; tr = 0.4; }
   if (land) tp -= R.bodyP * 0.85; // the head stays level whatever the body does
@@ -6437,8 +6504,8 @@ function buildVC() {
   // full size: pick the low-resolution samples that lie at the same depth, so clouds never bleed over a ridge or a wing
   VC.cu = { uIn: CLD_U.uIn, tC: { value: null }, tD: { value: null }, tDepth: VC.u.tDepth, uInvP: VC.u.uInvP, uPx: VC.tu.uPx };
   VC.compose = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: VC.cu, vertexShader: FS_VERT, fragmentShader: `uniform float uIn; uniform sampler2D tC, tD, tDepth; uniform mat4 uInvP; uniform vec2 uPx; varying vec2 vUv;
-    void main(){ float z = texture2D(tDepth, vUv).r; vec4 v = uInvP * vec4(vUv * 2. - 1., z * 2. - 1., 1.); float d = z >= 1. ? 60000. : min(length(v.xyz / v.w), 60000.); vec2 g = vUv / uPx - .5, f = fract(g), o = (floor(g) + .5) * uPx; vec4 s = vec4(0.); float w = 0., md = 0.;
-      for (int i = 0; i < 4; i++) { vec2 e = vec2(i % 2, i / 2), u = o + e * uPx; vec2 dm = texture2D(tD, u).rg; float dd = dm.g; md += dm.r * .25; float k = abs(dd - d) / (min(d, dd) * .12 + 1.), q = (mix(1. - f.x, f.x, e.x) * mix(1. - f.y, f.y, e.y) + .001) / (1. + k * k * 40.); s += texture2D(tC, u) * q; w += q; }
+    void main(){ float z = texture2D(tDepth, vUv).r; vec4 v = uInvP * vec4(vUv * 2. - 1., z * 2. - 1., 1.); float d = z >= 1. ? 60000. : min(length(v.xyz / v.w), 60000.); vec2 g = vUv / uPx - .5, f = fract(g), o = (floor(g) + .5) * uPx; vec4 s = vec4(0.); float w = 0., md = 1e5;
+      for (int i = 0; i < 4; i++) { vec2 e = vec2(i % 2, i / 2), u = o + e * uPx; vec2 dm = texture2D(tD, u).rg; float dd = dm.g; md = min(md, dm.r); float k = abs(dd - d) / (min(d, dd) * .12 + 1.), q = (mix(1. - f.x, f.x, e.x) * mix(1. - f.y, f.y, e.y) + .001) / (1. + k * k * 40.); s += texture2D(tC, u) * q; w += q; }
       s /= w; if (d < 3000.) s = mix(s, vec4(0., 0., 0., 1.), smoothstep(.95, .7, d / md)); // a wing the small picture missed, in front of the cloud: leave it alone
       if (uIn > .01 && d < 90.) { float T = exp(-d * .032 * uIn), k = smoothstep(90., 45., d) * min(1., uIn * 4.); s = mix(s, vec4(s.rgb / max(1. - s.a, .08) * (1. - T), T), k); } // close by, inside cloud: thin wings are missed by the small picture, so work the mist out here
       gl_FragColor = s; }` });
@@ -7566,7 +7633,7 @@ function abilityXform(g, rollProg, rollDir, tilt) {
 function updateBirdVisual(dt) {
   if (POTATO && birdMesh.sewn) birdLod(birdMesh, 0);
   const g = birdMesh.group;
-  g.position.copy(bird.pos); if (AIR.dip && bird.perched === 'tree') g.position.y -= AIR.dip;
+  g.position.copy(bird.pos); if (AIR.dip && bird.perched === 'tree') g.position.y -= AIR.dip; if (AIR.on && !HM.on) g.position.y += GRIP.dip * 0.6;
   g.quaternion.copy(bird.q);
   const AK = ANIM[SPEC.kind] || ANIM.eagle, landed = bird.state === 'landed', flying = bird.state === 'flying';
   let flap = 0, elbow = 0, sweep = 0, fold = 0;
@@ -7579,7 +7646,7 @@ function updateBirdVisual(dt) {
   }
   else if (bird.state === 'crashed') { flap = Math.sin(clock * 30) * 0.6; sweep = 0.3; }
   else {
-    wingBase({ flapAmp: bird.wAmp, effort: bird.effort, flapPhase: bird.flapPhase, ext: bird.ext, speed: bird.airspeed, fx: bird.fxSpeed, gload: bird.gload, aoa: bird.aoa, t: clock }, AK, _wb);
+    wingBase({ flapAmp: bird.wAmp, effort: bird.effort + (AIR.on && hunt.carry ? 0.7 * Math.min(1, CAR.load) : 0), flapPhase: bird.flapPhase, ext: bird.ext, speed: bird.airspeed, fx: bird.fxSpeed, gload: bird.gload, aoa: bird.aoa, t: clock }, AK, _wb);
     flap = _wb.flap; elbow = _wb.elbow; sweep = _wb.sweep;
     if (bird.flare > 0.02) { const e = bird.flare, w = {}; wingBase({ flapAmp: 0.8, flapPhase: clock * 19, ext: 1, speed: 6, fx: 0, gload: 1, aoa: 0, t: clock }, AK, w); flap = lerp(flap, w.flap * 0.75 + 0.3, e); elbow = lerp(elbow, w.elbow, e); sweep = lerp(sweep, -0.2, e); for (const k of ['twist', 'wrist', 'fbend', 'surge']) _wb[k] = lerp(_wb[k], w[k], e); } // braking beats before touch-down
     // ability poses
@@ -8350,7 +8417,7 @@ const primed = new Set();
 // everything out of view goes to the graphics card with the hidden first frame too (drawn as nothing), so its copy in memory is let go now and not when you first look that way
 function sendAll() {
   const L = []; scene.updateMatrixWorld(); world.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled || (g.index || g.attributes.position).count < 1000) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (_sendF.setFromProjectionMatrix(_sendM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsObject(o)) return; const d = g.drawRange; L.push([o, d.start, d.count]); o.frustumCulled = false; g.setDrawRange(0, 0); });
-  return () => { for (const [o, a, n] of L) { o.frustumCulled = true; o.geometry.setDrawRange(a, n); } };
+  return () => { for (const [o, a, n] of L.reverse()) { o.frustumCulled = true; o.geometry.setDrawRange(a, n); } };
 }
 const _sendF = new THREE.Frustum(), _sendM = new THREE.Matrix4();
 function primeShaders(last) {
@@ -8395,7 +8462,7 @@ function boot() {
   buildPickers(); syncPickers();
   buildWorld(() => {
     $('go').focus();
-    window.__updraft = { AIR, AIR_U, PR, sunD: sunDir, HOLE, CLD_U, cloudAt, get cloudSprites() { return cloudSprites; }, airGround, post, renderer, THREE, scene,  printAdd, airSkirt, airPulse,  FILM: { SURF_U, MB, GRADE_U, HDRI, WR, film }, regenEnv, LAND, LANDB, landShow, nearObstacles, LAND_AT, LANDS, monitorQuality, qual, bench, benchStart, POTATO, get AUTO() { return AUTO; }, PF, TR, TRIALS, trialGo, trialStop, trPack, trUnpack, trRead, trWrite, trBest, trPlace, physicsStep, updateStand, standAll, landN, terrainNormal, SKL, LANES, LF, laneList, laneAt, laneWay, laneNav, skStep, skFrame, skNet, get clock() { return clock; }, fwdSpawn, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
+    window.__updraft = { AIR, AIR_U, GRIP, CAR, hunt, carryStart, PR, sunD: sunDir, HOLE, CLD_U, cloudAt, get cloudSprites() { return cloudSprites; }, airGround, post, renderer, THREE, scene,  printAdd, airSkirt, airPulse,  FILM: { SURF_U, MB, GRADE_U, HDRI, WR, film }, regenEnv, LAND, LANDB, landShow, nearObstacles, LAND_AT, LANDS, monitorQuality, qual, bench, benchStart, POTATO, get AUTO() { return AUTO; }, PF, TR, TRIALS, trialGo, trialStop, trPack, trUnpack, trRead, trWrite, trBest, trPlace, physicsStep, updateStand, standAll, landN, terrainNormal, SKL, LANES, LF, laneList, laneAt, laneWay, laneNav, skStep, skFrame, skNet, get clock() { return clock; }, fwdSpawn, HNAV, rushSpeed, navBuild, navClear, navPath, longRoute, HPLACE,  HAID, HGZ, camera, settings, HN, HR, HS, prog, hkeys, hsim: { hurt, heal, push, dragTo, knockout, blast, HAB, hmEv, spawnUnit, hurtBarrier, hurtZone, useAbility }, 
       HM, HFL, HEROES, HTUNE, HUD, HP, HSET, setWave(n) { HWAVE = n; }, hmEnter, hmLeave, hmStep, hmTick, spawnUnit, knockout, hurt, AR, hmBlock, hmFloor,
       LAND, FINE, packN, landD, landTop, landRay, footH, nearTrees: (x, z, r) => { let n = 0; nearObstacles(x, z, o => { if ((o.leafy || o.kind === "tree") && Math.hypot(o.x - x, o.z - z) < r) n++; }); return n; },
       weeds: () => weeds, boats: () => boats, lines: () => lineAt,
@@ -8460,7 +8527,7 @@ function strikeGrade(p, kmh) { // what made this a good strike
 function carryClear() { if (hunt.carry) hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; CAR.m = null; CAR.load = 0; }
 function carryStart(p, food, pts) {
   carryClear(); const m = PREY_MAKE[p.type](), c = m.g; c.scale.multiplyScalar((CARRY_K[p.type] || 0.45) / birdMesh.group.scale.x);
-  c.position.set(0, p.type === 'fox' ? -0.45 : p.type === 'fish' ? -0.36 : -0.32, 0.05); birdMesh.body.add(c); hunt.carry = c;
+  c.position.set(0, p.type === 'fox' ? -0.45 : p.type === 'fish' ? -0.36 : -0.32, 0.05); birdMesh.body.add(c); hunt.carry = c; c.visible = true;
   Object.assign(CAR, { m, type: p.type, t: 0, live: { mouse: 1, bird: 1.6, fish: 5, snake: 3.5, fox: 3 }[p.type] || 2.4, gnd: 0, eat: 0, food, pts, load: clamp(PREY_KG[p.type] / SPEC.m, 0, 1.1), peck: 0, by: c.position.y });
   CAR.stop = 0.1; preySound(p.type);
   for (const q of prey) if (q !== p && q.alive && q.pos.distanceToSquared(p.pos) < 2025) { if (q.type === 'rabbit') { q.mode = 'run'; q.modeT = 2.5 + rand() * 2; q.heading = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z); q.zig = 0.5; } else if (q.type === 'mouse' && q.mode !== 'hide') { q.mode = 'run'; q.modeT = 1; } else if (q.type === 'herd') { q.herd.flee = Math.max(q.herd.flee, 2.5); q.herd.away.set(q.pos.x - p.pos.x, 0, q.pos.z - p.pos.z).normalize(); } } // the neighbours scatter
@@ -8485,7 +8552,7 @@ function updateCarry(dt) {
     if (f.down && f.t > 14) { g.parent?.remove(g); CAR.falls.splice(i, 1); }
   }
   if (!hunt.carry || !CAR.m) return;
-  CAR.t += dt; const k = clamp((CAR.live - CAR.t) / 0.7, 0, 1) * (0.55 + 0.45 * Math.max(0, Math.sin(CAR.t * 5.2))); poseCatch(CAR.m, CAR.type, CAR.t, k);
+  hunt.carry.getWorldPosition(_cw); creatureLod(hunt.carry, camera.position.distanceTo(_cw)); CAR.t += dt; const k = clamp((CAR.live - CAR.t) / 0.7, 0, 1) * (0.55 + 0.45 * Math.max(0, Math.sin(CAR.t * 5.2))); poseCatch(CAR.m, CAR.type, CAR.t, k);
   CAR.gnd = damp(CAR.gnd || 0, bird.state === 'landed' ? 1 : 0, 8, dt); // on the ground it lies in front of the beak
   hunt.carry.position.set(Math.sin(CAR.t * 23) * 0.025 * k, lerp(CAR.by - 0.03 * clamp((bird.gload || 1) - 1, 0, 3), CAR.type === 'fox' ? -0.2 : -0.13, CAR.gnd), lerp(0.05, 0.4, CAR.gnd));
   const landed = bird.state === 'landed' && !bird.onWater && !input.flap && Math.abs(bird.gs) < 0.6;
@@ -9639,7 +9706,7 @@ function skTone(k, was) { if (!settings.sound || k !== 'amb' && k !== 'lane' && 
 // the lanes on the arena map
 function skMap(g, X, Y) { if (!SKL.on) return; g.save(); g.lineWidth = 2.5; g.lineCap = 'round'; g.setLineDash([5, 5]); g.strokeStyle = 'rgba(205,236,255,.75)'; for (const L of laneList()) { g.beginPath(); for (let i = 0; i <= L.n; i += 4) g[i ? 'lineTo' : 'moveTo'](X(L.P[i]), Y(L.P[i])); g.stroke(); } g.restore(); }
 // a line of help for both help texts
-const skHelp = hero => `<div><b>Wind</b>${hero ? 'Pale streaks in canyons, caves and arches carry you along both ways: turn or brake to leave. ' : 'Pale streaks in canyons, caves and arches carry you along. Turn or brake to leave. '}Close behind another bird you fly up to 15% faster.${hero ? ' Pull out of a long dive and you keep the speed for 2 seconds. Keep still for 2 seconds on a rock, roof or arch to hide: your next hit does 20% more, but a glint gives you away.' : ''}</div>`;
+const skHelp = hero => `<div><b>Wind</b>${hero ? 'Pale streaks in canyons, caves and arches carry you along both ways: turn or brake to leave. ' : 'Pale streaks in canyons carry you along. Turn or brake to leave. '}Close behind another bird you fly up to 15% faster.${hero ? ' Pull out of a long dive and you keep the speed for 2 seconds. Keep still for 2 seconds on a rock, roof or arch to hide: your next hit does 20% more, but a glint gives you away.' : ''}</div>`;
 if ($('howto')) $('howto').insertAdjacentHTML('beforeend', skHelp(false));
 // ================================================================ HERO MODE: upgrades chosen during a match
 // Fighting well earns points; at two marks a pair of upgrades opens and you keep one of each pair until the match ends. Nothing here can be bought.
@@ -10514,23 +10581,11 @@ function heroSuit(hero) {
   }
   const M = l => { const g = mergeGeometries(l); g.computeBoundingSphere(); return g; }, armR = M(arm), handR = M(hand); Q = { T: M(T), hd: M(hd), arm: [armR, gMirror(armR)], hand: [handR, gMirror(handR)], lock, lockA: lockA && [lockA, gMirror(lockA)], guns: mounts.map(([g, x, y, z, bone, k]) => { const G = GUNS[g](); return { B: M(G.B), S: M(G.S), M: M(G.M), x, y, z, bone, k, muz: G.muz, spin: G.spin, md: G.md }; }) }; _suits.set(hero, Q); return Q;
 }
-// suit and weapon are one skin (the lock plates, seldom out, stay loose) whose joints are the groups the rig and animGear move; every piece keeps its own space, which the paint and wear are drawn in
-function sewGear(L) {
-  const g = new THREE.BufferGeometry(), names = ['position', 'normal', 'aG'], out = {}, nv = L.reduce((a, q) => a + q.attributes.position.count, 0), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), I = []; let at = 0;
-  for (const k of names) out[k] = new Float32Array(nv * L[0].attributes[k].itemSize);
-  L.forEach((q, j) => { const n = q.attributes.position.count, ix = q.index; for (const k of names) out[k].set(q.attributes[k].array, at * q.attributes[k].itemSize); for (let i = 0; i < n; i++) { si[(at + i) * 4] = j; sw[(at + i) * 4] = 255; } for (let i = 0, m = ix ? ix.count : n; i < m; i++) I.push(at + (ix ? ix.getX(i) : i)); at += n; });
-  for (const k of names) g.setAttribute(k, new THREE.BufferAttribute(out[k], L[0].attributes[k].itemSize)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(I); return g;
-}
-const _gInv = new THREE.Matrix4(), _gM = new THREE.Matrix4();
 function fitGear(u) {
-  const Q = heroSuit(u.hero), m = u.mesh, V = u.V, mat = V.gm = gearMat(u), J = [], L = [], put = (g, p) => { const o = new THREE.Object3D(); p.add(o); J.push(o); L.push(g); return o; };
+  const Q = heroSuit(u.hero), m = u.mesh, V = u.V, mat = V.gm = gearMat(u), put = (g, p) => { const o = new THREE.Mesh(g, mat); o.castShadow = true; o.receiveShadow = !LITE; p.add(o); return o; };
   put(Q.T, m.body); put(Q.hd, m.head); m.wings.forEach((w, i) => { put(Q.arm[i], w.shoulder); put(Q.hand[i], w.elbow); });
-  const plate = (g, p) => { const o = new THREE.Mesh(g, mat); o.castShadow = true; o.receiveShadow = !LITE; p.add(o); return o; };
-  V.lock = Q.lock ? [plate(Q.lock, m.body), ...m.wings.map((w, i) => plate(Q.lockA[i], w.shoulder))] : null; V.lk = 0; if (V.lock) for (const o of V.lock) o.visible = false;
+  V.lock = Q.lock ? [put(Q.lock, m.body), ...m.wings.map((w, i) => put(Q.lockA[i], w.shoulder))] : null; V.lk = 0; if (V.lock) for (const o of V.lock) o.visible = false;
   V.guns = Q.guns.map(q => { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.scale.setScalar(q.k); (q.bone ? m.wings[q.bone - 1].shoulder : m.body).add(g); put(q.B, g); const S = put(q.S, g), M = put(q.M, g), z = new THREE.Object3D(); z.position.z = q.muz; g.add(z); return { g, S, M, z, q, kick: 0, sp: 0 }; }); V.muz = V.guns.map(g => g.z); V.gun = 0;
-  const o = new THREE.SkinnedMesh(Q.sewn ||= sewGear(L), mat), sk = new THREE.Skeleton(J, J.map(() => new THREE.Matrix4()));
-  sk.update = function () { _gInv.copy(o.matrixWorld).invert(); for (let i = 0; i < J.length; i++) if (J[i].visible) _gM.multiplyMatrices(_gInv, J[i].matrixWorld).toArray(this.boneMatrices, i * 16); else this.boneMatrices.fill(0, i * 16, i * 16 + 16); if (this.boneTexture) this.boneTexture.needsUpdate = true; };
-  o.bindMode = 'detached'; o.bind(sk, new THREE.Matrix4()); o.bindMatrixInverse.identity(); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); o.castShadow = true; o.receiveShadow = !LITE; m.body.add(o); V.suit = o; m.suitLod = L => { o.geometry = L > 1 ? Q.far ||= farSkin(Q.sewn, 0.022) : Q.sewn; }; m.lod = undefined;
 }
 // per-frame movement of the metalwork
 function animGear(u, dt) {

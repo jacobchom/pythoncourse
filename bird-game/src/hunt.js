@@ -24,7 +24,7 @@ function strikeGrade(p, kmh) { // what made this a good strike
 function carryClear() { if (hunt.carry) hunt.carry.parent?.remove(hunt.carry); hunt.carry = null; CAR.m = null; CAR.load = 0; }
 function carryStart(p, food, pts) {
   carryClear(); const m = PREY_MAKE[p.type](), c = m.g; c.scale.multiplyScalar((CARRY_K[p.type] || 0.45) / birdMesh.group.scale.x);
-  c.position.set(0, p.type === 'fox' ? -0.45 : p.type === 'fish' ? -0.36 : -0.32, 0.05); birdMesh.body.add(c); hunt.carry = c;
+  c.position.set(0, p.type === 'fox' ? -0.45 : p.type === 'fish' ? -0.36 : -0.32, 0.05); birdMesh.body.add(c); hunt.carry = c; c.visible = true;
   Object.assign(CAR, { m, type: p.type, t: 0, live: { mouse: 1, bird: 1.6, fish: 5, snake: 3.5, fox: 3 }[p.type] || 2.4, gnd: 0, eat: 0, food, pts, load: clamp(PREY_KG[p.type] / SPEC.m, 0, 1.1), peck: 0, by: c.position.y });
   CAR.stop = 0.1; preySound(p.type);
   for (const q of prey) if (q !== p && q.alive && q.pos.distanceToSquared(p.pos) < 2025) { if (q.type === 'rabbit') { q.mode = 'run'; q.modeT = 2.5 + rand() * 2; q.heading = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z); q.zig = 0.5; } else if (q.type === 'mouse' && q.mode !== 'hide') { q.mode = 'run'; q.modeT = 1; } else if (q.type === 'herd') { q.herd.flee = Math.max(q.herd.flee, 2.5); q.herd.away.set(q.pos.x - p.pos.x, 0, q.pos.z - p.pos.z).normalize(); } } // the neighbours scatter
@@ -49,7 +49,7 @@ function updateCarry(dt) {
     if (f.down && f.t > 14) { g.parent?.remove(g); CAR.falls.splice(i, 1); }
   }
   if (!hunt.carry || !CAR.m) return;
-  CAR.t += dt; const k = clamp((CAR.live - CAR.t) / 0.7, 0, 1) * (0.55 + 0.45 * Math.max(0, Math.sin(CAR.t * 5.2))); poseCatch(CAR.m, CAR.type, CAR.t, k);
+  hunt.carry.getWorldPosition(_cw); creatureLod(hunt.carry, camera.position.distanceTo(_cw)); CAR.t += dt; const k = clamp((CAR.live - CAR.t) / 0.7, 0, 1) * (0.55 + 0.45 * Math.max(0, Math.sin(CAR.t * 5.2))); poseCatch(CAR.m, CAR.type, CAR.t, k);
   CAR.gnd = damp(CAR.gnd || 0, bird.state === 'landed' ? 1 : 0, 8, dt); // on the ground it lies in front of the beak
   hunt.carry.position.set(Math.sin(CAR.t * 23) * 0.025 * k, lerp(CAR.by - 0.03 * clamp((bird.gload || 1) - 1, 0, 3), CAR.type === 'fox' ? -0.2 : -0.13, CAR.gnd), lerp(0.05, 0.4, CAR.gnd));
   const landed = bird.state === 'landed' && !bird.onWater && !input.flap && Math.abs(bird.gs) < 0.6;

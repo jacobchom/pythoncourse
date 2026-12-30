@@ -11,7 +11,7 @@ Everything here is for the **Ultra** graphics level. High, Medium, Fast, Lite an
 - After each item, look at the strip as a wildlife camera operator would, name the three fakest things in it, fix the worst one, and look again. Do this at least twice per item.
 - Subtle beats loud. If an effect is noticed before the bird is, turn it down.
 
-## 0. Finish what is half built
+## 0. Finish what is half built  [x] all ten in Ultra; merged armour taken out again (wip/gear_merge.patch)
 In the tree but not released: free flight without floating islands, arches and caves (done, tested), merged Birdwatch armour (see OVERNIGHT.md for what is unchecked), and `src/film.js`.
 - `src/film.js` holds the HDR sky, normal and roughness maps made from noise, motion blur and colour grade. It also has High-only passes. Move what is useful to Ultra and take the rest out of the other levels.
 - The normal and roughness maps are made but no material uses them yet: ground, rock, bark, walls, roofs. The light that sinks into fur, skin and snow is written but not connected either.
@@ -33,7 +33,7 @@ One shared "air" field that follows the bird. Each downstroke pushes a pulse dow
 - Skimming the top throws up wisps and shows the bird's shadow with a pale rainbow ring round it when the sun is behind.
 - Low mist and valley fog part the same way.
 
-## 3. Prey carried the way it really is
+## 3. Prey carried the way it really is  [x] built (src/grip.js, filmed on all four maps)
 - Held where talons really grip: fish head first along the body, rabbit and vole across the back, birds by the chest or back, snakes behind the head with the tail trailing.
 - Weight and joints: spine, neck, legs, ears, tail or wings hang and swing from the grip, lag in turns, stream back at speed and settle when slow. Limp prey is limp. Live prey struggles in bursts, tires, then goes still.
 - No part passes through the bird. The toes close round the body, not through it.

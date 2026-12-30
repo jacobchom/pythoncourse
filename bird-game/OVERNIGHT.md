@@ -681,3 +681,8 @@ Ten biggest costs on v179 (Green isle High, by draw calls, triangles, textures, 
 
 ### Not released: work in progress towards Ultra Unreal
 Free flight has no floating islands, arches or caves any more (Birdwatch keeps them); tested on all four maps. `src/film.js` (HDR sky, noise-made surface maps, motion blur, colour grade, High passes) loads and runs on Green isle at High with no shader errors, but its maps are not connected to any material, its pictures have not been compared and no release checks were run. The plan is in ULTRA_UNREAL.md and the prompt in ULTRA_GOAL.txt.
+
+### v187 (Ultra: the world answers the bird)
+- New on Ultra: gusts from the wings, clouds that open and close, prey that hangs from the talons, plus the ten light and surface effects.
+- Live bug fixed on every level: carried prey was invisible (since v182), and shapes shared by several animals were left empty after loading (`sendAll` restored them in the wrong order), so pigeons and ducks lost their wings.
+- Merged Birdwatch armour taken out: it adds triangles on Luca. Kept in `wip/gear_merge.patch`.
